@@ -501,7 +501,9 @@ try {
     target_project: TARGET,
     findings: [{ ref: 'F001', summary: 'Legacy finding without modern evidence fields.' }],
   };
-  storeJson(reviewRelative, legacyReview);
+  // Seed historical data that predates the strict producer. The same storage
+  // read and backfill validator still exercise it through the fixture context.
+  writeFileSync(path.join(context.state_dir, reviewRelative), `${JSON.stringify(legacyReview)}\n`, { flag: 'wx', mode: 0o600 });
   const reviewPlanLog = {
     ...baseLog(),
     id: '2026-11-07T12-03-00-a004',

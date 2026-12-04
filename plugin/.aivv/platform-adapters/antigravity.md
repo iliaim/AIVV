@@ -1,15 +1,29 @@
 # Platform Adapter: Antigravity (AGY)
 
 **Platform:** Google Antigravity (AGY)
-**Status:** Active
+**Status:** Native CLI review verified on `agy` 1.5.22. This does not cover the IDE, desktop app, SDK, or Gemini CLI.
 **Runtime contract:** [.aivv/runtime-contract.md](../runtime-contract.md)
 **Shell requirement:** Host shell via `run_command` (zsh/bash on macOS/Linux).
 **Runtime dependencies:**
 - **Required:** `git` and `node` on `PATH`. Resolve the installed runtime once per invocation through [runtime-root.md](../runtime-root.md), then invoke its `tools/storage-paths.mjs` helper for the bound target's external state/calibration paths. Use the shared storage read/write commands for active records; host-native file tools inspect source and explicit historical inputs. Python is not required.
-- **Soft-required:** `jq` (1.6+) for `/aivv-view` and the `/aivv-fix` Step 6 warnings-count branch. When `jq` is absent, `/aivv-fix` falls back to the `heading_count >= 3` branch alone.
+- **Viewer:** Bash and `jq` (1.6+) are required. In `/aivv-fix` Step 6 only, the warnings-count check is optional and falls back to `heading_count >= 3` without `jq`.
 - **Action Inbox:** uses the same required Node runtime for its short-lived loopback server and exclusive claim helper; opening the Inbox remains optional.
 
 This document maps AIVV's shared workflow concepts to Antigravity's native tool names, subagent-dispatch semantics, capability boundaries, and portable plugin installation flow. Shared methodology, state formats, schemas, and provider adapters remain in their existing AIVV locations.
+
+## Verified workflow and limits
+
+An installed `/aivv` run on a disposable macOS checkout dispatched two native
+`research` conversations. Both independently reported the planted finding, the
+host confirmed handle cleanup, and a fresh viewer process reopened the result.
+The source was unchanged. The baseline run saved a log that failed AIVV's strict
+validator; the new publisher validates before saving. The run did not test
+enforced denial of child writes or network calls.
+
+A fresh sandboxed `/aivv-fix --dry-run` passed package preflight, then stopped on
+`EPERM` resolving the external store under `~/Library/Application Support/AIVV`.
+Report storage denials as blockers. Do not switch stores, escalate, or claim
+the handoff completed. Reverse chaining on this host uses manual resume.
 
 ---
 
@@ -27,7 +41,7 @@ AIVV workflows refer to abstract actions; Antigravity implements them via these 
 | Search the web | `search_web` | Read-only web search when authorized by the task. |
 | Ask the user a structured question | `ask_question` | Multiple-choice prompts for scope/method confirmation; plain text for trivial yes/no questions. |
 | Track task progress during a workflow | `update_steps` | Replaces the full ordered step list (up to 12 items) each call. Follow [session-continuity.md](../session-continuity.md): merge with existing steps when possible, or use short text phase updates if existing items cannot be reproduced. Pair with `update_focus` for finer-grained phase activity. |
-| Spawn a cold read-only subagent | `invoke_subagent` with `TypeName: "research"` | Built-in read-only sandbox with no network access and no parent conversation history. Used for reviewers, investigators, fix-plan challengers, and verifiers. |
+| Spawn a cold reviewer | `invoke_subagent` with `TypeName: "research"` | Use separate conversations and an explicit read-only evidence packet for reviewers, investigators, challengers, and verifiers. |
 | Spawn a write-capable subagent (if ever needed) | `invoke_subagent` with `TypeName: "self"` | Inherits parent tools/capabilities in a separate conversation context. Not used for read-only review/investigation/verification roles. |
 | Communicate with a running/paused subagent | `send_message` | Sends a follow-up message by `conversationId`. Used only for targeted follow-up; never to leak peer outputs across reviewers. |
 | List or terminate subagents | `manage_subagents` | `Action: "list"` inspects direct subagents; `Action: "kill"` with `ConversationIds: [...]` closes consumed AIVV-owned handles. |
@@ -50,15 +64,15 @@ Antigravity's `invoke_subagent` tool launches each subagent in a fresh, isolated
 - **Sequential dispatch:** launch one `invoke_subagent` call at a time for batches containing `CRITICAL` findings.
 - **Reactive wakeup (no polling):** `invoke_subagent` returns a `conversationId` immediately and runs asynchronously. Do **not** poll in a loop or run shell `sleep` commands; end the turn with no further tool calls and Antigravity automatically wakes the orchestrator as each subagent sends its result via `send_message`. Wait until all dispatched subagents in the round have reported before synthesis or reconciliation.
 - **Model selection:** omit `Model` (defaults to `"inherit"`) unless the user explicitly requested a different model tier.
-- **Handle tracking and cleanup:** record each returned `conversationId` in the AIVV handle table with `output_consumed: false`. Once its output is integrated (and for `/aivv`, after the durable Step 7.5 log write), mark `output_consumed: true` and close only AIVV-owned handles using `manage_subagents(Action: "kill", ConversationIds: [...])`. Never use `Action: "kill_all"` if non-AIVV subagents may be active. Cleanup failures are warnings and do not discard consumed output.
+- **Handle tracking and cleanup:** record each returned `conversationId` in the AIVV handle table with `output_consumed: false`. Mark it consumed once integrated. For `/aivv`, close consumed handles after the Step 7.5 publication attempt, including on halt; a failed publication is not a save and must not open the viewer or chain to a fix. Use `manage_subagents(Action: "kill", ConversationIds: [...])` only on owned handles. Never use `Action: "kill_all"` if non-AIVV subagents may be active. Cleanup failures are warnings and do not discard consumed output.
 
 ---
 
 ## Read-only enforcement and unused Claude Code assets
 
-On Antigravity, read-only isolation for reviewers, investigators, fix-plan challengers, and verifiers is enforced natively by the built-in `research` subagent (`TypeName: "research"`), which runs in a read-only sandbox with no write tools and no network access.
+Use the built-in `research` role and explicitly forbid edits and out-of-scope tools. Treat write enforcement as partial for AIVV's capability rules: apply the shared workspace-drift checks and do not claim an independently tested denial boundary. An unchanged checkout is evidence of observed behavior, not proof of enforced permissions.
 
-- **`agents/reviewer.md`, `agents/investigator.md`, and `hooks/hooks.json` are Claude Code-specific and intentionally unused by Antigravity.** `agy plugin validate` reports frontmatter errors on `agents/*.md` (Claude Code's comma-separated `tools:` string) and a warning on `hooks/hooks.json` (nested hooks path). Antigravity skips those files while loading all 5 canonical skills cleanly; do not alter `agents/*.md` or `hooks/hooks.json` in a way that breaks Claude Code compatibility.
+- **`agents/reviewer.md`, `agents/investigator.md`, and `hooks/hooks.json` are Claude Code-specific and unused by Antigravity.** On `agy` 1.5.22 the validator exited nonzero with two frontmatter errors (Claude Code's comma-separated `tools:` string) and a warning about the nested hooks path. The enabled plugin listed all five canonical skills, but this is not a clean validator pass.
 - **Visibility note (`methodology`):** Like Hermes Agent, Antigravity loads all `skills/*/SKILL.md` directories in the plugin, so `methodology` appears in the skill list alongside `aivv`, `aivv-fix`, `aivv-view`, and `aivv-calibrate`. `methodology` remains shared support material and is not a standalone workflow.
 
 ---
@@ -92,9 +106,9 @@ Declared against the canonical vocabulary in [runtime-contract.md](../runtime-co
 | `can_parallelize_agents` | `available` | Multiple `invoke_subagent` calls in one turn execute concurrently with reactive wakeup on completion. |
 | `can_read_conversation_history` | `available` | Active orchestrator has access to the current conversation context; mark any unavailable/compacted fields explicitly. |
 | `can_read_tool_history` | `available` | Active orchestrator sees files read/edited/commands run in the current session. |
-| `can_enforce_readonly` | `available` | Enforced natively by Antigravity's built-in `research` subagent (read-only sandbox, no write tools, no network access). |
-| `can_write_project_state` | `available` | Orchestrator writes validated state/calibration through `$AIVV_ROOT/tools/storage-paths.mjs` via `run_command`. |
-| `can_invoke_peer_skill` | `partial` | Antigravity does not expose a programmatic `Skill` tool to auto-invoke a peer slash command in-turn, but the orchestrator can read `$AIVV_ROOT/skills/aivv-fix/SKILL.md` (or `skills/aivv/SKILL.md`) via `read_file` and continue in-session with explicit `--review-id=<id>` handoff, or halt with a manual-resume banner when a clean command boundary is required. |
+| `can_enforce_readonly` | `partial` | Use `research` and the shared drift checks. The native smoke test did not exercise write or network denials. |
+| `can_write_project_state` | `conditional` | Use `storage-paths.mjs` through `run_command`; stop on storage denial. A file written by the baseline run was not necessarily schema-valid. |
+| `can_invoke_peer_skill` | `partial` | No programmatic `Skill` tool. Forward handoff uses the shared durable review ID rules; reverse chaining uses the existing manual-resume route. |
 | `can_emit_runtime_probe_scaffolds` | `available` | Orchestrator can write reviewable Playwright probe scaffolds via `write_file` / Node helpers. |
 | `can_ingest_runtime_results` | `available` | Orchestrator can run `node "$AIVV_ROOT/tools/runtime-evidence.mjs" ingest` via `run_command`. |
 | `can_invoke_playwright_mcp` | `conditional` | Optional; available only if a browser/Playwright/Chrome DevTools MCP server is configured in the user's Antigravity session. |
@@ -115,7 +129,7 @@ agy plugin enable aivv
 agy plugin list
 ```
 
-See [INSTALL.md](https://github.com/iliaim/AIVV/blob/main/INSTALL.md) for update and uninstall steps. After installation, start a new Antigravity session (or reload plugins) to use `/aivv`, `/aivv-fix`, `/aivv-view`, and `/aivv-calibrate`.
+See [INSTALL.md](https://github.com/iliaim/AIVV/blob/main/INSTALL.md) for update and uninstall steps. After installation, start a new Antigravity session (or reload plugins) and start with `/aivv`.
 
 ---
 

@@ -206,11 +206,22 @@ per-invocation shard `<calibration_dir>/<lens>/<invocation-id>.jsonl`
 
 ## Step 7.5: Review Log
 
-Read `review-log-schema.md`. Write `review-<invocation_id>.json` for every
+Before building the log, record `decision_checkpoint` using the decision
+checkpoint section of `auto-chain-handoff.md`, even when no chain is requested.
+That step records the decision but does not invoke a fix.
+
+Read the publish rule at the top of `review-log-schema.md`. Use only
+`storage-paths.mjs publish-review` to save a review for every
 actual review that resolved and announced scope/method and ran, including clean
 reviews. Do not write it for a review held on a genuine scope or authority
 question. Persist lens detection, scope-resolution audit, plan_review, severity calibration, predecessor linkage, and
 impact-likelihood extension fields.
+
+Only on successful publication, show `Review saved: <full id>` (no private
+paths). Follow `review-log-schema.md` for when to offer the read-only reopen
+command. Do not open the viewer or chain to fix on a lock-cleanup warning.
+If publication halts, say the findings were shown but not saved; skip
+Step 7.6 and Step 8 and do not offer a view link. Still perform cleanup.
 
 ## Step 7.5.5: Cleanup
 
@@ -218,12 +229,13 @@ Read `review-dispatch-lifecycle.md` before cleanup.
 
 ## Step 7.6: Viewer Hook
 
-Read `viewer-hook.md` only when viewer behavior is enabled.
+Read `viewer-hook.md` only after publication succeeds and viewer behavior is
+enabled.
 
 ## Step 8: Auto-Chain
 
-Read `auto-chain-handoff.md` only when `/aivv --fix` or config auto-chain is
-requested. Chain via durable `--review-id`, propagate `--target=` and
+Use the durable handoff section of `auto-chain-handoff.md` only after publication
+succeeds and `/aivv --fix` or config auto-chain is requested. Chain via durable `--review-id`, propagate `--target=` and
 `--dry-run`, and run stale-cache canary behavior before relying on fresh install
 state.
 

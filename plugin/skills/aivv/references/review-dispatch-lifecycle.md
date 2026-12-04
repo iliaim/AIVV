@@ -114,8 +114,9 @@ Dispatch one cold `aivv:reviewer` with Step 4 prompt. Track immediately:
 {"reviewer_label":"solo","role":"aivv:reviewer","dispatch_path":"native","output_consumed":false}
 ```
 
-Set `output_consumed:true` only after synthesis/presentation and durable Step
-7.5 log write. Add optional `reviewer_roster`; native model provenance is exact
+Set `output_consumed:true` when the result is integrated into synthesis. Close
+the consumed handle after Step 7.5's publication attempt, including on halt.
+Add optional `reviewer_roster`; native model provenance is exact
 if known, otherwise `model:"inherited"` and
 `model_source:"host-inherited-unreported"`.
 
@@ -126,8 +127,8 @@ if known, otherwise `model:"inherited"` and
 run preflight above.
 
 <!-- ANTIGRAVITY-SPECIFIC --> Antigravity dispatch uses `invoke_subagent` with
-`TypeName: "research"` (built-in read-only sandbox, no network access, no parent
-conversation history) and reactive wakeup (no polling); close consumed handles
+`TypeName: "research"` and an explicit read-only evidence packet. Use the
+adapter's partial-enforcement drift checks and reactive wakeup (no polling); close consumed handles
 via `manage_subagents(Action: "kill", ConversationIds: [...])`. See
 [antigravity.md](../../../.aivv/platform-adapters/antigravity.md).
 
@@ -163,7 +164,8 @@ only and must repeat the degradation banner in Step 6 output.
   reviewer handle at `output_consumed:false`; surface reason and log a warning.
 - Same-model homogeneous consensus is partial independence, not proof; multi-lens
   adds methodological diversity but convergence is still not infallible.
-- After durable Step 7.5 log write, close all AIVV-owned native reviewer handles
-  whose outputs are consumed. Cleanup failures are non-fatal warnings. Do not
+- After the Step 7.5 publication attempt, close all AIVV-owned native reviewer
+  handles whose outputs are consumed, even if publication halted. Cleanup
+  failures are non-fatal warnings. Do not
   auto-chain into `/aivv-fix` while consumed handles remain open unless cleanup
   failed and was surfaced.

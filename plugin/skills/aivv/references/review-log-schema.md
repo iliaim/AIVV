@@ -9,6 +9,42 @@ by workspace drift (earlier preamble writes: `scope-confirmation.md` Section 4).
 The orchestrator writes this
 log; reviewer agents are read-only.
 
+## Publish the Review
+
+Stage the complete JSON candidate in private invocation scratch. Use the pinned
+`AIVV_ROOT` and the same storage context resolved at invocation start:
+
+```bash
+node "$AIVV_ROOT/tools/storage-paths.mjs" publish-review \
+  --context "$storage_context_file" --source "$candidate"
+```
+
+This is the only new-review write route. It checks the staged bytes against the
+strict new-write contract, including the invocation/proposal/scope/method
+binding. Set `target_project`, `review_scope.target_project`, and
+`review_scope.state_target` to the bound context's canonical `target`. The
+helper derives the filename from the validated `id` and creates the record under
+the target lock, refusing an existing ID in active state or archive. A new
+review must not name a fix; only a verified backfill sets that link. Do not
+run a separate validator and generic `write` to publish a review.
+
+On success, use the returned full `id` and show `Review saved: <id>` even for a
+clean review. If the identity is reliable, the bound target is the normal Git
+checkout root (not a subtarget or a different checkout), and the viewer can
+access the store with no lock warning, offer
+`From the same checkout: /aivv-view <full-id> --summary`.
+Otherwise show the ID only and explain that reopening needs the original bound
+store or context. Do not print a scratch context filename, a private path, or
+a fix command in this footer.
+
+Surface any returned cleanup warnings without retrying publication.
+If `STORAGE_REVIEW_LOCK_CLEANUP_FAILED` was returned, defer the viewer and fix
+chain until the storage lock is recovered. Do not show private paths in the
+default summary. On any halt or write error, say `Review findings shown; review
+not saved` with a safe reason.
+Repair and retry only through `publish-review`; unless it succeeds, do not
+claim a save, show a view link, run the viewer hook, or auto-chain to fix.
+
 Invocation ID format: `YYYY-MM-DDTHH-MM-SS-<4-char-random-hex>`, computed at
 invocation start.
 
@@ -30,8 +66,8 @@ Emit schema-version-2 logs in this order when present:
 11. `trust_summary`
 12. `decision_checkpoint`
 13. `assurance_plan` when findings need objective closure evidence
-14. optional audit blocks: `review_scope`, `plan_review`,
-    `review_prompt_profile`, `reviewer_evidence_packet`, `reviewer_roster`,
+14. required publication audit blocks: `review_scope`, `review_prompt_profile`,
+    `reviewer_roster`; optional `plan_review`, `reviewer_evidence_packet`,
     `lens_detection`, `severity_calibration`
 15. optional `workspace_sha_start`, `workspace_sha_end`
 16. `findings`
@@ -110,35 +146,15 @@ target match, an intervening `/aivv-fix`, and Jaccard overlap of finding files
 >= 0.7. First match wins and records `predecessor_review_id` plus
 `predecessor_detection_method:"auto-heuristic"`.
 
-## Pre-Write Gate
+For predecessor fix backlinks on an existing review, use the separate
+[`backfill-review` route](../../aivv-fix/references/document-and-calibration.md#predecessor-backfill-on-fix-log--review-log).
+It preserves legacy review readability without accepting legacy shape for new
+reviews.
 
 Prefer building and validating the candidate in one step with `aivv-review-log.mjs`:
 
 ```bash
 node "$AIVV_ROOT/tools/aivv-review-log.mjs" <request.json | -> > <new-review-log.json>
-```
-
-Before writing, materialize the complete candidate to a temp JSON file and run:
-
-```bash
-# Use the AIVV_ROOT pinned and preflighted at this `/aivv` invocation's start;
-# invoke the validator by absolute path without resolving a second root.
-node "$AIVV_ROOT/tools/pre-write-validator.mjs" --review-log <new-review-log.json>
-```
-
-It must return `{"status":"pass","reason":"pass"}`. Any `halt` means fix the
-in-memory synthesis and retry. For actual review writes, it requires the full
-invocation/proposal/scope/method binding. To update an existing historical
-review log during fix backfill, use `--review-log-backfill`; that mode preserves
-legacy readability and does not authorize dispatch or a new review. It requires
-the invocation storage context and exact stored relative path, verifies an
-existing same-ID review, rejects changes outside the `fix_invocation_id`
-backfill, and confirms the referenced fix log points to that review:
-
-```bash
-node "$AIVV_ROOT/tools/pre-write-validator.mjs" \
-  --review-log-backfill <candidate-review-log.json> \
-  --context "$storage_context_file" --relative "$source_review_relative_path"
 ```
 
 Every structured audit block is checked against its durable shape: `review_scope`,
@@ -149,13 +165,6 @@ malformed one halts with a reason naming the block (e.g.
 with `kind` + `summary` (never bare strings), and `review_prompt_profile.redaction_summary`
 as an object (never a prose string): both shapes were written by real orchestrators
 obeying an earlier version of this file, and both break `aivv view --html`.
-
-After a passing producer gate, publish the staged candidate:
-
-```bash
-node "$AIVV_ROOT/tools/storage-paths.mjs" write --context "$storage_context_file" \
-  --area state --relative "review-$invocation_id.json" --source "$candidate"
-```
 
 Include additive `storage_context` provenance as permitted by the durable schema:
 `instance_key`, bound `target_project`, and original `policy_target`. Resolve
@@ -239,8 +248,7 @@ Runtime evidence must carry manifest identity: `probe_id`, `review_id`,
 ## Voided And Error Handling
 
 If Step 6.0 voided the review with `WORKSPACE_DRIFT_VOIDED_REVIEW`, do not write
-a review log. If the write fails after output was already presented, warn the
-user; the review still completed, but the audit artifact was lost.
+a review log. On a publication failure follow the not-saved rule above.
 
 ## Canonical Example (Validator-Verified)
 

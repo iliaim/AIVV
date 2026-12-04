@@ -65,22 +65,23 @@ Historical logs are not rewritten in place by compatibility tooling. Use `node "
 
 Retain `FixSession.source_review_relative_path` from review-ID resolution and
 use that exact selected relative path for both the read and write, including an
-`archive/` prefix. Do not create a root duplicate for an archived review. Read
-the originating review through shared storage `read` first. Stage the
-reviewed backfill in private scratch, then publish under the target lock:
+`archive/` prefix. Do not create a root duplicate for an archived review. After
+the fix log is saved, read the originating review through shared storage `read`
+and stage the backfill in private scratch:
 ```bash
-source_review_id="$(jq -r .source_review_id <fix-log>)"
-fix_id="$(jq -r .id <fix-log>)"
-source_review_relative_path="<FixSession.source_review_relative_path>"
 node "$AIVV_ROOT/tools/storage-paths.mjs" read --context "$storage_context_file" \
   --area state --relative "$source_review_relative_path" > "$review_snapshot"
 jq --arg fid "$fix_id" '. + {fix_invocation_id: $fid}' "$review_snapshot" > "$candidate"
-node "$AIVV_ROOT/tools/pre-write-validator.mjs" \
-  --review-log-backfill "$candidate" --context "$storage_context_file" \
-  --relative "$source_review_relative_path"
-node "$AIVV_ROOT/tools/storage-paths.mjs" write --context "$storage_context_file" \
-  --area state --relative "$source_review_relative_path" --source "$candidate"
+node "$AIVV_ROOT/tools/storage-paths.mjs" backfill-review --context "$storage_context_file" \
+  --relative "$source_review_relative_path" --source "$candidate"
 ```
+
+Use the persisted fix log's `id` as `fix_id`. The helper re-reads the exact
+review and linked fix log under one target lock, verifies the fix points back
+to the same review ID and relative path, and checks that only
+`fix_invocation_id` changes. It cannot create a review or replace a different fix
+link. On halt, leave the review unchanged and report the backfill failure
+separately from the saved fix log. Do not fall back to generic `write`.
 
 ## Calibration write-specs (JSONL append)
 
