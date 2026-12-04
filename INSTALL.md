@@ -1,6 +1,13 @@
 # Installing AIVV
 
-AIVV shares review workflows and data contracts across hosts, with host adapters for tools, permissions, agent dispatch, and installation. See the [Codex adapter](plugin/.aivv/platform-adapters/codex.md) for verified Codex coverage and limits.
+## Host support
+
+| Host | Review route and limits |
+| --- | --- |
+| [Claude Code](#claude-code) | Native plugin and bundled reviewer agents. |
+| [Antigravity CLI](#antigravity-agy) | Native review dispatch verified on `agy` 1.5.22. The review was viewable; strict publication and a sandboxed fix handoff are separate checks. |
+| [Codex](#codex-plugin) | Native plugin plus separately installed reviewer profiles. The parent session determines effective reviewer permissions; the extra hook is unverified. |
+| [Hermes Agent](plugin/.aivv/platform-adapters/hermes-agent.md) | Experimental skill discovery only, not operational review or remediation. |
 
 ## Claude Code
 
@@ -34,13 +41,14 @@ agy plugin enable aivv
 agy plugin list
 ```
 
-Start a new Antigravity session (or reload plugins) and run `/aivv` or `/aivv-fix` in any repository you want reviewed.
+Start a new Antigravity session (or reload plugins) and run `/aivv` in the repository you want reviewed. Use the CLI adapter's [evidence and limits](plugin/.aivv/platform-adapters/antigravity.md) before relying on a chained fix.
 
 ### Notes and maintenance
 
-- **Read-only isolation:** Antigravity enforces read-only isolation natively via its built-in `research` subagent (`invoke_subagent` with `TypeName: "research"`). The Claude Code-specific `agents/*.md` and `hooks/hooks.json` files are intentionally unused by Antigravity; `agy plugin validate` reports frontmatter errors on `agents/*.md` and a warning on `hooks/hooks.json` while confirming all 5 canonical skills load cleanly.
+- **Validator vs. installed behavior:** On `agy` 1.5.22 the shared package validator detected five skills but exited nonzero: it skipped two Claude-specific agent definitions and warned about the Claude hook layout. The enabled plugin still ran a native review with two built-in `research` subagents. Do not treat a nonzero validator result as a clean pass; investigate any additional diagnostics.
+- **Storage:** The macOS terminal sandbox can deny access to AIVV's external store under `~/Library/Application Support/AIVV`. A denied workflow must stop and say which operation failed; a successful review does not prove a fresh sandboxed `/aivv-fix` can access that store.
 - **Skill visibility:** Antigravity loads all `skills/*/SKILL.md` directories in the plugin, so the support-only `methodology` skill also appears alongside `/aivv`, `/aivv-fix`, `/aivv-view`, and `/aivv-calibrate`.
-- **Requirements:** `git` and `node` on `PATH` (plus `jq` 1.6+ for `/aivv-view`). See the [Antigravity adapter](plugin/.aivv/platform-adapters/antigravity.md) for tool mappings, capability flags, and lifecycle details.
+- **Requirements:** `git` and `node` on `PATH`; `/aivv-view` also requires Bash and `jq` 1.6+. See the [Antigravity adapter](plugin/.aivv/platform-adapters/antigravity.md) for tool mappings and lifecycle details.
 - **Update:** pull the latest AIVV checkout and reinstall:
 
   ```bash
@@ -63,15 +71,15 @@ codex plugin add aivv@aivv
 
 Start a new Codex chat and ask: `Review the changes in this repository with AIVV.`
 
-The native plugin packages AIVV's skills and support files. AIVV's custom read-only reviewer and investigator `.toml` profiles still require the installer below. The [adapter notes](plugin/.aivv/platform-adapters/codex.md) record the verified coverage and limits.
+The native plugin packages AIVV's skills and support files. AIVV's custom reviewer and investigator `.toml` profiles still require the installer below. The [adapter notes](plugin/.aivv/platform-adapters/codex.md) record the verified coverage and limits.
 
-The plugin and the standalone `aivv-runtime` have separate update paths. If you use the standalone installation alongside the plugin, rerun the [Codex agent profiles installer](#codex-agent-profiles) from the matching AIVV checkout when updating the plugin.
+The native plugin and [standalone Codex installation](#standalone-codex-install-and-agent-profiles) have separate update paths. When updating a setup that uses both, rerun the standalone installer from the matching AIVV checkout.
 
-Codex skips bundled plugin hooks until a user reviews and trusts the current hook definition. Review `plugin/hooks/hooks.json` and `plugin/tools/investigator-bash-guard.mjs` before enabling the AIVV hook. If the hook is not trusted, Codex still enforces the profile's read-only sandbox, but the additional command allowlist from the hook is not active.
+Codex skips bundled plugin hooks until the user trusts the exact definition. AIVV's extra command allowlist has not been verified on Codex; don't rely on it as a sandbox. Review agents inherit the parent session's effective permissions. Use a read-only parent session when the review needs enforced read-only access.
 
-## Codex agent profiles
+## Standalone Codex install and agent profiles
 
-Clone the repository, make sure `node` is on `PATH`, and run the installer for your shell.
+Clone the repository, make sure `node` is on `PATH`, and run the installer for your shell. It installs standalone skills, the shared `aivv-runtime`, and reviewer and investigator profiles in the selected Codex root.
 
 ```bash
 ./scripts/install-codex.sh --scope user

@@ -10,13 +10,26 @@ End-to-end workflow for resolving IV&V findings: root cause analysis, strategic 
 
 **Use for:** `/aivv` findings, "fix/resolve/remediate these findings" requests, a task file's `review_tracking.open_issues`, or bugs raised in the session without a formal review. **Not for:** exploratory review (`/aivv`) or formal task sign-off (`/complete-review`, optional).
 
+## Start here: choose the route before state work
+
+1. **Help.** For `--help`, print usage and return: no state, no dispatch, no runtime preflight. Usage: `/aivv-fix [task-id | "finding" | --review-id=<id> | --resume <id> | --resolve <id> | --action-request=<uuid> --target=<dir> | --incident <id> | --problem <id> | --issue <id> | --github-issue <selector>] [--target=<dir>] [--dry-run]`; registry shortcuts: `--list-wont-fix` or `--forget-wont-fix=<identifier>` (`--dry-run` previews removal).
+2. **Pin the runtime.** Use the existing bootstrap ([repository notes](../../.aivv/runtime-root.md#helper-resolution)). Honor its root overrides (`AIVV_ROOT`, `CLAUDE_PLUGIN_ROOT`, `PLUGIN_ROOT`, in that order) or explicit `AIVV_RUNTIME_ROOT_HELPER`. Otherwise use `$(cd -P "<skill-directory>/../.." && pwd)/.aivv/runtime-root.mjs` for a native plugin so linked skill folders resolve to the physical plugin root, `<skill-directory>/.aivv/runtime-root.mjs` for a standalone bootstrap, or `<skill-directory>/../../aivv-runtime/.aivv/runtime-root.mjs` for the legacy Codex layout without a local bootstrap. Start from the absolute directory of the loaded skill, not the working directory. Run `node "<absolute-bootstrap-path>" --preflight aivv-fix "<skill-directory>"` once and export its absolute result as `AIVV_ROOT` (standalone selects `<codex-root>/aivv-runtime`). If the bootstrap is missing or preflight fails, report `AIVV_INSTALLATION_INCOMPLETE` once and stop.
+3. **Validate the route.** Read `$AIVV_ROOT/skills/aivv-fix/references/fix-flags.md`. Reject selector conflicts and verify the selected mode (registry read, dry-run preview, or write-capable workflow) before binding target state. Do not require write access for a read-only route.
+4. **Bind target state once.** Read `$AIVV_ROOT/.aivv/target-resolution.md` and cache the context from `$AIVV_ROOT/tools/storage-paths.mjs resolve` before maintenance, collection, or dispatch. Reuse that context after cwd changes and on handoff. `session_changes.target_project` is the immutable base for finding file references. Write no local `.aivv/state/` migration markers.
+5. **Registry early exits.** `--list-wont-fix` and `--forget-wont-fix` (read-only with `--dry-run`) still need bound target state. Run the registry's selected-state checks and [registry handler](references/wont-fix-registry-handlers.md), then return without ordinary maintenance, progress, or dispatch. Check write capability before an actual registry removal.
+6. **Collect only the selected source.** For a fix workflow, continue at Step 1.0. Resolve lifecycle or Action Inbox selectors when selected, then load only the relevant collector or resolver. For `--review-id` (also `--resume`/`--resolve`), never fall back to conversation, even if the selected record is missing or unusable. `--dry-run` skips maintenance writes and stops at Step 4.3; other routes keep all write gates. Follow the Hand back rules on workflow exits.
+
+### Operational reference lookup
+
+The loaded entrypoint and bootstrap locate the runtime; they are not sources for later procedures. After pinning, read same-skill procedures under `$AIVV_ROOT/skills/aivv-fix/references/`, shared contracts and host adapters under `$AIVV_ROOT/.aivv/`, and cross-skill documents under `$AIVV_ROOT/skills/`. Use absolute paths for reads and helpers. Relative Markdown links are for repository browsing; if following one operationally, start from the document's counterpart in the pinned tree, not the loaded standalone copy. If a required pinned asset is missing or unreadable when needed, halt with `AIVV_INSTALLATION_INCOMPLETE`; do not fall back to bootstrap files, the target project, another cache, or another version. Read only the assets triggered by the selected route and step.
+
 ## Standing rules
 
 These hold for the whole run. After a context compaction, re-read this block and the persisted fix log before continuing.
 
 - **Fixed scope.** The Step 1.9 `authorized_scope` snapshot is immutable: carry it unchanged into every investigator, challenger, verifier, and re-entry prompt, and check every proposed file against it before approval or write. Never widen or reopen scope; report the finding unresolved. No fix is written before Step 5 (see the Step 1.9 write-boundary banner).
 - **Dry run writes nothing.** `--dry-run` stops at the Step 4.3 halt, which owns its limits.
-- **One runtime.** `AIVV_ROOT` is pinned once (Target Project Resolution) and never re-resolved; every procedure read and helper call uses `$AIVV_ROOT`.
+- **One runtime.** Never re-resolve `AIVV_ROOT`; apply the operational lookup rule above on re-entry too.
 - **The fix log is the record.** Never rely on `git diff` or `git log` to learn what this run changed: the persisted fix log (`session_changes`) is the source of truth, and other agents may commit in parallel. After a compaction, stop, or Resume, re-read the persisted fix log ([fix-log-contract.md](references/fix-log-contract.md)) instead of rebuilding the plan from memory.
 - **One rework budget.** Every fix-plan re-authoring and verification re-entry draws on one invocation-wide budget ([challenge-loop.md](references/challenge-loop.md)). When it is spent, report unresolved findings with the retry history and stop; do not reopen scope or ask for another approval.
 - **Close what you spawn.** Track and close every subagent handle per [Subagent handles](references/investigation-dispatch.md#subagent-handles).
@@ -26,21 +39,13 @@ These hold for the whole run. After a context compaction, re-read this block and
 
 ## Host notes
 
-<!-- ANTIGRAVITY-SPECIFIC --> In Antigravity, load [antigravity.md](../../.aivv/platform-adapters/antigravity.md) for tool mappings (`read_file`, `edit_file`, `write_file`, `run_command`, `update_steps`, `invoke_subagent` with `TypeName: "research"` for read-only investigators/challengers/verifiers, and `manage_subagents` for handle cleanup).
+<!-- ANTIGRAVITY-SPECIFIC --> In Antigravity, before using host-specific operations read `$AIVV_ROOT/.aivv/platform-adapters/antigravity.md` ([tool mappings](../../.aivv/platform-adapters/antigravity.md)).
 
-<!-- HERMES-AGENT-SPECIFIC --> In Hermes Agent, load the host adapter with `read_file` from `${HERMES_SKILL_DIR}/../../.aivv/platform-adapters/hermes-agent.md` before using host-specific operations. Do not open that sibling path with `skill_view` because Hermes rejects parent traversal. If the template token is unexpanded, stop with `AIVV_INSTALLATION_INCOMPLETE`.
-
-Dispatch operations per host: [Host adapter mapping](references/investigation-dispatch.md#host-adapter-mapping). <!-- Codex-SPECIFIC --> On Codex, **MUST-READ:** [codex-dispatch-preflight.md](references/codex-dispatch-preflight.md) before the first subagent spawn or same-agent fallback.
+<!-- HERMES-AGENT-SPECIFIC --> In Hermes Agent, use `read_file` on `$AIVV_ROOT/.aivv/platform-adapters/hermes-agent.md` before using host-specific operations. Do not use `skill_view` for this shared path.
 
 ## Reference Loading
 
 Read a reference only when a step or condition calls for it. Build investigator, fix-challenger, and verifier prompts with `aivv-fix-records.mjs` per [Building subagent prompts](references/investigation-dispatch.md#building-subagent-prompts); do not read the `*-prompt-template.md` files except as that section allows. Load output schemas ([json-schema.md](references/json-schema.md), [batched-and-challenger-schemas.md](references/batched-and-challenger-schemas.md)) only to parse that dispatch's output.
-
-## Target Project Resolution
-
-**Runtime pin and preflight:** before state maintenance, source parsing, scope questions, or dispatch, resolve the loaded installation once with `node "$(cd -P "<skill-dir>/../.." && pwd)/.aivv/runtime-root.mjs" --preflight aivv-fix "<skill-dir>"`, where `<skill-dir>` is this skill's directory as the host reports it. `.aivv/` is at the plugin root, two levels above the skill directory's real path: `cd -P` follows symlinks first, so a skill reached through a linked skills folder (for example `.claude/skills` -> `../.agents/skills`) finds `.agents/.aivv/`, not `.claude/.aivv/`. Do not count `../..` by hand or pass an unresolved `<skill-dir>/../..` path to `node`, which resolves it without following the link. A standalone skill copy carries its own `.aivv/` inside `<skill-dir>`; it is not under `tools/`. Export the returned absolute path as `AIVV_ROOT`. On `AIVV_INSTALLATION_INCOMPLETE`, show that diagnostic once and stop; do not retry or substitute a workspace/cache copy (a new invocation may start after repair). Allocate the invocation ID per [fix-flags.md](references/fix-flags.md).
-
-**Read before resolving the target project:** [`.aivv/target-resolution.md`](../../.aivv/target-resolution.md): bind and cache the storage context once, before maintenance, collection, or dispatch, with the pinned `tools/storage-paths.mjs resolve` helper (external `<state_dir>`, `<calibration_dir>`); never re-resolve after a cwd change. `session_changes.target_project` is the immutable base for finding file references. Write no local `.aivv/state/` migration markers.
 
 ## Instructions
 
@@ -56,11 +61,11 @@ Host progress tools are named in the active platform adapter.
 
 ### Step 1: COLLECT — Parse Findings from Source
 
-### Step 1.0: Per-invocation preamble (FIRST action in Step 1)
+### Step 1.0: Per-invocation preamble (after target binding)
 
-**MUST-READ:** [`.aivv/state-maintenance.md`](../../.aivv/state-maintenance.md) (the same preamble /aivv Step 1.9 runs) and [fix-flags.md](references/fix-flags.md): usage, Step 1 order, route-first loading, invocation ID, flags.
+**MUST-READ:** `$AIVV_ROOT/.aivv/state-maintenance.md` ([preamble contract](../../.aivv/state-maintenance.md)). Start with read-only checks. Defer any allowed maintenance write until the selected source passes its route checks; never run maintenance writes in a dry run or on a denied route. Allocate or resume the invocation ID per [fix-flags.md](references/fix-flags.md).
 
-**Early exits and lifecycle selectors:** `--list-wont-fix` / `--forget-wont-fix` run [wont-fix-registry-handlers.md](references/wont-fix-registry-handlers.md) and return (skip Steps 1.1–7). A lifecycle selector routes through [lifecycle-route.md](references/lifecycle-route.md) before ordinary source parsing.
+A lifecycle selector routes through [lifecycle-route.md](references/lifecycle-route.md) before ordinary source parsing.
 
 #### POLISH-application behavior and L1-source detection
 
@@ -72,11 +77,11 @@ With `--action-request=<uuid>`, follow [action-inbox.md](references/action-inbox
 
 ### Step 1.05: `--review-id` resolution and failure-mode handling
 
-**MUST-READ:** [review-id-resolution.md](references/review-id-resolution.md) when `--review-id=<id>` is set. After it succeeds, do not fall back to conversation scanning.
+**MUST-READ:** [review-id-resolution.md](references/review-id-resolution.md) when `--review-id=<id>` is set. Do not fall back to conversation scanning on success or failure.
 
 ### Step 1.1: Resolve `/aivv-fix` Preferences
 
-After flags and any `--review-id` resolution, resolve preferences once per **MUST-READ:** [fix-preferences.md](references/fix-preferences.md). Review-id findings come only from the review log. For conversation, literal, or task-file sources, **MUST-READ:** [finding-collection.md](references/finding-collection.md) (signals, fingerprints, wont-fix pre-filter, de-duplication, no-findings message): tag each finding's source label, pre-filter, de-duplicate, and assign stable `F001` IDs.
+After flags and any `--review-id` resolution, resolve preferences once per **MUST-READ:** [fix-preferences.md](references/fix-preferences.md). Review-id findings come only from the review log. For conversation, literal, or task-file sources, **MUST-READ:** [finding-collection.md](references/finding-collection.md) for the selected route and common processing: tag each finding's source label, pre-filter, de-duplicate, and assign stable `F001` IDs. Read Conversation signals only for the conversation route.
 
 ---
 
@@ -110,6 +115,8 @@ Earlier steps may perform only the state maintenance, preference update, or acti
 First, for a finding sourced from `[user-reported]`, `[deferred]`, or `[agent-noted]`, or with `lens: sec`, run [reproducibility-gate.md](references/reproducibility-gate.md), whichever path follows.
 
 **MUST-READ:** [fast-path.md](references/fast-path.md) before the fast path (the only investigator skip) and [investigation-dispatch.md](references/investigation-dispatch.md) before investigator dispatch or same-agent fallback.
+
+**Dispatch trigger (all fix phases):** use the [Host adapter mapping](references/investigation-dispatch.md#host-adapter-mapping) when dispatch is needed. On Codex, before the first native fix-phase spawn or same-agent investigation/verification fallback, read [Codex dispatch preflight](references/codex-dispatch-preflight.md), even if the first trigger is a challenger or verifier rather than an investigator.
 
 ### Step 4: PLAN — Present Investigation Results
 

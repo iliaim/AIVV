@@ -88,13 +88,13 @@ The investigator must prove or disprove each reason with file/grep evidence.
 
 ### Host adapter mapping
 
-Shared operations are the same as `/aivv`: see the Host notes paragraph at the end of the [`/aivv` skill](../../aivv/SKILL.md), the Adapter Operations table in [`.aivv/runtime-contract.md`](../../../.aivv/runtime-contract.md), and the per-host adapters in [`.aivv/platform-adapters/`](../../../.aivv/platform-adapters/). Additional `/aivv-fix`-specific operations:
+Shared operations are the same as `/aivv`: see Host notes in `$AIVV_ROOT/skills/aivv/SKILL.md`, Adapter Operations in `$AIVV_ROOT/.aivv/runtime-contract.md`, and the active host's adapter under `$AIVV_ROOT/.aivv/platform-adapters/`. Additional `/aivv-fix`-specific operations:
 
 <!-- CLAUDE-CODE-SPECIFIC: the table below names Claude Code tool surfaces (Agent / subagent_type) explicitly; Codex and Antigravity columns map to their native equivalents. -->
 
 | Adapter operation | Claude Code | Codex | Antigravity |
 |---|---|---|---|
-| Spawn cold investigator subagent | `Agent` tool with `subagent_type: aivv:investigator` | Subagent dispatch using TOML at `<codex-home>/agents/aivv-investigator.toml` or `<target>/.codex/agents/aivv-investigator.toml` | `invoke_subagent` with `TypeName: "research"` (built-in read-only sandbox; reactive wakeup) |
+| Spawn cold investigator subagent | `Agent` tool with `subagent_type: aivv:investigator` | Subagent dispatch using TOML at `<codex-home>/agents/aivv-investigator.toml` or `<target>/.codex/agents/aivv-investigator.toml` | `invoke_subagent` with `TypeName: "research"` (read-only task; reactive wakeup) |
 | Spawn cold verifier subagent | `Agent` tool with `subagent_type: aivv:reviewer` (Step 6) | Subagent dispatch using `<codex-home>/agents/aivv-reviewer.toml` or `<target>/.codex/agents/aivv-reviewer.toml` | `invoke_subagent` with `TypeName: "research"` (Step 6; close via `manage_subagents`) |
 | Apply edits | `Edit`/`Write` tools | `apply_patch` | `edit_file`/`write_file` tools |
 | Prevention paths | `.claude/hooks/`, `.claude/patterns/`, `.claude/rules/`, or project equivalents | Project-equivalent hook/pattern/rule directories (no `.claude/` assumption); see project conventions | Project-equivalent hook/pattern/rule directories (no `.claude/` assumption); see project conventions |
@@ -108,31 +108,31 @@ Before spawning investigators, run pre-spawn cleanup and track each handle per [
 **Prompt:** build it per [Building subagent prompts](#building-subagent-prompts) with template `investigator`. Fill:
 - `{For each finding in this batch}` loop, one copy per finding: `{finding_id}`, `{severity}`, `{description}`; `{file}` → `file:line`, or `"not specified"`; `{source}` → the source reviewer, or `"user-reported"`.
 - `{authorized_scope}` → copy the immutable `authorized_scope` snapshot from `/aivv-fix` Step 1.9. Do not regenerate it from the current finding summary or accept alternative wording that changes the original goal or boundaries.
-- `{json_schema_absolute_path}` → the absolute path to `references/json-schema.md` within the installed plugin cache at runtime (e.g., `~/.claude/plugins/cache/<marketplace>/aivv/<version>/skills/aivv-fix/references/json-schema.md`). This index links the focused schema references. The orchestrator fills the exact path at dispatch time — the investigator runs in the project's working directory and cannot resolve relative paths back to the skill.
+- `{json_schema_absolute_path}` → `$AIVV_ROOT/skills/aivv-fix/references/json-schema.md`, expanded to an absolute path. This index links the focused schema references; the investigator reads them from the same pinned tree, not from the project's working directory.
 - `{source_signal}` (loop field) → the signal label for each finding from the triage table: `[ivv]`, `[user-reported]`, `[deferred]`, or `[agent-noted]` — must be populated so the investigator calibrates scrutiny appropriately
 - `{clustering}` → the Step 2b clustering rationale for this batch.
 - `{architectural_remediation_assessment}` → the reason-coded object from [Architectural remediation assessment seed](#architectural-remediation-assessment-seed).
 - `{source_log_absolute_path_or_none}` → the absolute path of the source review log or fix log, or `none`.
-- `{investigator_field_definitions_absolute_path}` → the absolute path of this skill's `references/investigator-field-definitions.md`.
+- `{investigator_field_definitions_absolute_path}` → `$AIVV_ROOT/skills/aivv-fix/references/investigator-field-definitions.md`, expanded to an absolute path.
 - `{introduced_by_context}` → JSON-serialized `introduced_by` object from the change-attribution probe above, or the literal string `"(not available)"` when the file is untracked, deleted/renamed at HEAD, or the finding is MINOR/POLISH (the probe skips non-CRITICAL/MAJOR findings). Passed to each CRITICAL/MAJOR finding's investigator as the `## Change Attribution` section in the prompt.
-- `{plugin_root_absolute_path}` → `$AIVV_ROOT`. The investigator reads its role file from this root, never from the target project.
+- `{plugin_root_absolute_path}` → `$AIVV_ROOT`. Any investigator role-file read uses this root, never the target project.
 - `{target_project}` → the session target project absolute path from the canonical target/storage context bound before maintenance; do not infer a provisional target from findings.
 
 **Spawning rules** (host-neutral; each host's specific dispatch syntax in `<!-- CLAUDE-CODE-SPECIFIC -->` aside below):
 - Independent batches (no shared context): dispatch cold investigators in parallel via the host's subagent facility.
 - Batches containing CRITICAL findings: dispatch sequentially (full attention).
 - Maximum 3 parallel investigators at once.
-- All cold investigators load the portable role from `.aivv/prompts/investigator-role.md` (Claude Code: the `aivv:investigator` agent reads it from the plugin root named in its prompt; Codex: inlined into `developer_instructions` of `<codex-home>/agents/aivv-investigator.toml` or `<target>/.codex/agents/aivv-investigator.toml` at install time).
+- The portable role comes from `$AIVV_ROOT/.aivv/prompts/investigator-role.md`. The Claude Code wrapper reads it at dispatch using the root supplied in the prompt; Codex inlines the role into `developer_instructions` of the installed `aivv-investigator.toml`.
 
 If `can_spawn_cold_agents` is unavailable (e.g., Codex `agents.max_depth=0`), fall back to **same-agent investigation** (single pass per batch). Append a `capability_degradations` entry: `"investigator_cold_dispatch_unavailable"`. Mark the resulting investigation in fix-log as `same_agent_investigation: true`. The investigator role still applies — just to the same agent that orchestrates the fix flow, which reads `$AIVV_ROOT/.aivv/prompts/investigator-role.md` before investigating. Apply extra rigor against confirmation bias (the active agent already saw the finding context). On Codex, run the [Codex dispatch preflight](codex-dispatch-preflight.md) before using this fallback.
 
 <!-- CLAUDE-CODE-SPECIFIC -->
-On Claude Code: dispatch via the `Agent` tool with `subagent_type: aivv:investigator`. For parallel batches, emit all Agent calls in a single assistant message. The `aivv:investigator` agent reads the role from the plugin root named in its prompt.
+On Claude Code: dispatch via the `Agent` tool with `subagent_type: aivv:investigator`. For parallel batches, emit all Agent calls in a single assistant message. Pass the pinned plugin root; the wrapper instructs the investigator to read the role first, not preload it via frontmatter.
 
-On Codex: dispatch a subagent declared at `<codex-home>/agents/aivv-investigator.toml` or `<target>/.codex/agents/aivv-investigator.toml`; multiple subagents run in parallel under `agents.max_threads`. The TOML's `developer_instructions` already contains the portable role. If the callable dispatch surface is not initially visible, perform the [Codex dispatch preflight](codex-dispatch-preflight.md) before falling back.
+On Codex: dispatch a subagent declared at `<codex-home>/agents/aivv-investigator.toml` or `<target>/.codex/agents/aivv-investigator.toml`; multiple subagents run in parallel under `agents.max_threads`. The TOML's `developer_instructions` already contains the portable role. Run [Codex dispatch preflight](codex-dispatch-preflight.md) before the first fix-phase spawn or same-agent fallback.
 
 <!-- ANTIGRAVITY-SPECIFIC -->
-On Antigravity: dispatch via `invoke_subagent` with `TypeName: "research"` (built-in read-only sandbox, no parent conversation history) and a task-specific `Role`. For parallel batches, emit up to 3 `invoke_subagent` calls in a single assistant turn and wait via reactive wakeup (do not poll). The investigator reads `$AIVV_ROOT/.aivv/prompts/investigator-role.md` from the prompt. Close consumed handles via `manage_subagents(Action: "kill", ConversationIds: [...])`. See [antigravity.md](../../../.aivv/platform-adapters/antigravity.md).
+On Antigravity: dispatch via `invoke_subagent` with `TypeName: "research"` and a task-specific `Role`. Explicitly scope it to read-only investigation and apply the [Antigravity adapter](../../../.aivv/platform-adapters/antigravity.md)'s partial-enforcement checks. For parallel batches, emit up to 3 calls in a single turn and wait via reactive wakeup (do not poll). The investigator reads `$AIVV_ROOT/.aivv/prompts/investigator-role.md` from the prompt. Close consumed handles via `manage_subagents(Action: "kill", ConversationIds: [...])`.
 
 Wait for all investigators (and any inline analyses) to complete before proceeding.
 

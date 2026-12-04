@@ -7,7 +7,7 @@ AIVV evolves through evidence-gated changes. The roadmap describes possible futu
 - Advisory code review with reviewer and lens selection.
 - A guarded investigate, fix, and verify workflow.
 - Project calibration and read-only review output.
-- Native plugin packages for Claude Code and Codex, and experimental Hermes Agent skill discovery. See [INSTALL.md](../INSTALL.md) for current host support.
+- Native review routes for Claude Code, Antigravity CLI, and Codex, plus experimental Hermes Agent skill discovery. See [INSTALL.md](../INSTALL.md#host-support) for host-specific limits.
 
 ## Under consideration
 

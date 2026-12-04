@@ -12,10 +12,10 @@ This guide is the short path for everyday AIVV use. Common workflows are first, 
 | Require explicit scope approval | `/aivv --ask-scope` | Shows the resolved proposal and waits for approval, even when scope is clear. |
 | Challenge an idea | `/aivv "Should we use Redis here?"` | Treats the quoted text as the review subject. |
 | Review a plan before building | `/aivv --plan docs/plan.md` | Forward-looking review; implementation verification is skipped. |
-| Review and then fix | `/aivv --reviewers=2 --fix` | Chains into `/aivv-fix` after the review log is written. |
+| Review and then fix | `/aivv --reviewers=2 --fix` | Requests a fix handoff after a successful save and any required decision. Some hosts require manual resume. |
 | Preview fixes without applying | `/aivv --reviewers=2 --fix --dry-run` | Investigates and plans only; no remediation writes. |
 | Fix findings from a review | `/aivv-fix --review-id=<review-id>` | Uses the durable review log instead of rescanning chat. |
-| Inspect review output | `/aivv-view` | Browsing and reports read local state; the opt-in `--inbox` route creates a local remediation request. |
+| Reopen a saved review | `/aivv-view <full-review-id> --summary` | Run from the original checkout. If the review used a different bound store or session-only context, follow the saved review's recovery instructions rather than guessing. |
 
 ## Choosing Review Shape
 

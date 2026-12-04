@@ -126,8 +126,12 @@ cycles, each earlier cycle runs Step 7 as the chain unwinds, latest cycle first.
 
 ## Capability-unavailable degradation
 
-If `can_invoke_peer_skill` is `unavailable` on the active host, Step 6.5 surfaces:
+If reverse peer-skill invocation is unavailable on the active host, Step 6.5 surfaces:
 
-> "Outer-loop reverse-chain not available on this host (`can_invoke_peer_skill` unavailable); halting after current /aivv-fix cycle. Re-run `/aivv --fix --root-review-id=<id> --outer-cycle=<N+1>` manually to continue."
+> "Outer-loop reverse-chain not available on this host; halting after current /aivv-fix cycle. Re-run `/aivv --fix --root-review-id=<id> --outer-cycle=<N+1>` manually to continue."
+
+This applies to Antigravity CLI even though it can read the peer skill file.
+Use the same bound target; include an originally explicit `--target` as shown
+above. Do not replace a fresh reverse review with same-agent continuation.
 
 Set `capability_degradations: ["outer_loop_reverse_chain_unavailable"]` in fix-log. Do NOT loop; do NOT use same-agent dispatch as a substitute for the reverse-chain (the independence guarantee requires the fresh `/aivv` invocation to run cold).

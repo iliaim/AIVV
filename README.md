@@ -1,6 +1,6 @@
 # AIVV — Agentic Independent Validation & Verification
 
-AIVV gives an AI coding agent a second, independent opinion. It sends fresh reviewer agents — with none of the original conversation — to check your code, documents, plans, or decisions, then helps you investigate and fix what they find, with safety checks before any change. It works in Claude Code and Codex; Hermes Agent support is experimental (discovery only).
+AIVV gives an AI coding agent a second opinion. It can send fresh reviewers a scoped packet to check your code, documents, plans, or decisions, then help investigate and fix what they find. Start with `/aivv`; reopen a saved result with `/aivv-view`, then decide whether to preview a fix. See [host support](INSTALL.md#host-support) for where each route is available.
 
 ## What it does
 
@@ -29,7 +29,7 @@ codex plugin marketplace add iliaim/AIVV --ref main
 codex plugin add aivv@aivv
 ```
 
-See [INSTALL.md](INSTALL.md) for the Codex reviewer profiles, PowerShell, and Hermes Agent, plus upgrades and removal.
+See [INSTALL.md](INSTALL.md) for Antigravity CLI, the Codex reviewer profiles, Hermes Agent skill discovery, and upgrades and removal.
 
 ## Documentation
 

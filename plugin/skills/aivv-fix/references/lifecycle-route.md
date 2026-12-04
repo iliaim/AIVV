@@ -11,8 +11,8 @@ Read only when `--incident`, `--problem`, `--issue`, or `--github-issue` was ext
 
 If any lifecycle selector was extracted, route it before ordinary source parsing:
 
-1. Reject more than one lifecycle selector with `lifecycle-selector-conflict`.
-2. Resolve the target. If `--target=<dir>` was supplied, pass that directory to the route helper. Without `--target`, use the same Git-root/cwd default and resolved external store. A legacy-only match reports import-needed and never becomes executable implicitly.
+1. Reject more than one lifecycle selector with `lifecycle-selector-conflict` during route validation, before binding or accessing state.
+2. Pass the already-bound target and cached context to the route helper. Do not resolve a second target. A legacy-only match reports import-needed and never becomes executable implicitly.
 3. Run the deterministic route helper:
    ```bash
    node "$AIVV_ROOT/tools/incident-lifecycle-route.mjs" --context "$storage_context_file" --target "<target>" --incident "<id>"

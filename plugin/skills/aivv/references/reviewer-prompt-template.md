@@ -92,6 +92,7 @@ contradictory evidence.
 - Target project: {absolute_path_to_target_project}
 - General review checklist: {absolute_path_to_plugin_root}/skills/methodology/references/general-review-checklist.md
 - Lens file: {absolute_path_to_lens_file}
+- Standards lookup policy: {absolute_path_to_plugin_root}/skills/methodology/references/standards-lookup.md
 - Standards lookup helper: {absolute_path_to_standards_lookup_helper}
 - Review schema: {absolute_path_to_review_schema}
 - Target files: {absolute_paths_to_target_files}
@@ -101,17 +102,15 @@ start, then replace
 `{absolute_path_to_standards_lookup_helper}` with the resulting absolute path.
 Native reviewers must not execute an unresolved `$AIVV_ROOT` command from an
 unrelated consuming-project directory.
-```
 
 ## Standards And Evidence
 
-Before emitting `rule_id`, confirm it with:
-
-```bash
-node "{absolute_path_to_standards_lookup_helper}" --id <RULE-ID>
-```
-
+Follow the Standards Lookup policy in the pointer above or embedded methodology.
+A path alone does not verify a rule. If you cannot verify an applicable rule,
+omit `rule_id`; keep the finding if it otherwise meets the grounding and
+qualification requirements.
 Use `grounded_by` for source provenance and `evidence` for reproducibility.
+```
 
 ## Action Routing
 
