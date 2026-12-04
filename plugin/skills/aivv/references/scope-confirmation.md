@@ -207,9 +207,10 @@ before reviewer prompt construction, dispatch, calibration, review-log writing,
 and fix handoff.
 
 This hold does not imply that no writes occurred: target binding, configuration
-initialization, setup/walkthrough hints, or authorized preamble maintenance may
-already have completed before Step 3.4. Do not claim those earlier writes were
-rolled back or absent.
+initialization, or authorized preamble maintenance may already have completed
+before Step 3.4. Do not claim those earlier writes were rolled back or absent.
+Step 1.9 may emit walkthrough notices before the hold; for native Case A,
+it persists their markers only after successful, warning-free publication.
 
 `--fix` does not change this gate. A held review must not enter `/aivv-fix`.
 

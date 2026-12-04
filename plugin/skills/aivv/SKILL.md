@@ -11,6 +11,13 @@ alone; open references only for an actual review or parser internals.
 
 ## Contract Snapshot
 
+**Native solo (Case A) is a saved-review workflow, not dispatch alone.** For
+an actual review, after preflight read the workflow's Case A gate and the
+[tested intent, completion, and commands](references/review-log-schema.md#native-solo-review-case-a)
+before spawning: **prepare → announce its scope/method and append its suffix →
+dispatch → parse the owned raw message → stage → strict `publish-review` →
+clean up the owned handle**. On halt, clean up without claiming a save.
+
 **Core principle:** advisory IV&V of the confirmed subject. A named document,
 idea, plan, or other artifact is primary; session activity is primary for session
 reviews. Other material supplies relevant evidence and context.

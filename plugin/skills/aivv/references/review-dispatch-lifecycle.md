@@ -57,15 +57,23 @@ Degradation banner:
   Treat findings as a self-checklist, not AIVV review.
 ```
 
-`partial` and `unsupported` are canonical capability statuses defined in
-`.aivv/runtime-contract.md`. If read-only enforcement has either status, capture
-before dispatch:
+Native Case A uses the guard captured by `prepare` in the
+[native solo procedure](review-log-schema.md#native-solo-review-case-a), not
+the shell capture below. For other paths, if read-only enforcement is `partial`
+or `unsupported` per `.aivv/runtime-contract.md`, capture before dispatch:
 
 ```bash
-( cd '<target>' && git --no-optional-locks -c core.fsmonitor=false status --porcelain=v1 -z; echo ''; git --no-optional-locks -c core.fsmonitor=false diff --no-color --no-ext-diff --no-textconv HEAD ) 2>&1
+(
+  git -C "$target_project" --no-optional-locks -c core.fsmonitor=false status --porcelain=v1 -z &&
+  printf '\n' &&
+  git -C "$target_project" --no-optional-locks -c core.fsmonitor=false diff --no-color --no-ext-diff --no-textconv HEAD
+) > "$workspace_snapshot_file"
 ```
 
-Record stdout as `workspace_sha_start`; capture again at Step 6.0. If changed,
+Use the bound `target_project` and a private scratch `workspace_snapshot_file`.
+Preserve stdout as `workspace_sha_start` via a JSON serializer (it contains NULs;
+do not store it in a shell variable); capture again at Step 6.0. Never compare
+partial snapshots from a failed Git command as proof of no drift. If changed,
 void with `WORKSPACE_DRIFT_VOIDED_REVIEW`. This catches tracked-file changes and
 untracked additions/deletions; existing untracked-file content changes remain a
 v0.1 limitation.
@@ -108,17 +116,40 @@ from env vars/model files or Anthropic-internal variants. If false, branch on N.
 
 ## Case A: N = 1
 
-Dispatch one cold `aivv:reviewer` with Step 4 prompt. Track immediately:
+Before dispatch, use [native solo preparation](review-log-schema.md#native-solo-review-case-a)
+and announce its exact `announcement.final_scope` and `announcement.method`.
+Use the prepared method to build the Step 4 prompt. Append the decoded
+`dispatch_suffix` verbatim **to the actual native reviewer prompt**, outside
+the evidence fences. It includes the existing pinned absolute role, checklist,
+lens and `.aivv/schemas/finding.json` paths, the literal modern fields/enums,
+a valid JSONL example, and the clean marker. Do not replace it with a schema
+pointer or keep it only in parent prose. Use the same pinned `finding.json`
+path for the Step 4 review-schema pointer; do not invent an alternate file.
+Pass the combined prompt as a native
+tool argument, not interpolated into a command.
+
+Dispatch one cold `aivv:reviewer`. Track immediately:
 
 ```json
 {"reviewer_label":"solo","role":"aivv:reviewer","dispatch_path":"native","output_consumed":false}
 ```
 
-Set `output_consumed:true` when the result is integrated into synthesis. Close
-the consumed handle after Step 7.5's publication attempt, including on halt.
-Add optional `reviewer_roster`; native model provenance is exact
-if known, otherwise `model:"inherited"` and
-`model_source:"host-inherited-unreported"`.
+Use only the raw result from that recorded handle. On Antigravity, accept the
+owned conversation's `send_message` body in one message: findings use prose
+and the top-level trailing `jsonl` block; a clean result is only a fenced
+`jsonl` block containing `(no findings)`, with no heading or prose. Ignore unowned
+messages and completion notices as result sources. Store the body unchanged
+in private scratch using a host file tool, not a shell heredoc or generated
+command. The parent parses it before rendering the Trust Card and uses the
+same bytes for staging. Only a `REVIEWER_OUTPUT` error warrants one targeted
+correction: send the indicated field and expected contract to the same handle,
+asking for one complete replacement message based on the same scoped evidence.
+Do not ask unrelated reviewers or retry a second time. After the correction,
+re-run `parse` (which rechecks workspace drift) before staging the replacement.
+Do not patch JSON or invent missing values. A `PARENT_INPUT` error is not a
+reviewer correction. If the attempt fails, close only the owned handle and
+skip calibration, view, and chain. Set `output_consumed:true` when the result is integrated
+and staged successfully; close the handle after the publication attempt, including on halt.
 
 <!-- CLAUDE-CODE-SPECIFIC --> Claude Code dispatch uses one `Agent` call with
 `subagent_type: aivv:reviewer`.
@@ -128,7 +159,7 @@ run preflight above.
 
 <!-- ANTIGRAVITY-SPECIFIC --> Antigravity dispatch uses `invoke_subagent` with
 `TypeName: "research"` and an explicit read-only evidence packet. Use the
-adapter's partial-enforcement drift checks and reactive wakeup (no polling); close consumed handles
+Case A guard and the adapter's reactive wakeup (no polling); close owned handles
 via `manage_subagents(Action: "kill", ConversationIds: [...])`. See
 [antigravity.md](../../../.aivv/platform-adapters/antigravity.md).
 

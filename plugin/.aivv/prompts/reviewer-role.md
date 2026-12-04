@@ -122,9 +122,9 @@ Do not set `fix-now` merely because severity is MAJOR. A MAJOR with uncertain ro
 
 Legacy-minimal envelopes remain accepted only for backward compatibility.
 
-For a clean review, explicitly say there are no findings and emit a `jsonl` block containing only `(no findings)`. Missing or malformed output is not a clean result.
+For a clean review, follow the Case A native dispatch suffix when present: return just its fenced `jsonl` block containing `(no findings)`, with no heading or prose. Otherwise explicitly say there are no findings and emit a `jsonl` block containing only `(no findings)`. Missing or malformed output is not a clean result.
 
-Do NOT replace prose with JSON. Prose reasoning is load-bearing; the sidecar is a machine-readable tail.
+For nonempty reviews, do NOT replace prose with JSON. Prose reasoning is load-bearing; the sidecar is a machine-readable tail.
 
 ## Information Hierarchy
 

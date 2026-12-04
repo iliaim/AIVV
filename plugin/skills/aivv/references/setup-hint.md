@@ -42,7 +42,9 @@ Substitutions:
 
 No trailing period and no leading emoji.
 
-After rendering, read `~/.aivv/config.json`, set `_setup_hint_shown_at` to the
+For native Case A, after rendering queue `_setup_hint_shown_at` in invocation
+memory for the shared Step 7.5 marker flush. Do not write it in Step 6.
+Otherwise, after rendering, read `~/.aivv/config.json`, set `_setup_hint_shown_at` to the
 current UTC ISO 8601 timestamp, and write the whole config atomically. If read or
 write fails after rendering, warn:
 
@@ -70,9 +72,13 @@ Significance Hint:
 Tip: /aivv-fix investigates and applies targeted remediation for these findings. /aivv --reviewers=N --fix requests auto-chain; consequential findings may still show a Decision Checkpoint, and non-interactive runs may route to dry-run only - this hint won't appear again
 ```
 
-No trailing period.
+No trailing period. For plain native Case A (no explicit fix request), use
+this command-free discovery copy instead: `Tip: Findings describe what was
+observed and how to verify it - this hint won't appear again`.
 
-After rendering, read the user config, initialize `_walkthrough_hints_shown` to
+For native Case A, after rendering queue `first_findings_rendered` in invocation
+memory for the shared Step 7.5 marker flush. Do not write it in Step 6.
+Otherwise, after rendering, read the user config, initialize `_walkthrough_hints_shown` to
 `{}` if absent, set `.first_findings_rendered` to the current UTC ISO timestamp,
 and write the entire config object atomically. Same warning-and-continue behavior
 as setup hint.
