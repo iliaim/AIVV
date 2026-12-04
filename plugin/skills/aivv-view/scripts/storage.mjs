@@ -10,6 +10,22 @@ import { pathToFileURL } from 'node:url';
 
 export async function main(argv, options = {}) {
   const [runtimeRoot, command, ...args] = argv;
+  if (command === 'canonical-review') {
+    const file = fs.realpathSync.native(args[0]);
+    // Shell path handling is line-based. Check the physical path before any
+    // shell substitution can strip a newline from the review or its store.
+    if (file.includes('\n')) {
+      process.stderr.write('aivv view: --review-file resolves to a path containing a newline. Copy the review and its companion records to a path without newlines and retry.\n');
+      process.exitCode = 64;
+      return;
+    }
+    const parent = path.dirname(file);
+    const store = path.basename(parent) === 'archive' ? path.dirname(parent) : parent;
+    // Git Bash can use drive-qualified paths with forward slashes; keep POSIX names literal.
+    const shellPath = (value) => process.platform === 'win32' ? value.replace(/\\/g, '/') : value;
+    process.stdout.write(`${shellPath(file)}\n${shellPath(store)}\n`);
+    return;
+  }
   const { resolveStorage, ensureReportCache, readStorageContext, withExistingStorageReadLock, validateContainedPath } = await import(pathToFileURL(path.join(runtimeRoot, 'tools/storage-paths.mjs')));
   const { isImportPathVisible } = await import(pathToFileURL(path.join(runtimeRoot, 'tools/state-import.mjs')));
   function visible(file) {

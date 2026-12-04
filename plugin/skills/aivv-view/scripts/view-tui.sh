@@ -259,11 +259,13 @@ esac
 STATE_DIR=""
 WONT_FIX=""
 REVIEW_ID=""
+RESOLVED_REVIEW_FILE=""
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --state-dir) STATE_DIR="$2"; shift 2 ;;
     --review-id) REVIEW_ID="$2"; shift 2 ;;
+    --_resolved-review-file) RESOLVED_REVIEW_FILE="$2"; shift 2 ;; # internal: bound by view.sh
     --wont-fix)  WONT_FIX="$2";  shift 2 ;;
     --*)
       echo "view-tui: unknown flag '$1'. Run 'aivv view --help' for usage." >&2
@@ -295,6 +297,7 @@ if ! require_fzf 2>/dev/null; then
   exec bash "$SCRIPT_DIR/view.sh" \
     --state-dir "$STATE_DIR" \
     --summary \
+    ${RESOLVED_REVIEW_FILE:+--review-file "$RESOLVED_REVIEW_FILE"} \
     ${REVIEW_ID:+--review-id "$REVIEW_ID"}
 fi
 
@@ -310,8 +313,10 @@ printf '{"show_polish":false,"group_by":"severity"}\n' > "$TMP_DIR/state.json"
 # ──────────────────────────────────────────────────────────────────────────────
 # Resolve review file (mirrors view.sh prefix-match logic)
 # ──────────────────────────────────────────────────────────────────────────────
-INPUT_FILE=""
-if [ -z "$REVIEW_ID" ]; then
+INPUT_FILE="$RESOLVED_REVIEW_FILE"
+if [ -n "$INPUT_FILE" ]; then
+  : # Already resolved by view.sh; do not select a different review here.
+elif [ -z "$REVIEW_ID" ]; then
   best_file="" best_ts=""
   review_files=()
   while IFS= read -r f; do review_files+=("$f"); done < <(aivv_view_review_files "$STATE_DIR")
@@ -350,13 +355,18 @@ fi
 # ──────────────────────────────────────────────────────────────────────────────
 # Load canonical envelope + humanize into temp findings file
 # ──────────────────────────────────────────────────────────────────────────────
-if [ "${AIVV_VIEW_INCLUDE_HISTORY:-}" = history ]; then WONT_FIX="$(aivv_view_state_for_review "$INPUT_FILE")/wont-fix-registry.json"; fi
+if [ -n "$RESOLVED_REVIEW_FILE" ]; then
+  fix_dir="$STATE_DIR" # view.sh already bound the file to its physical store.
+else
+  fix_dir="$(aivv_view_state_for_review "$INPUT_FILE")"
+  if [ "${AIVV_VIEW_INCLUDE_HISTORY:-}" = history ]; then WONT_FIX="$fix_dir/wont-fix-registry.json"; fi
+fi
 
 loader_json=""
 loader_rc=0
 loader_json=$(bash "$SCRIPT_DIR/view-loader.sh" \
   --file "$INPUT_FILE" \
-  --fix-dir "$(aivv_view_state_for_review "$INPUT_FILE")" \
+  --fix-dir "$fix_dir" \
   --wont-fix "$WONT_FIX") || loader_rc=$?
 if [ $loader_rc -ne 0 ]; then
   echo "aivv view: failed to load '$INPUT_FILE': $loader_json" >&2
