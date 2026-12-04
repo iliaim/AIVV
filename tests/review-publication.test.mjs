@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { makeCheckout } from './support/checkout-fixture.mjs';
 
 const helper = fileURLToPath(new URL('../plugin/tools/storage-paths.mjs', import.meta.url));
+const stager = fileURLToPath(new URL('../plugin/tools/stage-native-solo-review.mjs', import.meta.url));
 
 function fixture(t) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'aivv-publish-')));
@@ -46,7 +47,14 @@ function fixture(t) {
     fs.writeFileSync(file, `${JSON.stringify(value)}\n`, { flag: 'wx', mode: 0o600 });
     return fs.readFileSync(file, 'utf8');
   };
-  return { context, cli, ok, run, runWithCleanupFault, stage, storePath, seed };
+  const stageSolo = (header, findings) => {
+    const headerFile = path.join(root, 'header.json');
+    const findingsFile = path.join(root, 'findings.json');
+    fs.writeFileSync(headerFile, JSON.stringify(header));
+    fs.writeFileSync(findingsFile, JSON.stringify(findings));
+    return spawnSync(process.execPath, [stager, headerFile, findingsFile, source], { encoding: 'utf8', env });
+  };
+  return { context, contextFile, cli, ok, run, runWithCleanupFault, stage, stageSolo, storePath, seed };
 }
 
 const idFor = (index) => `2026-11-05T20-45-00-ab0${index}`;
@@ -108,6 +116,58 @@ function rejected(result, reason) {
   assert.equal(result.stdout, '', 'a halted operation must not print success');
   assert.match(result.stderr, reason);
 }
+
+test('native solo staging round-trips a finding and an explicitly clean review', async t => {
+  for (const clean of [false, true]) await t.test(clean ? 'clean' : 'finding', t => {
+    const f = fixture(t);
+    const { ref, description, ...fields } = review(f.context, 1, 2).findings[0];
+    const header = review(f.context);
+    if (!clean) {
+      header.trust_summary.agreement = 'single';
+      header.assurance_plan = review(f.context, 1, 2).assurance_plan;
+    }
+    const row = { ...fields, id: ref, summary: `${description} É`, file: './src/fixture.js' };
+    const result = f.stageSolo(header, clean ? [] : [row]);
+    assert.equal(result.status, 0, result.stderr);
+    const receipt = f.ok(f.run('publish-review'));
+    assert.equal(receipt.id, header.id);
+    const saved = f.ok(f.cli('read', '--context', f.contextFile, '--area', 'state', '--relative', reviewName(receipt.id)));
+    assert.deepEqual(saved.reviewer_roster[0].finding_refs, clean ? [] : [ref]);
+    if (clean) return assert.deepEqual(saved.findings, []);
+    const git = spawnSync('git', ['hash-object', '--stdin', '--no-filters'], {
+      input: `src/fixture.js:${row.summary.toLowerCase()}\n`, encoding: 'utf8',
+    });
+    assert.equal(git.status, 0, git.stderr);
+    assert.equal(saved.findings[0].ref, ref);
+    assert.equal(saved.findings[0].fingerprint, git.stdout.trim());
+    assert.deepEqual(saved.findings[0].evidence, row.evidence);
+  });
+});
+
+test('native solo staging rejects malformed findings and scope or method drift', t => {
+  const f = fixture(t);
+  const { ref, description, ...fields } = review(f.context, 1, 2).findings[0];
+  const row = { ...fields, id: ref, summary: description };
+  const header = review(f.context);
+  header.assurance_plan = review(f.context, 1, 2).assurance_plan;
+  const badScope = structuredClone(header);
+  badScope.review_scope.final_scope = 'Different scope';
+  const badMethod = structuredClone(header);
+  badMethod.review_scope.scope_confirmation.resolved_method.display = 'Different method';
+  for (const [h, rows, reason] of [
+    [header, [{ ...row, id: 'F-1' }], /finding ID invalid/],
+    [header, [row, row], /finding ID invalid/],
+    [header, [{ ...row, severity: 'LOW' }], /finding-severity-invalid/],
+    [header, [{ ...row, evidence: [] }], /finding-modern-evidence-invalid/],
+    [header, null, /explicit findings array/],
+    [badScope, [row], /review-scope-invalid/],
+    [badMethod, [row], /method/],
+  ]) {
+    rejected(f.stageSolo(h, rows), reason);
+    assert.equal(fs.existsSync(f.storePath(reviewName(header.id))), false);
+  }
+  rejected(f.run('publish-review'), /ENOENT|NOT_FOUND/);
+});
 
 test('generic writes refuse normalized review destinations; typed publication refuses malformed or AGY-shaped payloads', t => {
   const { context, run, stage, storePath } = fixture(t);

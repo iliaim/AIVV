@@ -186,6 +186,43 @@ their original absolute referents.
 
 ## Findings Array
 
+### Native solo review (Case A)
+
+Preserve the native reviewer's JSONL verbatim as a JSON array in private
+scratch. Use `[]` only for an explicit clean response with `(no findings)`;
+do not translate prose into missing fields. Stage a separate header with the
+following inputs (values come from this invocation, never from the example):
+
+```text
+{ id, status: "completed", invoked_at, completed_at, target_project,
+  capability_degradations, trust_summary, decision_checkpoint,
+  review_scope, storage_context,
+  reviewer_roster: [{ display_name, status: "completed", model_source }],
+  review_prompt_profile: { prompt_name: "aivv-review", full_prompt_available: false },
+  warnings, ...applicable audit blocks }
+```
+
+Reuse the exact `review_scope.scope_confirmation` announced before dispatch,
+including its full `resolved_method`. For the Trust Card, record the actual
+single label/lens and use `agreement: "single"` for findings, or `"clean"`
+for an explicitly clean response. Join any assurance or decision refs to
+the sidecar IDs. Run this before marking the native result consumed:
+
+```bash
+node "$AIVV_ROOT/tools/stage-native-solo-review.mjs" \
+  "$header" "$findings_array" "$candidate"
+```
+
+The helper derives the roster and prompt settings from the announced method
+and projects finding IDs, descriptions, and Git-compatible fingerprints. It
+does not repair or invent evidence. On a sidecar error, ask the same reviewer
+once for a field-specific correction against the same scoped evidence. If it
+still fails, show the findings as not saved, close the owned reviewer handle,
+and skip viewer and fix. A successful stage is not a save: use the bound
+publisher above to publish the candidate at Step 7.5.
+
+### Other review modes
+
 For single/same-agent reviews, use parsed reviewer JSONL. For multi-review or
 multi-model, use synthesized post-dedup findings, not raw per-reviewer findings.
 

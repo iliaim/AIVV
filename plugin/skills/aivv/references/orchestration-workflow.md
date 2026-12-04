@@ -196,6 +196,8 @@ For Case D, read `multi-model-dispatch.md`; provider prompts use
 Read `result-rendering-policy.md`. Load `setup-hint.md` or
 `consensus-output-templates.md` only when that policy points to them. For Case D
 synthesis, reopen the synthesis section of `multi-model-dispatch.md`.
+For native solo (Case A), preserve the exact modern sidecar. Do not report
+malformed or missing sidecar output as clean or use it for calibration.
 
 ## Step 7: Self-Calibration
 
@@ -216,6 +218,8 @@ actual review that resolved and announced scope/method and ran, including clean
 reviews. Do not write it for a review held on a genuine scope or authority
 question. Persist lens detection, scope-resolution audit, plan_review, severity calibration, predecessor linkage, and
 impact-likelihood extension fields.
+For Case A, use the native solo staging procedure there before marking the
+result consumed and attempting publication.
 
 Only on successful publication, show `Review saved: <full id>` (no private
 paths). Follow `review-log-schema.md` for when to offer the read-only reopen
