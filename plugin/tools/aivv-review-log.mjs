@@ -7,7 +7,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { incidentTimestamp } from './incident-state.mjs';
-import { validateReviewLogNewWrite } from './pre-write-validator.mjs';
+import { renderBoundReviewMethodDisplay, validateReviewLogNewWrite } from './pre-write-validator.mjs';
 
 const USAGE = [
   'Usage: node aivv-review-log.mjs <request.json | ->',
@@ -40,22 +40,6 @@ function sha1Hex(text) {
   return createHash('sha1').update(text).digest('hex');
 }
 
-function renderMethodDisplay(method) {
-  const reviewers = (method.reviewers || []).map((r) => {
-    const provider = r.provider ?? 'unreported';
-    const model = r.model === 'inherited' ? 'inherited/unreported' : (r.model ?? 'unreported');
-    const reasoning = r.reasoning ?? 'unreported';
-    return `${r.label}/${r.lens} via ${r.dispatch_path} provider=${provider} model=${model} reasoning=${reasoning}`;
-  });
-  const count = method.reviewer_count;
-  const rep = method.replication_count;
-  return `${count} ${count === 1 ? 'reviewer' : 'reviewers'}; mode ${method.review_mode}; ` +
-    `lenses ${(method.lenses || []).join(', ')}; ${method.thoroughness} depth; ` +
-    `${rep} ${rep === 1 ? 'reviewer' : 'reviewers'} per lens; ` +
-    `direction ${method.direction_enabled ? 'on' : 'off'}; severity model ${method.severity_model}; ` +
-    reviewers.join('; ');
-}
-
 function normalizeFinding(finding, index) {
   if (!isObject(finding)) throw new Refusal('review-log-finding-object-invalid', `findings[${index}] must be an object`);
   const ref = finding.ref || `F${String(index + 1).padStart(3, '0')}`;
@@ -68,11 +52,11 @@ function normalizeFinding(finding, index) {
     fingerprint = sha1Hex(`${loc}:${summaryText}`);
   }
   return {
-    id: finding.id ?? ref,
-    ref,
-    quality_profile: 'modern',
-    fingerprint,
     ...finding,
+    id: finding.id || ref,
+    ref,
+    quality_profile: finding.quality_profile || 'modern',
+    fingerprint,
   };
 }
 
@@ -103,11 +87,12 @@ export function buildReviewLog(request, now = new Date()) {
         const m = { ...sc.resolved_method };
         m.review_mode = m.review_mode ?? reviewMode;
         m.reviewer_count = m.reviewer_count ?? reviewerCount;
-        m.lenses = m.lenses ?? lenses;
+        const uniqueLenses = [...new Set(lenses)];
+        m.lenses = m.lenses ?? uniqueLenses;
         m.thoroughness = m.thoroughness ?? 'balanced';
         m.direction_enabled = m.direction_enabled ?? false;
         m.severity_model = m.severity_model ?? 'legacy_4pass';
-        m.replication_count = m.replication_count ?? reviewerCount;
+        m.replication_count = m.replication_count ?? Math.max(1, Math.floor(reviewerCount / Math.max(1, uniqueLenses.length)));
         if (!Array.isArray(m.reviewers) && roster) {
           m.reviewers = roster.map((r) => ({
             label: r.label,
@@ -118,7 +103,7 @@ export function buildReviewLog(request, now = new Date()) {
             reasoning: r.reasoning ?? null,
           }));
         }
-        m.display = renderMethodDisplay(m);
+        m.display = renderBoundReviewMethodDisplay(m);
         sc.resolved_method = m;
       }
       rawScope.scope_confirmation = sc;
@@ -149,9 +134,9 @@ export function buildReviewLog(request, now = new Date()) {
         selected_finding_refs: [],
         recorded_at: nowIso,
       };
-  if (!checkpoint.required && checkpoint.outcome === undefined) delete checkpoint.outcome;
+  if (!checkpoint.required && checkpoint.outcome == null) delete checkpoint.outcome;
 
-  const promptProfile = isObject(request.review_prompt_profile)
+  const promptProfile = (isObject(request.review_prompt_profile) || rawScope?.scope_confirmation)
     ? {
         prompt_name: 'reviewer-prompt-template',
         lens: request.lens ?? 'general',
@@ -161,7 +146,7 @@ export function buildReviewLog(request, now = new Date()) {
         reviewer_count: reviewerCount,
         full_prompt_available: false,
         redaction_summary: { redacted_values: 0, blocked_paths: [], warnings: [] },
-        ...request.review_prompt_profile,
+        ...(isObject(request.review_prompt_profile) ? request.review_prompt_profile : {}),
       }
     : undefined;
 
