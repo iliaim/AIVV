@@ -51,6 +51,7 @@ const PREFLIGHT_FILES = {
     "skills/methodology/references/general-review-checklist.md",
     "tools/storage-paths.mjs",
     "tools/pre-write-validator.mjs",
+    "tools/aivv-review-log.mjs",
     "tools/aivv-prompt-bundle.mjs",
     "tools/native-prompt-boundary.mjs",
     "tools/dispatch.mjs",

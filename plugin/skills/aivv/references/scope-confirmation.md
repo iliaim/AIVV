@@ -43,8 +43,8 @@ direction setting, severity model, replication count, and each reviewer's label,
 lens, dispatch path, provider, model, and reasoning setting. This record is the
 single source for the announcement, dispatch configuration, and audit log.
 Render `display` exactly as:
-`<N> reviewer(s); mode <review_mode>; lenses <L1, L2>; <depth> depth; <M>
-reviewer(s) per lens; direction <on|off>; severity model <model>; <label>/<lens>
+`<N> <reviewer|reviewers>; mode <review_mode>; lenses <L1, L2>; <depth> depth; <M>
+<reviewer|reviewers> per lens; direction <on|off>; severity model <model>; <label>/<lens>
 via <dispatch_path> provider=<provider> model=<model> reasoning=<setting>` for
 each reviewer in roster order, joined by semicolons. The new-write validator
 reconstructs this line and rejects a mismatch. Store unavailable roster values

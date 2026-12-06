@@ -112,6 +112,12 @@ target match, an intervening `/aivv-fix`, and Jaccard overlap of finding files
 
 ## Pre-Write Gate
 
+Prefer building and validating the candidate in one step with `aivv-review-log.mjs`:
+
+```bash
+node "$AIVV_ROOT/tools/aivv-review-log.mjs" <request.json | -> > <new-review-log.json>
+```
+
 Before writing, materialize the complete candidate to a temp JSON file and run:
 
 ```bash
@@ -235,3 +241,152 @@ Runtime evidence must carry manifest identity: `probe_id`, `review_id`,
 If Step 6.0 voided the review with `WORKSPACE_DRIFT_VOIDED_REVIEW`, do not write
 a review log. If the write fails after output was already presented, warn the
 user; the review still completed, but the audit artifact was lost.
+
+## Canonical Example (Validator-Verified)
+
+```json
+{
+  "schema_version": 2,
+  "id": "2026-12-06T08-00-00-a1b2",
+  "command": "aivv",
+  "status": "completed",
+  "invoked_at": "2026-12-06T08:00:00Z",
+  "completed_at": "2026-12-06T08:01:00Z",
+  "target_project": "/path/to/project",
+  "lens": "general",
+  "reviewers": 1,
+  "review_mode": "cold_single_review",
+  "capability_degradations": [],
+  "trust_summary": {
+    "review_mode": "cold_single_review",
+    "reviewers": { "count": 1, "labels": ["reviewer-1"] },
+    "lenses": { "applied": ["general"], "detected": [] },
+    "high_risk_not_applied": [],
+    "agreement": "single",
+    "capability_degradations": [],
+    "filtering": { "hidden_count": 0, "forced_show_count": 0 },
+    "evidence_posture": ["session-activity", "git-diff"]
+  },
+  "decision_checkpoint": {
+    "required": false,
+    "reason_codes": [],
+    "interactive": false,
+    "selected_finding_refs": [],
+    "recorded_at": "2026-12-06T08:01:00Z"
+  },
+  "assurance_plan": {
+    "scope": "Verify the CSS parity fix.",
+    "criticality": "low",
+    "required_evidence": [
+      {
+        "id": "EV-01",
+        "kind": "test-output",
+        "required": true,
+        "applies_to_finding_refs": ["F001"]
+      }
+    ],
+    "acceptance_criteria": [
+      {
+        "id": "AC-01",
+        "applies_to_finding_refs": ["F001"],
+        "statement": "The CSS lint test passes."
+      }
+    ]
+  },
+  "review_scope": {
+    "subject_type": "session",
+    "final_scope": "Session CSS changes.",
+    "included_files": ["css/example.css"],
+    "excluded_or_dropped_scope": ["Unrelated modules."],
+    "evidence_sources": [
+      { "kind": "git-diff", "summary": "Changed CSS rules" }
+    ],
+    "scope_confirmation": {
+      "mode": "announce",
+      "was_trivial": false,
+      "classification_reason": "Explicit review request",
+      "proposed_scope": "Session CSS changes.",
+      "options_offered": [],
+      "invocation_id": "2026-12-06T08-00-00-a1b2",
+      "proposal_id": "2026-12-06T08-00-00-a1b2:scope:1",
+      "proposal_revision": 1,
+      "user_choice": "announced",
+      "confirmed_scope": "Session CSS changes.",
+      "resolved_method": {
+        "display": "1 reviewer; mode cold_single_review; lenses general; balanced depth; 1 reviewer per lens; direction off; severity model legacy_4pass; reviewer-1/general via subagent provider=unreported model=inherited/unreported reasoning=unreported",
+        "review_mode": "cold_single_review",
+        "reviewer_count": 1,
+        "lenses": ["general"],
+        "thoroughness": "balanced",
+        "direction_enabled": false,
+        "severity_model": "legacy_4pass",
+        "replication_count": 1,
+        "reviewers": [
+          {
+            "label": "reviewer-1",
+            "lens": "general",
+            "dispatch_path": "subagent",
+            "provider": null,
+            "model": "inherited",
+            "reasoning": null
+          }
+        ]
+      }
+    }
+  },
+  "review_prompt_profile": {
+    "prompt_name": "reviewer-prompt-template",
+    "lens": "general",
+    "thoroughness": "balanced",
+    "direction_enabled": false,
+    "severity_model": "legacy_4pass",
+    "reviewer_count": 1,
+    "full_prompt_available": false,
+    "redaction_summary": { "redacted_values": 0, "blocked_paths": [], "warnings": [] }
+  },
+  "reviewer_roster": [
+    {
+      "label": "reviewer-1",
+      "display_name": "Reviewer 1",
+      "dispatch_path": "subagent",
+      "provider": null,
+      "model": "inherited",
+      "model_source": "host-inherited-unreported",
+      "reasoning": null,
+      "lens": "general",
+      "status": "completed",
+      "finding_refs": ["F001"]
+    }
+  ],
+  "findings": [
+    {
+      "id": "F001",
+      "ref": "F001",
+      "quality_profile": "modern",
+      "fingerprint": "0123456789abcdef0123456789abcdef01234567",
+      "severity": "MINOR",
+      "confidence": "HIGH",
+      "category": "code-bug",
+      "file": "css/example.css",
+      "line": 10,
+      "summary": "Missing CSS rule in trimmed profile.",
+      "description": "Missing CSS rule in trimmed profile.",
+      "agreement": "single",
+      "evidence": [
+        { "kind": "internal-repo", "ref": "css/example.css:10", "excerpt": "selector omitted" }
+      ],
+      "impact": "Element renders unstyled on trimmed route.",
+      "severity_rationale": "Bounded visual defect on one route.",
+      "recommended_next_step": "fix-now",
+      "verification_path": "Add rule and run CSS lint test.",
+      "proportional_remediation": {
+        "present_problem": "Rule missing from trimmed profile.",
+        "simplest_viable_correction": "Move rule into shared stylesheet.",
+        "net_complexity": "Zero net added complexity.",
+        "why_current_shape_insufficient": "Trimmed profile excludes the current sheet."
+      }
+    }
+  ],
+  "warnings": []
+}
+```
