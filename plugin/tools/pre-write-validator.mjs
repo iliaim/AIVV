@@ -1093,7 +1093,7 @@ function sameJsonValue(left, right) {
   return stableJson(left) === stableJson(right);
 }
 
-function renderBoundReviewMethodDisplay(method) {
+export function renderBoundReviewMethodDisplay(method) {
   const reviewers = method.reviewers.map((reviewer) => {
     const provider = reviewer.provider ?? "unreported";
     const model = reviewer.model === "inherited" ? "inherited/unreported" : (reviewer.model ?? "unreported");

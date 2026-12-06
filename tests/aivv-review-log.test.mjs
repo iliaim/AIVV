@@ -141,3 +141,91 @@ test('review-log-schema.md canonical JSON example passes pre-write-validator', (
   const doc = JSON.parse(match[1]);
   assert.deepEqual(validateReviewLogNewWrite(doc, { requireBoundScopeConfirmation: true }), { status: 'pass', reason: 'pass' });
 });
+
+
+test('buildReviewLog deduplicates lenses, computes replication_count, defaults promptProfile, strips null outcome, and preserves computed finding fields', () => {
+  const request = {
+    id: '2026-12-06T09-00-00-abcd',
+    invoked_at: '2026-12-06T09:00:00.000Z',
+    completed_at: '2026-12-06T09:01:00.000Z',
+    target_project: '/tmp/example',
+    lens: ['code', 'sec'],
+    reviewers: 2,
+    decision_checkpoint: {
+      required: false,
+      outcome: null,
+      reason_codes: [],
+      interactive: false,
+      selected_finding_refs: [],
+      recorded_at: '2026-12-06T09:01:00.000Z',
+    },
+    review_scope: {
+      subject_type: 'session',
+      final_scope: 'Check multi-lens defaults.',
+      included_files: ['src/app.mjs'],
+      excluded_or_dropped_scope: [],
+      scope_confirmation: {
+        mode: 'announce',
+        was_trivial: false,
+        classification_reason: 'Explicit multi-lens review',
+        proposed_scope: 'Check multi-lens defaults.',
+        options_offered: [],
+        user_choice: 'announced',
+        resolved_method: {
+          reviewers: [
+            { label: 'code-1', lens: 'code', dispatch_path: 'subagent', provider: 'codex', model: 'gpt-5', reasoning: 'high' },
+            { label: 'sec-1', lens: 'sec', dispatch_path: 'subagent', provider: 'codex', model: 'gpt-5', reasoning: 'high' },
+          ],
+        },
+      },
+    },
+    reviewer_roster: [
+      { label: 'code-1', display_name: 'Code 1', dispatch_path: 'subagent', provider: 'codex', model: 'gpt-5', model_source: 'reported', reasoning: 'high', lens: 'code', status: 'completed', finding_refs: ['F001'] },
+      { label: 'sec-1', display_name: 'Sec 1', dispatch_path: 'subagent', provider: 'codex', model: 'gpt-5', model_source: 'reported', reasoning: 'high', lens: 'sec', status: 'completed', finding_refs: [] },
+    ],
+    assurance_plan: {
+      scope: 'Verify multi-lens defaults.',
+      criticality: 'low',
+      required_evidence: [{ id: 'EV-01', kind: 'test-output', required: true, applies_to_finding_refs: ['F001'] }],
+      acceptance_criteria: [{ id: 'AC-01', applies_to_finding_refs: ['F001'], statement: 'Tests pass.' }],
+    },
+    findings: [
+      {
+        id: '',
+        ref: '',
+        fingerprint: '',
+        severity: 'MINOR',
+        confidence: 'HIGH',
+        category: 'code-bug',
+        file: 'src/app.mjs',
+        line: 10,
+        summary: 'Test finding.',
+        description: 'Test finding.',
+        agreement: 'unique',
+        evidence: [{ kind: 'internal-repo', ref: 'src/app.mjs:10' }],
+        impact: 'Minor.',
+        severity_rationale: 'Minor.',
+        recommended_next_step: 'fix-now',
+        verification_path: 'Run test.',
+        proportional_remediation: {
+          present_problem: 'Duplicate logic across files.',
+          simplest_viable_correction: 'Reuse the shared helper.',
+          net_complexity: 'Reduces net complexity by deleting duplicate helper.',
+          why_current_shape_insufficient: 'Current helper is unexported.',
+        },
+      },
+    ],
+  };
+
+  const built = spawnSync(process.execPath, [helper, '-'], { input: JSON.stringify(request), encoding: 'utf8' });
+  assert.equal(built.status, 0, built.stderr || built.stdout);
+  const parsed = JSON.parse(built.stdout);
+  assert.deepEqual(parsed.review_scope.scope_confirmation.resolved_method.lenses, ['code', 'sec']);
+  assert.equal(parsed.review_scope.scope_confirmation.resolved_method.replication_count, 1);
+  assert.ok(parsed.review_prompt_profile, 'review_prompt_profile should be defaulted when scope_confirmation is present');
+  assert.equal('outcome' in parsed.decision_checkpoint, false);
+  assert.equal(parsed.findings[0].ref, 'F001');
+  assert.equal(parsed.findings[0].id, 'F001');
+  assert.match(parsed.findings[0].fingerprint, /^[0-9a-f]{40}$/);
+  assert.deepEqual(validateReviewLogNewWrite(parsed, { requireBoundScopeConfirmation: true }), { status: 'pass', reason: 'pass' });
+});
