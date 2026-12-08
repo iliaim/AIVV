@@ -133,7 +133,7 @@ The IS/IS NOT boundary defines what makes this finding specific — which files,
 
 `deeper_cause_out_of_scope` (string) names a cause below the chosen fix point that cannot be changed inside `authorized_scope`, for the user to follow up. Omit it when the fix point is the deepest cause.
 
-Both fields live in the investigator output and fix log only. Lifecycle write-back copies only schema-backed fields, so they never enter incident or problem records.
+Both fields live in the investigator output and fix log only. The incident and problem schemas reject unknown `root_cause_analysis` keys, so lifecycle write-back must leave them out.
 
 ### Confidence Levels
 | Level | Meaning |

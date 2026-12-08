@@ -134,7 +134,7 @@ Then hand control back per the Hand back section of [`.aivv/session-continuity.m
 
 ### Step 4.4: MATERIALIZE WRITE INTENTS — inspectable proposed bytes
 
-Every write-capable Branch `A`/`B`/`C-fallthrough-A`/`D` fix, and the Step 4.4.5 failing test, materializes inspectable `write_intents[]` (exact bytes, hashes, detector results, required assertions) before Step 4.4.5, 4.5, or 5; bad intents halt per [write-intents-and-prewrite-validation.md](references/write-intents-and-prewrite-validation.md).
+Every write-capable Branch `A`/`B`/`C-fallthrough-A`/`D` fix, and the Step 4.4.5 failing test, materializes inspectable `write_intents[]` (exact bytes, hashes, detector results, required assertions) before Step 4.4.5, 4.5, or 5; bad intents halt per [write-intents-and-prewrite-validation.md](references/write-intents-and-prewrite-validation.md). Investigators leave every `content_sha` null: fill the hashes with `aivv-fix-records.mjs` (`write_intents` key) before running the detector.
 
 Then persist the plan: after the Step 5.0 target reuse and pre-write banner, write the `in-progress` fix log to `<state_dir>` with every identity field (target, storage, source, lifecycle context), any confirmed `dangerously_auto_apply`, `write_intents[]`, `fix_plans[]`, and `decision_ledger[]`, updating it in the same validated write as each later decision ([fix-log-contract.md](references/fix-log-contract.md)).
 

@@ -2213,7 +2213,7 @@ function fixtureBatchVerdict(fixture) {
       if (!allowed.includes(intent[field])) return halt("write-intent-required-field-missing", `${label}: ${field} must be one of ${allowed.join(", ")}`);
     }
     if (typeof intent.content_sha !== "string" || !REVIEW_LOG_SHA256_RE.test(intent.content_sha)) {
-      return halt("write-intent-required-field-missing", `${label}: content_sha must be a lowercase hex SHA-256`);
+      return halt("write-intent-required-field-missing", `${label}: content_sha must be a lowercase hex SHA-256 (fill it with aivv-fix-records.mjs, write_intents key)`);
     }
     if (intent.source_step !== "Step 4.4") return halt("write-intent-required-field-missing", `${label}: source_step must be "Step 4.4"`);
     if (!Array.isArray(intent.pre_write_assertions)) return halt("write-intent-required-field-missing", `${label}: pre_write_assertions must be an array`);
