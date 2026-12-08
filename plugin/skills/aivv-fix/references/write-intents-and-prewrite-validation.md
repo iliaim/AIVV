@@ -2,7 +2,7 @@
 
 Read from `skills/aivv-fix/SKILL.md` before materializing write intents or running pre-write validation. The point at which write readiness feeds final Auto-eligible / Decision queue / dangerous-auto-approved routing is centralized in [execution-decisioning.md](execution-decisioning.md).
 
-**Canonical producer-write contract:** this file is the authoritative prose contract for `write_intents[]`, write-intent required fields, branch/kind enums, hash semantics, detector-result shape, stale-intent invalidation, bypass invalidation, target-path safety, and Step 5.4 assertion kinds. Sibling references may summarize these fields for prompt readability, but changes to producer semantics must land here first and then be reflected in `.aivv/schemas/fix-log.json`, `"$AIVV_ROOT/tools/pre-write-validator.mjs"`, and the registered alignment/tests.
+**Canonical producer-write contract:** this file is the authoritative prose contract for `write_intents[]`, write-intent required fields, branch/kind enums, hash semantics, detector-result shape, stale-intent invalidation, bypass invalidation, target-path safety, and Step 5.4 assertion kinds. The orchestrator authors all intents at Step 4.4 from `fix_proposal`; no other doc restates this contract. Changes land here first, then in `.aivv/schemas/fix-log.json`, `"$AIVV_ROOT/tools/pre-write-validator.mjs"`, and the tests.
 
 ## Contents
 
@@ -15,6 +15,8 @@ Read from `skills/aivv-fix/SKILL.md` before materializing write intents or runni
 
 Before Step 4.4.5 can write a failing test, before Step 4.5 CHALLENGE can dispatch, and before Step 5 can mention or use any host write primitive, every write-capable Branch `A`/`B`/`C-fallthrough-A`/`D` fix in the approved batch MUST materialize `write_intents[]`, including the failing-test intent from [red-green-gate.md](red-green-gate.md). Branch B documentation writes MUST also materialize `write_intents[]` because `verbatim_doc_content` is proposed write content. `write_intents[]` is the only approved pre-write surface for generated content; do not ask challengers, validators, or host write tools to infer pending bytes from `fix_proposal.description`.
 
+**Authorship and independence.** The orchestrator writes every intent; the read-only investigator only diagnoses and returns `fix_proposal` (`files_to_modify`, `description`, `verbatim_doc_content`). Because the orchestrator may not be cold, its bytes implement that proposal and nothing more: no target outside `files_to_modify`, no different approach, and Branch B pastes `verbatim_doc_content` unchanged. A needed departure is a root-cause concern and re-enters Step 3. Independent eyes stay on the bytes: the Step 4.5 challenger inspects them whenever its triggers fire, and the Step 6 verifier checks the written result.
+
 If a write-capable branch has empty `write_intents[]`, missing `write_intents[]`, or an intent whose proposed bytes cannot be made inspectable before write, HALT as `no-pre-write-inspectable-intent`. Re-enter Step 3 only if the missing/uninspectable intent is a specific investigator-output defect, the missing material can be concretely supplied inside `authorized_scope`, and the shared retry budget has room; append one `investigator-output` retry event first. Otherwise report the finding unresolved. Do not continue to Step 4.5 challenger dispatch, Step 5.4 validation, or any host write primitive.
 
 Each `write_intents[]` item has these required fields:
@@ -24,7 +26,7 @@ Each `write_intents[]` item has these required fields:
 - `target_file`: relative path inside the resolved target project.
 - `operation`: `edit`, `create`, or `replace`.
 - `kind`: `generated_patch`, `verbatim_doc_content`, or `process_rule_content`.
-- `content_sha`: lowercase hex SHA-256 for the full proposed content, never a truncated snapshot. The orchestrator fills every `content_sha` (top-level and per edit) with `node "$AIVV_ROOT/tools/aivv-fix-records.mjs"` (`write_intents` key); investigators leave it `null`.
+- `content_sha`: lowercase hex SHA-256 for the full proposed content, never a truncated snapshot. Fill every `content_sha` (top-level and per edit) with `node "$AIVV_ROOT/tools/aivv-fix-records.mjs"` (`write_intents` key).
 - `source_step`: `Step 4.4`.
 - `pre_write_assertions`: array, possibly empty.
 - `detector_result`: the deterministic detector's result for this intent (`verdict`, `content_shapes`, `detection_confidence`; see the registry below).
@@ -63,6 +65,7 @@ Detector and assertion registry:
 - `detector_result.verdict` is `pass`, `halt`, or `bypass-approved`. `detector_result.content_shapes` is the canonical array field for detected risky shapes. `detector_result.detection_confidence` is deterministic and one of `low`, `medium`, or `high`.
 - `detection_confidence` is `high` only when the full intent content and target path metadata were scanned without truncation or ambiguity; `medium` only when snapshot content was truncated but all detector-triggering ranges and target path metadata were inspected; `low` when any byte range, target path metadata, or parse-relevant region is unavailable or ambiguous.
 - Plain prose may proceed only when every intent has `detector_result.verdict: "pass"`, `detector_result.content_shapes: []`, `detector_result.detection_confidence: "high"`, and no required assertions. Medium or low confidence blocks safe plain-prose budget skip.
+- Assertion args: `jq-parses` `{block_id}` (the Nth fenced block); `schema-coherence` `{block_id, parent_schema_path, expected_nest_path}`; `line-cite-valid` `{temporal_target, cite_form: "L<N>" | "L<N>-L<M>", file, expected_snippet}`, where a documentation-gap WHERE anchor supplies `expected_snippet`; `shell-syntax-valid` `{language: "bash" | "sh" | "zsh"}`. Every path arg is relative to the target project and inside it.
 - JSONSchema/schema-like content requires both `jq-parses` and `schema-coherence`. `jq-parses` alone is `incomplete-required-assertion`.
 - `schema-coherence` rejects required missing property, unresolved local `$ref` JSON Pointers, dotted/nested conflict, and duplicate logical path.
 - `line-cite-valid` requires an explicit temporal target: `pre_write` or `post_write`. Missing temporal target halts.
@@ -87,7 +90,7 @@ Readiness consumes the materialized write intents from this reference. If `revis
 
 **Default-ON.** No opt-in gate. Step 5.4 runs only the shipped validator; it executes no project code.
 
-**Run the validator:** immediately before each host write, run `node "$AIVV_ROOT/tools/pre-write-validator.mjs" --fixture <write-intent-batch.json> --context "$storage_context_file"` with the fixture described under "Detector and assertion registry" above. It executes every required assertion (`jq-parses`, `schema-coherence`, `line-cite-valid`, `shell-syntax-valid`) and reports one JSON verdict; a halt names its `reason`. On a halt, follow "On HALT" below. Never auto-rewrite a citation that fails `line-cite-valid`; the investigator must author a pattern-anchored correction before any write.
+**Run the validator:** immediately before each host write, run `node "$AIVV_ROOT/tools/pre-write-validator.mjs" --fixture <write-intent-batch.json> --context "$storage_context_file"` with the fixture described under "Detector and assertion registry" above. It executes every required assertion (`jq-parses`, `schema-coherence`, `line-cite-valid`, `shell-syntax-valid`) and reports one JSON verdict; a halt names its `reason`. On a halt, follow "On HALT" below. Never auto-rewrite a citation that fails `line-cite-valid`; re-author a pattern-anchored correction before any write.
 
 **On all checks PASS:** emit no warnings; proceed to readiness/pre-write approval and then Edit dispatch. Step 5.5 runs only after writes have been applied.
 

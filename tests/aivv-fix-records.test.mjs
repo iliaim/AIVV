@@ -98,15 +98,10 @@ try {
 
   // Literal brace examples are not placeholders; an annotated placeholder with nested braces is one placeholder.
   assert.ok(!verifier.unfilled.includes('build'), 'a brace group inside a {For each ...} directive is not a placeholder');
-  const investigator = run({ prompts: [{ template: 'investigator', values: {} }] }).out.prompts[0];
-  for (const literal of ['block_id', 'temporal_target', 'language']) {
-    assert.ok(!investigator.unfilled.includes(literal), `${literal}: a value-shape example in a code span is not a placeholder`);
-  }
-  assert.ok(investigator.prompt.includes('`{block_id: <N>}`'), 'literal examples stay in the prompt unchanged');
   // Every brace group the old scan saw is still reported, except exactly these literal examples; a template
   // edit that hides a real placeholder this way must fail here rather than reach a prompt unfilled.
   const oldScan = (text) => new Set([...text.matchAll(/\{([a-z][a-z0-9_.]*)[^{}\n]*\}/g)].map((match) => match[1]));
-  const literals = { 'fix-challenger': ['pros'], verifier: ['build'], investigator: ['block_id', 'temporal_target', 'language'] };
+  const literals = { 'fix-challenger': ['pros'], verifier: ['build'], investigator: [] };
   for (const [template, expected] of Object.entries(literals)) {
     const result = run({ prompts: [{ template, values: {} }] }).out.prompts[0];
     const hidden = [...oldScan(result.prompt)].filter((key) => !result.unfilled.includes(key)).sort();
