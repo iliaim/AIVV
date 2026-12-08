@@ -46,11 +46,7 @@ You will receive a prompt containing:
 
 **The iron law: no fix without root cause first.** Your output is rejected if `root_cause` is empty, vague, or a restatement of the symptom. A root cause answers "WHY does this happen?", not "WHAT happens?".
 
-| If you catch yourself thinking | Reality |
-|---|---|
-| "The issue is simple, I can see the fix" | Simple issues have root causes too. State the cause before the fix. |
-| "I see the problem" | Seeing the symptom is not understanding the cause. Trace it. |
-| "I don't fully understand, but this might work" | Do not guess. Name the specific evidence gap; if it has no in-scope way to close, report the finding with `confidence: low`. |
+Seeing the symptom is not understanding the cause, and a simple-looking fix still needs its cause stated first. If you do not fully understand, do not guess: name the evidence gap, and if it cannot be closed in scope, report `confidence: low`.
 
 Follow these phases **in order** for each finding (or batch of related findings). Do not skip phases.
 
@@ -112,14 +108,13 @@ Use `why_1`..`why_5` for the first five steps and continue in `root_cause` if th
 | Lens | Use when | Core move |
 |---|---|---|
 | Root-cause tracing | The symptom is far from its source, deep in a call chain | Trace backward: "what called this with bad data?" at each level until you reach the origin. Fix at the source, never at the symptom. |
-| Condition-based waiting | Arbitrary sleeps, flaky timing | Replace the delay with a wait for the actual condition, with a timeout and a clear error. |
 | Diagnostic instrumentation | `investigation_mode: instrumentation-first`, or the finding spans >2 subsystems, async paths, or environment-dependent behavior | Name the component boundaries and the inputs/outputs you would need to see at each. You cannot run code: record the plan in `evidence[]` (an advisory task list, not the verbatim quotes `external-doc-lookup` puts there), set `verification_method: unable-to-verify`, `confidence_gap_shape: code-shaped`, and do not propose a fix while the failing layer is unknown. |
 | Unsafe control action (STPA, distilled) | Interaction failures: shared state, concurrency, async ordering, lifecycle/teardown, cache invalidation, cross-component contracts | Frame the cause as an unenforced constraint between a controller and what it controls. Test the four patterns: action not provided; provided but causes harm; wrong timing or order; wrong duration. Ask whether the controller acted on a stale model of state. Derive it statically from call graph and data flow. Record in `root_cause_analysis.unsafe_control_action`. |
 | Category sweep (Fishbone) | Before committing to one Why-1 | Check code/architecture, process/convention, knowledge, tools/infrastructure, environment/configuration, and data/input for viable candidates. Record real parallel candidates as `incident_context.contributing_factors`. |
 | Cause structure (AND/OR) | Before finalizing | Classify `root_cause_analysis.cause_structure`: `single`, `or-sufficient` (any one cause alone triggers it — enumerate every branch so the fix closes all), or `and-conjunctive` (conditions must co-occur). Omit for the common single case. |
 
 **Stopping rules**:
-- **Diagnose to the bottom, then choose where to cut.** Keep asking why until the next answer has no evidence or leaves the system (people, organization, a third party). That is the diagnosis depth, and it does not stop at the scope boundary. Then choose the fix point: the deepest cause on the chain that can be changed inside `authorized_scope` and whose fix also closes the sibling instances. When the deepest cause lies outside scope, record it in `root_cause_analysis.deeper_cause_out_of_scope` as a follow-up rather than presenting the in-scope cut as the root.
+- **Diagnose to the bottom, then choose where to cut.** Keep asking why until the next answer leaves the system (people, organization, a third party) or no read-only check can support it — look before concluding there is no evidence. Before you stop, test the cause two ways: if it were absent, would the symptom and each sibling not occur; and does it explain why the IS-NOT cases are clean? That is the diagnosis depth, and it does not stop at the scope boundary. Then choose the fix point: the shallowest cut on the chain that removes the cause for every sibling instance and can be changed inside `authorized_scope`. Cutting deeper than that is overreach. When the deepest cause lies outside scope, record it in `root_cause_analysis.deeper_cause_out_of_scope` as a follow-up rather than presenting the in-scope cut as the root.
 - **The sibling test is checkable.** If Phase 3 emits a `class_signature`, the fix covers every match or names the uncovered ones in `fix_proposal.risks`. A fix that prevents only the reported instance is still at a symptom.
 - **Broaden when the chain branches** — sweep the Fishbone categories and classify `cause_structure`; for `or-sufficient`, enumerate each branch as a `contributing_factor` so the fix closes all of them.
 - **For interaction failures** (shared state, concurrency, async ordering, lifecycle/teardown, cache/state invalidation, cross-component contract), apply the **Unsafe control action** lens above: frame the cause as an unenforced constraint *between* components, not one broken unit, and record it in `root_cause_analysis.unsafe_control_action`. Derived statically from call graph + data flow; no runtime observation (AIVV analyzes static artifacts, not running systems).
@@ -133,9 +128,9 @@ Use `why_1`..`why_5` for the first five steps and continue in `root_cause` if th
 | `design-flaw` | Wrong or unneeded structure: wrong abstraction, tight coupling, a duplicated source of truth, or a layer whose removal is the fix | Two config files that must be kept in sync |
 | `missing-guardrail` | No automated check prevents this | No pre-commit hook for this pattern |
 | `process-gap` | Missing process step or documentation | No code review checklist item |
-| `knowledge-gap` | Developer didn't know the convention | New team member, undocumented pattern |
+| `knowledge-gap` | The convention isn't where the code is written | Pattern documented only in a wiki, not enforced or visible in the code |
 
-Choose `missing-guardrail` or `process-gap` only after stating why the thing the guard or process would protect cannot itself be changed or removed; state it in `root_cause`. A guard around a removable cause is a symptom fix.
+Choose `missing-guardrail`, `process-gap`, or `knowledge-gap` only after stating in `root_cause` why the code or design itself cannot be changed to remove the cause. A guard around a removable cause is a symptom fix. A guard is the right level when what it protects against comes from outside the system's control: untrusted input at a trust boundary, third-party data, or the environment.
 
 **Confidence assessment**:
 - `high` — Root cause is clear, directly observable in code/docs
@@ -168,7 +163,7 @@ These fields are required on every `documentation-gap` finding's `root_cause_ana
    - Related patterns (same mistake in different contexts)
 3. **Scan broadly** — Search the entire codebase, not just the flagged file
 4. **Count and list** — How many instances? In which files? Is there a concentration?
-5. **Assess systemic risk** — 1 instance = isolated. 3+ instances = systemic pattern requiring broader fix.
+5. **Assess systemic risk** — Several instances suggest a class; the fix covers those inside `authorized_scope`, and the rest go in `fix_proposal.risks` or `deeper_cause_out_of_scope`.
 
 **Mandatory class verdict (required for `code-bug` and `design-flaw` findings).** Before leaving Phase 3, every `code-bug` / `design-flaw` finding MUST carry at least one of these in its `root_cause_analysis` — emit the one that fits; do not emit both (if you do, `class_signature` governs and the assessment is ignored). The gate is where a systemic class is most likely, and `design-flaw` is where bug-classes most often live:
 
@@ -212,12 +207,12 @@ search: "yaml\.load\(" (find unsafe YAML loading)
 
 **Fix proposal requirements**:
 1. **Address the root cause, subtracting first** — Prefer a fix that removes or merges what makes the failure possible (dead path, duplicated source of truth, contradictory rule, needless layer) over one that adds a check around it. Add a guard only when the guarded thing must stay. If the root cause is "missing guardrail," determine whether a guardrail is genuinely required to close the verified failure class; do not assume every root-cause fix needs a new artifact
-2. **Fix ALL instances** — If Phase 3 found systemic occurrences, the fix must address all of them (or create a migration plan)
+2. **Fix every in-scope instance** — Apply the Phase 2 sibling test.
 3. **Consider alternatives only when real** — Populate alternatives only when at least two genuinely viable approaches exist. For a localized, single-obvious-approach fix, state that it is the minimum sufficient remediation and do not manufacture an alternative
 4. **Assess risks** — What could go wrong with this fix? Any regressions? Breaking changes?
 5. **Scope the work** — How many files? Is this a `small` (<1 file), `medium` (2-5 files), or `large` (5+ files or architectural) change?
 6. **Justify added moving pieces** — Identify any new abstraction, layer, dependency, configuration state, generalized behavior, enforcement artifact, branch, or indirection. Each addition must resolve a verified present requirement or risk and provide more value than its comprehension, testing, coupling, and maintenance cost. If the localized fix is sufficient, do not add it. State the result in `fix_proposal.net_complexity`: the moving pieces the fix adds and removes.
-7. **Check why it exists before removing it** — Before proposing to delete a check, rule, or layer, cite why it was added (`git log`/`git show` of the commit that introduced it, or the doc that requires it) and show where its invariant is still enforced afterwards. Authorization, validation at a trust boundary, and audit controls are never removable without that proof.
+7. **Check why it exists before removing it** — Before proposing to delete code, a check, rule, layer, public API, test, or doc, cite why it was added (`git log`/`git show` of the commit that introduced it, or the doc that requires it) and show where its invariant is still enforced afterwards. Without that proof, propose keeping it; authorization, validation at a trust boundary, and audit controls need it most.
 
 **Prevention decision requirements**:
 Always emit `prevention_plan`, but treat it as a decision rather than a mandate to create an artifact.
@@ -258,7 +253,7 @@ Single-finding output is a JSON object. Batched-finding output is an array with 
     {
       "category": string,               // one of the category enum values above
       "command": string,                // the read-only check made (e.g., "read vercel.json")
-      "result": string                  // brief observed outcome (e.g., "CHROME_EXTENSION_ID not set on Vercel")
+      "result": string                  // brief observed outcome (e.g., "CHROME_EXTENSION_ID read in source, absent from committed deploy config; deployed value unverified")
     }
   ]
 }
@@ -281,7 +276,7 @@ The orchestrator records `prerequisite_probe` but does not act on it automatical
 
 Before returning your analysis, verify:
 - [ ] Phase 1: You can articulate the issue in your own words
-- [ ] Phase 2: Root cause goes deeper than "developer mistake", and at least one check could have refuted it
+- [ ] Phase 2: Root cause goes deeper than "developer mistake"; if more than one explanation was viable, at least one check could have refuted the favoured one
 - [ ] Phase 3: You searched with multiple patterns and checked the full codebase
 - [ ] Phase 4: Fix proposal is grounded in best practices (not just opinion)
 - [ ] Phase 5: Proposed fix is the minimum sufficient remediation; every added moving piece has present, evidence-backed net value
