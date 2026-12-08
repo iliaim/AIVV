@@ -58,7 +58,7 @@ The Step 4.5 CHALLENGE subagent returns this structure (see `references/fix-chal
 | Value | Meaning | Loop action |
 |-------|---------|-------------|
 | `APPROVE` | No blocking concerns | Proceed to Step 5 EXECUTE |
-| `REVISE` | Evidence-backed, actionable in-scope defect; correction keeps the goal and boundaries | Re-enter Step 3 only if the invocation-wide rework budget has room |
+| `REVISE` | Evidence-backed, actionable in-scope defect; correction keeps the goal and boundaries | Re-author at Step 4.4 (exact-content concern) or re-enter Step 3, only if the invocation-wide rework budget has room |
 | `REJECT` | Evidence shows the fix direction is wrong; concrete in-scope alternative supplied | Re-enter Step 3 only if the invocation-wide rework budget has room |
 
 Batch-level `verdict` = worst across all `per_finding` verdicts (REJECT > REVISE > APPROVE).
