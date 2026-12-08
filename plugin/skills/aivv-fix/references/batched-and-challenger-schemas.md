@@ -13,7 +13,8 @@ When an investigator analyzes a batch of related findings:
       "...": "shared root cause analysis"
     },
     "fix_proposal": {
-      "description": "Single fix addresses both F001 and F002"
+      "description": "Single fix addresses both F001 and F002",
+      "net_complexity": "Removes the duplicated parser; adds nothing"
     }
   },
   {
@@ -25,7 +26,8 @@ When an investigator analyzes a batch of related findings:
       "...": "references F001's root cause"
     },
     "fix_proposal": {
-      "description": "Covered by F001's fix proposal"
+      "description": "Covered by F001's fix proposal",
+      "net_complexity": "Counted in F001"
     }
   }
 ]
