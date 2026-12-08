@@ -24,7 +24,7 @@ Each `write_intents[]` item has these required fields:
 - `target_file`: relative path inside the resolved target project.
 - `operation`: `edit`, `create`, or `replace`.
 - `kind`: `generated_patch`, `verbatim_doc_content`, or `process_rule_content`.
-- `content_sha`: lowercase hex SHA-256 for the full proposed content, never a truncated snapshot.
+- `content_sha`: lowercase hex SHA-256 for the full proposed content, never a truncated snapshot. The orchestrator fills every `content_sha` (top-level and per edit) with `node "$AIVV_ROOT/tools/aivv-fix-records.mjs"` (`write_intents` key); investigators leave it `null`.
 - `source_step`: `Step 4.4`.
 - `pre_write_assertions`: array, possibly empty.
 - `detector_result`: the deterministic detector's result for this intent (`verdict`, `content_shapes`, `detection_confidence`; see the registry below).

@@ -109,7 +109,6 @@ Why 5: [systemic root cause]
 | Lens | Use when | Core move |
 |---|---|---|
 | Root-cause tracing | The symptom is far from its source, deep in a call chain | Trace backward: "what called this with bad data?" at each level until you reach the origin. Fix at the source, never at the symptom. |
-| Defense-in-depth validation | Missing validation lets data reach a dangerous operation | Find where the data first enters; validate at each layer it crosses. |
 | Condition-based waiting | Arbitrary sleeps, flaky timing | Replace the delay with a wait for the actual condition, with a timeout and a clear error. |
 | Diagnostic instrumentation | `investigation_mode: instrumentation-first`, or the finding spans >2 subsystems, async paths, or environment-dependent behavior | Name the component boundaries and the inputs/outputs you would need to see at each. You cannot run code: record the plan in `evidence[]`, set `verification_method: unable-to-verify`, `confidence_gap_shape: code-shaped`, and do not propose a fix while the failing layer is unknown. |
 | Unsafe control action (STPA, distilled) | Interaction failures: shared state, concurrency, async ordering, lifecycle/teardown, cache invalidation, cross-component contracts | Frame the cause as an unenforced constraint between a controller and what it controls. Test the four patterns: action not provided; provided but causes harm; wrong timing or order; wrong duration. Ask whether the controller acted on a stale model of state. Derive it statically from call graph and data flow. Record in `root_cause_analysis.unsafe_control_action`. |
@@ -127,10 +126,12 @@ Why 5: [systemic root cause]
 | Category | Description | Example |
 |----------|-------------|---------|
 | `code-error` | Bug in logic, off-by-one, wrong algorithm | Missing null check |
-| `design-flaw` | Architectural issue, wrong abstraction | Tight coupling, wrong pattern |
+| `design-flaw` | Wrong or unneeded structure: wrong abstraction, tight coupling, a duplicated source of truth, or a layer whose removal is the fix | Two config files that must be kept in sync |
 | `missing-guardrail` | No automated check prevents this | No pre-commit hook for this pattern |
 | `process-gap` | Missing process step or documentation | No code review checklist item |
 | `knowledge-gap` | Developer didn't know the convention | New team member, undocumented pattern |
+
+Choose `missing-guardrail` or `process-gap` only after stating why the thing the guard or process would protect cannot itself be changed or removed. A guard around a removable cause is a symptom fix.
 
 **Confidence assessment**:
 - `high` — Root cause is clear, directly observable in code/docs
@@ -206,12 +207,13 @@ search: "yaml\.load\(" (find unsafe YAML loading)
 **Goal**: Propose the minimum sufficient fix that addresses the ROOT CAUSE (not just the symptom), then decide proportionately whether any new prevention mechanism adds net value.
 
 **Fix proposal requirements**:
-1. **Address the root cause** — If the root cause is "missing guardrail," determine whether a guardrail is genuinely required to close the verified failure class; do not assume every root-cause fix needs a new artifact
+1. **Address the root cause, subtracting first** — Prefer a fix that removes or merges what makes the failure possible (dead path, duplicated source of truth, contradictory rule, needless layer) over one that adds a check around it. Add a guard only when the guarded thing must stay. If the root cause is "missing guardrail," determine whether a guardrail is genuinely required to close the verified failure class; do not assume every root-cause fix needs a new artifact
 2. **Fix ALL instances** — If Phase 3 found systemic occurrences, the fix must address all of them (or create a migration plan)
 3. **Consider alternatives only when real** — Populate alternatives only when at least two genuinely viable approaches exist. For a localized, single-obvious-approach fix, state that it is the minimum sufficient remediation and do not manufacture an alternative
 4. **Assess risks** — What could go wrong with this fix? Any regressions? Breaking changes?
 5. **Scope the work** — How many files? Is this a `small` (<1 file), `medium` (2-5 files), or `large` (5+ files or architectural) change?
-6. **Justify added moving pieces** — Identify any new abstraction, layer, dependency, configuration state, generalized behavior, enforcement artifact, branch, or indirection. Each addition must resolve a verified present requirement or risk and provide more value than its comprehension, testing, coupling, and maintenance cost. If the localized fix is sufficient, do not add it.
+6. **Justify added moving pieces** — Identify any new abstraction, layer, dependency, configuration state, generalized behavior, enforcement artifact, branch, or indirection. Each addition must resolve a verified present requirement or risk and provide more value than its comprehension, testing, coupling, and maintenance cost. If the localized fix is sufficient, do not add it. State the result in `fix_proposal.net_complexity`: the moving pieces the fix adds and removes.
+7. **Check why it exists before removing it** — Before proposing to delete a check, rule, or layer, cite why it was added (`git log`/`git show` of the commit that introduced it, or the doc that requires it) and show where its invariant is still enforced afterwards. Authorization, validation at a trust boundary, and audit controls are never removable without that proof.
 
 **Prevention decision requirements**:
 Always emit `prevention_plan`, but treat it as a decision rather than a mandate to create an artifact.
@@ -222,7 +224,7 @@ Always emit `prevention_plan`, but treat it as a decision rather than a mandate 
 - The smallest defect-reproducing regression test required by Step 4.4.5 is verification evidence, not a `prevention_plan` mechanism, and does not need recurrence/systemic evidence. Apply this gate only to additional or generalized test machinery proposed as prevention.
 
 When a new mechanism is justified, follow the **prevention hierarchy** (prefer higher levels):
-1. **Make it impossible** — Type constraint, schema validation, API design that prevents misuse
+1. **Make it unrepresentable** — Remove the thing that allows the mistake (delete it, or merge duplicated sources of truth), or constrain it with a type, schema, or API shape that prevents misuse
 2. **Make it detectable** — Pre-commit hook, linter rule, automated validator, test
 3. **Make it recoverable** — Fallback behavior, safe defaults, error boundary
 4. **Make it visible** — Logging, monitoring, code comment explaining why this pattern exists

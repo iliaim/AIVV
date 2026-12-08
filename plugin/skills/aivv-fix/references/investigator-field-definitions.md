@@ -15,6 +15,7 @@
   - [`root_cause_analysis.class_sibling_triage[]` (optional - class-breadth remediation; populated by the Step 5 pre-loop class-sibling triage pass)](#root_cause_analysisclass_sibling_triage-optional---class-breadth-remediation-populated-by-the-step-5-pre-loop-class-sibling-triage-pass)
   - [Sub-finding suffix taxonomy + fix_confidence demotion](#sub-finding-suffix-taxonomy--fix_confidence-demotion)
   - [`root_cause_analysis.architectural_remediation_check` (conditional)](#root_cause_analysisarchitectural_remediation_check-conditional)
+  - [`fix_proposal.net_complexity` (required, in `fix_proposal`)](#fix_proposalnet_complexity-required-in-fix_proposal)
   - [`fix_proposal.alternative_approaches[]` (optional / recommended, in `fix_proposal`)](#fix_proposalalternative_approaches-optional--recommended-in-fix_proposal)
   - [`fix_proposal.approach_id` (optional, in `fix_proposal`)](#fix_proposalapproach_id-optional-in-fix_proposal)
   - [`incident_context` (conditionally required — top-level on finding)](#incident_context-conditionally-required--top-level-on-finding)
@@ -70,7 +71,7 @@ Mirrors `.aivv/schemas/finding.json` envelope `lens` enum. The forward-look entr
 | Category | Description |
 |----------|-------------|
 | `code-error` | Bug in logic, off-by-one, wrong algorithm |
-| `design-flaw` | Architectural issue, wrong abstraction |
+| `design-flaw` | Wrong or unneeded structure: wrong abstraction, tight coupling, duplicated source of truth, or a layer whose removal is the fix |
 | `missing-guardrail` | No automated check prevents this |
 | `process-gap` | Missing process step or documentation |
 | `knowledge-gap` | Developer didn't know the convention |
@@ -313,6 +314,10 @@ Enums:
 - `recommended_option`: must match `local_option.option_id` or `architectural_option.option_id`
 
 `fix_proposal.alternative_approaches[]` must contain or losslessly map both options when this check is required or triggered. For architecture-required findings, each mapped alternative must preserve `option_id`/`approach_id`, `description` or `label`, `removes_immediate_root_cause`, `removes_class_root_cause`, `affected_surfaces`, `deferred_surfaces`, `blast_radius`, `decision_route`, `verification_evidence`, and `residual_risk`. Normal trivial findings may still omit `alternative_approaches[]`.
+
+### `fix_proposal.net_complexity` (required, in `fix_proposal`)
+
+One sentence naming the moving pieces the fix adds and removes (files, layers, checks, configuration, branches). Same meaning as the reviewer's `proportional_remediation.net_complexity`. The Step 4.5 challenger checks it under Axis 9. Use `"none — no code change"` when the verdict needs no fix.
 
 ### `fix_proposal.alternative_approaches[]` (optional / recommended, in `fix_proposal`)
 
