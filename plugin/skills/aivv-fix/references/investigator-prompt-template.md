@@ -59,7 +59,7 @@ These findings were grouped because: {clustering rationale from Step 2b}
 Look for SHARED ROOT CAUSES across these findings. A single root cause explaining multiple findings is more valuable than N independent analyses.
 
 ## Architectural Remediation Assessment
-{architectural_remediation_assessment — JSON object from the orchestrator seed assessment. If `scan_required` is true, prove or disprove each reason with file/grep evidence. If `required` is true, populate `root_cause_analysis.architectural_remediation_check` exactly as defined in the schema. If you discover a duplicated contract independently, set `architectural_remediation_check.triggered: true` even when the seed assessment was weak.}
+{architectural_remediation_assessment — JSON object from the orchestrator seed assessment. If `scan_required` is true, prove or disprove each reason with file/grep evidence. If it carries `same_area_recurrence`, earlier runs repaired these files: say in `root_cause` whether the design, rather than this instance, is the cause. If `required` is true, populate `root_cause_analysis.architectural_remediation_check` exactly as defined in the schema. If you discover a duplicated contract independently, set `architectural_remediation_check.triggered: true` even when the seed assessment was weak.}
 
 ## Working Directory
 

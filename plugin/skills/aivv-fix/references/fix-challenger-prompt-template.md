@@ -155,7 +155,7 @@ The following root-cause classes were identified in **other findings in this ses
 
 For EACH finding's proposed fix:
 
-**1. Root cause vs symptom:** Does the fix address the WHY (causal chain) or just suppress the symptom? If it adds a try/except, a fallback, or a guard around a "should never happen" path, the fix likely targets symptom-not-cause. State which. Also check the diagnosis: was a check run that could have refuted this cause, and does the cause explain why the IS-NOT cases are clean? If neither, raise `addresses-symptom-not-cause`.
+**1. Root cause vs symptom:** Does the fix address the WHY (causal chain) or just suppress the symptom? If it adds a try/except, a fallback, or a guard around a "should never happen" path, the fix likely targets symptom-not-cause. State which. Also check the diagnosis: when the supplied hypotheses show competing explanations and the favoured one was never tested by a check that could refute it, raise `addresses-symptom-not-cause`. A single directly evidenced cause needs no competing hypotheses, and `(none)` means not supplied, not a defect.
 
 **2. Regression risk:** Does the fix change a contract that other callers/files depend on? Trace at least one downstream consumer if the fix touches a shared interface (API, auth, schema, migration, exported function). If you cannot trace any consumer in the available time, state that explicitly — do NOT assume safety.
 
