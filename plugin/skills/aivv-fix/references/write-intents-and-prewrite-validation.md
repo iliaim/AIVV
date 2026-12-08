@@ -28,6 +28,7 @@ Each `write_intents[]` item has these required fields:
 - `target_file`: relative path inside the resolved target project.
 - `operation`: `edit`, `create`, or `replace`.
 - `kind`: `generated_patch`, `verbatim_doc_content`, or `process_rule_content`.
+- the bytes: ordered `proposed_edits[]` (`old_string`, `new_string`) for Branch A and C fallthrough, or the whole content in `exact_content_or_patch` for Branch B/D. Without either, the records helper refuses the intent (`write-intent-has-no-bytes`).
 - `content_sha`: lowercase hex SHA-256 for the full proposed content, never a truncated snapshot. Fill every `content_sha` (top-level and per edit) with `node "$AIVV_ROOT/tools/aivv-fix-records.mjs"` (`write_intents` key).
 - `source_step`: `Step 4.4`.
 - `pre_write_assertions`: array, possibly empty.
