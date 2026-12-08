@@ -29,7 +29,7 @@
       {
         "hypothesis": "Endpoints written before Flask-WTF were never migrated",
         "prediction_if_true": "Every unvalidated endpoint predates the Flask-WTF commit; every later one validates",
-        "discriminating_check": "git log --follow on each endpoint file against the commit adding Flask-WTF",
+        "discriminating_check": "git --no-pager log --follow on each endpoint file against the commit adding Flask-WTF",
         "result": "supported"
       }
     ],

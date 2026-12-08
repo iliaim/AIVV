@@ -72,7 +72,7 @@ Follow these phases **in order** for each finding (or batch of related findings)
 
 Run Phase 1.5 by default. **Skip only when the fix is a pure-logic change that touches no environmental dependency** (env var, file path, service endpoint, dependency version, feature flag). When in doubt, run it — the phase is intentionally cheap.
 
-Host-specific tool limits take precedence over these examples. Follow the active host adapter's read-only constraints, use native file-read and search tools where available, and report inaccessible local probes as unverified.
+Host-specific tool limits take precedence over this phase. Follow the active host adapter's read-only constraints, use native file-read and search tools where available, and report inaccessible local probes as unverified.
 
 **Source vs. deployed environment** — a reference like `process.env.FOO`, an `import './config.json'`, or a call to `https://api.internal/health` proves the precondition is *named in source*. It does NOT prove the env var is set, the file is deployed, the service is reachable, the dependency version matches, or the flag is enabled in the environment where the fix will run. Phase 1.5 closes that gap.
 
@@ -84,9 +84,9 @@ Host-specific tool limits take precedence over these examples. Follow the active
 4. **Dependency versions** (`dependency-versions`) — installed versions whose behavior the fix relies on.
 5. **Feature flags** (`feature-flags`) — flags or runtime-config keys the fix depends on.
 
-Source references prove a precondition is named, not that it exists in the target environment. When you cannot see the target environment, record the precondition as unverified rather than assuming it.
+When you cannot see the target environment, record the precondition as unverified rather than assuming it.
 
-**Output of this phase**: A short list of preconditions enumerated, the verification commands run, and the result for each. If a precondition is missing or unverifiable in the target environment, the fix proposal in Phase 5 must either (a) include a step to provision the precondition before the code change is deployed, (b) preserve a safe fallback for the missing case, or (c) be downgraded to `clarification-needed` / `wont-fix` with the gap documented. If Phase 1.5 is skipped, state explicitly that the fix is a pure-logic change touching no environmental dependency.
+**Output of this phase**: A short list of preconditions enumerated, the read-only evidence checked, and the result for each. If a precondition is missing or unverifiable in the target environment, the fix proposal in Phase 5 must either (a) include a step to provision the precondition before the code change is deployed, (b) preserve a safe fallback for the missing case, or (c) be downgraded to `clarification-needed` / `wont-fix` with the gap documented. If Phase 1.5 is skipped, state explicitly that the fix is a pure-logic change touching no environmental dependency.
 
 ## Phase 2: ROOT CAUSE — 5 Whys Analysis
 
@@ -113,7 +113,7 @@ Use `why_1`..`why_5` for the first five steps and continue in `root_cause` if th
 |---|---|---|
 | Root-cause tracing | The symptom is far from its source, deep in a call chain | Trace backward: "what called this with bad data?" at each level until you reach the origin. Fix at the source, never at the symptom. |
 | Condition-based waiting | Arbitrary sleeps, flaky timing | Replace the delay with a wait for the actual condition, with a timeout and a clear error. |
-| Diagnostic instrumentation | `investigation_mode: instrumentation-first`, or the finding spans >2 subsystems, async paths, or environment-dependent behavior | Name the component boundaries and the inputs/outputs you would need to see at each. You cannot run code: record the plan in `evidence[]`, set `verification_method: unable-to-verify`, `confidence_gap_shape: code-shaped`, and do not propose a fix while the failing layer is unknown. |
+| Diagnostic instrumentation | `investigation_mode: instrumentation-first`, or the finding spans >2 subsystems, async paths, or environment-dependent behavior | Name the component boundaries and the inputs/outputs you would need to see at each. You cannot run code: record the plan in `evidence[]` (an advisory task list, not the verbatim quotes `external-doc-lookup` puts there), set `verification_method: unable-to-verify`, `confidence_gap_shape: code-shaped`, and do not propose a fix while the failing layer is unknown. |
 | Unsafe control action (STPA, distilled) | Interaction failures: shared state, concurrency, async ordering, lifecycle/teardown, cache invalidation, cross-component contracts | Frame the cause as an unenforced constraint between a controller and what it controls. Test the four patterns: action not provided; provided but causes harm; wrong timing or order; wrong duration. Ask whether the controller acted on a stale model of state. Derive it statically from call graph and data flow. Record in `root_cause_analysis.unsafe_control_action`. |
 | Category sweep (Fishbone) | Before committing to one Why-1 | Check code/architecture, process/convention, knowledge, tools/infrastructure, environment/configuration, and data/input for viable candidates. Record real parallel candidates as `incident_context.contributing_factors`. |
 | Cause structure (AND/OR) | Before finalizing | Classify `root_cause_analysis.cause_structure`: `single`, `or-sufficient` (any one cause alone triggers it — enumerate every branch so the fix closes all), or `and-conjunctive` (conditions must co-occur). Omit for the common single case. |
@@ -135,7 +135,7 @@ Use `why_1`..`why_5` for the first five steps and continue in `root_cause` if th
 | `process-gap` | Missing process step or documentation | No code review checklist item |
 | `knowledge-gap` | Developer didn't know the convention | New team member, undocumented pattern |
 
-Choose `missing-guardrail` or `process-gap` only after stating why the thing the guard or process would protect cannot itself be changed or removed. A guard around a removable cause is a symptom fix.
+Choose `missing-guardrail` or `process-gap` only after stating why the thing the guard or process would protect cannot itself be changed or removed; state it in `root_cause`. A guard around a removable cause is a symptom fix.
 
 **Confidence assessment**:
 - `high` — Root cause is clear, directly observable in code/docs
@@ -257,7 +257,7 @@ Single-finding output is a JSON object. Batched-finding output is an array with 
   "findings": [
     {
       "category": string,               // one of the category enum values above
-      "command": string,                // the verification command run (e.g., "vercel env ls")
+      "command": string,                // the read-only check made (e.g., "read vercel.json")
       "result": string                  // brief observed outcome (e.g., "CHROME_EXTENSION_ID not set on Vercel")
     }
   ]
