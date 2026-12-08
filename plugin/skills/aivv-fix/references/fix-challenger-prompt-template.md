@@ -89,6 +89,7 @@ Use these paths for read-only context checks. You are not authorized to write fi
 - Description: {fix_proposal.description}
 - Files to modify: {fix_proposal.files_to_modify}
 - Estimated scope: {fix_proposal.estimated_scope}
+- Net complexity (moving pieces added and removed): {fix_proposal.net_complexity}
 
 **Alternative approaches (for Axis 9):**
 {alternative_approaches — if populated: JSON array of {approach_id, description, addresses_root_cause, trade_offs: {pros[], cons[]}, estimated_scope, recommended}; if absent/empty: "(none provided — do not invent alternatives; still assess minimum sufficient remediation)"}
@@ -201,12 +202,12 @@ If an obvious architectural option is omitted, emit `architectural-remediation-m
 
 **9. Minimum sufficient remediation and alternative adequacy:** Review proportionality for every finding:
 a. What is the smallest verified correction that resolves the present defect, requirement, or risk? Would that localized correction plus existing controls/tests be sufficient?
-b. Compare moving pieces before and after the proposal: files, dependencies, abstractions/layers, branches/indirections, configuration states, generalized behavior, and enforcement artifacts. Are all additions necessary now, and does each add more value than its comprehension, testing, coupling, and maintenance cost?
+b. Check the investigator's `net_complexity` claim, then compare moving pieces before and after the proposal: files, dependencies, abstractions/layers, branches/indirections, configuration states, generalized behavior, and enforcement artifacts. Are all additions necessary now, and does each add more value than its comprehension, testing, coupling, and maintenance cost?
 c. If `alternative_approaches[]` is populated, does the recommended approach actually have better trade-offs for this project's context, is an omitted alternative clearly superior, and are the stated trade-offs accurate?
 d. If alternatives are absent, is this genuinely a single-obvious-approach finding? Do not invent an alternative solely to satisfy this axis.
 e. Using the complete `prevention_plan` supplied in this finding block, does its `eligibility_basis` match its concrete `eligibility_evidence`, or should it be `none-new` because the fix or existing controls are sufficient? The minimum defect-reproducing Step 4.4.5 regression test is verification evidence, not prevention machinery; apply this gate only to additional/generalized prevention tests. If a new mechanism lacks either eligibility field, return REVISE; do not infer approval.
 
-If the proposal adds unjustified moving pieces, surface as an `other` concern with the specific minimum-sufficient adjustment. If a genuinely viable alternative would produce a better outcome, surface as a `better-alternative-exists` concern.
+Does the fix add a check or guard around a cause that could instead be removed or merged? If so, surface it as `addresses-symptom-not-cause`. If the proposal adds unjustified moving pieces, surface as an `other` concern with the specific minimum-sufficient adjustment. If a genuinely viable alternative would produce a better outcome, surface as a `better-alternative-exists` concern.
 
 *(Scope: the proportionality portion of Axis 9 fires for every finding. Alternative-to-alternative comparison fires only when `alternative_approaches[]` is populated. Axis 8 remains mandatory for architecture-required findings.)*
 

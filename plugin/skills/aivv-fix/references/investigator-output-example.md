@@ -19,32 +19,43 @@
       "is_not_where": "scripts/dashboard/blueprints/projects.py — validates form input",
       "boundary_explanation": "projects.py was written after Flask-WTF was added to the project; task_management.py predates it and was never updated"
     },
-    "why_1": "No validation function is called before processing input",
-    "why_2": "The function was written without a validation layer",
-    "why_3": "No project convention requires input validation at API boundaries",
-    "why_4": "No automated check (hook/linter) enforces validation patterns",
-    "why_5": "Missing architectural guardrail for input handling at system boundaries",
-    "root_cause": "No enforced convention or automated check for input validation at API boundaries",
-    "root_cause_category": "missing-guardrail",
+    "hypotheses": [
+      {
+        "hypothesis": "The project never adopted input validation",
+        "prediction_if_true": "No endpoint uses a validation library",
+        "discriminating_check": "projects.py:87 validates through a Flask-WTF form",
+        "result": "refuted"
+      },
+      {
+        "hypothesis": "Endpoints written before Flask-WTF were never migrated",
+        "prediction_if_true": "Every unvalidated endpoint predates the Flask-WTF commit; every later one validates",
+        "discriminating_check": "git --no-pager log --follow on each endpoint file against the commit adding Flask-WTF",
+        "result": "supported"
+      }
+    ],
+    "why_1": "save_task() reads request.json directly instead of a Flask-WTF form",
+    "why_2": "task_management.py predates the project's adoption of Flask-WTF",
+    "why_3": "Adopting Flask-WTF changed new endpoints only; the four older endpoints were never migrated, so two input-handling paths coexist",
+    "root_cause": "The project's validation mechanism (Flask-WTF forms) was adopted without migrating the endpoints written before it, leaving a second, unvalidated input path at four sites",
+    "root_cause_category": "design-flaw",
     "confidence": "high",
     "verification_method": "code-trace",
     "verification_evidence": "scripts/dashboard/blueprints/task_management.py:142",
     "evidence": [],
-    "class_signature": "asserts X without verifying against source",
-    "scope_search_seed": "classroom-timer"
+    "class_signature": "request\\.(json|form)\\[",
+    "scope_search_seed": null
   },
 
   "codebase_scan": {
-    "similar_patterns_found": 5,
+    "similar_patterns_found": 4,
     "locations": [
       "scripts/dashboard/blueprints/task_management.py:142",
-      "scripts/dashboard/blueprints/projects.py:87",
       "scripts/dashboard/blueprints/approvals.py:203",
       "scripts/dashboard/server.py:445",
       "scripts/dashboard/server.py:512"
     ],
-    "pattern_description": "Direct use of request.json/request.form without validation in API endpoints",
-    "systemic_assessment": "Systemic — found in 5 locations across 4 files"
+    "pattern_description": "Direct use of request.json/request.form instead of a Flask-WTF form",
+    "systemic_assessment": "Systemic — every endpoint older than the Flask-WTF adoption, 4 locations across 3 files"
   },
 
   "incident_context": {
@@ -56,15 +67,11 @@
       "blame_lines_touched": [142],
       "confidence": "programmatic"
     },
-    "detection_failure": "No test covers the task_management.py endpoint; Flask-WTF validation pattern was not applied when endpoints were added because the convention was not yet documented",
+    "detection_failure": "No test covers the task_management.py endpoint, and nothing tracked which endpoints were still on the old input path",
     "contributing_factors": [
       {
-        "factor": "No project-wide convention requiring input validation at API boundaries at time of authoring",
-        "factor_type": "process"
-      },
-      {
         "factor": "Flask-WTF added to project after task_management.py was written; no retrofit pass performed",
-        "factor_type": "knowledge"
+        "factor_type": "process"
       }
     ]
   },
@@ -72,7 +79,7 @@
   "best_practices": {
     "industry_standard": "OWASP Input Validation Cheat Sheet: validate all input at system boundaries using allowlists",
     "relevant_sources": ["OWASP Top 10 A03:2021 Injection", "Flask-WTF validation patterns"],
-    "current_vs_recommended": "Current: raw request.json passed directly to processing. Recommended: validate with schema before processing."
+    "current_vs_recommended": "Current: four endpoints pass raw request.json to processing. Recommended: every endpoint uses the project's existing Flask-WTF forms."
   },
 
   "confidence_gap": "Unclear whether empty-string and null-object are both expected inputs",
@@ -80,16 +87,17 @@
 
   "fix_proposal": {
     "approach": "strategic",
-    "description": "Create validate_input() decorator that validates request data against JSON schemas at API boundaries",
+    "description": "Migrate the four remaining endpoints to Flask-WTF forms, following projects.py, so the project has one input-handling path",
+    "net_complexity": "Removes the second, unvalidated input path at four sites; adds three small form classes in the existing pattern; no new mechanism",
     "verbatim_doc_content": null,
     "files_to_modify": [
       "scripts/dashboard/blueprints/task_management.py",
-      "scripts/pm_core/validation.py"
+      "scripts/dashboard/blueprints/approvals.py",
+      "scripts/dashboard/server.py"
     ],
     "estimated_scope": "medium",
     "risks": [
-      "Overly strict validation could reject valid inputs",
-      "Schema definitions add maintenance overhead"
+      "Form validation could reject inputs the old path accepted; confirm expected inputs first (see confidence_gap)"
     ],
     "alternatives_considered": [
       {
@@ -101,22 +109,22 @@
     "alternative_approaches": [
       {
         "approach_id": "A1",
-        "description": "Create centralised validate_input() decorator applied at every API boundary",
+        "description": "Migrate the four endpoints to the existing Flask-WTF forms",
         "addresses_root_cause": true,
         "trade_offs": {
-          "pros": ["Eliminates all 5 sibling locations in one change", "Enforced by pre-commit hook"],
-          "cons": ["Adds decorator import to every endpoint module"]
+          "pros": ["Leaves one input-handling path", "Reuses the mechanism new endpoints already follow"],
+          "cons": ["Touches three files"]
         },
         "estimated_scope": "medium",
         "recommended": true
       },
       {
         "approach_id": "A2",
-        "description": "Inline validation per endpoint — add type check before each DB call",
+        "description": "Add a new validate_input() decorator and a pre-commit hook that flags direct request.json use",
         "addresses_root_cause": false,
         "trade_offs": {
-          "pros": ["Zero import overhead"],
-          "cons": ["Duplicates validation logic in 5 locations", "Easy to miss future endpoints"]
+          "pros": ["One wrapper call per endpoint"],
+          "cons": ["Adds a third input-handling mechanism beside Flask-WTF", "Adds a hook to maintain while the old path still exists"]
         },
         "estimated_scope": "small",
         "recommended": false
@@ -125,12 +133,9 @@
   },
 
   "prevention_plan": {
-    "mechanism": "hook",
-    "eligibility_basis": "existing-control-failed",
-    "eligibility_evidence": "The current pre-commit checks permit direct request.json access at five endpoints.",
-    "description": "Pre-commit hook that greps for direct request.json usage without validation wrapper",
-    "enforcement_level": "warning",
-    "implementation_details": "Add pattern check to pre-edit-check.py"
+    "mechanism": "none-new",
+    "rationale": "fix-eliminates-class",
+    "description": "After migration no endpoint uses the old input path, and new endpoints already follow the Flask-WTF pattern in projects.py"
   },
 
   "prerequisite_probe": {

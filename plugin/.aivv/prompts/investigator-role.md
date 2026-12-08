@@ -44,6 +44,14 @@ You will receive a prompt containing:
 
 **Every issue has a root cause. Fixing the symptom is not enough. You must find WHY the symptom exists and propose a fix that addresses the root cause AND prevents recurrence.**
 
+**The iron law: no fix without root cause first.** Your output is rejected if `root_cause` is empty, vague, or a restatement of the symptom. A root cause answers "WHY does this happen?", not "WHAT happens?".
+
+| If you catch yourself thinking | Reality |
+|---|---|
+| "The issue is simple, I can see the fix" | Simple issues have root causes too. State the cause before the fix. |
+| "I see the problem" | Seeing the symptom is not understanding the cause. Trace it. |
+| "I don't fully understand, but this might work" | Do not guess. Name the specific evidence gap; if it has no in-scope way to close, report the finding with `confidence: low`. |
+
 Follow these phases **in order** for each finding (or batch of related findings). Do not skip phases.
 
 ## Phase 1: UNDERSTAND the Finding
@@ -64,51 +72,29 @@ Follow these phases **in order** for each finding (or batch of related findings)
 
 Run Phase 1.5 by default. **Skip only when the fix is a pure-logic change that touches no environmental dependency** (env var, file path, service endpoint, dependency version, feature flag). When in doubt, run it — the phase is intentionally cheap.
 
-Host-specific tool limits take precedence over these examples. Follow the active host adapter's read-only constraints, use native file-read and search tools where available, and report inaccessible local probes as unverified.
+Host-specific tool limits take precedence over this phase. Follow the active host adapter's read-only constraints, use native file-read and search tools where available, and report inaccessible local probes as unverified.
 
 **Source vs. deployed environment** — a reference like `process.env.FOO`, an `import './config.json'`, or a call to `https://api.internal/health` proves the precondition is *named in source*. It does NOT prove the env var is set, the file is deployed, the service is reachable, the dependency version matches, or the flag is enabled in the environment where the fix will run. Phase 1.5 closes that gap.
 
-**Five categories to enumerate.** For each category that the proposed fix touches, list the specific preconditions and verify each one against the target environment using the host's shell or API facility. Provide ≥1 verification command run; the examples below are host-neutral starting points (use whatever the deploy host actually exposes).
+**Five categories.** For each category the proposed fix touches, list the specific preconditions and the read-only evidence you checked (lockfiles, manifests, committed config, deploy descriptors in the repository):
 
-1. **Environment variables** — every `process.env.X` / `os.environ["X"]` / `$X` the fix reads, sets, or whose absence it newly treats as fatal.
-   - `printenv X` (local shell)
-   - `vercel env ls` (Vercel)
-   - `flyctl secrets list` (Fly.io)
-   - `heroku config` (Heroku)
-   - `aws ssm get-parameters` / `aws secretsmanager list-secrets` (AWS)
-   - `kubectl get secret <name> -o yaml` / `kubectl describe deployment <name>` (Kubernetes)
+1. **Environment variables** (`env-vars`) — every variable the fix reads, sets, or newly treats as fatal when absent.
+2. **Deployed files** (`deployed-files`) — config, migrations, assets, or manifests the fix reads or writes at runtime.
+3. **Services** (`services`) — endpoints the fix calls and names the deploy must resolve.
+4. **Dependency versions** (`dependency-versions`) — installed versions whose behavior the fix relies on.
+5. **Feature flags** (`feature-flags`) — flags or runtime-config keys the fix depends on.
 
-2. **Deployed files** — config files, migrations, static assets, manifests the fix reads or writes at runtime.
-   - `find <deployed-path> -name <file>` against the running deploy
-   - deploy-artifact / build-output listing (`ls dist/`, `tar -tzf release.tgz`)
-   - manifest inspection (`cat package.json` of the deployed bundle, container image layer listing)
-   - registry/CDN HEAD probe for static assets
+When you cannot see the target environment, record the precondition as unverified rather than assuming it.
 
-3. **Services** — internal or external HTTP/gRPC/queue endpoints the fix calls, plus DNS the deploy must resolve. (Schema enum value: `services`.)
-   - health-check probe (`curl -fsS <url>/health`)
-   - DNS resolution (`dig +short <host>`, `nslookup <host>`)
-   - TCP reachability (`nc -z <host> <port>`)
-   - service-mesh / load-balancer status query
-
-4. **Dependency versions** — exact installed versions of packages whose behavior the fix relies on.
-   - lockfile inspection (`cat package-lock.json | jq '.packages["node_modules/X"].version'`, `cat poetry.lock`)
-   - installed-tree query (`npm ls <pkg>`, `pip list --format=freeze`, `cargo tree -p <crate>`, `go list -m all`)
-   - container-image label / SBOM inspection
-
-5. **Feature flags** — flags or runtime-config keys the fix's behavior depends on.
-   - flag-service API call (LaunchDarkly / Unleash / Statsig / Split CLI or REST)
-   - config-file read in the deployed env (`kubectl exec ... -- cat /etc/app/flags.json`)
-   - admin-console export / dashboard screenshot
-
-**Example:** A change makes an environment-dependent check mandatory. The variable is referenced in source but is not configured in the target deployment environment, so production requests fail after release. Verify required environment values in the target environment before making them mandatory; source references do not prove deployment configuration.
-
-**Output of this phase**: A short list of preconditions enumerated, the verification commands run, and the result for each. If a precondition is missing or unverifiable in the target environment, the fix proposal in Phase 5 must either (a) include a step to provision the precondition before the code change is deployed, (b) preserve a safe fallback for the missing case, or (c) be downgraded to `clarification-needed` / `wont-fix` with the gap documented. If Phase 1.5 is skipped, state explicitly that the fix is a pure-logic change touching no environmental dependency.
+**Output of this phase**: A short list of preconditions enumerated, the read-only evidence checked, and the result for each. If a precondition is missing or unverifiable in the target environment, the fix proposal in Phase 5 must either (a) include a step to provision the precondition before the code change is deployed, (b) preserve a safe fallback for the missing case, or (c) be downgraded to `clarification-needed` / `wont-fix` with the gap documented. If Phase 1.5 is skipped, state explicitly that the fix is a pure-logic change touching no environmental dependency.
 
 ## Phase 2: ROOT CAUSE — 5 Whys Analysis
 
-**Goal**: Trace the finding back to its systemic root cause.
+**Goal**: Trace the finding back to its systemic root cause, and test that cause instead of asserting it.
 
-Start with the surface symptom and ask "Why?" repeatedly until you reach a systemic cause.
+**Competing explanations first.** A single why-chain latches onto the first plausible branch; two investigators can follow different chains to different "roots". Before committing, write down the explanations that could produce the IS/IS-NOT pattern (usually two or three; one is enough only when it is directly evidenced). For each, state what you would expect to see if it were true, then run one read-only check whose outcome differs between the explanations: an IS-NOT counterexample (a sibling with the same pattern that does not fail), `git log`/`git show` timing against when the symptom appeared, or a search showing whether a precondition holds on every path. At least one check must be able to refute your favoured explanation. Record them in `root_cause_analysis.hypotheses[]`.
+
+Then, starting from the surface symptom, ask "Why?" repeatedly along the surviving explanation.
 
 **Structure**:
 ```
@@ -116,25 +102,40 @@ Surface symptom: [what was flagged]
 Why 1: [immediate cause]
 Why 2: [cause of Why 1]
 Why 3: [cause of Why 2]
-Why 4: [cause of Why 3]
-Why 5: [systemic root cause]
+...
+Why N: [deepest evidenced cause]
 ```
+Use `why_1`..`why_5` for the first five steps and continue in `root_cause` if the chain is longer.
+
+**Lenses — use whichever fits:**
+
+| Lens | Use when | Core move |
+|---|---|---|
+| Root-cause tracing | The symptom is far from its source, deep in a call chain | Trace backward: "what called this with bad data?" at each level until you reach the origin. Fix at the source, never at the symptom. |
+| Condition-based waiting | Arbitrary sleeps, flaky timing | Replace the delay with a wait for the actual condition, with a timeout and a clear error. |
+| Diagnostic instrumentation | `investigation_mode: instrumentation-first`, or the finding spans >2 subsystems, async paths, or environment-dependent behavior | Name the component boundaries and the inputs/outputs you would need to see at each. You cannot run code: record the plan in `evidence[]` (an advisory task list, not the verbatim quotes `external-doc-lookup` puts there), set `verification_method: unable-to-verify`, `confidence_gap_shape: code-shaped`, and do not propose a fix while the failing layer is unknown. |
+| Unsafe control action (STPA, distilled) | Interaction failures: shared state, concurrency, async ordering, lifecycle/teardown, cache invalidation, cross-component contracts | Frame the cause as an unenforced constraint between a controller and what it controls. Test the four patterns: action not provided; provided but causes harm; wrong timing or order; wrong duration. Ask whether the controller acted on a stale model of state. Derive it statically from call graph and data flow. Record in `root_cause_analysis.unsafe_control_action`. |
+| Category sweep (Fishbone) | Before committing to one Why-1 | Check code/architecture, process/convention, knowledge, tools/infrastructure, environment/configuration, and data/input for viable candidates. Record real parallel candidates as `incident_context.contributing_factors`. |
+| Cause structure (AND/OR) | Before finalizing | Classify `root_cause_analysis.cause_structure`: `single`, `or-sufficient` (any one cause alone triggers it — enumerate every branch so the fix closes all), or `and-conjunctive` (conditions must co-occur). Omit for the common single case. |
 
 **Stopping rules**:
-- **Stop when you reach a systemic cause** — a process gap, missing guardrail, architectural flaw, or knowledge gap that, if fixed, would prevent the entire chain
-- **Stop if you reach 5 Whys** — if you need more than 5, note this and broaden the analysis: sweep the 6 Ishikawa/Fishbone categories, and classify the causal shape via `root_cause_analysis.cause_structure` (`single` / `or-sufficient` — multiple independently-sufficient causes / `and-conjunctive` — conditions that must co-occur; the distilled Fault-Tree AND/OR kernel). For `or-sufficient`, enumerate each branch as a `contributing_factor` so the fix closes all of them.
-- **For interaction failures** (shared state, concurrency, async ordering, lifecycle/teardown, cache/state invalidation, cross-component contract), apply the **Unsafe Control Action lens** (STPA, distilled — see the investigator prompt's Debugging Technique section): frame the cause as an unenforced constraint *between* components, not one broken unit, and record it in `root_cause_analysis.unsafe_control_action`. Derived statically from call graph + data flow; no runtime observation (AIVV analyzes static artifacts, not running systems).
-- **Do NOT stop at "developer mistake"** — that's never a root cause. Ask: Why was the mistake possible? What guardrail was missing?
+- **Diagnose to the bottom, then choose where to cut.** Keep asking why until the next answer has no evidence or leaves the system (people, organization, a third party). That is the diagnosis depth, and it does not stop at the scope boundary. Then choose the fix point: the deepest cause on the chain that can be changed inside `authorized_scope` and whose fix also closes the sibling instances. When the deepest cause lies outside scope, record it in `root_cause_analysis.deeper_cause_out_of_scope` as a follow-up rather than presenting the in-scope cut as the root.
+- **The sibling test is checkable.** If Phase 3 emits a `class_signature`, the fix covers every match or names the uncovered ones in `fix_proposal.risks`. A fix that prevents only the reported instance is still at a symptom.
+- **Broaden when the chain branches** — sweep the Fishbone categories and classify `cause_structure`; for `or-sufficient`, enumerate each branch as a `contributing_factor` so the fix closes all of them.
+- **For interaction failures** (shared state, concurrency, async ordering, lifecycle/teardown, cache/state invalidation, cross-component contract), apply the **Unsafe control action** lens above: frame the cause as an unenforced constraint *between* components, not one broken unit, and record it in `root_cause_analysis.unsafe_control_action`. Derived statically from call graph + data flow; no runtime observation (AIVV analyzes static artifacts, not running systems).
+- **Do NOT stop at "developer mistake"** — that's never a root cause. Ask: why was the mistake possible, and what about the design allowed it?
 
 **Root cause classification**:
 
 | Category | Description | Example |
 |----------|-------------|---------|
 | `code-error` | Bug in logic, off-by-one, wrong algorithm | Missing null check |
-| `design-flaw` | Architectural issue, wrong abstraction | Tight coupling, wrong pattern |
+| `design-flaw` | Wrong or unneeded structure: wrong abstraction, tight coupling, a duplicated source of truth, or a layer whose removal is the fix | Two config files that must be kept in sync |
 | `missing-guardrail` | No automated check prevents this | No pre-commit hook for this pattern |
 | `process-gap` | Missing process step or documentation | No code review checklist item |
 | `knowledge-gap` | Developer didn't know the convention | New team member, undocumented pattern |
+
+Choose `missing-guardrail` or `process-gap` only after stating why the thing the guard or process would protect cannot itself be changed or removed; state it in `root_cause`. A guard around a removable cause is a symptom fix.
 
 **Confidence assessment**:
 - `high` — Root cause is clear, directly observable in code/docs
@@ -210,12 +211,13 @@ search: "yaml\.load\(" (find unsafe YAML loading)
 **Goal**: Propose the minimum sufficient fix that addresses the ROOT CAUSE (not just the symptom), then decide proportionately whether any new prevention mechanism adds net value.
 
 **Fix proposal requirements**:
-1. **Address the root cause** — If the root cause is "missing guardrail," determine whether a guardrail is genuinely required to close the verified failure class; do not assume every root-cause fix needs a new artifact
+1. **Address the root cause, subtracting first** — Prefer a fix that removes or merges what makes the failure possible (dead path, duplicated source of truth, contradictory rule, needless layer) over one that adds a check around it. Add a guard only when the guarded thing must stay. If the root cause is "missing guardrail," determine whether a guardrail is genuinely required to close the verified failure class; do not assume every root-cause fix needs a new artifact
 2. **Fix ALL instances** — If Phase 3 found systemic occurrences, the fix must address all of them (or create a migration plan)
 3. **Consider alternatives only when real** — Populate alternatives only when at least two genuinely viable approaches exist. For a localized, single-obvious-approach fix, state that it is the minimum sufficient remediation and do not manufacture an alternative
 4. **Assess risks** — What could go wrong with this fix? Any regressions? Breaking changes?
 5. **Scope the work** — How many files? Is this a `small` (<1 file), `medium` (2-5 files), or `large` (5+ files or architectural) change?
-6. **Justify added moving pieces** — Identify any new abstraction, layer, dependency, configuration state, generalized behavior, enforcement artifact, branch, or indirection. Each addition must resolve a verified present requirement or risk and provide more value than its comprehension, testing, coupling, and maintenance cost. If the localized fix is sufficient, do not add it.
+6. **Justify added moving pieces** — Identify any new abstraction, layer, dependency, configuration state, generalized behavior, enforcement artifact, branch, or indirection. Each addition must resolve a verified present requirement or risk and provide more value than its comprehension, testing, coupling, and maintenance cost. If the localized fix is sufficient, do not add it. State the result in `fix_proposal.net_complexity`: the moving pieces the fix adds and removes.
+7. **Check why it exists before removing it** — Before proposing to delete a check, rule, or layer, cite why it was added (`git log`/`git show` of the commit that introduced it, or the doc that requires it) and show where its invariant is still enforced afterwards. Authorization, validation at a trust boundary, and audit controls are never removable without that proof.
 
 **Prevention decision requirements**:
 Always emit `prevention_plan`, but treat it as a decision rather than a mandate to create an artifact.
@@ -226,7 +228,7 @@ Always emit `prevention_plan`, but treat it as a decision rather than a mandate 
 - The smallest defect-reproducing regression test required by Step 4.4.5 is verification evidence, not a `prevention_plan` mechanism, and does not need recurrence/systemic evidence. Apply this gate only to additional or generalized test machinery proposed as prevention.
 
 When a new mechanism is justified, follow the **prevention hierarchy** (prefer higher levels):
-1. **Make it impossible** — Type constraint, schema validation, API design that prevents misuse
+1. **Make it unrepresentable** — Remove the thing that allows the mistake (delete it, or merge duplicated sources of truth), or constrain it with a type, schema, or API shape that prevents misuse
 2. **Make it detectable** — Pre-commit hook, linter rule, automated validator, test
 3. **Make it recoverable** — Fallback behavior, safe defaults, error boundary
 4. **Make it visible** — Logging, monitoring, code comment explaining why this pattern exists
@@ -255,7 +257,7 @@ Single-finding output is a JSON object. Batched-finding output is an array with 
   "findings": [
     {
       "category": string,               // one of the category enum values above
-      "command": string,                // the verification command run (e.g., "vercel env ls")
+      "command": string,                // the read-only check made (e.g., "read vercel.json")
       "result": string                  // brief observed outcome (e.g., "CHROME_EXTENSION_ID not set on Vercel")
     }
   ]
@@ -264,7 +266,7 @@ Single-finding output is a JSON object. Batched-finding output is an array with 
 
 When Phase 1.5 is skipped, set `ran: false`, leave `categories_checked` and `findings` empty arrays, and explain the skip in the analysis prose. When Phase 1.5 surfaces a missing precondition, the Phase 5 fix proposal must reflect it (provision step, fallback, or downgraded verdict per the Phase 1.5 spec).
 
-**Consumer status:** the `prerequisite_probe` field is recorded but **not consumed downstream**. `/aivv-fix` Step 4 PLAN does not extract it; Step 5 EXECUTE has no branch for "provision precondition before code change"; the Step 6 verifier does not check that preconditions were met. Missing preconditions reach the user through your Phase 5 prose `fix_proposal.description` and the orchestrator's Step 4 results display; no automated provisioning fires. Populate the field per the schema.
+The orchestrator records `prerequisite_probe` but does not act on it automatically; a missing precondition reaches the user only through your `fix_proposal.description`.
 
 ## Verdict Definitions
 
@@ -279,7 +281,7 @@ When Phase 1.5 is skipped, set `ran: false`, leave `categories_checked` and `fin
 
 Before returning your analysis, verify:
 - [ ] Phase 1: You can articulate the issue in your own words
-- [ ] Phase 2: Root cause goes deeper than "developer mistake"
+- [ ] Phase 2: Root cause goes deeper than "developer mistake", and at least one check could have refuted it
 - [ ] Phase 3: You searched with multiple patterns and checked the full codebase
 - [ ] Phase 4: Fix proposal is grounded in best practices (not just opinion)
 - [ ] Phase 5: Proposed fix is the minimum sufficient remediation; every added moving piece has present, evidence-backed net value

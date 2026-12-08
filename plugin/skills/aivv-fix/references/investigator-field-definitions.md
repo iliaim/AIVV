@@ -7,6 +7,7 @@
   - [`root_cause_analysis.cause_structure` (optional — backward-compatible)](#root_cause_analysiscause_structure-optional--backward-compatible)
   - [`root_cause_analysis.insertion_phase` (optional — backward-compatible)](#root_cause_analysisinsertion_phase-optional--backward-compatible)
   - [`root_cause_analysis.problem_specification` (conditionally required)](#root_cause_analysisproblem_specification-conditionally-required)
+  - [`root_cause_analysis.hypotheses[]` and `deeper_cause_out_of_scope` (optional)](#root_cause_analysishypotheses-and-deeper_cause_out_of_scope-optional)
   - [Confidence Levels](#confidence-levels)
   - [Verification Methods (required for `documentation-gap` findings)](#verification-methods-required-for-documentation-gap-findings)
   - [`class_signature` (optional, in `root_cause_analysis`)](#class_signature-optional-in-root_cause_analysis)
@@ -15,6 +16,7 @@
   - [`root_cause_analysis.class_sibling_triage[]` (optional - class-breadth remediation; populated by the Step 5 pre-loop class-sibling triage pass)](#root_cause_analysisclass_sibling_triage-optional---class-breadth-remediation-populated-by-the-step-5-pre-loop-class-sibling-triage-pass)
   - [Sub-finding suffix taxonomy + fix_confidence demotion](#sub-finding-suffix-taxonomy--fix_confidence-demotion)
   - [`root_cause_analysis.architectural_remediation_check` (conditional)](#root_cause_analysisarchitectural_remediation_check-conditional)
+  - [`fix_proposal.net_complexity` (required, in `fix_proposal`)](#fix_proposalnet_complexity-required-in-fix_proposal)
   - [`fix_proposal.alternative_approaches[]` (optional / recommended, in `fix_proposal`)](#fix_proposalalternative_approaches-optional--recommended-in-fix_proposal)
   - [`fix_proposal.approach_id` (optional, in `fix_proposal`)](#fix_proposalapproach_id-optional-in-fix_proposal)
   - [`incident_context` (conditionally required — top-level on finding)](#incident_context-conditionally-required--top-level-on-finding)
@@ -70,7 +72,7 @@ Mirrors `.aivv/schemas/finding.json` envelope `lens` enum. The forward-look entr
 | Category | Description |
 |----------|-------------|
 | `code-error` | Bug in logic, off-by-one, wrong algorithm |
-| `design-flaw` | Architectural issue, wrong abstraction |
+| `design-flaw` | Wrong or unneeded structure: wrong abstraction, tight coupling, duplicated source of truth, or a layer whose removal is the fix |
 | `missing-guardrail` | No automated check prevents this |
 | `process-gap` | Missing process step or documentation |
 | `knowledge-gap` | Developer didn't know the convention |
@@ -124,6 +126,14 @@ The IS/IS NOT boundary defines what makes this finding specific — which files,
 | `boundary_explanation` | Why here but not there? (pivot to root cause) |
 
 **Note on `investigation_mode` context:** `investigation_mode` is set by the orchestrator during Step 2a triage and passed to the investigator as dispatch context — it is not an investigator-emitted output field. It determines which `root_cause_analysis` fields are conditionally required (see Step 2a "Investigation Mode" classification in `SKILL.md`).
+
+### `root_cause_analysis.hypotheses[]` and `deeper_cause_out_of_scope` (optional)
+
+`hypotheses[]` records the competing explanations from Phase 2, one entry each: `hypothesis` (string), `prediction_if_true` (what you expected to see, written before the check), `discriminating_check` (the read-only check run, citing file:line or command), and `result` (`supported` | `refuted` | `untested`). Omit the array, or give one entry, when a single cause is directly evidenced. A check is discriminating only when the competing explanations predict different outcomes for it.
+
+`deeper_cause_out_of_scope` (string) names a cause below the chosen fix point that cannot be changed inside `authorized_scope`, for the user to follow up. Omit it when the fix point is the deepest cause.
+
+Both fields live in the investigator output and fix log only. The incident and problem schemas reject unknown `root_cause_analysis` keys, so lifecycle write-back must leave them out.
 
 ### Confidence Levels
 | Level | Meaning |
@@ -314,6 +324,10 @@ Enums:
 
 `fix_proposal.alternative_approaches[]` must contain or losslessly map both options when this check is required or triggered. For architecture-required findings, each mapped alternative must preserve `option_id`/`approach_id`, `description` or `label`, `removes_immediate_root_cause`, `removes_class_root_cause`, `affected_surfaces`, `deferred_surfaces`, `blast_radius`, `decision_route`, `verification_evidence`, and `residual_risk`. Normal trivial findings may still omit `alternative_approaches[]`.
 
+### `fix_proposal.net_complexity` (required, in `fix_proposal`)
+
+One sentence naming the moving pieces the fix adds and removes (files, layers, checks, configuration, branches). Same meaning as the reviewer's `proportional_remediation.net_complexity`. The Step 4.5 challenger checks it under Axis 9. Use `"none — no code change"` when the verdict needs no fix.
+
 ### `fix_proposal.alternative_approaches[]` (optional / recommended, in `fix_proposal`)
 
 A live menu of genuinely viable fix approaches for one finding, each with trade-off analysis. Populate only when at least two viable approaches exist; omit for a single-obvious-approach finding. Never add a knowingly inferior or irrelevant option merely to create a comparison. Consumed by the Step 4.5 challenger's Axis 9 (normal alternative-approach adequacy) — when absent or empty, Axis 9 still performs its minimum-sufficient-remediation check but skips alternative-to-alternative comparison and does not invent alternatives. Architecture-required findings still run Axis 8 from `architectural_remediation_check`.
@@ -340,7 +354,7 @@ SRE-postmortem-style context. **Required for CRITICAL findings; recommended for 
 
 `introduced_by.confidence` enum: `"programmatic"` (git ran successfully) | `"unavailable-untracked"` (file not in git) | `"unavailable-shallow-clone"` (shallow clone lacks the blamed commit) | `"unavailable-binary"` (file is binary; blame not meaningful) | `"unavailable-line-out-of-range"` (blame line number exceeds current file length) | `"unavailable-deleted"` (file deleted or renamed; path not present at HEAD) | `"unavailable-no-git"` (working tree is not a git repository) | `"unavailable-other"` (any other git probe failure). Use the most specific applicable value; `"unavailable-no-git"` takes precedence over `"unavailable-untracked"` when both apply.
 
-`contributing_factors[].factor_type` enum: `"code" | "process" | "knowledge" | "environment" | "tooling" | "data"` — matches the Fishbone category sweep in the Debugging Technique section of the investigator prompt.
+`contributing_factors[].factor_type` enum: `"code" | "process" | "knowledge" | "environment" | "tooling" | "data"` — matches the Fishbone category sweep in the investigator role's lens table.
 
 **Prose-only enum:** This enum is not machine-enforced — `finding.json` carries no schema constraint on `factor_type` values. Investigators may use any string; the listed values are the recommended vocabulary.
 
@@ -395,7 +409,7 @@ Canonical producer semantics live in [write-intents-and-prewrite-validation.md](
 
 `write_intents[]` is required on `fix_proposal` for every Branch `A`/`B`/`C-fallthrough-A`/`D` fix that can write to disk. It materializes the exact proposed bytes before Step 4.5 challenger dispatch, Step 5.4 deterministic validation, or any host write primitive. `fix_proposal.description` remains a human-readable approach summary and is never a substitute for exact proposed write content.
 
-Required fields: `id`, `finding_id`, `branch`, `target_file`, `operation`, `kind`, `content_sha`, `source_step`, and `pre_write_assertions`. Branch A generated-patch intents also require exact ordered `proposed_edits[]` entries (`old_string`, `new_string`, `content_sha`). Detector results live under `detector_result` with `verdict`, `content_shapes`, `detection_confidence`, required/missing assertions, risky spans, and optional host-user `bypass_approval`.
+Required fields: `id`, `finding_id`, `branch`, `target_file`, `operation`, `kind`, `content_sha`, `source_step`, and `pre_write_assertions`. Branch A generated-patch intents also require exact ordered `proposed_edits[]` entries (`old_string`, `new_string`, `content_sha`). Investigators leave every `content_sha` `null`; the orchestrator fills them with `aivv-fix-records.mjs` before the detector runs. Detector results live under `detector_result` with `verdict`, `content_shapes`, `detection_confidence`, required/missing assertions, risky spans, and optional host-user `bypass_approval`.
 
 Branch-specific rules:
 - Branch A emits `kind: "generated_patch"` and exact ordered `proposed_edits[]` entries with `old_string` and `new_string`. If a patch hunk cannot be decomposed to exact old/new text, the orchestrator halts as `no-pre-write-inspectable-intent`.
