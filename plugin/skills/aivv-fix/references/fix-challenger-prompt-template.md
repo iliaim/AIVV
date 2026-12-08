@@ -73,6 +73,7 @@ Use these paths for read-only context checks. You are not authorized to write fi
 **Source signal:** {source label: [ivv] / [user-reported] / [deferred] / [agent-noted]}
 **Root cause:** {root_cause from investigator}
 **Root cause category:** {root_cause_category}
+**Why-chain and competing explanations:** {why_chain_and_hypotheses — the investigator's `why_1`…`why_N` and `hypotheses[]`, or "(none)"}
 **Investigator confidence:** {confidence}
 **Verification method:** {verification_method}
 **Verification evidence:** {verification_evidence}
@@ -154,7 +155,7 @@ The following root-cause classes were identified in **other findings in this ses
 
 For EACH finding's proposed fix:
 
-**1. Root cause vs symptom:** Does the fix address the WHY (causal chain) or just suppress the symptom? If it adds a try/except, a fallback, or a guard around a "should never happen" path, the fix likely targets symptom-not-cause. State which.
+**1. Root cause vs symptom:** Does the fix address the WHY (causal chain) or just suppress the symptom? If it adds a try/except, a fallback, or a guard around a "should never happen" path, the fix likely targets symptom-not-cause. State which. Also check the diagnosis: was a check run that could have refuted this cause, and does the cause explain why the IS-NOT cases are clean? If neither, raise `addresses-symptom-not-cause`.
 
 **2. Regression risk:** Does the fix change a contract that other callers/files depend on? Trace at least one downstream consumer if the fix touches a shared interface (API, auth, schema, migration, exported function). If you cannot trace any consumer in the available time, state that explicitly — do NOT assume safety.
 
@@ -202,7 +203,7 @@ If an obvious architectural option is omitted, emit `architectural-remediation-m
 
 **9. Minimum sufficient remediation and alternative adequacy:** Review proportionality for every finding:
 a. What is the smallest verified correction that resolves the present defect, requirement, or risk? Would that localized correction plus existing controls/tests be sufficient?
-b. Check the investigator's `net_complexity` claim, then compare moving pieces before and after the proposal: files, dependencies, abstractions/layers, branches/indirections, configuration states, generalized behavior, and enforcement artifacts. Are all additions necessary now, and does each add more value than its comprehension, testing, coupling, and maintenance cost?
+b. Check the investigator's `net_complexity` claim (a `(none)` value on a fix that writes is itself a concern), then compare moving pieces before and after the proposal: files, dependencies, abstractions/layers, branches/indirections, configuration states, generalized behavior, and enforcement artifacts. Are all additions necessary now, and does each add more value than its comprehension, testing, coupling, and maintenance cost?
 c. If `alternative_approaches[]` is populated, does the recommended approach actually have better trade-offs for this project's context, is an omitted alternative clearly superior, and are the stated trade-offs accurate?
 d. If alternatives are absent, is this genuinely a single-obvious-approach finding? Do not invent an alternative solely to satisfy this axis.
 e. Using the complete `prevention_plan` supplied in this finding block, does its `eligibility_basis` match its concrete `eligibility_evidence`, or should it be `none-new` because the fix or existing controls are sufficient? The minimum defect-reproducing Step 4.4.5 regression test is verification evidence, not prevention machinery; apply this gate only to additional/generalized prevention tests. If a new mechanism lacks either eligibility field, return REVISE; do not infer approval.

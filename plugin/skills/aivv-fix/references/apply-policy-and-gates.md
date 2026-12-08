@@ -40,6 +40,7 @@ Collect all investigator JSON results and present a structured summary:
 **Confidence**: {high/medium/low}
 **Similar patterns found**: {N locations}
 **Proposed fix**: {strategic fix description}
+**Deeper cause (out of scope)**: {root_cause_analysis.deeper_cause_out_of_scope — omit the line when absent}
 **Prevention**: {for `none-new`: mechanism + rationale + evidence-bounded description; otherwise: mechanism + eligibility basis/evidence + enforcement level}
 **Verdict**: {fix-required / already-correct / clarification-needed / wont-fix}
 
