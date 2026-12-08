@@ -32,7 +32,7 @@ const USAGE = [
   '                    when there is more than one entry',
   '    prior_repairs   {context, files}          -> prior_repairs: earlier /aivv-fix runs on this',
   '                    target whose fix logs changed any of files, newest first (report only)',
-  '                    context: this run\'s storage context file; files: paths this run plans to change;',
+  '                    context: this run\'s storage context file; files: the finding\'s or this run\'s planned paths;',
   '                    needs invocation_id; a storage failure is returned as prior_repairs.error',
   '  Prints one JSON object. Validate fix-log writes with pre-write-validator.mjs as before.',
 ].join('\n');
@@ -227,7 +227,7 @@ function priorRepairs(request, currentId) {
   }
   if (!Array.isArray(request.files) || request.files.length === 0 ||
       !request.files.every((file) => typeof file === 'string' && file !== '')) {
-    throw new Refusal('request-invalid', 'prior_repairs.files must list the files this run plans to change');
+    throw new Refusal('request-invalid', 'prior_repairs.files must list the files to check: the finding locations or the planned changes');
   }
   let context;
   let logs;
