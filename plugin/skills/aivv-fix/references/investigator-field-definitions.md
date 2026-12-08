@@ -340,7 +340,7 @@ SRE-postmortem-style context. **Required for CRITICAL findings; recommended for 
 
 `introduced_by.confidence` enum: `"programmatic"` (git ran successfully) | `"unavailable-untracked"` (file not in git) | `"unavailable-shallow-clone"` (shallow clone lacks the blamed commit) | `"unavailable-binary"` (file is binary; blame not meaningful) | `"unavailable-line-out-of-range"` (blame line number exceeds current file length) | `"unavailable-deleted"` (file deleted or renamed; path not present at HEAD) | `"unavailable-no-git"` (working tree is not a git repository) | `"unavailable-other"` (any other git probe failure). Use the most specific applicable value; `"unavailable-no-git"` takes precedence over `"unavailable-untracked"` when both apply.
 
-`contributing_factors[].factor_type` enum: `"code" | "process" | "knowledge" | "environment" | "tooling" | "data"` — matches the Fishbone category sweep in the Debugging Technique section of the investigator prompt.
+`contributing_factors[].factor_type` enum: `"code" | "process" | "knowledge" | "environment" | "tooling" | "data"` — matches the Fishbone category sweep in the investigator role's lens table.
 
 **Prose-only enum:** This enum is not machine-enforced — `finding.json` carries no schema constraint on `factor_type` values. Investigators may use any string; the listed values are the recommended vocabulary.
 

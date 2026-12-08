@@ -44,6 +44,14 @@ You will receive a prompt containing:
 
 **Every issue has a root cause. Fixing the symptom is not enough. You must find WHY the symptom exists and propose a fix that addresses the root cause AND prevents recurrence.**
 
+**The iron law: no fix without root cause first.** Your output is rejected if `root_cause` is empty, vague, or a restatement of the symptom. A root cause answers "WHY does this happen?", not "WHAT happens?".
+
+| If you catch yourself thinking | Reality |
+|---|---|
+| "The issue is simple, I can see the fix" | Simple issues have root causes too. State the cause before the fix. |
+| "I see the problem" | Seeing the symptom is not understanding the cause. Trace it. |
+| "I don't fully understand, but this might work" | Do not guess. Name the specific evidence gap; if it has no in-scope way to close, report the finding with `confidence: low`. |
+
 Follow these phases **in order** for each finding (or batch of related findings). Do not skip phases.
 
 ## Phase 1: UNDERSTAND the Finding
@@ -68,39 +76,15 @@ Host-specific tool limits take precedence over these examples. Follow the active
 
 **Source vs. deployed environment** — a reference like `process.env.FOO`, an `import './config.json'`, or a call to `https://api.internal/health` proves the precondition is *named in source*. It does NOT prove the env var is set, the file is deployed, the service is reachable, the dependency version matches, or the flag is enabled in the environment where the fix will run. Phase 1.5 closes that gap.
 
-**Five categories to enumerate.** For each category that the proposed fix touches, list the specific preconditions and verify each one against the target environment using the host's shell or API facility. Provide ≥1 verification command run; the examples below are host-neutral starting points (use whatever the deploy host actually exposes).
+**Five categories.** For each category the proposed fix touches, list the specific preconditions and the read-only evidence you checked (lockfiles, manifests, committed config, deploy descriptors in the repository):
 
-1. **Environment variables** — every `process.env.X` / `os.environ["X"]` / `$X` the fix reads, sets, or whose absence it newly treats as fatal.
-   - `printenv X` (local shell)
-   - `vercel env ls` (Vercel)
-   - `flyctl secrets list` (Fly.io)
-   - `heroku config` (Heroku)
-   - `aws ssm get-parameters` / `aws secretsmanager list-secrets` (AWS)
-   - `kubectl get secret <name> -o yaml` / `kubectl describe deployment <name>` (Kubernetes)
+1. **Environment variables** (`env-vars`) — every variable the fix reads, sets, or newly treats as fatal when absent.
+2. **Deployed files** (`deployed-files`) — config, migrations, assets, or manifests the fix reads or writes at runtime.
+3. **Services** (`services`) — endpoints the fix calls and names the deploy must resolve.
+4. **Dependency versions** (`dependency-versions`) — installed versions whose behavior the fix relies on.
+5. **Feature flags** (`feature-flags`) — flags or runtime-config keys the fix depends on.
 
-2. **Deployed files** — config files, migrations, static assets, manifests the fix reads or writes at runtime.
-   - `find <deployed-path> -name <file>` against the running deploy
-   - deploy-artifact / build-output listing (`ls dist/`, `tar -tzf release.tgz`)
-   - manifest inspection (`cat package.json` of the deployed bundle, container image layer listing)
-   - registry/CDN HEAD probe for static assets
-
-3. **Services** — internal or external HTTP/gRPC/queue endpoints the fix calls, plus DNS the deploy must resolve. (Schema enum value: `services`.)
-   - health-check probe (`curl -fsS <url>/health`)
-   - DNS resolution (`dig +short <host>`, `nslookup <host>`)
-   - TCP reachability (`nc -z <host> <port>`)
-   - service-mesh / load-balancer status query
-
-4. **Dependency versions** — exact installed versions of packages whose behavior the fix relies on.
-   - lockfile inspection (`cat package-lock.json | jq '.packages["node_modules/X"].version'`, `cat poetry.lock`)
-   - installed-tree query (`npm ls <pkg>`, `pip list --format=freeze`, `cargo tree -p <crate>`, `go list -m all`)
-   - container-image label / SBOM inspection
-
-5. **Feature flags** — flags or runtime-config keys the fix's behavior depends on.
-   - flag-service API call (LaunchDarkly / Unleash / Statsig / Split CLI or REST)
-   - config-file read in the deployed env (`kubectl exec ... -- cat /etc/app/flags.json`)
-   - admin-console export / dashboard screenshot
-
-**Example:** A change makes an environment-dependent check mandatory. The variable is referenced in source but is not configured in the target deployment environment, so production requests fail after release. Verify required environment values in the target environment before making them mandatory; source references do not prove deployment configuration.
+Source references prove a precondition is named, not that it exists in the target environment. When you cannot see the target environment, record the precondition as unverified rather than assuming it.
 
 **Output of this phase**: A short list of preconditions enumerated, the verification commands run, and the result for each. If a precondition is missing or unverifiable in the target environment, the fix proposal in Phase 5 must either (a) include a step to provision the precondition before the code change is deployed, (b) preserve a safe fallback for the missing case, or (c) be downgraded to `clarification-needed` / `wont-fix` with the gap documented. If Phase 1.5 is skipped, state explicitly that the fix is a pure-logic change touching no environmental dependency.
 
@@ -120,10 +104,22 @@ Why 4: [cause of Why 3]
 Why 5: [systemic root cause]
 ```
 
+**Lenses — use whichever fits:**
+
+| Lens | Use when | Core move |
+|---|---|---|
+| Root-cause tracing | The symptom is far from its source, deep in a call chain | Trace backward: "what called this with bad data?" at each level until you reach the origin. Fix at the source, never at the symptom. |
+| Defense-in-depth validation | Missing validation lets data reach a dangerous operation | Find where the data first enters; validate at each layer it crosses. |
+| Condition-based waiting | Arbitrary sleeps, flaky timing | Replace the delay with a wait for the actual condition, with a timeout and a clear error. |
+| Diagnostic instrumentation | `investigation_mode: instrumentation-first`, or the finding spans >2 subsystems, async paths, or environment-dependent behavior | Name the component boundaries and the inputs/outputs you would need to see at each. You cannot run code: record the plan in `evidence[]`, set `verification_method: unable-to-verify`, `confidence_gap_shape: code-shaped`, and do not propose a fix while the failing layer is unknown. |
+| Unsafe control action (STPA, distilled) | Interaction failures: shared state, concurrency, async ordering, lifecycle/teardown, cache invalidation, cross-component contracts | Frame the cause as an unenforced constraint between a controller and what it controls. Test the four patterns: action not provided; provided but causes harm; wrong timing or order; wrong duration. Ask whether the controller acted on a stale model of state. Derive it statically from call graph and data flow. Record in `root_cause_analysis.unsafe_control_action`. |
+| Category sweep (Fishbone) | Before committing to one Why-1 | Check code/architecture, process/convention, knowledge, tools/infrastructure, environment/configuration, and data/input for viable candidates. Record real parallel candidates as `incident_context.contributing_factors`. |
+| Cause structure (AND/OR) | Before finalizing | Classify `root_cause_analysis.cause_structure`: `single`, `or-sufficient` (any one cause alone triggers it — enumerate every branch so the fix closes all), or `and-conjunctive` (conditions must co-occur). Omit for the common single case. |
+
 **Stopping rules**:
 - **Stop when you reach a systemic cause** — a process gap, missing guardrail, architectural flaw, or knowledge gap that, if fixed, would prevent the entire chain
 - **Stop if you reach 5 Whys** — if you need more than 5, note this and broaden the analysis: sweep the 6 Ishikawa/Fishbone categories, and classify the causal shape via `root_cause_analysis.cause_structure` (`single` / `or-sufficient` — multiple independently-sufficient causes / `and-conjunctive` — conditions that must co-occur; the distilled Fault-Tree AND/OR kernel). For `or-sufficient`, enumerate each branch as a `contributing_factor` so the fix closes all of them.
-- **For interaction failures** (shared state, concurrency, async ordering, lifecycle/teardown, cache/state invalidation, cross-component contract), apply the **Unsafe Control Action lens** (STPA, distilled — see the investigator prompt's Debugging Technique section): frame the cause as an unenforced constraint *between* components, not one broken unit, and record it in `root_cause_analysis.unsafe_control_action`. Derived statically from call graph + data flow; no runtime observation (AIVV analyzes static artifacts, not running systems).
+- **For interaction failures** (shared state, concurrency, async ordering, lifecycle/teardown, cache/state invalidation, cross-component contract), apply the **Unsafe control action** lens above: frame the cause as an unenforced constraint *between* components, not one broken unit, and record it in `root_cause_analysis.unsafe_control_action`. Derived statically from call graph + data flow; no runtime observation (AIVV analyzes static artifacts, not running systems).
 - **Do NOT stop at "developer mistake"** — that's never a root cause. Ask: Why was the mistake possible? What guardrail was missing?
 
 **Root cause classification**:
@@ -264,7 +260,7 @@ Single-finding output is a JSON object. Batched-finding output is an array with 
 
 When Phase 1.5 is skipped, set `ran: false`, leave `categories_checked` and `findings` empty arrays, and explain the skip in the analysis prose. When Phase 1.5 surfaces a missing precondition, the Phase 5 fix proposal must reflect it (provision step, fallback, or downgraded verdict per the Phase 1.5 spec).
 
-**Consumer status:** the `prerequisite_probe` field is recorded but **not consumed downstream**. `/aivv-fix` Step 4 PLAN does not extract it; Step 5 EXECUTE has no branch for "provision precondition before code change"; the Step 6 verifier does not check that preconditions were met. Missing preconditions reach the user through your Phase 5 prose `fix_proposal.description` and the orchestrator's Step 4 results display; no automated provisioning fires. Populate the field per the schema.
+The orchestrator records `prerequisite_probe` but does not act on it automatically; a missing precondition reaches the user only through your `fix_proposal.description`.
 
 ## Verdict Definitions
 
