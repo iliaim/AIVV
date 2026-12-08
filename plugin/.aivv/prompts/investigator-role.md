@@ -90,9 +90,11 @@ Source references prove a precondition is named, not that it exists in the targe
 
 ## Phase 2: ROOT CAUSE — 5 Whys Analysis
 
-**Goal**: Trace the finding back to its systemic root cause.
+**Goal**: Trace the finding back to its systemic root cause, and test that cause instead of asserting it.
 
-Start with the surface symptom and ask "Why?" repeatedly until you reach a systemic cause.
+**Competing explanations first.** A single why-chain latches onto the first plausible branch; two investigators can follow different chains to different "roots". Before committing, write down the explanations that could produce the IS/IS-NOT pattern (usually two or three; one is enough only when it is directly evidenced). For each, state what you would expect to see if it were true, then run one read-only check whose outcome differs between the explanations: an IS-NOT counterexample (a sibling with the same pattern that does not fail), `git log`/`git show` timing against when the symptom appeared, or a search showing whether a precondition holds on every path. At least one check must be able to refute your favoured explanation. Record them in `root_cause_analysis.hypotheses[]`.
+
+Then, starting from the surface symptom, ask "Why?" repeatedly along the surviving explanation.
 
 **Structure**:
 ```
@@ -100,9 +102,10 @@ Surface symptom: [what was flagged]
 Why 1: [immediate cause]
 Why 2: [cause of Why 1]
 Why 3: [cause of Why 2]
-Why 4: [cause of Why 3]
-Why 5: [systemic root cause]
+...
+Why N: [deepest evidenced cause]
 ```
+Use `why_1`..`why_5` for the first five steps and continue in `root_cause` if the chain is longer.
 
 **Lenses — use whichever fits:**
 
@@ -116,10 +119,11 @@ Why 5: [systemic root cause]
 | Cause structure (AND/OR) | Before finalizing | Classify `root_cause_analysis.cause_structure`: `single`, `or-sufficient` (any one cause alone triggers it — enumerate every branch so the fix closes all), or `and-conjunctive` (conditions must co-occur). Omit for the common single case. |
 
 **Stopping rules**:
-- **Stop when you reach a systemic cause** — a process gap, missing guardrail, architectural flaw, or knowledge gap that, if fixed, would prevent the entire chain
-- **Stop if you reach 5 Whys** — if you need more than 5, note this and broaden the analysis: sweep the 6 Ishikawa/Fishbone categories, and classify the causal shape via `root_cause_analysis.cause_structure` (`single` / `or-sufficient` — multiple independently-sufficient causes / `and-conjunctive` — conditions that must co-occur; the distilled Fault-Tree AND/OR kernel). For `or-sufficient`, enumerate each branch as a `contributing_factor` so the fix closes all of them.
+- **Diagnose to the bottom, then choose where to cut.** Keep asking why until the next answer has no evidence or leaves the system (people, organization, a third party). That is the diagnosis depth, and it does not stop at the scope boundary. Then choose the fix point: the deepest cause on the chain that can be changed inside `authorized_scope` and whose fix also closes the sibling instances. When the deepest cause lies outside scope, record it in `root_cause_analysis.deeper_cause_out_of_scope` as a follow-up rather than presenting the in-scope cut as the root.
+- **The sibling test is checkable.** If Phase 3 emits a `class_signature`, the fix covers every match or names the uncovered ones in `fix_proposal.risks`. A fix that prevents only the reported instance is still at a symptom.
+- **Broaden when the chain branches** — sweep the Fishbone categories and classify `cause_structure`; for `or-sufficient`, enumerate each branch as a `contributing_factor` so the fix closes all of them.
 - **For interaction failures** (shared state, concurrency, async ordering, lifecycle/teardown, cache/state invalidation, cross-component contract), apply the **Unsafe control action** lens above: frame the cause as an unenforced constraint *between* components, not one broken unit, and record it in `root_cause_analysis.unsafe_control_action`. Derived statically from call graph + data flow; no runtime observation (AIVV analyzes static artifacts, not running systems).
-- **Do NOT stop at "developer mistake"** — that's never a root cause. Ask: Why was the mistake possible? What guardrail was missing?
+- **Do NOT stop at "developer mistake"** — that's never a root cause. Ask: why was the mistake possible, and what about the design allowed it?
 
 **Root cause classification**:
 
@@ -277,7 +281,7 @@ The orchestrator records `prerequisite_probe` but does not act on it automatical
 
 Before returning your analysis, verify:
 - [ ] Phase 1: You can articulate the issue in your own words
-- [ ] Phase 2: Root cause goes deeper than "developer mistake"
+- [ ] Phase 2: Root cause goes deeper than "developer mistake", and at least one check could have refuted it
 - [ ] Phase 3: You searched with multiple patterns and checked the full codebase
 - [ ] Phase 4: Fix proposal is grounded in best practices (not just opinion)
 - [ ] Phase 5: Proposed fix is the minimum sufficient remediation; every added moving piece has present, evidence-backed net value

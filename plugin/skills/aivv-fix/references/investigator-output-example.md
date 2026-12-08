@@ -19,6 +19,20 @@
       "is_not_where": "scripts/dashboard/blueprints/projects.py — validates form input",
       "boundary_explanation": "projects.py was written after Flask-WTF was added to the project; task_management.py predates it and was never updated"
     },
+    "hypotheses": [
+      {
+        "hypothesis": "The project never adopted input validation",
+        "prediction_if_true": "No endpoint uses a validation library",
+        "discriminating_check": "projects.py:87 validates through a Flask-WTF form",
+        "result": "refuted"
+      },
+      {
+        "hypothesis": "Endpoints written before Flask-WTF were never migrated",
+        "prediction_if_true": "Every unvalidated endpoint predates the Flask-WTF commit; every later one validates",
+        "discriminating_check": "git log --follow on each endpoint file against the commit adding Flask-WTF",
+        "result": "supported"
+      }
+    ],
     "why_1": "save_task() reads request.json directly instead of a Flask-WTF form",
     "why_2": "task_management.py predates the project's adoption of Flask-WTF",
     "why_3": "Adopting Flask-WTF changed new endpoints only; the four older endpoints were never migrated, so two input-handling paths coexist",

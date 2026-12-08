@@ -7,6 +7,7 @@
   - [`root_cause_analysis.cause_structure` (optional — backward-compatible)](#root_cause_analysiscause_structure-optional--backward-compatible)
   - [`root_cause_analysis.insertion_phase` (optional — backward-compatible)](#root_cause_analysisinsertion_phase-optional--backward-compatible)
   - [`root_cause_analysis.problem_specification` (conditionally required)](#root_cause_analysisproblem_specification-conditionally-required)
+  - [`root_cause_analysis.hypotheses[]` and `deeper_cause_out_of_scope` (optional)](#root_cause_analysishypotheses-and-deeper_cause_out_of_scope-optional)
   - [Confidence Levels](#confidence-levels)
   - [Verification Methods (required for `documentation-gap` findings)](#verification-methods-required-for-documentation-gap-findings)
   - [`class_signature` (optional, in `root_cause_analysis`)](#class_signature-optional-in-root_cause_analysis)
@@ -125,6 +126,14 @@ The IS/IS NOT boundary defines what makes this finding specific — which files,
 | `boundary_explanation` | Why here but not there? (pivot to root cause) |
 
 **Note on `investigation_mode` context:** `investigation_mode` is set by the orchestrator during Step 2a triage and passed to the investigator as dispatch context — it is not an investigator-emitted output field. It determines which `root_cause_analysis` fields are conditionally required (see Step 2a "Investigation Mode" classification in `SKILL.md`).
+
+### `root_cause_analysis.hypotheses[]` and `deeper_cause_out_of_scope` (optional)
+
+`hypotheses[]` records the competing explanations from Phase 2, one entry each: `hypothesis` (string), `prediction_if_true` (what you expected to see, written before the check), `discriminating_check` (the read-only check run, citing file:line or command), and `result` (`supported` | `refuted` | `untested`). Omit the array, or give one entry, when a single cause is directly evidenced. A check is discriminating only when the competing explanations predict different outcomes for it.
+
+`deeper_cause_out_of_scope` (string) names a cause below the chosen fix point that cannot be changed inside `authorized_scope`, for the user to follow up. Omit it when the fix point is the deepest cause.
+
+Both fields live in the investigator output and fix log only. Lifecycle write-back copies only schema-backed fields, so they never enter incident or problem records.
 
 ### Confidence Levels
 | Level | Meaning |
