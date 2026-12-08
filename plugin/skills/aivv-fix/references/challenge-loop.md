@@ -28,6 +28,7 @@ Canonical home for the 4.5.1 trigger evaluation, the 4.5.2 dispatch (placeholder
 - NOT L1-source
 - NOT round ≥ 2
 - every `prevention_plan.mechanism == "none-new"`
+- every write intent is safe high-confidence plain prose (`detector_result.verdict: "pass"`, `content_shapes: []`, `detection_confidence: "high"`)
 
 **Gate-fusion skip:** if Gate 1 already ran a cold second-opinion investigator for the same finding in this invocation, and the recorded second-opinion output explicitly agreed on both root cause and the proposed fix direction, Step 4.5 may skip a separate challenger only when every pending write intent in the batch is safe high-confidence plain prose (`detector_result.verdict: "pass"`, no `content_shapes`, `detection_confidence: "high"`), every `prevention_plan.mechanism == "none-new"`, and no new consequence predicate appeared after Gate 1. Record `challenge_status: "gate-fused-safe"` in the decision ledger. Any code edit, schema content, shell/content detector trigger, shared-interface touch, L1-source finding, predecessor recurrence, architectural-remediation seed, or new prevention mechanism disables this fusion and runs the normal challenger.
 
