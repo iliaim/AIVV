@@ -29,7 +29,7 @@
       {
         "hypothesis": "Endpoints written before Flask-WTF were never migrated",
         "prediction_if_true": "Every unvalidated endpoint predates the Flask-WTF commit; every later one validates",
-        "discriminating_check": "git --no-pager log --follow on each endpoint file against the commit adding Flask-WTF",
+        "discriminating_check": "git --no-pager log --follow on the four endpoint files: each was last restructured before a1b2c3d (adds Flask-WTF); projects.py was written after it",
         "result": "supported"
       }
     ],
@@ -40,8 +40,11 @@
     "root_cause_category": "design-flaw",
     "confidence": "high",
     "verification_method": "code-trace",
-    "verification_evidence": "scripts/dashboard/blueprints/task_management.py:142",
-    "evidence": [],
+    "verification_evidence": "a1b2c3d adds Flask-WTF; task_management.py:142 predates it",
+    "evidence": [
+      "task_management.py:142: data = request.json[\"task\"]",
+      "projects.py:87: form = ProjectForm(); if not form.validate_on_submit(): abort(400)"
+    ],
     "class_signature": "request\\.(json|form)\\[",
     "scope_search_seed": null
   },
@@ -82,9 +85,6 @@
     "current_vs_recommended": "Current: four endpoints pass raw request.json to processing. Recommended: every endpoint uses the project's existing Flask-WTF forms."
   },
 
-  "confidence_gap": "Unclear whether empty-string and null-object are both expected inputs",
-  "confidence_gap_shape": "context-shaped",
-
   "fix_proposal": {
     "approach": "strategic",
     "description": "Migrate the four remaining endpoints to Flask-WTF forms, following projects.py, so the project has one input-handling path",
@@ -97,13 +97,7 @@
     ],
     "estimated_scope": "medium",
     "risks": [
-      "Form validation could reject inputs the old path accepted; confirm expected inputs first (see confidence_gap)"
-    ],
-    "alternatives_considered": [
-      {
-        "approach": "Fix only the reported endpoint",
-        "rejected_because": "Leaves other endpoints vulnerable — treats symptom not root cause"
-      }
+      "Form validation could reject inputs the old path accepted; the forms must allow the empty-string and null values the old endpoints receive"
     ],
     "approach_id": "A1",
     "alternative_approaches": [

@@ -129,7 +129,7 @@ The IS/IS NOT boundary defines what makes this finding specific — which files,
 
 ### `root_cause_analysis.hypotheses[]` and `deeper_cause_out_of_scope` (optional)
 
-`hypotheses[]` records the competing explanations from Phase 2, one entry each: `hypothesis` (string), `prediction_if_true` (what you expected to see, written before the check), `discriminating_check` (the read-only check run, citing file:line or command), and `result` (`supported` | `refuted` | `untested`). Omit the array, or give one entry, when a single cause is directly evidenced. A check is discriminating only when the competing explanations predict different outcomes for it.
+`hypotheses[]` records the competing explanations from Phase 2, one entry each: `hypothesis` (string), `prediction_if_true` (what you expected to see, written before the check), `discriminating_check` (the read-only check run and what it actually showed, citing file:line or command), and `result` (`supported` | `refuted` | `untested`). Omit the array, or give one entry, when a single cause is directly evidenced. A `high`-confidence root cause cannot rest on an `untested` entry. A check is discriminating only when the competing explanations predict different outcomes for it.
 
 `deeper_cause_out_of_scope` (string) names a cause below the chosen fix point that cannot be changed inside `authorized_scope`, for the user to follow up. Omit it when the fix point is the deepest cause.
 
