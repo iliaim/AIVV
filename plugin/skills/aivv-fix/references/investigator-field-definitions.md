@@ -23,8 +23,6 @@
   - [`verification_method.command_args` (optional, in `root_cause_analysis`)](#verification_methodcommand_args-optional-in-root_cause_analysis)
   - [Low-Confidence Fields (required when `confidence: low`)](#low-confidence-fields-required-when-confidence-low)
   - [Fix Approaches](#fix-approaches)
-  - [`write_intents` (required for write-capable fixes)](#write_intents-required-for-write-capable-fixes)
-  - [`pre_write_assertions` (optional, sibling on `fix_proposal`; required inside `write_intents[]`)](#pre_write_assertions-optional-sibling-on-fix_proposal-required-inside-write_intents)
   - [Verdicts](#verdicts)
   - [Prevention Mechanisms](#prevention-mechanisms)
 
@@ -402,30 +400,6 @@ The orchestrator routes based on `confidence_gap_shape`:
 |----------|---------|
 | `strategic` | Addresses root cause, may involve architectural changes |
 | `tactical` | Addresses symptom, used when strategic fix is too risky |
-
-### `write_intents` (required for write-capable fixes)
-
-Canonical producer semantics live in [write-intents-and-prewrite-validation.md](write-intents-and-prewrite-validation.md). The schema-shaped excerpt below exists only as an investigator prompt aid; when this summary conflicts with the canonical producer-write contract, the canonical file wins and this summary must be updated in the same change.
-
-`write_intents[]` is required on `fix_proposal` for every Branch `A`/`B`/`C-fallthrough-A`/`D` fix that can write to disk. It materializes the exact proposed bytes before Step 4.5 challenger dispatch, Step 5.4 deterministic validation, or any host write primitive. `fix_proposal.description` remains a human-readable approach summary and is never a substitute for exact proposed write content.
-
-Required fields: `id`, `finding_id`, `branch`, `target_file`, `operation`, `kind`, `content_sha`, `source_step`, and `pre_write_assertions`. Branch A generated-patch intents also require exact ordered `proposed_edits[]` entries (`old_string`, `new_string`, `content_sha`). Investigators leave every `content_sha` `null`; the orchestrator fills them with `aivv-fix-records.mjs` before the detector runs. Detector results live under `detector_result` with `verdict`, `content_shapes`, `detection_confidence`, required/missing assertions, risky spans, and optional host-user `bypass_approval`.
-
-Branch-specific rules:
-- Branch A emits `kind: "generated_patch"` and exact ordered `proposed_edits[]` entries with `old_string` and `new_string`. If a patch hunk cannot be decomposed to exact old/new text, the orchestrator halts as `no-pre-write-inspectable-intent`.
-- Branch B emits `kind: "verbatim_doc_content"` from `fix_proposal.verbatim_doc_content`; it must not fall back to `fix_proposal.description`.
-- Branch C localized fallthrough emits Branch A-compatible `generated_patch` intents and inherits the same detector, Step 4.5 inert snapshot, and Step 5.4 validation contract.
-- Branch D emits `kind: "process_rule_content"` for process/rule/doc updates.
-
-Hash, stale-intent, and bypass invariants are delegated to [write-intents-and-prewrite-validation.md](write-intents-and-prewrite-validation.md): hashes always cover exact raw bytes/full edit framing, stale hashes halt as `stale-write-intent-content-mismatch`, regenerated intents invalidate prior bypasses, and valid risky-shape bypasses must be host-user approved with matching `content_sha`.
-
-### `pre_write_assertions` (optional, sibling on `fix_proposal`; required inside `write_intents[]`)
-
-Required when `verbatim_doc_content` contains a fenced ```` ```json ```` or ```` ```jsonschema ```` block, an `L<N>`-form line citation, or any deterministic structural assertion. Step 5.4 PRE-WRITE-VALIDATE runs these assertions before applying the fix. Omission on schema-bearing or citation-bearing fixes is a specific investigator-output defect: re-author only inside `authorized_scope` and within the shared retry budget; otherwise leave the finding unresolved (Branch E).
-
-Kinds: `jq-parses`, `schema-coherence`, `line-cite-valid`, and `shell-syntax-valid`. Their per-kind args are listed in [investigator-prompt-template.md](investigator-prompt-template.md); the registry and Step 5.4 halt handling live in [write-intents-and-prewrite-validation.md](write-intents-and-prewrite-validation.md). The legacy `count-matches-enumeration` kind remains intentionally dropped; eliminate count-claims-paired-with-enumerations at authoring time.
-
-Sibling on `fix_proposal` (NOT inside `root_cause_analysis`).
 
 ### Verdicts
 | Verdict | Meaning | Next Action |

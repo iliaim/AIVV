@@ -8,13 +8,13 @@ challenger, and orchestrator paths load only the contract they need.
 
 - [investigator-output-example.md](investigator-output-example.md) — full single-finding JSON example used by investigator dispatch.
 - [investigator-enrichment-fields.md](investigator-enrichment-fields.md) — optional backward-compatible enrichment fields such as `prerequisite_probe`, `static_reachability`, and `unsafe_control_action`.
-- [investigator-field-definitions.md](investigator-field-definitions.md) — canonical field definitions for `category`, `domain`, root-cause fields, `write_intents`, verdicts, and prevention mechanisms.
+- [investigator-field-definitions.md](investigator-field-definitions.md) — canonical field definitions for `category`, `domain`, root-cause fields, verdicts, and prevention mechanisms.
 - [batched-and-challenger-schemas.md](batched-and-challenger-schemas.md) — batched investigator output and Step 4.5 fix-challenger output schema.
 
 ## Contract Anchors
 
 - `category` is the Step 5 dispatch key; see [investigator-field-definitions.md](investigator-field-definitions.md) `### Category`.
-- `write_intents[]` is the inspectable pre-write surface; see [investigator-field-definitions.md](investigator-field-definitions.md) `### write_intents`.
+- `write_intents[]` is the inspectable pre-write surface, authored by the orchestrator at Step 4.4; see [write-intents-and-prewrite-validation.md](write-intents-and-prewrite-validation.md).
 - `class_signature`, `class_assessment`, and `class_sibling_triage[]` are class-breadth fields; see [investigator-field-definitions.md](investigator-field-definitions.md) `### class_signature`.
 - `static_reachability` is record-only; routing remains governed by [reproducibility-gate.md](reproducibility-gate.md).
 - Fix-challenger concern kinds live in [batched-and-challenger-schemas.md](batched-and-challenger-schemas.md).

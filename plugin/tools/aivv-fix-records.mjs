@@ -135,13 +135,9 @@ function templateBody(name) {
 
 // Placeholders on one line: brace groups opening with a lowercase key, matched with their nested braces,
 // so an annotation such as {list — JSON array of {id, ...}} is one placeholder named by its outer key.
-// Inside an inline `code span`, a group whose key is not followed directly by } is a literal example
-// of a value shape (`{block_id: <N>}`), not a placeholder.
 function placeholderTokens(line) {
   const tokens = [];
-  let inCode = false;
   for (let i = 0; i < line.length; i += 1) {
-    if (line[i] === '`') inCode = !inCode;
     if (line[i] !== '{' || !/[a-z]/.test(line[i + 1] ?? '')) continue;
     let depth = 0;
     let end = -1;
@@ -154,7 +150,7 @@ function placeholderTokens(line) {
     }
     if (end < 0) continue;
     const key = /^\{([a-z][a-z0-9_.]*)/.exec(line.slice(i))[1];
-    if (!(inCode && line[i + 1 + key.length] !== '}')) tokens.push({ start: i, end: end + 1, key });
+    tokens.push({ start: i, end: end + 1, key });
     i = end;
   }
   return tokens;

@@ -28,6 +28,7 @@ Canonical home for the 4.5.1 trigger evaluation, the 4.5.2 dispatch (placeholder
 - NOT L1-source
 - NOT round ≥ 2
 - every `prevention_plan.mechanism == "none-new"`
+- every write intent is safe high-confidence plain prose (`detector_result.verdict: "pass"`, `content_shapes: []`, `detection_confidence: "high"`)
 
 **Gate-fusion skip:** if Gate 1 already ran a cold second-opinion investigator for the same finding in this invocation, and the recorded second-opinion output explicitly agreed on both root cause and the proposed fix direction, Step 4.5 may skip a separate challenger only when every pending write intent in the batch is safe high-confidence plain prose (`detector_result.verdict: "pass"`, no `content_shapes`, `detection_confidence: "high"`), every `prevention_plan.mechanism == "none-new"`, and no new consequence predicate appeared after Gate 1. Record `challenge_status: "gate-fused-safe"` in the decision ledger. Any code edit, schema content, shell/content detector trigger, shared-interface touch, L1-source finding, predecessor recurrence, architectural-remediation seed, or new prevention mechanism disables this fusion and runs the normal challenger.
 
@@ -75,13 +76,13 @@ On Antigravity: `invoke_subagent` with `TypeName: "research"` and the built fix-
 
 **APPROVE:** proceed to Step 5 EXECUTE. The red run already happened at Step 4.4.5 (or is deferred to Step 5 by its user-decision rule).
 
-**REVISE:** only when a concern identifies a specific defect, cites evidence that supports it, and gives a concrete correction inside `authorized_scope`. If the shared retry budget has room, record one retry event, append the concern to the investigator prompt, discard affected write intents (undoing an early test write per [red-green-gate.md](red-green-gate.md)), and re-enter Step 3. If the budget is exhausted, leave those findings unresolved and report them. `--dangerously-auto-apply` does not change this or the retry budget (see Dangerous bypass route in [apply-policy-and-gates.md](apply-policy-and-gates.md)).
+**REVISE:** only when a concern identifies a specific defect, cites evidence that supports it, and gives a concrete correction inside `authorized_scope`. If the shared retry budget has room, record one retry event and discard affected write intents (undoing an early test write per [red-green-gate.md](red-green-gate.md)). When every concern is `exact-content-risk`, `schema-shape-risk`, `citation-risk`, or `assertion-plan-risk` and none lies inside `verbatim_doc_content`, re-author at Step 4.4 ([write-intents-and-prewrite-validation.md](write-intents-and-prewrite-validation.md)); any other concern is appended to the investigator prompt and re-enters Step 3. If the budget is exhausted, leave those findings unresolved and report them. `--dangerously-auto-apply` does not change this or the retry budget (see Dangerous bypass route in [apply-policy-and-gates.md](apply-policy-and-gates.md)).
 
 **REJECT:** only when evidence shows the proposed fix direction is wrong and the challenger supplies a concrete alternative inside `authorized_scope`. If the shared retry budget has room, record one retry event and investigate that alternative as a candidate implementation. An out-of-scope alternative is not adopted; report the finding unresolved. If the budget is exhausted, do not re-enter Step 3.
 
 **Uncertainty-only output:** record missing evidence or hypothetical risk under `non_blocking_observations`. It does not invalidate an otherwise supported plan, does not trigger another investigation, and does not consume a retry. The `concerns` array contains only actionable blockers.
 
-Do not add a separate double-REJECT escalation prompt. If evidence-backed concerns conflict, include both in the next in-budget investigation. If they remain unresolved at the shared cap, report the evidence and leave the finding unresolved.
+Do not add a separate double-REJECT escalation prompt. If evidence-backed concerns conflict, include both in the next in-budget rework. If they remain unresolved at the shared cap, report the evidence and leave the finding unresolved.
 
 **Shared semantic retry budget:** `rework_retry_count` starts at 0 and
 `max_rework_retries` is the resolved setting `max_rework_retries` (default 3),
