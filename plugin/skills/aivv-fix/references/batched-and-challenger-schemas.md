@@ -58,7 +58,7 @@ The Step 4.5 CHALLENGE subagent returns this structure (see `references/fix-chal
 | Value | Meaning | Loop action |
 |-------|---------|-------------|
 | `APPROVE` | No blocking concerns | Proceed to Step 5 EXECUTE |
-| `REVISE` | Evidence-backed, actionable in-scope defect; correction keeps the goal and boundaries | Re-author at Step 4.4 (exact-content concern) or re-enter Step 3, only if the invocation-wide rework budget has room |
+| `REVISE` | Evidence-backed, actionable in-scope defect; correction keeps the goal and boundaries | Re-author at Step 4.4 (byte-level kinds below) or re-enter Step 3, only if the invocation-wide rework budget has room |
 | `REJECT` | Evidence shows the fix direction is wrong; concrete in-scope alternative supplied | Re-enter Step 3 only if the invocation-wide rework budget has room |
 
 Batch-level `verdict` = worst across all `per_finding` verdicts (REJECT > REVISE > APPROVE).
@@ -77,6 +77,7 @@ the primary fix direction.
 | `hidden-side-effect` | Fix triggers a known hidden-side-effect pattern (aria-label, stacking context, framework key shape, etc.) |
 | `recurring-class-miss` | `class_signature` scan found siblings NOT in `files_to_modify` |
 | `unverified-execution-claim` | New verification code reads keys/paths that may not match the actual artifact |
+| `exact-content-risk`, `schema-shape-risk`, `citation-risk`, `assertion-plan-risk` | The bytes, not the diagnosis, are wrong: they depart from `fix_proposal`, or a schema, citation, or assertion in them is defective. Routes a REVISE to a Step 4.4 re-author ([challenge-loop.md](challenge-loop.md)) |
 | `better-alternative-exists` | When `alternative_approaches[]` is populated, a genuinely viable listed or omitted alternative would produce a better outcome for this project's context. Minimum-sufficient-remediation failures without a real alternative use `other`. |
 | `scope-expansion` | Proposed alternative changes the user's goal or crosses an explicit exclusion; it cannot be adopted in this invocation |
 | `other` | Concern doesn't fit the above categories |
