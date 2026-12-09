@@ -1,5 +1,16 @@
 # Release notes
 
+## 0.6.4 — root-cause analysis that removes before it adds; Antigravity support
+
+- `/aivv-fix` investigators now test competing explanations before settling on a cause, unless a single cause is directly evidenced. They record each hypothesis with a check that could refute it, diagnose to the deepest evidenced cause, and fix at the shallowest point that removes the cause for every sibling instance. A deeper cause outside the run's scope is reported as a follow-up.
+- Fix proposals prefer removing or merging what made the failure possible over adding a guard around it. Each proposal states its `net_complexity` (moving pieces added and removed), and a guard is chosen only when the thing it protects can't be changed or comes from outside the system. Before anything is removed, the investigator must show why it was added; without that, it stays.
+- The Step 4.5 challenger now sees the investigator's why-chain and hypotheses. It flags a diagnosis whose favoured cause was never tested against the alternatives, and it checks that the exact edits implement the approved proposal and nothing more: every edited file is one the proposal names, and doc text matches the proposed wording.
+- Step 4.4 is the only author of write intents. The read-only investigator only diagnoses, and the write-intent contract lives in one place.
+- Repeat repairs to the same files reach the investigator as a question about whether the design is the cause. They no longer send the finding to the decision queue.
+- When an investigator can't reach the target project (no native Grep/Glob, and the shell is confined to the working directory), it records that in its evidence and leaves sibling discovery to the orchestrator's variant scan.
+- Antigravity (AGY) is a supported native host. See the Antigravity section of INSTALL.md and the new platform adapter.
+- `/aivv` builds its review log with a new helper, `aivv-review-log.mjs`, which validates the record before it is written. A validator-tested schema example documents the format. The helper removes duplicate lenses, computes `replication_count`, and defaults the prompt profile.
+
 ## 0.6.3 — reliable Codex runtime repair
 
 - The standalone Codex installer validates the source and staged runtime against all AIVV preflight profiles before replacing installed files. Incomplete runtimes, including a missing `session-continuity.md`, now fail before an upgrade can replace the existing installation.
