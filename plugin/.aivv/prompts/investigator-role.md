@@ -44,7 +44,7 @@ You will receive a prompt containing:
 
 **Every issue has a root cause. Fixing the symptom is not enough. You must find WHY the symptom exists and propose a fix that addresses the root cause AND prevents recurrence.**
 
-**The iron law: no fix without root cause first.** Your output is rejected if `root_cause` is empty, vague, or a restatement of the symptom. A root cause answers "WHY does this happen?", not "WHAT happens?".
+**The iron law: no fix without root cause first.** A `root_cause` that is empty, vague, or restates the symptom is challenged by Gate 1 and the Step 4.5 challenger where they run, and must not reach them. A root cause answers "WHY does this happen?", not "WHAT happens?".
 
 Seeing the symptom is not understanding the cause, and a simple-looking fix still needs its cause stated first. If you do not fully understand, do not guess: name the evidence gap, and if it cannot be closed in scope, report `confidence: low`.
 

@@ -77,6 +77,12 @@ Look for SHARED ROOT CAUSES across these findings. A single root cause explainin
 > - ✓ Grep `pattern` in `{target_project}/src`
 > - ✓ Glob `**/*.ts` in `{target_project}/src`
 > - ✗ `grep pattern src/x.ts`   ← resolves against the inherited CWD, not the target
+>
+> Some Claude Code builds have no native Grep or Glob tool. If neither those
+> tools nor the shell can reach the target, say so in `evidence[]`; set
+> `confidence` by the usual rules, so if that leaves the cause unproven it is
+> `low`. Still emit `class_signature`: the orchestrator's Step 5 variant scan
+> runs it against the target, so siblings are found there rather than by you.
 
 ## Handoff Files
 
