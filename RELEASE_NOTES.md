@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.6.4 — root-cause analysis that removes before it adds
+
+- `/aivv-fix` investigators now test competing explanations before settling on a cause. They record each hypothesis with a check that could refute it, diagnose to the deepest evidenced cause, and fix at the shallowest point that removes the cause for every sibling instance. A deeper cause outside the run's scope is reported as a follow-up.
+- Fix proposals prefer removing or merging what made the failure possible over adding a guard around it. Each proposal states its `net_complexity` (moving pieces added and removed), and a guard is chosen only when the thing it protects can't be changed or comes from outside the system. Before anything is removed, the investigator must show why it was added; without that, it stays.
+- The Step 4.5 challenger now sees the investigator's why-chain and hypotheses, and it checks that the exact edits implement the approved proposal and nothing more.
+- Step 4.4 is the only author of write intents. The read-only investigator only diagnoses, and the write-intent contract lives in one place.
+- Repeat repairs to the same files reach the investigator as a question about whether the design is the cause. They no longer send the finding to the decision queue.
+- When an investigator can't search a target outside the session folder, it says so and leaves sibling discovery to the orchestrator's variant scan.
+
 ## 0.6.3 — reliable Codex runtime repair
 
 - The standalone Codex installer validates the source and staged runtime against all AIVV preflight profiles before replacing installed files. Incomplete runtimes, including a missing `session-continuity.md`, now fail before an upgrade can replace the existing installation.
