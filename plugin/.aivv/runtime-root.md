@@ -85,6 +85,10 @@ re-resolve from a changed working directory.
 ```bash
  AIVV_CODEX_HOME="${CODEX_HOME:-${HOME:-}/.codex}"
  AIVV_SKILL_BASE_DIR="${SKILL_BASE_DIR:-}"
+ # Use the real path: node resolves "../.." without following a linked skills folder.
+ if [ -n "$AIVV_SKILL_BASE_DIR" ] && [ -d "$AIVV_SKILL_BASE_DIR" ]; then
+   AIVV_SKILL_BASE_DIR="$(cd -P "$AIVV_SKILL_BASE_DIR" && pwd)"
+ fi
  if [ -n "${AIVV_ROOT:-}" ]; then
    AIVV_RUNTIME_ROOT_HELPER="$AIVV_ROOT/.aivv/runtime-root.mjs"
  elif [ -n "${CLAUDE_PLUGIN_ROOT:-}" ]; then

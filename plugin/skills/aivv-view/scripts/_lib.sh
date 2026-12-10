@@ -9,8 +9,11 @@ aivv_view_runtime_root() {
     return 64
   fi
   if [ -z "$skill_dir" ]; then
-    skill_dir="$(cd "$script_dir/.." 2>/dev/null && pwd)" || return 1
+    skill_dir="$script_dir/.."
   fi
+  # Use the real path: node resolves "../.." without following a linked
+  # skills folder, so a symlinked skill would miss its own installation.
+  skill_dir="$(cd -P "$skill_dir" 2>/dev/null && pwd)" || return 1
 
   local codex_home="${CODEX_HOME:-${HOME:-}/.codex}"
   if [ -n "${AIVV_ROOT:-}" ]; then

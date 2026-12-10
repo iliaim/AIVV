@@ -87,9 +87,15 @@ runtime-evidence flags, and multi-model provider overrides.
   project's working directory is not the skill root.
 - Before any actual review reads state, extracts context, asks a scope question,
   or dispatches a reviewer, run the selected runtime's
-  `node <path>/.aivv/runtime-root.mjs --preflight aivv [skill-directory]` once
-  (`.aivv/` is at the plugin root, two levels above this skill's directory; a
-  standalone skill copy carries its own `.aivv/`). Export its result
+  `node "$(cd -P "<skill-dir>/../.." && pwd)/.aivv/runtime-root.mjs" --preflight aivv "<skill-dir>"`
+  once, where `<skill-dir>` is this skill's directory as the host reports it.
+  `.aivv/` is at the plugin root, two levels above the skill directory's real
+  path: `cd -P` follows symlinks first, so a skill reached through a linked
+  skills folder (for example `.claude/skills` -> `../.agents/skills`) finds
+  `.agents/.aivv/`, not `.claude/.aivv/`. Do not count `../..` by hand or pass
+  an unresolved `<skill-dir>/../..` path to `node`, which resolves it without
+  following the link. A standalone skill copy carries its own `.aivv/` inside
+  `<skill-dir>`. Export its result
   as `AIVV_ROOT` and use that same root for every helper and procedure in this
   invocation. If it reports `AIVV_INSTALLATION_INCOMPLETE`, surface that single
   diagnostic and stop; do not fall back to another installation or retry the

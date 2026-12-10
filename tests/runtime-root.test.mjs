@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import assert from 'node:assert/strict';
-import { copyFileSync, cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -130,6 +130,48 @@ try {
     `a skill loaded through a symlinked skills folder failed preflight: ${symlinkedPreflight.stderr}`);
   assert.equal(symlinkedPreflight.stdout.trim(), vendoredRoot,
     'a symlinked skills folder should resolve the installation the skill belongs to before CODEX_HOME');
+
+  // The bootstrap an agent copies from the skill text must find the resolver
+  // through the same symlinked skills folder. Node resolves "<skill>/../.."
+  // without following the link, so a lexical form lands in .claude/.aivv.
+  const shellEnv = {
+    ...process.env,
+    AIVV_ROOT: '',
+    AIVV_RUNTIME_ROOT_HELPER: '',
+    CLAUDE_PLUGIN_ROOT: '',
+    PLUGIN_ROOT: '',
+    SKILL_BASE_DIR: '',
+    CODEX_HOME: staleCodexHome,
+  };
+  const linkedSkillDir = (skillName) => path.join(vendoredProject, '.claude', 'skills', skillName);
+  const bootstrapCopies = [
+    ['plugin/skills/aivv/SKILL.md', /`(node "\$\(cd -P [^`]*--preflight aivv [^`]*)`/, '<skill-dir>', 'aivv'],
+    ['plugin/skills/aivv-fix/SKILL.md', /`(node "\$\(cd -P [^`]*--preflight aivv-fix [^`]*)`/, '<skill-dir>', 'aivv-fix'],
+    ['plugin/.aivv/platform-adapters/antigravity.md', /^(node "\$\(cd -P .*--preflight aivv .*)$/m, '<skill_dir>', 'aivv'],
+    ['plugin/.aivv/platform-adapters/hermes-agent.md', /^(node "\$\(cd -P .*--preflight aivv .*)$/m, '${HERMES_SKILL_DIR}', 'aivv'],
+  ];
+  for (const [file, pattern, placeholder, skillName] of bootstrapCopies) {
+    const match = readFileSync(path.join(root, file), 'utf8').match(pattern);
+    assert.ok(match, `${file} should give a symlink-safe preflight command`);
+    const command = match[1].replaceAll(placeholder, linkedSkillDir(skillName));
+    const result = spawnSync('sh', ['-c', command], { encoding: 'utf8', env: shellEnv });
+    assert.equal(result.status, 0, `${file} preflight failed through a symlinked skills folder: ${result.stderr}`);
+    assert.equal(result.stdout.trim(), vendoredRoot, `${file} preflight should select the vendored installation`);
+  }
+
+  const contractSnippet = readFileSync(path.join(root, 'plugin/.aivv/runtime-root.md'), 'utf8')
+    .match(/```bash\n([\s\S]*?AIVV_SKILL_BASE_DIR[\s\S]*?)```/)[1];
+  const snippetResult = spawnSync('bash', ['-c', `${contractSnippet}\nprintf '%s\\n' "$AIVV_ROOT"`], {
+    encoding: 'utf8',
+    env: { ...shellEnv, SKILL_BASE_DIR: linkedSkillDir('aivv') },
+  });
+  assert.equal(snippetResult.status, 0, `runtime-root.md bootstrap failed through a symlinked skills folder: ${snippetResult.stderr}`);
+  assert.equal(snippetResult.stdout.trim(), vendoredRoot);
+
+  const viewerResult = spawnSync('bash', ['-c', 'source "$1/_lib.sh" && aivv_view_runtime_root "$1"', 'bash',
+    path.join(linkedSkillDir('aivv-view'), 'scripts')], { encoding: 'utf8', env: shellEnv });
+  assert.equal(viewerResult.status, 0, `aivv-view runtime lookup failed through a symlinked skills folder: ${viewerResult.stderr}`);
+  assert.equal(viewerResult.stdout.trim(), vendoredRoot);
 
   for (const [profile, skillName] of [
     ['aivv', 'aivv'],
