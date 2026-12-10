@@ -70,8 +70,10 @@ Antigravity installs the plugin directory under `~/.gemini/config/plugins/aivv/`
 Before any operational route reads state, extracts context, asks a scope question, or dispatches a subagent, derive the loaded skill directory from the active skill's `SKILL.md` path and run preflight once via `run_command`:
 
 ```bash
-node "<skill_dir>/../../.aivv/runtime-root.mjs" --preflight aivv "<skill_dir>"
+node "$(cd -P "<skill_dir>/../.." && pwd)/.aivv/runtime-root.mjs" --preflight aivv "<skill_dir>"
 ```
+
+`cd -P` resolves symlinks before going two levels up, so a skill reached through a linked skills folder finds the installation it physically belongs to; `node` would resolve an unresolved `<skill_dir>/../..` path without following the link.
 
 Use the matching route profile (`aivv`, `aivv-fix`, `aivv-view`, or `aivv-calibrate`). Capture the printed absolute path as `AIVV_ROOT` and pass it explicitly in every subsequent `run_command` call (because each `run_command` runs in a fresh shell session and does not inherit exported variables from prior calls). If preflight prints `AIVV_INSTALLATION_INCOMPLETE`, surface that single diagnostic and stop.
 

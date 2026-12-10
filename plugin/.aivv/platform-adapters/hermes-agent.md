@@ -22,8 +22,10 @@ When a shared skill example passes `${SKILL_BASE_DIR:-}` to the resolver, substi
 Run the selected route's resolver directly, quoting the substituted skill path:
 
 ```bash
-node "${HERMES_SKILL_DIR}/../../.aivv/runtime-root.mjs" --preflight aivv "${HERMES_SKILL_DIR}"
+node "$(cd -P "${HERMES_SKILL_DIR}/../.." && pwd)/.aivv/runtime-root.mjs" --preflight aivv "${HERMES_SKILL_DIR}"
 ```
+
+`cd -P` resolves symlinks before going two levels up, so a skill reached through a linked skills folder finds the installation it physically belongs to; `node` would resolve an unresolved `${HERMES_SKILL_DIR}/../..` path without following the link.
 
 Use the matching route name for `/aivv-fix`, `/aivv-view`, or `/aivv-calibrate`. Capture the absolute package root printed by preflight, then pass that same root explicitly to all helpers in the invocation. Do not assume a shell variable survives between separate Hermes terminal calls or re-resolve from the reviewed project's working directory. A preflight failure is terminal for the invocation; surface its one `AIVV_INSTALLATION_INCOMPLETE` diagnostic and stop.
 
