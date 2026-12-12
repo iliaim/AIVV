@@ -160,9 +160,9 @@ node "$AIVV_ROOT/tools/aivv-review-log.mjs" <request.json | -> > <new-review-log
 
 Every structured audit block is checked against its durable shape: `review_scope`,
 `reviewer_roster`, `plan_review`, `review_prompt_profile`, `reviewer_evidence_packet`,
-and `provider_trust`. Each is optional — omitting one stays valid — but writing a
-malformed one halts with a reason naming the block (e.g.
-`review-log-review-scope-invalid`). Write `review_scope.evidence_sources` as objects
+and `provider_trust`. Include the required publication blocks listed above.
+A malformed block halts with a reason naming it, such as
+`review-log-review-scope-invalid`. Write `review_scope.evidence_sources` as objects
 with `kind` + `summary` (never bare strings), and `review_prompt_profile.redaction_summary`
 as an object (never a prose string): both shapes were written by real orchestrators
 obeying an earlier version of this file, and both break `aivv view --html`.

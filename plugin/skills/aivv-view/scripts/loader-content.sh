@@ -61,8 +61,14 @@ if [ -n "$FIX_DIR" ] && [ -d "$FIX_DIR" ]; then
         // (if ((.source_argument // "") | test("--review-id=")) then
               (.source_argument | capture("--review-id=(?<id>[^[:space:]]+)").id)
             else null end);
+      def fix_id: (.invocation_id // .id // "") | tostring;
+      def fix_time:
+        ((.invoked_at | strings | select(test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?Z$"))) //
+          (fix_id | capture("^(?<date>[0-9]{4}-[0-9]{2}-[0-9]{2})T(?<h>[0-9]{2})-(?<m>[0-9]{2})-(?<s>[0-9]{2})-[a-f0-9]{4}$")
+            | "\(.date)T\(.h):\(.m):\(.s)Z") // "")
+        | sub("Z$"; "");
       to_entries
-      | sort_by([.key >= $archived_count, (.value.invocation_id // .value.id // ""), .key])
+      | sort_by([.key >= $archived_count, (.value | fix_time), (.value | fix_id), .key])
       | map(.value | select(source_review_key != null))
       | map({
           source_review_id: source_review_key,

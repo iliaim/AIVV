@@ -227,9 +227,12 @@ test('viewer CLI binds an explicit review to its source store', {
     mkdirSync(nested, { recursive: true });
     saveReview(nested, 'external archived review', '2025-12-01T00:00:00Z');
     const newestFix = '2026-12-12T01-00-00-0001';
-    save(nested, `fix-${newestFix}.json`, { invocation_id: newestFix, source_review_id: id });
+    save(nested, `fix-${newestFix}.json`, { invocation_id: newestFix, source_review_id: id, invoked_at: '2026-12-12T01:00:00.900Z' });
     const lastArchive = path.join(state, 'archive', 'z-last');
     mkdirSync(lastArchive);
+    save(lastArchive, 'fix-2026-12-12T01-00-00-ffff.json', {
+      invocation_id: '2026-12-12T01-00-00-ffff', source_review_id: id, invoked_at: '2026-12-12T01:00:00.100Z',
+    });
     save(lastArchive, 'fix-2025-01-01T01-00-00-0001.json', {
       invocation_id: '2025-01-01T01-00-00-0001', source_review_id: id,
     });
