@@ -34,6 +34,9 @@ export function buildRequestSettings(config = {}) {
       provider_auth_modes: providerAuthModes,
     },
     auth_mode: config.auth_mode ?? null,
+    effective_auth_modes: Object.fromEntries(providerIds.map(provider => [
+      provider, providerAuthModes[provider] ?? config.auth_mode ?? 'auto',
+    ])),
   };
 }
 

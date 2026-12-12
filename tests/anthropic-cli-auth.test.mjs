@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { buildRequestSettings } from '../plugin/tools/model-selection.mjs';
 
 const plugin = fileURLToPath(new URL('../plugin', import.meta.url));
 
@@ -80,6 +81,30 @@ test('Anthropic probe and dispatch honor the selected transport', { skip: proces
     assert.equal(nested.status, 4, nested.stderr);
     assert.match(nested.stderr, /Agent tool/);
     assert.deepEqual(nested.transport, []);
+  });
+
+  await t.test('Case D readiness probes the same configured mode as dispatch', () => {
+    const doc = readFileSync(path.join(runtime, 'skills/aivv/references/multi-model-dispatch.md'), 'utf8');
+    assert.match(doc, /dispatch\.mjs" --probe --provider "\$provider" --auth-mode "\$provider_auth_mode"/);
+    const mode = buildRequestSettings({
+      provider_auth_modes: { anthropic: 'cli' },
+      auth_mode: 'api_key',
+    }).effective_auth_modes.anthropic;
+    const probe = run(mode, { probe: true, state: 'unavailable', key: 'fixture-key' });
+    const dispatch = run(mode, { state: 'unavailable', key: 'fixture-key' });
+    for (const result of [probe, dispatch]) {
+      assert.equal(result.status, 3, result.stderr);
+      assert.deepEqual(result.transport, ['version']);
+    }
+    assert.equal(buildRequestSettings({ auth_mode_anthropic: 'cli' }).effective_auth_modes.anthropic, 'cli');
+    const apiMode = buildRequestSettings({ auth_mode: 'api_key' }).effective_auth_modes.anthropic;
+    assert.equal(apiMode, 'api_key');
+    for (const probe of [true, false]) {
+      const result = run(apiMode, { probe, key: 'fixture-key', native: true });
+      assert.equal(result.status, 0, result.stderr);
+      assert.deepEqual(result.transport, ['api']);
+    }
+    assert.equal(buildRequestSettings().effective_auth_modes.anthropic, 'auto');
   });
 
   const configuredKey = run('cli', { key: 'fixture-key' });

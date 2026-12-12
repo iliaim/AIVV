@@ -28,10 +28,14 @@ per-request `model` remains an explicit override and takes precedence.
 
 ## Provider Readiness
 
-For each enabled provider in the resolved provider priority, run:
+For each enabled provider, take its ID from the resolved priority and set
+`provider_auth_mode` from `effective_auth_modes[provider]` in the settings
+output. This map resolves provider-specific preferences and their legacy aliases,
+then the global mode, then `auto`. Refuse a missing or unsupported value before
+probing. After recording probe consent, run:
 
 ```bash
-node "$AIVV_ROOT/tools/dispatch.mjs" --probe --provider <X> --provider-egress-consent
+node "$AIVV_ROOT/tools/dispatch.mjs" --probe --provider "$provider" --auth-mode "$provider_auth_mode" --provider-egress-consent
 ```
 
 The readiness is established by ONE mechanism: the probe exit code. Exit 0
@@ -99,6 +103,13 @@ catalog IDs are preserved legacy values marked `unverified-legacy`; dispatch
 must keep that warning visible until provider-specific acceptance evidence is
 recorded. Auth settings are provider-keyed and resolved through the provider
 adapter; provider-specific legacy keys remain read-only compatibility aliases.
+
+Pass the same `--auth-mode "$provider_auth_mode"` explicitly to both
+`aivv-prompt-bundle.mjs --render-prompt-only` and its subsequent dispatch.
+When a fallback selects a different provider, use that provider's resolved mode
+from the same settings output. Use a native readiness marker only as defined by
+the verified host and provider adapters. The provider adapter still owns
+transport fallback behavior and consent checks.
 
 Dispatch selected providers in parallel where possible using the active host
 adapter's declared dispatch operations. Sequential fallback is allowed only

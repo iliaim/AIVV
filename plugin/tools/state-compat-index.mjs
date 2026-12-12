@@ -257,7 +257,7 @@ function sourceReviewFromFix(fix) {
   return null;
 }
 
-function effectiveSourceReviewId(fix) {
+export function effectiveSourceReviewId(fix) {
   if (typeof fix.source_review_id === "string" && fix.source_review_id.trim()) {
     return stripRecordPrefix(fix.source_review_id, "review-");
   }

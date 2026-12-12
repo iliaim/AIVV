@@ -88,6 +88,45 @@ test('viewer CLI binds an explicit review to its source store', {
   }
   const archived = { summary: 'archived review excerpt', decision: 'defer', label: 'historical' };
 
+  await t.test('infers a copied nested archive owner without a registry', () => {
+    for (const kind of ['decision', 'fix']) {
+      const copied = path.join(root, 'copied ' + kind);
+      const nested = path.join(copied, 'archive', 'older');
+      mkdirSync(nested, { recursive: true });
+      const selected = path.join(nested, reviewName);
+      saveReview(nested, 'copied archive excerpt', '2025-12-01T00:00:00Z');
+      if (kind === 'decision') {
+        save(copied, `decisions-${id}.json`, { schema_version: 1, review_id: id, decisions: [{ finding_id: findingId, decision: 'defer' }] });
+      } else {
+        save(copied, 'fix-copied.json', { invocation_id: 'copied-fix', source_review_id: id });
+      }
+      for (const selector of [[], ['--state-dir', copied]]) {
+        const result = run(['--json', '--review-file', selected, ...selector]);
+        assert.equal(result.status, 0, result.stderr);
+        const [finding] = JSON.parse(result.stdout).findings;
+        assert.equal(finding.summary, 'copied archive excerpt');
+        if (kind === 'decision') assert.equal(finding.decision?.decision, 'defer');
+        else assert.equal(finding.resolution?.fix_invocation_id, 'copied-fix');
+      }
+      assert.equal(run(['--json', '--review-file', selected, '--state-dir', other]).status, 64);
+    }
+  });
+
+  await t.test('prefers a matching decision over a nearer unrelated registry', () => {
+    const copied = path.join(root, 'copy with nested archive boundary');
+    const inner = path.join(copied, 'archive', 'inner');
+    const nested = path.join(inner, 'archive', 'older');
+    mkdirSync(nested, { recursive: true });
+    saveReview(nested, 'competing archive excerpt', '2025-12-01T00:00:00Z');
+    save(inner, 'wont-fix-registry.json', []);
+    save(copied, `decisions-${id}.json`, { schema_version: 1, review_id: id, decisions: [{ finding_id: findingId, decision: 'defer' }] });
+    const selected = path.join(nested, reviewName);
+    const result = run(['--json', '--review-file', selected]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(JSON.parse(result.stdout).findings[0].decision?.decision, 'defer');
+    assert.equal(run(['--json', '--review-file', selected, '--state-dir', inner]).status, 64);
+  });
+
   await t.test('rejects conflicting --state-dir even when both IDs match', () => {
     const result = run(['--review-file', archivedReview, '--json', '--state-dir', other]);
     const mixedDecision = result.status === 0 ? JSON.parse(result.stdout).findings[0].decision?.decision : null;
