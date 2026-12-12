@@ -5,6 +5,7 @@
 
 import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync, realpathSync } from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { incidentTimestamp } from './incident-state.mjs';
 import { renderBoundReviewMethodDisplay, validateReviewLogNewWrite } from './pre-write-validator.mjs';
@@ -36,21 +37,26 @@ function isObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function sha1Hex(text) {
-  return createHash('sha1').update(text).digest('hex');
+export function reviewFindingFingerprint(finding, targetProject) {
+  const file = finding.file?.replaceAll('\\', '/');
+  const scope = finding.scope_ref;
+  let location = `${scope?.kind?.trim() ?? 'session'}:${scope?.ref?.trim() ?? 'session'}`;
+  if (file) {
+    const filePath = path.win32.isAbsolute(file) && !file.startsWith('/') ? path.win32 : path.posix;
+    location = filePath.isAbsolute(file) && targetProject
+      ? filePath.relative(targetProject.replaceAll('\\', '/'), file)
+      : file;
+    location = location.replaceAll('\\', '/').replace(/^\.\//, '');
+  }
+  const description = String(finding.description || finding.summary || '').toLowerCase().replace(/\r\n|[\r\n]/g, ' ');
+  const bytes = Buffer.from(`${location}:${description}\n`);
+  return createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
 }
 
-function normalizeFinding(finding, index) {
+function normalizeFinding(finding, index, targetProject) {
   if (!isObject(finding)) throw new Refusal('review-log-finding-object-invalid', `findings[${index}] must be an object`);
   const ref = finding.ref || `F${String(index + 1).padStart(3, '0')}`;
-  const summaryText = String(finding.description || finding.summary || '').toLowerCase();
-  let fingerprint = finding.fingerprint;
-  if (!fingerprint) {
-    const loc = finding.file
-      ? String(finding.file).replace(/\\/g, '/')
-      : `${finding.scope_ref?.kind ?? 'session'}:${finding.scope_ref?.ref ?? 'session'}`;
-    fingerprint = sha1Hex(`${loc}:${summaryText}`);
-  }
+  const fingerprint = finding.fingerprint || reviewFindingFingerprint(finding, targetProject);
   return {
     ...finding,
     id: finding.id || ref,
@@ -68,7 +74,7 @@ export function buildReviewLog(request, now = new Date()) {
   const lenses = Array.isArray(request.lens) ? request.lens : [request.lens ?? 'general'];
   const reviewerCount = request.reviewers ?? (Array.isArray(request.reviewer_roster) ? request.reviewer_roster.length : 1);
   const reviewMode = request.review_mode ?? (reviewerCount > 1 ? 'cold_multi_review' : 'cold_single_review');
-  const findings = Array.isArray(request.findings) ? request.findings.map(normalizeFinding) : [];
+  const findings = Array.isArray(request.findings) ? request.findings.map((finding, index) => normalizeFinding(finding, index, request.target_project)) : [];
 
   const roster = Array.isArray(request.reviewer_roster) ? request.reviewer_roster : undefined;
   const rawScope = isObject(request.review_scope) ? { ...request.review_scope } : undefined;

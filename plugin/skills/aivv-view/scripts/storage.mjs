@@ -20,7 +20,13 @@ export async function main(argv, options = {}) {
       return;
     }
     const parent = path.dirname(file);
-    const store = path.basename(parent) === 'archive' ? path.dirname(parent) : parent;
+    let store = parent;
+    for (let directory = parent; directory !== path.dirname(directory); directory = path.dirname(directory)) {
+      if (path.basename(directory) === 'archive') {
+        store = path.dirname(directory);
+        break;
+      }
+    }
     // Git Bash can use drive-qualified paths with forward slashes; keep POSIX names literal.
     const shellPath = (value) => process.platform === 'win32' ? value.replace(/\\/g, '/') : value;
     process.stdout.write(`${shellPath(file)}\n${shellPath(store)}\n`);

@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { renderBoundReviewMethodDisplay, validateReviewLogNewWrite } from './pre-write-validator.mjs';
+import { reviewFindingFingerprint } from './aivv-review-log.mjs';
 import { readStorageContext } from './storage-paths.mjs';
 
 const object = value => value && typeof value === 'object' && !Array.isArray(value);
@@ -278,13 +279,9 @@ function projectFindings(header, sidecar) {
     ).replaceAll('\\', '/').replace(/^\.\//, '');
     if (relative !== undefined && (!relative || relative === '.' || relative.split('/').includes('..') ||
         path.win32.isAbsolute(relative))) reviewerError('file', `${id}: expected a file inside the bound target`);
-    const location = relative ?? `${scope_ref.kind.trim()}:${scope_ref.ref.trim()}`;
-    // Git SHA-1 blob framing, with the contract's final LF; no Git subprocess
-    // required in a native sandbox where the Git shim may be unavailable.
-    const bytes = Buffer.from(`${location}:${summary.toLowerCase()}\n`);
-    const fingerprint = createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
-    const finding = { ref: id, description: summary, fingerprint, agreement: 'solo',
+    const finding = { ref: id, description: summary, agreement: 'solo',
       ...(relative === undefined ? { scope_ref } : { file: relative, ...(line === undefined ? {} : { line }) }) };
+    finding.fingerprint = reviewFindingFingerprint(finding, header.target_project);
     for (const field of ['severity', 'category', 'confidence', 'quality_profile', 'evidence', 'impact',
       'severity_rationale', 'recommended_next_step', 'verification_path', 'proportional_remediation',
       'impact_tier', 'likelihood', 'value', 'effort', 'grounded_by', 'runtime_evidence_refs', 'rule_id', 'devils_advocate']) {

@@ -32,8 +32,9 @@ On success, use the returned full `id` and show `Review saved: <id>` even for a
 clean review. If the identity is reliable, the bound target is the normal Git
 checkout root (not a subtarget or a different checkout), and the viewer can
 access the store with no lock warning, offer
-`From the same checkout: /aivv-view <full-id> --summary`.
-Otherwise show the ID only. Outside native Case A, explain that reopening
+`From the same checkout: /aivv-view <full-id> --summary` only if the
+[manual viewer command rules](viewer-hook.md#manual-viewer-command) also allow it.
+Otherwise withhold the command. Outside native Case A, explain that reopening
 needs the original bound store or context. Do not print a scratch context
 filename, a private path, or a fix command in this footer.
 

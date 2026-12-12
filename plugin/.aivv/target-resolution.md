@@ -103,6 +103,18 @@ calling route's missing-state diagnostic. Neither operation initializes a store.
 Host-native reads may inspect explicit legacy files as historical input, but
 never activate legacy decisions without import.
 
+Against an existing external namespace, `list` and `read` create a transient
+`.storage-lock/` directory and `owner.json` and remove them on normal exit.
+The lock coordinates with import publication so active reads cannot race the
+visibility of incomplete imports. `/aivv-fix --dry-run` does not make
+remediation, maintenance, or durable state writes, but it can use this lock and
+private invocation scratch. A read-only filesystem or sandbox may deny the
+lock even if it allows reading the record bytes; report the storage error, do
+not bypass it. A zero-filesystem-write full preview is not supported: selected
+records and the wont-fix registry matching view must retain their locked import
+visibility checks. A raw review read or skipping the registry is not equivalent
+to the full preview; a lock-free route would need to prove the same consistency.
+
 ## Executable mutation boundary
 
 For active state, stage the complete candidate in a private invocation scratch

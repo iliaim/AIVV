@@ -7,13 +7,25 @@ import { fileURLToPath } from 'node:url';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { buildReviewLog } from '../plugin/tools/aivv-review-log.mjs';
+import { buildReviewLog, reviewFindingFingerprint } from '../plugin/tools/aivv-review-log.mjs';
 import { validateReviewLogNewWrite } from '../plugin/tools/pre-write-validator.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const helper = path.join(root, 'plugin/tools/aivv-review-log.mjs');
 const validator = path.join(root, 'plugin/tools/pre-write-validator.mjs');
 const schemaDoc = path.join(root, 'plugin/skills/aivv/references/review-log-schema.md');
+
+test('generated finding fingerprints use the canonical Git blob bytes', () => {
+  const rows = [
+    [{ file: 'C:\\repo\\src\\app.mjs', description: 'Résumé\r\nChanged' }, 'C:\\repo', 'src/app.mjs:résumé changed\n'],
+    [{ scope_ref: { kind: ' plan ', ref: ' step 2 ' }, description: 'Test Finding.' }, '/repo', 'plan:step 2:test finding.\n'],
+  ];
+  for (const [finding, target, canonical] of rows) {
+    const expected = spawnSync('git', ['hash-object', '--stdin', '--no-filters'], { input: canonical, encoding: 'utf8' });
+    assert.equal(expected.status, 0, expected.stderr);
+    assert.equal(reviewFindingFingerprint(finding, target), expected.stdout.trim());
+  }
+});
 
 test('buildReviewLog produces a validator-passing clean review', () => {
   const log = buildReviewLog({

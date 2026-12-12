@@ -22,8 +22,33 @@ enforced denial of child writes or network calls.
 
 A fresh sandboxed `/aivv-fix --dry-run` passed package preflight, then stopped on
 `EPERM` resolving the external store under `~/Library/Application Support/AIVV`.
-Report storage denials as blockers. Do not switch stores, escalate, or claim
-the handoff completed. Reverse chaining on this host uses manual resume.
+A separate fresh sandboxed run with the exact saved review ID and target selected
+a different namespace and returned `REVIEW_NOT_FOUND` without falling back to
+conversation. Git observations can differ across sessions. An operator-assisted
+run with the original invocation context reached the Step 4.3 plan halt and
+closed its consumed investigator handle. The fixture and durable store bytes
+were unchanged, but the storage reads took a transient lock and the invocation
+used private scratch. This is not evidence of a supported fresh-session fix
+handoff or a zero-filesystem-write route.
+
+### Fresh-session command gate
+
+Before printing a manual viewer or fix command, require independent evidence
+that the proposed command's normal fresh-session routing, under the intended
+host permissions, selects the same target and `instance_key` and can read the
+exact saved review through the supported store path. Do not run remediation
+just to establish that proof. For a fix, also require that it preserves policy
+lookup provenance; never carry over write approval.
+A saved review, matching target path, or successful read using the original
+context in the current session is not that evidence.
+
+If the bound context has `identity.reliable` other than `true`, is only usable
+in the current invocation, or any required proof is missing, withhold the
+command. Report the saved review ID and the blocker; an already generated
+report path can still be shown. Do not offer an internal context handle or
+`target.json` as a supported portable handoff. Report storage denials as
+blockers; do not switch stores, escalate, or claim the handoff completed.
+Reverse chaining on this host uses manual resume.
 
 ---
 
@@ -113,7 +138,7 @@ Declared against the canonical vocabulary in [runtime-contract.md](../runtime-co
 | `can_read_tool_history` | `available` | Active orchestrator sees files read/edited/commands run in the current session. |
 | `can_enforce_readonly` | `partial` | Use `research` and the shared drift checks. The native smoke test did not exercise write or network denials. |
 | `can_write_project_state` | `conditional` | Use `storage-paths.mjs` through `run_command`; stop on storage denial. A file written by the baseline run was not necessarily schema-valid. |
-| `can_invoke_peer_skill` | `partial` | No programmatic `Skill` tool. Forward handoff uses the shared durable review ID rules; reverse chaining uses the existing manual-resume route. |
+| `can_invoke_peer_skill` | `partial` | No programmatic `Skill` tool. Forward commands require the [fresh-session command gate](#fresh-session-command-gate); reverse chaining uses the existing manual-resume route. |
 | `can_emit_runtime_probe_scaffolds` | `available` | Orchestrator can write reviewable Playwright probe scaffolds via `write_file` / Node helpers. |
 | `can_ingest_runtime_results` | `available` | Orchestrator can run `node "$AIVV_ROOT/tools/runtime-evidence.mjs" ingest` via `run_command`. |
 | `can_invoke_playwright_mcp` | `conditional` | Optional; available only if a browser/Playwright/Chrome DevTools MCP server is configured in the user's Antigravity session. |

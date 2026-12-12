@@ -54,6 +54,9 @@ test('viewer CLI binds an explicit review to its source store', {
   saveCompanions(historical, 'historical', 'defer');
   saveCompanions(other, 'other', 'fix');
   saveReview(path.dirname(archivedReview), 'archived review excerpt', '2026-01-01T00:00:00Z');
+  const nestedArchive = path.join(historical, 'archive', 'older');
+  mkdirSync(nestedArchive);
+  saveReview(nestedArchive, 'nested review excerpt', '2025-12-01T00:00:00Z');
   saveReview(historical, 'active review excerpt', '2026-02-01T00:00:00Z');
   saveReview(other, 'other review excerpt', '2026-03-01T00:00:00Z');
   symlinkSync(historical, path.join(target, 'store alias'), 'dir');
@@ -96,6 +99,9 @@ test('viewer CLI binds an explicit review to its source store', {
   await t.test('loads own companions for direct, archived and aliased paths', () => {
     loaded(run(['--json', '--review-file', activeReview]), { ...archived, summary: 'active review excerpt' });
     loaded(run(['--json', '--review-file', archivedReview, '--state-dir', historical]), archived);
+    const nested = { ...archived, summary: 'nested review excerpt' };
+    loaded(run(['--json', '--review-file', path.join(nestedArchive, reviewName)]), nested);
+    loaded(run(['--json', '--review-file', path.join(nestedArchive, reviewName), '--state-dir', historical]), nested);
     loaded(run(['--json', '--review-file', './archive alias/./' + reviewName, '--state-dir', './store alias/.']), archived);
     loaded(run(['--json', '--review-file', './review alias.json', '--state-dir', './archive alias/..']), archived);
     const invalid = run(['--json', '--review-file', archivedReview, '--state-dir', path.dirname(archivedReview)]);

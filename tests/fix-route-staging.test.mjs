@@ -135,3 +135,42 @@ test('prepare review decisions before publishing; clean up and preserve handoff 
   const solo = readReview('review-dispatch-lifecycle.md').split('## Case A: N = 1')[1].split('## Case B')[0];
   assertOrdered(solo, ['Set `output_consumed:true` when the result is integrated', 'publication attempt, including on halt']);
 });
+
+test('Antigravity manual fix and viewer outputs share the independent fresh-session gate', () => {
+  const read = file => readFileSync(path.join(plugin, file), 'utf8');
+  const adapter = read('.aivv/platform-adapters/antigravity.md');
+  const gate = adapter.split('### Fresh-session command gate')[1].split('## Tool name mapping')[0];
+  assert.match(gate, /independent evidence\s+that the proposed command's normal fresh-session routing/);
+  assert.match(gate, /same target and `instance_key` and can read the\s+exact saved review/);
+  assert.match(gate, /Do not run remediation\s+just to establish that proof/);
+  assert.match(gate, /preserves policy\s+lookup provenance; never carry over write approval/);
+  assert.match(gate, /context in the current session is not that evidence/);
+  assert.match(gate, /`identity\.reliable` other than `true`[^.]*any required proof is missing, withhold the\s+command/);
+  assert.match(gate, /Do not offer an internal context handle or\s+`target\.json` as a supported portable handoff/);
+
+  const handoff = read('skills/aivv/references/auto-chain-handoff.md');
+  const viewer = read('skills/aivv/references/viewer-hook.md').split('### Manual viewer command')[1];
+  const gateLink = '(../../../.aivv/platform-adapters/antigravity.md#fresh-session-command-gate)';
+  assert.ok(handoff.split('<!-- ANTIGRAVITY-SPECIFIC -->')[1].split('## Stale-Cache Canary')[0].includes(gateLink));
+  assert.match(handoff, /Suggest manual `\/aivv-fix` only if the host's handoff rules allow it/);
+  assert.ok(handoff.includes('[manual viewer command rules](viewer-hook.md#manual-viewer-command)'));
+  assert.ok(viewer.includes(gateLink));
+  assert.ok(read('skills/aivv/references/review-log-schema.md')
+    .includes('[manual viewer command rules](viewer-hook.md#manual-viewer-command) also allow it.'));
+  assert.match(viewer, /withhold the command;\s+show the saved review ID and blocker, plus the report path if one already exists/);
+});
+
+test('dry-run documentation distinguishes transient locking from durable writes', () => {
+  const halt = skill.split('### Step 4.3: DRY-RUN PLAN HALT')[1].split('### Step 4.4:')[0];
+  assert.doesNotMatch(skill, /dry run writes nothing/i);
+  assert.match(halt, /DRY RUN: no remediation writes were made/);
+  assert.match(halt, /no remediation, maintenance[^.]*durable[^.]*state writes/);
+  assert.match(halt, /private scratch/);
+  assert.match(halt, /may create and remove a transient lock/);
+  assert.match(halt, /A read-only filesystem or sandbox may refuse that path/);
+
+  const reads = readFileSync(path.join(plugin, '.aivv/target-resolution.md'), 'utf8')
+    .split('## Executable read boundary')[1].split('## Executable mutation boundary')[0];
+  assert.match(reads, /`list` and `read` create a transient\s+`\.storage-lock\/` directory and `owner\.json` and remove them on normal exit/);
+  assert.match(reads, /wont-fix registry matching view must retain their locked import\s+visibility checks/);
+});

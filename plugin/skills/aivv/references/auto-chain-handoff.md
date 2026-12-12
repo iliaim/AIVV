@@ -56,9 +56,10 @@ not invoke `/aivv-fix`.
 ## Durable Handoff
 
 Invoke `/aivv-fix --review-id=<id>` only after Step 7.5 `publish-review`
-succeeds, using the full ID it returns. This works in fresh sessions without conversation
-memory. Carry stored policy lookup provenance additively, re-read current policy
-at that location, and never restore serialized auto-apply approvals. Carry the
+succeeds, using the full ID it returns. The ID removes the need for conversation
+memory, not the need to reopen the same store. Carry stored policy lookup
+provenance additively, re-read current policy at that location, and never
+restore serialized auto-apply approvals. Carry the
 cached invocation context into the child. Its automatically propagated `--target`
 is routing information; preserve the original policy provenance rather than
 treating this generated argument as a fresh user policy override.
@@ -74,20 +75,21 @@ Propagate only:
 Do not propagate reviewers, lens, or original positional args; the review log is
 the source of findings and scope.
 
-If `--dry-run` is propagated, do not auto-open/generate a post-fix report. Print
-the manual Step 7.6 viewer command when viewer behavior is enabled.
+If `--dry-run` is propagated, do not auto-open/generate a post-fix report. Offer
+the manual Step 7.6 viewer command only when viewer behavior is enabled and the
+[manual viewer command rules](viewer-hook.md#manual-viewer-command) allow it.
 
 <!-- CLAUDE-CODE-SPECIFIC -->
 Claude Code uses `Skill` with `skill: "aivv:aivv-fix"` and args above. Codex
 continues same-agent into the fix workflow; durable `--review-id` preserves the
 handoff contract.
 
-<!-- ANTIGRAVITY-SPECIFIC --> Antigravity CLI has no `Skill` tool. Offer a
-manual handoff only if a fresh session can reopen the same bound store and
-preserve the policy context. Give the full review ID, the same target (include
-an originally explicit `--target`; otherwise direct the user to the original
-checkout), and any applicable `--dry-run`, `--root-review-id`, and `--outer-cycle`
-selectors above. If this would change the store or policy provenance, withhold
+<!-- ANTIGRAVITY-SPECIFIC --> Antigravity CLI has no `Skill` tool. Apply the
+[fresh-session command gate](../../../.aivv/platform-adapters/antigravity.md#fresh-session-command-gate)
+before offering a manual fix command. If the gate passes, give the full review
+ID, the same target (include an originally explicit `--target`; otherwise
+direct the user to the original checkout), and any applicable `--dry-run`,
+`--root-review-id`, and `--outer-cycle` selectors above. Otherwise withhold
 the command and explain the blocker. Never carry over write approval. Reverse
 chaining is manual per the [outer-loop contract](../../../.aivv/outer-loop.md).
 
@@ -113,5 +115,6 @@ Clean review behavior:
 - Explicit `--fix`: invoke `/aivv-fix`; its no-findings path is cheap.
 - Config-only `auto_chain_fix: always`: do not invoke for clean review.
 
-If peer-skill invocation fails, report and suggest manual `/aivv-fix`; do not
-retry silently.
+If peer-skill invocation fails, report the failure; do not retry silently.
+Suggest manual `/aivv-fix` only if the host's handoff rules allow it, including
+the Antigravity fresh-session command gate above.
