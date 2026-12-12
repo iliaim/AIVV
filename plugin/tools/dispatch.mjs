@@ -585,17 +585,22 @@ async function callAnthropicCLI(model, prompt, timeoutSecs) {
     // schema output (e.g. {"review":{...}} instead of {"findings":[]}).
     // NOTE: applies only on non-Claude-Code hosts. On Claude Code, the session check
     // runs before this branch. The behavior has not been empirically verified on other hosts.
+    const env = { ...process.env };
+    // Claude Code print mode prioritizes an exported API key over its login.
+    if (args.authMode === 'cli') delete env.ANTHROPIC_API_KEY;
     const child = spawn('claude', cliArgs, {
       stdio: ['pipe', 'pipe', 'pipe'],
       cwd: process.env.HOME || process.env.USERPROFILE || '/tmp',
+      env,
     });
     const timer = setTimeout(() => {
       child.kill('SIGTERM');
       reject(new Error('claude CLI timed out after ' + timeoutSecs + 's'));
     }, timeoutSecs * 1000);
 
-    child.stdin.write(prompt);
-    child.stdin.end();
+    let stdinError;
+    child.stdin.on('error', error => { stdinError = error; });
+    child.stdin.end(prompt);
 
     let stdout = '';
     let stderr = '';
@@ -606,6 +611,10 @@ async function callAnthropicCLI(model, prompt, timeoutSecs) {
       clearTimeout(timer);
       if (code !== 0) {
         reject(new Error('claude CLI exited ' + code + ': ' + stderr.slice(0, 200)));
+        return;
+      }
+      if (stdinError) {
+        reject(new Error('Claude CLI input failed: ' + stdinError.message));
         return;
       }
       try {
@@ -650,7 +659,7 @@ async function probeAnthropic() {
 
   // Auto prefers an available CLI. Explicit CLI never reaches the API-key path.
   if (['auto', 'cli'].includes(args.authMode) && await isClaudeCLIAvailable()) {
-    process.stdout.write('[AIVV] Anthropic probe OK via claude CLI (OAuth — existing session).\n');
+    process.stdout.write('[AIVV] Anthropic probe OK: Claude CLI is available. Login is checked on dispatch.\n');
     process.exit(0);
   }
 

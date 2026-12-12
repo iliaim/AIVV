@@ -23,6 +23,8 @@ test('Anthropic probe and dispatch honor the selected transport', { skip: proces
     '  [ "$CLI_STATE" != unavailable ]; exit $?',
     'fi',
     'printf "cli\\n" >> "$TRACE"',
+    'if [ -n "${ANTHROPIC_API_KEY+x}" ]; then printf "inherited-key\\n" >> "$TRACE"; fi',
+    'if [ "$CLI_STATE" = refused-early ]; then echo "Not logged in" >&2; exit 1; fi',
     'while IFS= read -r line; do :; done',
     'if [ "$CLI_STATE" = refused ]; then echo "Not logged in" >&2; exit 1; fi',
     'printf \'{"findings":[]}\\n\'',
@@ -38,12 +40,12 @@ test('Anthropic probe and dispatch honor the selected transport', { skip: proces
     '};',
   ].join('\n'));
 
-  function run(mode, { probe = false, state = 'ok', key = '', native = false } = {}) {
+  function run(mode, { probe = false, state = 'ok', key = '', native = false, input = 'Review this disposable fixture.' } = {}) {
     writeFileSync(trace, '');
     const args = probe ? ['--probe'] : ['--model', 'claude-sonnet-4-6', '--reviewer-id', 'fixture'];
     const result = spawnSync(process.execPath, ['--require', spy, dispatch, '--provider', 'anthropic',
       '--auth-mode', mode, '--provider-egress-consent', ...args], {
-      cwd: dir, input: 'Review this disposable fixture.', encoding: 'utf8', timeout: 15000,
+      cwd: dir, input, encoding: 'utf8', timeout: 15000,
       env: { ...process.env, PATH: dir, HOME: dir, TRACE: trace, CLI_STATE: state, ANTHROPIC_API_KEY: key,
         CLAUDECODE: native ? '1' : '', CLAUDE_CODE_SESSION_ID: '', AIVV_FORCE_CLI_DISPATCH: '', NODE_OPTIONS: '' },
     });
@@ -80,11 +82,20 @@ test('Anthropic probe and dispatch honor the selected transport', { skip: proces
     assert.deepEqual(nested.transport, []);
   });
 
+  const configuredKey = run('cli', { key: 'fixture-key' });
+  assert.equal(configuredKey.status, 0, configuredKey.stderr);
+  assert.deepEqual(configuredKey.transport, ['version', 'cli']);
+  const earlyRefusal = run('cli', {
+    state: 'refused-early', key: 'fixture-key', input: 'Synthetic fixture text. '.repeat(50000),
+  });
+  assert.equal(earlyRefusal.status, 3, earlyRefusal.stderr);
+  assert.match(earlyRefusal.stderr, /Claude CLI dispatch failed/i);
+  assert.deepEqual(earlyRefusal.transport, ['version', 'cli']);
   const refused = run('cli', { state: 'refused', key: 'fixture-key' });
   assert.equal(refused.status, 3, refused.stderr);
   assert.match(refused.stderr, /Claude CLI dispatch failed/i);
   assert.deepEqual(refused.transport, ['version', 'cli']);
   const fallback = run('auto', { state: 'refused', key: 'fixture-key' });
   assert.equal(fallback.status, 0, fallback.stderr);
-  assert.deepEqual(fallback.transport, ['version', 'cli', 'api']);
+  assert.deepEqual(fallback.transport, ['version', 'cli', 'inherited-key', 'api']);
 });
