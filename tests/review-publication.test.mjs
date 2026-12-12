@@ -846,7 +846,7 @@ test('runtime evidence ingest shares the external review storage lock', t => {
   stage({ ...record, fix_invocation_id: fixId });
   const manifest = scratch('manifest.json');
   const results = scratch('results.json');
-  fs.writeFileSync(manifest, JSON.stringify({ review_id: record.id, probes: [] }));
+  fs.writeFileSync(manifest, JSON.stringify({ schema_version: 1, review_id: record.id, probes: [] }));
   fs.writeFileSync(results, JSON.stringify({ suites: [] }));
   const runner = fileURLToPath(new URL('../plugin/tools/runtime-evidence.mjs', import.meta.url));
   const ingest = file => spawnSync(process.execPath, [runner, 'ingest', '--review', file,

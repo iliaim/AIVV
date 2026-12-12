@@ -48,11 +48,12 @@ if [ -n "$FIX_DIR" ] && [ -d "$FIX_DIR" ]; then
       if [ -f "$f" ] && aivv_view_visible "$f"; then fix_files+=("$f"); fi
     done < <(find "$FIX_DIR/archive" \( -type f -o -type l \) -name 'fix-*.json' -print0 | LC_ALL=C sort -z)
   fi
+  archived_count=${#fix_files[@]}
   for f in "$FIX_DIR"/fix-*.json; do
     if [ -f "$f" ] && aivv_view_visible "$f"; then fix_files+=("$f"); fi
   done
   if [ "${#fix_files[@]}" -gt 0 ]; then
-    FIX_INDEX_JSON=$(jq -s -c '
+    FIX_INDEX_JSON=$(jq -s -c --argjson archived_count "$archived_count" '
       def source_review_key:
         .source_review_id
         // .review_id_consumed
@@ -60,7 +61,9 @@ if [ -n "$FIX_DIR" ] && [ -d "$FIX_DIR" ]; then
         // (if ((.source_argument // "") | test("--review-id=")) then
               (.source_argument | capture("--review-id=(?<id>[^[:space:]]+)").id)
             else null end);
-      map(select(source_review_key != null))
+      to_entries
+      | sort_by([.key >= $archived_count, (.value.invocation_id // .value.id // ""), .key])
+      | map(.value | select(source_review_key != null))
       | map({
           source_review_id: source_review_key,
           invocation_id: (.invocation_id // .id),

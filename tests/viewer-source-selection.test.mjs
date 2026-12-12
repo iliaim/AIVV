@@ -226,14 +226,26 @@ test('viewer CLI binds an explicit review to its source store', {
     const nested = path.join(state, 'archive', 'older');
     mkdirSync(nested, { recursive: true });
     saveReview(nested, 'external archived review', '2025-12-01T00:00:00Z');
-    save(nested, 'fix-fixture.json', { invocation_id: 'external-fix', source_review_id: id });
+    const newestFix = '2026-12-12T01-00-00-0001';
+    save(nested, `fix-${newestFix}.json`, { invocation_id: newestFix, source_review_id: id });
+    const lastArchive = path.join(state, 'archive', 'z-last');
+    mkdirSync(lastArchive);
+    save(lastArchive, 'fix-2025-01-01T01-00-00-0001.json', {
+      invocation_id: '2025-01-01T01-00-00-0001', source_review_id: id,
+    });
     save(state, `decisions-${id}.json`, { schema_version: 1, review_id: id, decisions: [{ finding_id: findingId, decision: 'defer' }] });
     const command = run(['--json', '--review-file', path.join(nested, reviewName), '--state-dir', state], externalEnv);
     assert.equal(command.status, 0, command.stderr);
     const [finding] = JSON.parse(command.stdout).findings;
     assert.equal(finding.summary, 'external archived review');
     assert.equal(finding.decision?.decision, 'defer');
-    assert.equal(finding.resolution?.fix_invocation_id, 'external-fix');
+    assert.equal(finding.resolution?.fix_invocation_id, newestFix);
+    save(state, 'fix-2024-01-01T01-00-00-0001.json', {
+      invocation_id: '2024-01-01T01-00-00-0001', source_review_id: id,
+    });
+    const again = run(['--json', '--review-file', path.join(nested, reviewName)], externalEnv);
+    assert.equal(again.status, 0, again.stderr);
+    assert.equal(JSON.parse(again.stdout).findings[0].resolution?.fix_invocation_id, '2024-01-01T01-00-00-0001');
   });
 
 
