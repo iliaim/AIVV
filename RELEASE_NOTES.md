@@ -1,5 +1,10 @@
 # Release notes
 
+## 0.6.7 — consistent review readiness and archive reopening
+
+- Multi-model reviews use the same resolved authentication mode for readiness, prompt rendering, and dispatch.
+- Opening a copied nested archived review finds its saved decision and fix companions even without a wont-fix registry.
+
 ## 0.6.6 — honor explicit Claude CLI authentication
 
 - Anthropic readiness checks and dispatch honor explicit CLI mode. A missing or failed Claude CLI produces a CLI-specific error, even when an API key is configured. Automatic and explicit API-key selection retain their existing behavior.

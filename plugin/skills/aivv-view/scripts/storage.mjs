@@ -22,16 +22,58 @@ export async function main(argv, options = {}) {
     const parent = path.dirname(file);
     let store = parent;
     let child;
+    const archiveOwners = [];
+    let managed = false;
     for (let directory = parent; directory !== path.dirname(directory); directory = path.dirname(directory)) {
       const owner = path.dirname(directory);
       if (path.basename(directory) === 'state' &&
           (path.basename(owner) === '.aivv' || fs.existsSync(path.join(owner, 'target.json')))) {
         store = child === 'archive' ? directory : parent;
+        managed = true;
         break;
       }
       child = path.basename(directory);
-      if (child === 'archive' && store === parent &&
-          (directory === parent || fs.existsSync(path.join(owner, 'wont-fix-registry.json')))) store = owner;
+      if (child === 'archive') archiveOwners.push(owner);
+    }
+
+    if (!managed && archiveOwners.length) {
+      const [nearestOwner] = archiveOwners;
+      const selector = args[1] && fs.existsSync(args[1]) ? fs.realpathSync.native(args[1]) : null;
+      if (path.basename(parent) === 'archive') {
+        store = nearestOwner;
+      } else {
+        // A review-specific companion outranks a registry from an enclosing
+        // archive. Both searches use nearest-first physical ancestry.
+        const readRecord = candidate => {
+          try {
+            if (fs.lstatSync(candidate).isFile()) return JSON.parse(fs.readFileSync(candidate, 'utf8'));
+          } catch {}
+          return null;
+        };
+        const record = readRecord(file);
+        const id = record?.id ?? record?.review_id;
+        let matchingOwner;
+        if (typeof id === 'string' && id && !/[\\/]/.test(id)) {
+          const { effectiveSourceReviewId } = await import(pathToFileURL(path.join(runtimeRoot, 'tools/state-compat-index.mjs')));
+          const hasFix = (directory, recursive = false) => {
+            if (!fs.lstatSync(directory, { throwIfNoEntry: false })?.isDirectory()) return false;
+            return fs.readdirSync(directory, { withFileTypes: true }).some(entry => {
+              const candidate = path.join(directory, entry.name);
+              if (recursive && entry.isDirectory()) return hasFix(candidate, true);
+              if (!entry.isFile() || !entry.name.startsWith('fix-') || !entry.name.endsWith('.json')) return false;
+              const fix = readRecord(candidate);
+              return fix && effectiveSourceReviewId(fix) === id;
+            });
+          };
+          matchingOwner = archiveOwners.find(owner => {
+            const decision = readRecord(path.join(owner, `decisions-${id}.json`));
+            return decision?.review_id === id || hasFix(owner) || hasFix(path.join(owner, 'archive'), true);
+          });
+        }
+        store = matchingOwner ??
+          archiveOwners.find(owner => fs.existsSync(path.join(owner, 'wont-fix-registry.json'))) ??
+          (selector === nearestOwner ? nearestOwner : parent);
+      }
     }
     // Git Bash can use drive-qualified paths with forward slashes; keep POSIX names literal.
     const shellPath = (value) => process.platform === 'win32' ? value.replace(/\\/g, '/') : value;

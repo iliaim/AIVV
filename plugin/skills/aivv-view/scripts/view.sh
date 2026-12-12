@@ -140,7 +140,7 @@ if [ -n "$REVIEW_FILE" ]; then
   fi
   # Bind the review and its companions to the same physical source, even when
   # an alias hides the archive/ component or the review file itself is a link.
-  resolved_review="$(aivv_view_storage canonical-review "$REVIEW_FILE")" || exit $?
+  resolved_review="$(aivv_view_storage canonical-review "$REVIEW_FILE" "$STATE_DIR")" || exit $?
   REVIEW_FILE="${resolved_review%%$'\n'*}"
   review_state_dir="${resolved_review#*$'\n'}"
   if [ -n "$STATE_DIR" ] && { [ ! -d "$STATE_DIR" ] || [ ! "$STATE_DIR" -ef "$review_state_dir" ]; }; then
