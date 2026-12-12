@@ -43,9 +43,11 @@ if [ -n "$FIX_DIR" ] && [ -d "$FIX_DIR" ]; then
   # no-match via -f check). The last timestamped fix within a location remains
   # current, while an active fix always overrides an archived copy.
   fix_files=()
-  for f in "$FIX_DIR"/archive/fix-*.json; do
-    if [ -f "$f" ] && aivv_view_visible "$f"; then fix_files+=("$f"); fi
-  done
+  if [ -d "$FIX_DIR/archive" ]; then
+    while IFS= read -r -d '' f; do
+      if [ -f "$f" ] && aivv_view_visible "$f"; then fix_files+=("$f"); fi
+    done < <(find "$FIX_DIR/archive" \( -type f -o -type l \) -name 'fix-*.json' -print0 | LC_ALL=C sort -z)
+  fi
   for f in "$FIX_DIR"/fix-*.json; do
     if [ -f "$f" ] && aivv_view_visible "$f"; then fix_files+=("$f"); fi
   done

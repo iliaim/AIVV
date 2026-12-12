@@ -85,7 +85,7 @@ test('fix native and standalone read contract uses only the preflighted runtime 
     });
   }
 
-  assert.ok(skill.includes('`$(cd -P "<skill-directory>/../.." && pwd)/.aivv/runtime-root.mjs` for a native plugin'));
+  assert.ok(skill.includes('`node "$(cd -P "<skill-dir>/../.." && pwd)/.aivv/runtime-root.mjs" --preflight aivv-fix "<skill-dir>"`'));
   const standaloneRelative = skill.match(/`<skill-directory>\/([^`]+)` for a standalone bootstrap/)?.[1];
   assert.ok(standaloneRelative, 'document the standalone bootstrap path');
   const linkedSkills = path.join(unrelated, 'skills link');

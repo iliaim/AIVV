@@ -361,7 +361,7 @@ async function mutateReview(command, context, source, relative) {
   const onCleanupError = () => warnings.push('STORAGE_REVIEW_STAGING_CLEANUP_FAILED');
   const onReleaseError = () => warnings.push('STORAGE_REVIEW_LOCK_CLEANUP_FAILED');
   if (command === 'publish-review') {
-    const verdict = validateReviewLogNewWrite(candidate, { requireBoundScopeConfirmation: true, storageContext: context });
+    const verdict = validateReviewLogNewWrite(candidate, { requireBoundScopeConfirmation: true, requirePublishable: true, storageContext: context });
     if (verdict.status !== 'pass') fail('STORAGE_REVIEW_INVALID', verdict.reason);
     relative = `review-${candidate.id}.json`;
     await withStorageLock(context, () => {

@@ -1546,7 +1546,7 @@ function validateFinalDispositions(fixLog) {
   return { status: "pass", reason: "pass" };
 }
 
-export function validateReviewLogNewWrite(reviewLog, { requireBoundScopeConfirmation = false, storageContext } = {}) {
+export function validateReviewLogNewWrite(reviewLog, { requireBoundScopeConfirmation = false, requirePublishable = false, storageContext } = {}) {
   if (!reviewLog || typeof reviewLog !== "object" || Array.isArray(reviewLog)) {
     return { status: "halt", reason: "review-log-object-invalid" };
   }
@@ -1559,6 +1559,12 @@ export function validateReviewLogNewWrite(reviewLog, { requireBoundScopeConfirma
   }
   if (!REVIEW_LOG_STATUS_ENUM.has(reviewLog.status)) {
     return { status: "halt", reason: "review-log-status-invalid" };
+  }
+  if (requirePublishable) {
+    if (reviewLog.status === 'in-progress' || reviewLog.status === 'voided-workspace-drift') {
+      return halt('review-log-status-not-publishable');
+    }
+    if (!validReviewLogDateTime(reviewLog.completed_at)) return halt('review-log-completed-at-invalid');
   }
   if (requireBoundScopeConfirmation) {
     if (reviewLog.command !== "aivv") return halt("review-log-command-invalid");
@@ -1598,6 +1604,10 @@ export function validateReviewLogNewWrite(reviewLog, { requireBoundScopeConfirma
   if (!Array.isArray(reviewLog.findings)) {
     return { status: "halt", reason: "review-log-findings-invalid" };
   }
+  if (requirePublishable && reviewLog.findings.length > 0 && reviewLog.trust_summary?.agreement === 'clean') {
+    return halt('review-log-clean-with-findings');
+  }
+  const findingRefs = new Set();
   for (const finding of reviewLog.findings) {
     if (!finding || typeof finding !== "object" || Array.isArray(finding)) {
       return { status: "halt", reason: "review-log-finding-object-invalid" };
@@ -1606,6 +1616,8 @@ export function validateReviewLogNewWrite(reviewLog, { requireBoundScopeConfirma
       if (typeof finding.ref !== "string" || !REVIEW_LOG_FINDING_REF_RE.test(finding.ref)) {
         return halt("review-log-finding-ref-invalid");
       }
+      if (findingRefs.has(finding.ref)) return halt('review-log-finding-ref-duplicate');
+      findingRefs.add(finding.ref);
       if (!REVIEW_LOG_SEVERITY_ENUM.has(finding.severity)) return halt("review-log-finding-severity-invalid");
       if (!nonBlankString(finding.description)) return halt("review-log-finding-description-invalid");
     }

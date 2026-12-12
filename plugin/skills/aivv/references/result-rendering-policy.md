@@ -17,6 +17,11 @@ banner below, and for `investigate` note that the observed drift was in scope.
 For other cases with `partial` or `unsupported` read-only enforcement, run
 the private workspace snapshot command in `review-dispatch-lifecycle.md`
 before and after reviewer dispatch and apply `workspace_drift_policy` below.
+If Git is unavailable, the target is outside a repository, or the repository
+has no HEAD at the initial capture, add and surface `WORKSPACE_DRIFT_UNVERIFIED`
+with the reason and omit both snapshots. Discard any partial capture. If the
+initial capture was valid and the final capture fails, stop before rendering or
+publishing and report that the workspace could not be verified.
 
 Compare raw strings. Equal means proceed. Different means:
 

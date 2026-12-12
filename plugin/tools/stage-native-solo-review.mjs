@@ -42,7 +42,7 @@ function nativeMethod(header) {
   if (method?.review_mode !== 'cold_single_review' || method.reviewer_count !== 1 ||
       !Array.isArray(method.reviewers) || method.reviewers.length !== 1 ||
       !Array.isArray(method.lenses) || method.lenses.length !== 1 ||
-      method.reviewers[0]?.label !== 'solo' || !['native', 'agent-tool'].includes(method.reviewers[0].dispatch_path)) {
+      !text(method.reviewers[0]?.label) || !['native', 'agent-tool', 'subagent'].includes(method.reviewers[0].dispatch_path)) {
     throw new Error('expected the resolved Case A native solo method');
   }
   return method;
@@ -83,12 +83,13 @@ function captureFiles(header, allowMissing) {
   const target = header.target_project;
   return (header.review_scope.included_files ?? []).map(file => {
     const absolute = path.resolve(target, file);
-    const named = path.relative(target, absolute);
-    if (outside(named)) throw new Error('workspace snapshot requires included_files inside the bound target');
+    const requested = path.relative(target, absolute);
+    if (outside(requested)) throw new Error('workspace snapshot requires included_files inside the bound target');
+    const named = requested.split(path.sep).join('/');
     const boundRelative = actual => {
       const relative = path.relative(target, actual);
       if (outside(relative)) throw new Error('workspace snapshot requires included_files inside the bound target');
-      return relative;
+      return relative.split(path.sep).join('/');
     };
     try {
       const actual = fs.realpathSync(absolute);
@@ -352,7 +353,7 @@ function parseRow(line, index, schema, header) {
   if (Object.hasOwn(row, 'file') === Object.hasOwn(row, 'scope_ref')) reviewerError('file/scope_ref', 'use exactly one location');
   if (Object.hasOwn(row, 'file') && (!text(row.file) || /[\r\n\0]/.test(row.file))) reviewerError('file', 'expected a real path');
   if (Object.hasOwn(row, 'line') && (!row.file || !Number.isSafeInteger(row.line))) reviewerError('line', 'use a positive integer with a file');
-  if (row.reviewer !== undefined && row.reviewer !== 'solo') reviewerError('reviewer', 'must match the dispatched solo label');
+  if (row.reviewer !== undefined && row.reviewer !== nativeMethod(header).reviewers[0].label) reviewerError('reviewer', 'must match the dispatched solo label');
   if (row.lens !== undefined && row.lens !== nativeMethod(header).lenses[0]) reviewerError('lens', 'must match the assigned lens');
   return row;
 }
@@ -402,7 +403,7 @@ function finalize(header, parsed, completion, context, workspace, guard) {
   if (message_sha256 !== parsed.message_sha256) throw new Error('completion does not match the parsed reviewer message');
   const trust = audit.trust_summary;
   if (trust?.agreement !== (parsed.findings.length ? 'single' : 'clean') ||
-      !Array.isArray(trust.reviewers?.labels) || trust.reviewers.labels.length !== 1 || trust.reviewers.labels[0] !== 'solo') {
+      !Array.isArray(trust.reviewers?.labels) || trust.reviewers.labels.length !== 1 || trust.reviewers.labels[0] !== nativeMethod(header).reviewers[0].label) {
     throw new Error('trust_summary disagrees with the actual solo result');
   }
   if (trust.capability_degradations !== undefined && !Array.isArray(trust.capability_degradations)) {

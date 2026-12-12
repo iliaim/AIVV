@@ -21,11 +21,17 @@ export async function main(argv, options = {}) {
     }
     const parent = path.dirname(file);
     let store = parent;
+    let child;
     for (let directory = parent; directory !== path.dirname(directory); directory = path.dirname(directory)) {
-      if (path.basename(directory) === 'archive') {
-        store = path.dirname(directory);
+      const owner = path.dirname(directory);
+      if (path.basename(directory) === 'state' &&
+          (path.basename(owner) === '.aivv' || fs.existsSync(path.join(owner, 'target.json')))) {
+        store = child === 'archive' ? directory : parent;
         break;
       }
+      child = path.basename(directory);
+      if (child === 'archive' && store === parent &&
+          (directory === parent || fs.existsSync(path.join(owner, 'wont-fix-registry.json')))) store = owner;
     }
     // Git Bash can use drive-qualified paths with forward slashes; keep POSIX names literal.
     const shellPath = (value) => process.platform === 'win32' ? value.replace(/\\/g, '/') : value;
@@ -77,12 +83,13 @@ export async function main(argv, options = {}) {
           withRead(context.state_dir,()=>{
             function copy(directory,relative='') {
               if(!fs.existsSync(directory)) return;
-              for(const name of fs.readdirSync(directory)) {
+              for(const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+                const name = entry.name;
                 const source=path.join(directory,name);
                 validateContainedPath(source,context.state_dir);
-                if(fs.statSync(source).isDirectory()) {
-                  if(['archive','incidents','problems','issues'].includes(name)) copy(source,path.join(relative,name));
-                } else if(name.endsWith('.json') && visible(source)) {
+                if(entry.isDirectory()) {
+                  if(relative.split(path.sep)[0] === 'archive' || ['archive','incidents','problems','issues'].includes(name)) copy(source,path.join(relative,name));
+                } else if(fs.statSync(source).isFile() && name.endsWith('.json') && visible(source)) {
                   const output=path.join(destination,relative,name);
                   fs.mkdirSync(path.dirname(output),{recursive:true,mode:0o700});
                   fs.copyFileSync(source,output);fs.chmodSync(output,0o600);

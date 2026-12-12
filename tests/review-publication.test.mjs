@@ -82,7 +82,7 @@ function review(context, index = 1, count = 1) {
     severity_model: 'default', replication_count: count, reviewers,
   };
   return {
-    schema_version: 2, id, command: 'aivv', status: 'completed', invoked_at: '2026-11-05T20:45:00Z',
+    schema_version: 2, id, command: 'aivv', status: 'completed', invoked_at: '2026-11-05T20:45:00Z', completed_at: '2026-11-05T20:45:01Z',
     target_project: context.target, lens, reviewers: count, review_mode, capability_degradations: [],
     trust_summary: {
       review_mode, reviewers: { count, labels: reviewers.map(({ label }) => label) },
@@ -263,6 +263,22 @@ test('prepared native dispatch and raw AGY message publish with exact readback',
     assert.equal(findings[0].fingerprint, git.stdout.trim());
     assert.deepEqual(findings[0].evidence, n.row.evidence);
   });
+});
+
+test('native solo uses the confirmed Codex subagent label and dispatch path', t => {
+  const f = fixture(t);
+  const n = nativeSolo(f, true);
+  const method = n.intent.review_scope.scope_confirmation.resolved_method;
+  method.reviewers[0].label = 'reviewer-1';
+  method.reviewers[0].dispatch_path = 'subagent';
+  n.completion.trust_summary.reviewers.labels = ['reviewer-1'];
+  const prepared = f.ok(n.prepare());
+  assert.match(prepared.announcement.method, /reviewer-1\/code via subagent/);
+  const raw = cleanMessage;
+  n.completion.message_sha256 = f.ok(n.parse(raw)).message_sha256;
+  assert.equal(n.stage(raw).status, 0);
+  assert.equal(f.ok(f.run('publish-review')).id, n.id);
+  assert.equal(JSON.parse(fs.readFileSync(f.source)).reviewer_roster[0].label, 'reviewer-1');
 });
 
 test('only owned raw result fields are reviewer-correctable; invalid inputs never stage', t => {
@@ -802,6 +818,55 @@ test('typed publication checks required fields and binds record, scope and prove
   assert.equal(fs.existsSync(storePath(reviewName(idFor(2)))), false);
 });
 
+test('publication refuses nonterminal, voided and internally inconsistent candidates', t => {
+  const { context, run, stage } = fixture(t);
+  for (const [modify, reason] of [
+    [record => { record.status = 'in-progress'; }, /not-publishable/],
+    [record => { record.status = 'voided-workspace-drift'; }, /not-publishable/],
+    [record => { delete record.completed_at; }, /completed-at-invalid/],
+    [record => { record.findings.push(record.findings[0]); }, /finding-ref-duplicate/],
+    [record => { record.trust_summary.agreement = 'clean'; }, /clean-with-findings/],
+  ]) {
+    const record = review(context, 2, 2);
+    modify(record);
+    stage(record);
+    rejected(run('publish-review'), reason);
+  }
+  assert.deepEqual(fs.readdirSync(context.state_dir), []);
+});
+
+test('runtime evidence ingest shares the external review storage lock', t => {
+  const { context, env, scratch, seed, storePath, run, stage, ok } = fixture(t);
+  const record = review(context);
+  const name = reviewName(record.id);
+  stage(record);
+  ok(run('publish-review'));
+  const fixId = idFor(8);
+  seed(`fix-${fixId}.json`, { id: fixId, source: 'review_id', source_review_id: record.id, source_review_relative_path: name });
+  stage({ ...record, fix_invocation_id: fixId });
+  const manifest = scratch('manifest.json');
+  const results = scratch('results.json');
+  fs.writeFileSync(manifest, JSON.stringify({ review_id: record.id, probes: [] }));
+  fs.writeFileSync(results, JSON.stringify({ suites: [] }));
+  const runner = fileURLToPath(new URL('../plugin/tools/runtime-evidence.mjs', import.meta.url));
+  const ingest = file => spawnSync(process.execPath, [runner, 'ingest', '--review', file,
+    '--manifest', manifest, '--results', results], { encoding: 'utf8', env });
+  const lock = path.join(context.target_dir, '.storage-lock');
+  fs.mkdirSync(lock);
+  try {
+    const busy = ingest(storePath(name));
+    rejected(busy, /STORAGE_BUSY/);
+    assert.deepEqual(JSON.parse(fs.readFileSync(storePath(name))), record);
+  } finally {
+    fs.rmdirSync(lock);
+  }
+  ok(run('backfill-review', '--relative', name));
+  assert.equal(ok(ingest(storePath(name))).status, 'ingested');
+  const saved = JSON.parse(fs.readFileSync(storePath(name)));
+  assert.equal(saved.fix_invocation_id, fixId);
+  assert.equal(saved.runtime_evidence_ingest.review_id, record.id);
+});
+
 test('publishes clean and two-reviewer candidates exactly once, including archive duplicate checks', t => {
   const { context, ok, run, stage, storePath, seed } = fixture(t);
   for (const count of [1, 2]) {
@@ -845,7 +910,7 @@ test('backfill changes only the fix link of the exact active or archived legacy 
     const fixId = idFor(fixIndex);
     const relative = `${prefix}${reviewName(id)}`;
     const legacy = {
-      schema_version: 2, id, command: 'aivv', status: 'completed', invoked_at: '2026-11-05T20:45:00Z',
+      schema_version: 2, id, command: 'aivv', status: 'completed', invoked_at: '2026-11-05T20:45:00Z', completed_at: '2026-11-05T20:45:01Z',
       target_project: context.target, findings: [{ ref: 'F001', summary: 'Legacy finding with no quality profile.' }],
     };
     const original = seed(relative, legacy);

@@ -156,6 +156,10 @@ export function buildReviewLog(request, now = new Date()) {
       }
     : undefined;
 
+  const provenance = Object.fromEntries([
+    'storage_context', 'workspace_sha_start', 'workspace_sha_end',
+    'predecessor_review_id', 'predecessor_detection_method',
+  ].filter(field => request[field] !== undefined).map(field => [field, request[field]]));
   const log = {
     schema_version: 2,
     id,
@@ -178,6 +182,7 @@ export function buildReviewLog(request, now = new Date()) {
     ...(roster !== undefined ? { reviewer_roster: roster } : {}),
     ...(request.lens_detection !== undefined ? { lens_detection: request.lens_detection } : {}),
     ...(request.severity_calibration !== undefined ? { severity_calibration: request.severity_calibration } : {}),
+    ...provenance,
     findings,
     warnings: request.warnings ?? [],
   };

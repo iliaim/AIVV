@@ -18,7 +18,7 @@ test('viewer CLI binds an explicit review to its source store', {
   const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'aivv-view-source-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const home = path.join(root, 'home');
-  const target = path.join(root, 'target');
+  const target = path.join(root, 'archive', 'target');
   const historical = path.join(target, '.aivv/state');
   const other = path.join(root, 'other store');
   const bin = path.join(root, 'bin');
@@ -98,6 +98,7 @@ test('viewer CLI binds an explicit review to its source store', {
 
   await t.test('loads own companions for direct, archived and aliased paths', () => {
     loaded(run(['--json', '--review-file', activeReview]), { ...archived, summary: 'active review excerpt' });
+    loaded(run(['--json', '--review-file', activeReview, '--state-dir', historical]), { ...archived, summary: 'active review excerpt' });
     loaded(run(['--json', '--review-file', archivedReview, '--state-dir', historical]), archived);
     const nested = { ...archived, summary: 'nested review excerpt' };
     loaded(run(['--json', '--review-file', path.join(nestedArchive, reviewName)]), nested);
@@ -213,4 +214,27 @@ test('viewer CLI binds an explicit review to its source store', {
     assert.deepEqual(snapshot(context.state_dir), hookBefore);
   });
   assert.deepEqual([snapshot(historical), snapshot(other)], before);
+  await t.test('loads nested external archived review and fix from the locked snapshot', () => {
+    const helper = path.join(runtime, 'tools/storage-paths.mjs');
+    const externalHome = path.join(root, 'external-home');
+    mkdirSync(externalHome);
+    const externalEnv = { HOME: externalHome, XDG_STATE_HOME: path.join(externalHome, 'state'), XDG_CACHE_HOME: path.join(externalHome, 'cache') };
+    const ensured = spawnSync(process.execPath, [helper, 'ensure', '--target', target],
+      { env: { ...env, ...externalEnv }, encoding: 'utf8' });
+    assert.equal(ensured.status, 0, ensured.stderr);
+    const { state_dir: state } = JSON.parse(ensured.stdout);
+    const nested = path.join(state, 'archive', 'older');
+    mkdirSync(nested, { recursive: true });
+    saveReview(nested, 'external archived review', '2025-12-01T00:00:00Z');
+    save(nested, 'fix-fixture.json', { invocation_id: 'external-fix', source_review_id: id });
+    save(state, `decisions-${id}.json`, { schema_version: 1, review_id: id, decisions: [{ finding_id: findingId, decision: 'defer' }] });
+    const command = run(['--json', '--review-file', path.join(nested, reviewName), '--state-dir', state], externalEnv);
+    assert.equal(command.status, 0, command.stderr);
+    const [finding] = JSON.parse(command.stdout).findings;
+    assert.equal(finding.summary, 'external archived review');
+    assert.equal(finding.decision?.decision, 'defer');
+    assert.equal(finding.resolution?.fix_invocation_id, 'external-fix');
+  });
+
+
 });

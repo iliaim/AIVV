@@ -72,7 +72,8 @@ or `unsupported` per `.aivv/runtime-contract.md`, capture before dispatch:
 
 Use the bound `target_project` and a private scratch `workspace_snapshot_file`.
 Preserve stdout as `workspace_sha_start` via a JSON serializer (it contains NULs;
-do not store it in a shell variable); capture again at Step 6.0. Never compare
+do not store it in a shell variable); capture again at Step 6.0. Handle unavailable
+initial or failed final captures per [the result policy](result-rendering-policy.md#step-60-workspace-drift). Never compare
 partial snapshots from a failed Git command as proof of no drift. If changed,
 void with `WORKSPACE_DRIFT_VOIDED_REVIEW`. This catches tracked-file changes and
 untracked additions/deletions; existing untracked-file content changes remain a
