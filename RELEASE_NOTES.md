@@ -1,5 +1,9 @@
 # Release notes
 
+## 0.6.6 — honor explicit Claude CLI authentication
+
+- Anthropic readiness checks and dispatch honor explicit CLI mode. A missing or failed Claude CLI produces a CLI-specific error, even when an API key is configured. Automatic and explicit API-key selection retain their existing behavior.
+
 ## 0.6.5 — reliable review publication and handoff
 
 - Explicit review files open with decisions, fix logs, and registry entries from their own store, including archived reviews and symlink aliases.
