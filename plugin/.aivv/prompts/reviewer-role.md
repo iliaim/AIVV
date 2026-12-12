@@ -84,8 +84,7 @@ Use this exact format:
 ## Findings (machine-readable)
 
 ```jsonl
-{"id":"F001","severity":"MAJOR","confidence":"HIGH","category":"code-bug","file":"src/api.py","line":42,"summary":"Raw request.json concatenated into SQL query","reviewer":"solo","lens":"code"}
-{"id":"F002","severity":"MINOR","confidence":"MEDIUM","category":"documentation-gap","summary":"save_task public API missing docstring","reviewer":"solo","lens":"code"}
+{"id":"F001","severity":"MAJOR","confidence":"HIGH","category":"code-bug","file":"src/totals.js","line":12,"summary":"The total excludes the final item","reviewer":"solo","lens":"code","quality_profile":"modern","evidence":[{"kind":"internal-repo","ref":"src/totals.js","excerpt":"for (let i = 0; i < items.length - 1; i++)"}],"impact":"Totals omit the final item in every nonempty list.","severity_rationale":"Incorrect output on ordinary inputs.","recommended_next_step":"fix-now","verification_path":"Check the total for a one-item list.","proportional_remediation":{"present_problem":"The loop skips the final item.","simplest_viable_correction":"Iterate through items.length.","net_complexity":"One bound change.","why_current_shape_insufficient":"One-item lists always total zero."}}
 ```
 ````
 
@@ -98,9 +97,9 @@ Each line MUST validate against `.aivv/schemas/finding.json`. Field rules:
 - **`file` + `line` omitted**: acceptable for findings without a code location (process, whole-project documentation-gap). Do NOT invent a file path to satisfy the field.
 - **`grounded_by` field (preferred form)**: when the finding rests on a groundable claim and you applied the reviewer-grounding methodology (Phase 2 factual-claim grounding via WebSearch / WebFetch / Context7 / internal-repo Grep), emit a typed `grounded_by` array of citation objects. Each object includes `source_type` (one of `websearch`, `webfetch`, `context7`, `runtime`, `unverified`, `unverifiable`, `internal-repo`). Use `runtime` only for evidence captured by the orchestrator's runtime path, such as axe-core output, computed-style contrast records, screenshots, or screenshot-diff artifacts. Include `source_ref` (URL, `<library-id>@<version>` for context7, or repo-relative path), and optional `excerpt` (short quote from the source). PREFER this typed form on new findings. **Backward-compat (legacy form):** the free-form `grounded_by:{<source_type>:<source_ref>}` substring inside `summary` remains accepted during the migration window — readers handle both. Use `unverified` when no external grounding was applied; use `unverifiable` when grounding was attempted but no authoritative source was located. Findings with no groundable claim may omit `grounded_by` entirely. See `.aivv/schemas/finding.json` for the full enum and field semantics.
 
-For new native reviewer findings, prefer the modern profile:
+New native reviewer findings must use the modern profile. Do not guess evidence or use LOW as severity (it is a confidence value).
 
-- Set `quality_profile: "modern"` when you can provide the strict fields.
+- Set `quality_profile: "modern"`.
 - Include `evidence`, `impact`, `severity_rationale`, `recommended_next_step`, and `verification_path`.
 - Include `proportional_remediation` with non-empty `present_problem`, `simplest_viable_correction`, `net_complexity`, and `why_current_shape_insufficient`. These are the machine-readable counterpart of the four prose statements required for every recommended change.
 - Modern POLISH/improvement findings must include non-null `effort` (`trivial`, `moderate`, or `invasive`). Do not leave invasiveness unknown.
@@ -123,15 +122,9 @@ Do not set `fix-now` merely because severity is MAJOR. A MAJOR with uncertain ro
 
 Legacy-minimal envelopes remain accepted only for backward compatibility.
 
-Example (typed form):
+For a clean review, follow the Case A native dispatch suffix when present: return just its fenced `jsonl` block containing `(no findings)`, with no heading or prose. Otherwise explicitly say there are no findings and emit a `jsonl` block containing only `(no findings)`. Missing or malformed output is not a clean result.
 
-```jsonl
-{"id":"F001","severity":"MAJOR","confidence":"HIGH","category":"code-bug","file":"src/api.py","line":42,"summary":"Raw request.json concatenated into SQL query","reviewer":"solo","lens":"code","grounded_by":[{"source_type":"websearch","source_ref":"https://owasp.org/www-community/attacks/SQL_Injection","excerpt":"User-supplied input concatenated into SQL string is the canonical SQL-injection vector."},{"source_type":"internal-repo","source_ref":"src/api.py"}]}
-```
-
-If you have no findings, emit the block with only a `(no findings)` comment line or omit the block entirely — both are valid.
-
-Do NOT replace prose with JSON. Prose reasoning is load-bearing; the sidecar is a machine-readable tail.
+For nonempty reviews, do NOT replace prose with JSON. Prose reasoning is load-bearing; the sidecar is a machine-readable tail.
 
 ## Information Hierarchy
 

@@ -6,12 +6,22 @@ coverage, calibration notes, and `/aivv-fix` recommendation behavior.
 
 ## Step 6.0 Workspace Drift
 
-When read-only enforcement has the canonical `partial` or `unsupported` status
-from `.aivv/runtime-contract.md`, capture before and after reviewer dispatch:
+**Native Case A:** `parse` and `stage` enforce the guard selected by `prepare`.
+Use the resolved `workspace_drift_policy` from Step 1.5. An invalid capture or
+loss of a previously selected comparison stops the review without a reviewer
+correction; it is not observed drift. If `prepare` reported `unavailable`,
+show its explicit degradation, not a verified drift check. Surface any
+allowed observed drift returned by `parse` or `stage`; for `warn` use the
+banner below, and for `investigate` note that the observed drift was in scope.
 
-```bash
-( cd '<target>' && git --no-optional-locks -c core.fsmonitor=false status --porcelain=v1 -z; echo ''; git --no-optional-locks -c core.fsmonitor=false diff --no-color --no-ext-diff --no-textconv HEAD ) 2>&1
-```
+For other cases with `partial` or `unsupported` read-only enforcement, run
+the private workspace snapshot command in `review-dispatch-lifecycle.md`
+before and after reviewer dispatch and apply `workspace_drift_policy` below.
+If Git is unavailable, the target is outside a repository, or the repository
+has no HEAD at the initial capture, add and surface `WORKSPACE_DRIFT_UNVERIFIED`
+with the reason and omit both snapshots. Discard any partial capture. If the
+initial capture was valid and the final capture fails, stop before rendering or
+publishing and report that the workspace could not be verified.
 
 Compare raw strings. Equal means proceed. Different means:
 
@@ -23,8 +33,8 @@ Compare raw strings. Equal means proceed. Different means:
   Continue only when all drifted files are already in session scope; otherwise
   void with `WORKSPACE_DRIFT_VOIDED_REVIEW`.
 
-If technical read-only enforcement is available, skip the drift check and omit
-workspace SHA fields.
+For non-Case-A paths, skip the drift check and omit workspace SHA fields if
+technical read-only enforcement is available.
 
 ## Step 6.0b Setup Hint
 
@@ -77,6 +87,9 @@ keywords, long-term decision weight, or real Devil's Advocate finding. For
 N>=2, no upgrade hint.
 
 ## `/aivv-fix` Recommendation
+
+Native Case A skips this subsection. Do not append or suggest a fix command;
+the existing Step 8 gate owns explicitly requested fix handoff.
 
 Skip this subsection when `--fix` was set; Step 8 owns chaining and any
 Decision Checkpoint.

@@ -54,6 +54,7 @@ const PREFLIGHT_FILES = {
     "tools/aivv-review-log.mjs",
     "tools/aivv-prompt-bundle.mjs",
     "tools/native-prompt-boundary.mjs",
+    "tools/stage-native-solo-review.mjs",
     "tools/dispatch.mjs",
     "tools/runtime-evidence.mjs",
     "tools/incident-state.mjs",

@@ -43,14 +43,17 @@ if [ -n "$FIX_DIR" ] && [ -d "$FIX_DIR" ]; then
   # no-match via -f check). The last timestamped fix within a location remains
   # current, while an active fix always overrides an archived copy.
   fix_files=()
-  for f in "$FIX_DIR"/archive/fix-*.json; do
-    if [ -f "$f" ] && aivv_view_visible "$f"; then fix_files+=("$f"); fi
-  done
+  if [ -d "$FIX_DIR/archive" ]; then
+    while IFS= read -r -d '' f; do
+      if [ -f "$f" ] && aivv_view_visible "$f"; then fix_files+=("$f"); fi
+    done < <(find "$FIX_DIR/archive" \( -type f -o -type l \) -name 'fix-*.json' -print0 | LC_ALL=C sort -z)
+  fi
+  archived_count=${#fix_files[@]}
   for f in "$FIX_DIR"/fix-*.json; do
     if [ -f "$f" ] && aivv_view_visible "$f"; then fix_files+=("$f"); fi
   done
   if [ "${#fix_files[@]}" -gt 0 ]; then
-    FIX_INDEX_JSON=$(jq -s -c '
+    FIX_INDEX_JSON=$(jq -s -c --argjson archived_count "$archived_count" '
       def source_review_key:
         .source_review_id
         // .review_id_consumed
@@ -58,7 +61,15 @@ if [ -n "$FIX_DIR" ] && [ -d "$FIX_DIR" ]; then
         // (if ((.source_argument // "") | test("--review-id=")) then
               (.source_argument | capture("--review-id=(?<id>[^[:space:]]+)").id)
             else null end);
-      map(select(source_review_key != null))
+      def fix_id: (.invocation_id // .id // "") | tostring;
+      def fix_time:
+        ((.invoked_at | strings | select(test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?Z$"))) //
+          (fix_id | capture("^(?<date>[0-9]{4}-[0-9]{2}-[0-9]{2})T(?<h>[0-9]{2})-(?<m>[0-9]{2})-(?<s>[0-9]{2})-[a-f0-9]{4}$")
+            | "\(.date)T\(.h):\(.m):\(.s)Z") // "")
+        | sub("Z$"; "");
+      to_entries
+      | sort_by([.key >= $archived_count, (.value | fix_time), (.value | fix_id), .key])
+      | map(.value | select(source_review_key != null))
       | map({
           source_review_id: source_review_key,
           invocation_id: (.invocation_id // .id),

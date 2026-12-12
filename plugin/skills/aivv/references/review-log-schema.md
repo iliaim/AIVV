@@ -1,6 +1,6 @@
 # Review-Log Schema (Step 7.5)
 
-After calibration and before Step 8 auto-chain, write
+Before Step 8 auto-chain, write
 `<state_dir>/review-<invocation_id>.json` for every non-voided review that ran
 after its scope and final method were resolved and announced, including clean
 reviews. Do not write a review log for a review held on genuine ambiguity,
@@ -8,6 +8,43 @@ missing authority, explicit ask-mode confirmation, or canceled scope, or voided
 by workspace drift (earlier preamble writes: `scope-confirmation.md` Section 4).
 The orchestrator writes this
 log; reviewer agents are read-only.
+
+## Publish the Review
+
+Stage the complete JSON candidate in private invocation scratch. Use the pinned
+`AIVV_ROOT` and the same storage context resolved at invocation start:
+
+```bash
+node "$AIVV_ROOT/tools/storage-paths.mjs" publish-review \
+  --context "$storage_context_file" --source "$candidate"
+```
+
+This is the only new-review write route. It checks the staged bytes against the
+strict new-write contract, including the invocation/proposal/scope/method
+binding. Set `target_project`, `review_scope.target_project`, and
+`review_scope.state_target` to the bound context's canonical `target`. The
+helper derives the filename from the validated `id` and creates the record under
+the target lock, refusing an existing ID in active state or archive. A new
+review must not name a fix; only a verified backfill sets that link. Do not
+run a separate validator and generic `write` to publish a review.
+
+On success, use the returned full `id` and show `Review saved: <id>` even for a
+clean review. If the identity is reliable, the bound target is the normal Git
+checkout root (not a subtarget or a different checkout), and the viewer can
+access the store with no lock warning, offer
+`From the same checkout: /aivv-view <full-id> --summary` only if the
+[manual viewer command rules](viewer-hook.md#manual-viewer-command) also allow it.
+Otherwise withhold the command. Outside native Case A, explain that reopening
+needs the original bound store or context. Do not print a scratch context
+filename, a private path, or a fix command in this footer.
+
+Surface any returned cleanup warnings without retrying publication.
+If `STORAGE_REVIEW_LOCK_CLEANUP_FAILED` was returned, defer the viewer and fix
+chain until the storage lock is recovered. Do not show private paths in the
+default summary. On any halt or write error, say `Review findings shown; review
+not saved` with a safe reason.
+Repair and retry only through `publish-review`; unless it succeeds, do not
+claim a save, show a view link, run the viewer hook, or auto-chain to fix.
 
 Invocation ID format: `YYYY-MM-DDTHH-MM-SS-<4-char-random-hex>`, computed at
 invocation start.
@@ -30,8 +67,8 @@ Emit schema-version-2 logs in this order when present:
 11. `trust_summary`
 12. `decision_checkpoint`
 13. `assurance_plan` when findings need objective closure evidence
-14. optional audit blocks: `review_scope`, `plan_review`,
-    `review_prompt_profile`, `reviewer_evidence_packet`, `reviewer_roster`,
+14. required publication audit blocks: `review_scope`, `review_prompt_profile`,
+    `reviewer_roster`; optional `plan_review`, `reviewer_evidence_packet`,
     `lens_detection`, `severity_calibration`
 15. optional `workspace_sha_start`, `workspace_sha_end`
 16. `findings`
@@ -110,7 +147,10 @@ target match, an intervening `/aivv-fix`, and Jaccard overlap of finding files
 >= 0.7. First match wins and records `predecessor_review_id` plus
 `predecessor_detection_method:"auto-heuristic"`.
 
-## Pre-Write Gate
+For predecessor fix backlinks on an existing review, use the separate
+[`backfill-review` route](../../aivv-fix/references/document-and-calibration.md#predecessor-backfill-on-fix-log--review-log).
+It preserves legacy review readability without accepting legacy shape for new
+reviews.
 
 Prefer building and validating the candidate in one step with `aivv-review-log.mjs`:
 
@@ -118,44 +158,14 @@ Prefer building and validating the candidate in one step with `aivv-review-log.m
 node "$AIVV_ROOT/tools/aivv-review-log.mjs" <request.json | -> > <new-review-log.json>
 ```
 
-Before writing, materialize the complete candidate to a temp JSON file and run:
-
-```bash
-# Use the AIVV_ROOT pinned and preflighted at this `/aivv` invocation's start;
-# invoke the validator by absolute path without resolving a second root.
-node "$AIVV_ROOT/tools/pre-write-validator.mjs" --review-log <new-review-log.json>
-```
-
-It must return `{"status":"pass","reason":"pass"}`. Any `halt` means fix the
-in-memory synthesis and retry. For actual review writes, it requires the full
-invocation/proposal/scope/method binding. To update an existing historical
-review log during fix backfill, use `--review-log-backfill`; that mode preserves
-legacy readability and does not authorize dispatch or a new review. It requires
-the invocation storage context and exact stored relative path, verifies an
-existing same-ID review, rejects changes outside the `fix_invocation_id`
-backfill, and confirms the referenced fix log points to that review:
-
-```bash
-node "$AIVV_ROOT/tools/pre-write-validator.mjs" \
-  --review-log-backfill <candidate-review-log.json> \
-  --context "$storage_context_file" --relative "$source_review_relative_path"
-```
-
 Every structured audit block is checked against its durable shape: `review_scope`,
 `reviewer_roster`, `plan_review`, `review_prompt_profile`, `reviewer_evidence_packet`,
-and `provider_trust`. Each is optional — omitting one stays valid — but writing a
-malformed one halts with a reason naming the block (e.g.
-`review-log-review-scope-invalid`). Write `review_scope.evidence_sources` as objects
+and `provider_trust`. Include the required publication blocks listed above.
+A malformed block halts with a reason naming it, such as
+`review-log-review-scope-invalid`. Write `review_scope.evidence_sources` as objects
 with `kind` + `summary` (never bare strings), and `review_prompt_profile.redaction_summary`
 as an object (never a prose string): both shapes were written by real orchestrators
 obeying an earlier version of this file, and both break `aivv view --html`.
-
-After a passing producer gate, publish the staged candidate:
-
-```bash
-node "$AIVV_ROOT/tools/storage-paths.mjs" write --context "$storage_context_file" \
-  --area state --relative "review-$invocation_id.json" --source "$candidate"
-```
 
 Include additive `storage_context` provenance as permitted by the durable schema:
 `instance_key`, bound `target_project`, and original `policy_target`. Resolve
@@ -176,6 +186,161 @@ their original absolute referents.
   shared storage mutation helper; do not use direct host writes for active state.
 
 ## Findings Array
+
+### Native solo review (Case A)
+
+**Prepare before announcement and dispatch.** Use the exact cached
+`storage_context_file` and private invocation scratch paths `intent`,
+`prepared`, `reviewer_message`, `completion`, and `candidate`. Write JSON with
+a host file tool or serializer, not by interpolating it into shell source.
+
+Complete intent example for Antigravity `/aivv temperature.js --lens=code
+--reviewers=1 --target=...`. Replace example values with the actual invocation,
+authorized scope, and resolved settings. Omit derived fields (`display`,
+`proposal_id`, `invocation_id`, `confirmed_scope` and the bound target paths).
+Set `policy_target` only if the original policy lookup target differs. Include
+the actual in-target files for a direct file or plan review.
+Pass the Step 1.5 resolved `workspace_drift_policy` (`investigate` by default)
+and the known session-scope file paths in `session_scope_files`, as literal
+target-relative paths, from session/scope resolution before dispatch. Do not
+infer paths from the subsequent drift or from the reviewer's result.
+
+```json
+{
+  "id": "2026-11-05T20-45-00-ab01",
+  "invoked_at": "2026-11-05T20:45:00Z",
+  "capability_degradations": [],
+  "workspace_drift_policy": "investigate",
+  "session_scope_files": ["temperature.js"],
+  "review_scope": {
+    "subject_type": "file",
+    "final_scope": "Review temperature.js for conversion correctness.",
+    "included_files": ["temperature.js"],
+    "scope_confirmation": {
+      "mode": "announce",
+      "was_trivial": true,
+      "classification_reason": "explicit-file",
+      "proposed_scope": "Review temperature.js for conversion correctness.",
+      "options_offered": [],
+      "proposal_revision": 1,
+      "user_choice": "explicit-request-announced",
+      "resolved_method": {
+        "reviewer_count": 1,
+        "lenses": ["code"],
+        "review_mode": "cold_single_review",
+        "thoroughness": "balanced",
+        "direction_enabled": true,
+        "severity_model": "legacy_4pass",
+        "replication_count": 1,
+        "reviewers": [{"label":"solo","lens":"code","dispatch_path":"native","provider":null,"model":"inherited","reasoning":null}]
+      }
+    }
+  }
+}
+```
+
+```bash
+node "$AIVV_ROOT/tools/stage-native-solo-review.mjs" prepare \
+  "$storage_context_file" "$intent" "$prepared"
+```
+
+Use stdout's `announcement.final_scope` and `announcement.method` for the exact
+user-visible announcement, and its `dispatch_suffix` literally in the native
+dispatch body. Retain stdout's `prepared_sha256` as `$prepared_sha256` in
+parent invocation state **separately** from the private `prepared` file. Never
+recompute it from that file, accept it from the reviewer, or send it in the
+prompt. On Antigravity bind the original value in each fresh shell. For ask
+mode, prepare the final authorized revision and announce it before dispatch.
+
+The helper captures workspace state before dispatch and rechecks it on both
+`parse` and `stage`; do not supply `workspace_sha_start` or `workspace_sha_end`.
+`workspace_guard.kind` is `git` (including an unborn branch, scoped to the
+bound target), `scoped-files` (only the listed files and their in-target
+referents), or `unavailable` (no verified comparison). Non-Git targets and
+initial Git spawn denial use the latter two modes. Surface scoped coverage
+or the unavailable reason before dispatch and in the Trust Card; the helper
+records these limits in the log. Failed required capture or loss of an existing
+comparison halts; observed changes follow the configured Step 6.0 policy.
+`parse` and `stage` return `workspace_guard.status` (`unchanged`, `drift`, or
+`unverified`); surface allowed drift as directed in Step 6.0. `stage` records
+its drift warning in the candidate. Git checks cannot see all ignored/untracked
+content changes; explicitly included files are checked by content.
+
+**Parse the raw result, then finalize.** Write only the owned reviewer's exact
+message body to `reviewer_message`. A clean message is only this block (plus
+optional whitespace); prose and the findings heading are not allowed:
+
+```jsonl
+(no findings)
+```
+
+Use the same file for both commands below. Do not extract or reconstruct JSONL
+by hand. If the parser reports `REVIEWER_OUTPUT`, apply the single corrective
+follow-up in [Case A](review-dispatch-lifecycle.md#case-a-n--1); `PARENT_INPUT`
+means stop without asking the reviewer to correct anything.
+
+```bash
+node "$AIVV_ROOT/tools/stage-native-solo-review.mjs" parse \
+  "$storage_context_file" "$prepared" "$prepared_sha256" "$reviewer_message"
+```
+
+Use the parsed prose and findings to render the Trust Card and record the
+decision checkpoint. Write `completion` with the parser's `message_sha256`,
+the actual UTC `completed_at`, `trust_summary`, `decision_checkpoint`,
+`assurance_plan` for findings, and applicable audit blocks (`warnings`, `plan_review`,
+`reviewer_evidence_packet`, `lens_detection`, `severity_calibration`,
+predecessor linkage, or prompt audit metadata). Include any drift warning from
+`parse` in `warnings` even if later staging sees the workspace restored. Join assurance and decision
+refs to the parsed IDs. The Trust Card uses the actual `solo` label and lens,
+with `agreement: "single"` for findings or `"clean"` only for the explicit
+clean result. Do not supply a second scope, method, target, status, or findings
+array in `completion`.
+
+Complete completion example for that review with one finding `F001`. Replace
+the `message_sha256` placeholder with the exact `parse` stdout field and use
+the actual UTC times, Trust Card values, checkpoint decision and assurance
+evidence/criteria; do not copy example facts into a live review. For a genuinely
+clean result, set agreement to `clean` and omit `assurance_plan`.
+
+```json
+{
+  "message_sha256": "<parse.message_sha256>",
+  "completed_at": "2026-11-05T20:45:01Z",
+  "trust_summary": {
+    "review_mode": "cold_single_review",
+    "reviewers": {"count":1,"labels":["solo"]},
+    "lenses": {"applied":["code"],"detected":[]},
+    "agreement": "single",
+    "filtering": {"hidden_count":0,"forced_show_count":0},
+    "evidence_posture": ["Inspected the conversion expression; did not run it."],
+    "high_risk_not_applied": [],
+    "capability_degradations": []
+  },
+  "decision_checkpoint": {"required":false,"interactive":false,"reason_codes":[],"recorded_at":"2026-11-05T20:45:01Z"},
+  "assurance_plan": {
+    "scope": "Review temperature.js for conversion correctness.",
+    "criticality": "medium",
+    "required_evidence": [{"id":"E001","kind":"test-output","required":true,"applies_to_finding_refs":["F001"]}],
+    "acceptance_criteria": [{"id":"C001","statement":"32°F converts to 0°C and 212°F converts to 100°C.","applies_to_finding_refs":["F001"]}]
+  }
+}
+```
+
+```bash
+node "$AIVV_ROOT/tools/stage-native-solo-review.mjs" stage \
+  "$storage_context_file" "$prepared" "$prepared_sha256" "$reviewer_message" "$completion" "$candidate"
+```
+
+The helper revalidates the cached context and unchanged proposal, re-parses
+the same message, checks the snapshots and completion, and stages only a
+strictly valid candidate. It derives the roster, prompt settings, finding
+IDs, and Git-compatible fingerprints without inventing evidence. A successful
+stage is not a save: use `publish-review` above with that same cached context.
+On stage or publish failure, report not saved, close the owned handle, and
+skip calibration, viewer, and auto-chain. Defer Case A calibration until
+publication succeeds.
+
+### Other review modes
 
 For single/same-agent reviews, use parsed reviewer JSONL. For multi-review or
 multi-model, use synthesized post-dedup findings, not raw per-reviewer findings.
@@ -239,8 +404,7 @@ Runtime evidence must carry manifest identity: `probe_id`, `review_id`,
 ## Voided And Error Handling
 
 If Step 6.0 voided the review with `WORKSPACE_DRIFT_VOIDED_REVIEW`, do not write
-a review log. If the write fails after output was already presented, warn the
-user; the review still completed, but the audit artifact was lost.
+a review log. On a publication failure follow the not-saved rule above.
 
 ## Canonical Example (Validator-Verified)
 

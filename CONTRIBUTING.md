@@ -13,6 +13,10 @@ Keep review methodology, prompts, schemas, lenses, and state behavior in the sha
 3. Run `node --test --test-concurrency=1` (Node 22+) from the repository root. When Claude Code is available, also run `claude plugin validate plugin` and `claude plugin validate .claude-plugin/marketplace.json`; a warning that the plugin manifest omits `version` is expected, because the marketplace entry supplies it. If you edit a standards rule heading, run `node scripts/standards-index.mjs write`. Describe the checks you ran.
 4. Do not include credentials, private project data, or review artifacts from real repositories.
 
+For native solo changes, `node --test --test-concurrency=1 tests/review-publication.test.mjs`
+also runs the documented Case A JSON and shell blocks against an isolated store,
+without launching a reviewer or calling a provider.
+
 Please describe behavior changes and any limitations in the pull request. Maintainers may ask for revisions, defer the change, or close it without merging.
 
 ## Licensing

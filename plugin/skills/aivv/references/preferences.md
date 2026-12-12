@@ -77,6 +77,7 @@ steps. `multi_model_enabled` additionally honors per-run `--multi-model` /
 | `default_reviewers` | reviewer-count default | Step 1 N-resolution; Step 5 |
 | `default_lenses` | explicit/configured lens-list default; omitted/invalid fallback is `general` | Step 1.4; Step 3.5 |
 | `severity_threshold` | output threshold | Step 6 |
+| `workspace_drift_policy` | `investigate` (default), `warn`, or `void` | native Case A prepare; Step 6.0 |
 | `auto_chain_fix` | review-to-fix behavior | Step 6/8 |
 | `apply_polish_mode` | legacy POLISH fix behavior | `/aivv-fix`; superseded by explicit `fix_apply_policy.improvement` |
 | `fix_apply_policy` | per-category `/aivv-fix` policy map; defects default to `auto`, improvements to `ask`; invasive improvements are never auto-eligible | `/aivv-fix` Step 1.1 and Step 4 |

@@ -103,21 +103,42 @@ calling route's missing-state diagnostic. Neither operation initializes a store.
 Host-native reads may inspect explicit legacy files as historical input, but
 never activate legacy decisions without import.
 
+Against an existing external namespace, `list` and `read` create a transient
+`.storage-lock/` directory and `owner.json` and remove them on normal exit.
+The lock coordinates with import publication so active reads cannot race the
+visibility of incomplete imports. `/aivv-fix --dry-run` does not make
+remediation, maintenance, or durable state writes, but it can use this lock and
+private invocation scratch. A read-only filesystem or sandbox may deny the
+lock even if it allows reading the record bytes; report the storage error, do
+not bypass it. A zero-filesystem-write full preview is not supported: selected
+records and the wont-fix registry matching view must retain their locked import
+visibility checks. A raw review read or skipping the registry is not equivalent
+to the full preview; a lock-free route would need to prove the same consistency.
+
 ## Executable mutation boundary
 
-For active state, stage the complete validated candidate in a private invocation
-scratch directory. Publish it with the installed helper (arguments are literal
-argv; never interpolate finding text into shell code):
+For active state, stage the complete candidate in a private invocation scratch
+directory. Publish it with the installed helper (arguments are literal argv;
+never interpolate finding text into shell code):
 
 ```bash
-node "$AIVV_ROOT/tools/storage-paths.mjs" write --context "$storage_context_file" \
-  --area state --relative "review-$invocation_id.json" --source "$candidate"
+node "$AIVV_ROOT/tools/storage-paths.mjs" publish-review --context "$storage_context_file" \
+  --source "$candidate"
 node "$AIVV_ROOT/tools/storage-paths.mjs" write --context "$storage_context_file" \
   --area calibration --relative "$lens/$invocation_id.jsonl" --source "$record" --append
 ```
 
-`write` validates containment, initializes private external directories only for
-this authorized mutation, holds the target operation lock, and publishes the
+`publish-review` validates the exact candidate bytes against the new-review
+contract and bound target, then creates the ID-derived review file under the
+shared lock without replacing active or archived history. `write` refuses
+active and archive `review-*.json` destinations. For the existing predecessor
+link only, use `backfill-review --context "$storage_context_file" --relative
+"$source_review_relative_path" --source "$candidate"` after persisting the fix
+log. Its checks and replacement run under one lock. Explicit legacy import,
+reads, and archival moves remain separate routes.
+
+For non-review records, `write` validates containment, initializes private
+external directories only for this authorized mutation, holds the target operation lock, and publishes the
 candidate. For JSONL `--append`, the source contains only the new complete lines;
 for a staged full shard omit `--append`. Reuse it for fix logs, registry,
 decisions, lifecycle, and derived index candidates with their corresponding

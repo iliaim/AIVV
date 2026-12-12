@@ -259,13 +259,19 @@ function acquireStorageLock(context) {
   catch (error) { fs.rmdirSync(lock); throw error; }
   return () => { fs.unlinkSync(owner); fs.rmdirSync(lock); };
 }
-export async function withStorageLock(context, fn, { allowPendingImport = false } = {}) {
+export async function withStorageLock(context, fn, { allowPendingImport = false, onReleaseError } = {}) {
   ensureStorage(context);
   const release = acquireStorageLock(context);
   try {
     if (!allowPendingImport && pendingImports(context).length) fail('STORAGE_IMPORT_PENDING', 'an interrupted import needs explicit retry/recovery before dependent mutation');
     return await fn();
-  } finally { release(); }
+  } finally {
+    try { release(); }
+    catch (error) {
+      if (!onReleaseError) throw error;
+      onReleaseError(error);
+    }
+  }
 }
 /** Atomically snapshot existing external state against import publication.
  * Returns undefined without calling fn when no namespace exists. Historical
@@ -290,10 +296,106 @@ export function withExistingStorageReadLock(context, fn) {
   } finally { release(); }
 }
 
+function readStorageFile(boundary, relative) {
+  if (!relative || path.isAbsolute(relative)) fail('STORAGE_PATH_ESCAPE', 'read requires a relative file path');
+  const file = validateContainedPath(path.resolve(boundary, relative), boundary);
+  if (file === boundary || !fs.existsSync(file) || !fs.statSync(file).isFile()) fail('STORAGE_NOT_FOUND', `selected runtime file does not exist: ${file}`);
+  return fs.readFileSync(file);
+}
+
+function listStorageFiles(boundary, prefix, archive) {
+  const names = [];
+  function collect(dir, recurse) {
+    validateContainedPath(dir, boundary);
+    if (!fs.existsSync(dir)) return;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const file = validateContainedPath(path.join(dir, entry.name), boundary);
+      if (entry.isFile() && entry.name.startsWith(prefix)) names.push(path.relative(boundary, file));
+      else if (recurse && entry.isDirectory()) collect(file, true);
+    }
+  }
+  collect(boundary, false);
+  if (archive) collect(path.join(boundary, 'archive'), true);
+  return names.sort();
+}
+
+function isReviewDestination(relative) {
+  const parts = relative.split(path.sep).map(part => part.toLowerCase());
+  const name = parts.at(-1);
+  return (parts.length === 1 || parts[0] === 'archive') && name.startsWith('review-') && name.endsWith('.json');
+}
+
+function atomicStorageWrite(destination, bytes, { createOnly = false, onCleanupError } = {}) {
+  const temporary = path.join(path.dirname(destination), `.write-${crypto.randomUUID()}`);
+  const fd = fs.openSync(temporary, 'wx', 0o600);
+  try {
+    try { fs.writeFileSync(fd, bytes); } finally { fs.closeSync(fd); }
+    // A hard link publishes the complete staged file without replacing an
+    // existing entry even if another writer does not cooperate with the lock.
+    if (createOnly) fs.linkSync(temporary, destination);
+    else fs.renameSync(temporary, destination);
+  } finally {
+    try { fs.unlinkSync(temporary); }
+    catch (error) {
+      if (error.code !== 'ENOENT') {
+        if (!onCleanupError) throw error;
+        onCleanupError(error);
+      }
+    }
+  }
+}
+
+const decodeJson = bytes => JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes));
+
+async function mutateReview(command, context, source, relative) {
+  const bytes = fs.readFileSync(source);
+  let candidate;
+  try { candidate = decodeJson(bytes); }
+  catch { fail('STORAGE_REVIEW_INVALID', 'review-log-json-invalid'); }
+  // The validator also uses storage helpers; load it only on review mutation.
+  const { validateReviewLogNewWrite, verifyReviewLogBackfill } = await import('./pre-write-validator.mjs');
+  const boundary = context.state_dir;
+  // Once link/rename succeeds, failed cleanup must not turn the saved record
+  // into a failed publication. Warnings are included only on a success receipt.
+  const warnings = [];
+  const onCleanupError = () => warnings.push('STORAGE_REVIEW_STAGING_CLEANUP_FAILED');
+  const onReleaseError = () => warnings.push('STORAGE_REVIEW_LOCK_CLEANUP_FAILED');
+  if (command === 'publish-review') {
+    const verdict = validateReviewLogNewWrite(candidate, { requireBoundScopeConfirmation: true, requirePublishable: true, storageContext: context });
+    if (verdict.status !== 'pass') fail('STORAGE_REVIEW_INVALID', verdict.reason);
+    relative = `review-${candidate.id}.json`;
+    await withStorageLock(context, () => {
+      const destination = validateContainedPath(path.join(boundary, relative), boundary);
+      const duplicate = () => fail('STORAGE_REVIEW_EXISTS', `review ${candidate.id} already exists`);
+      if (fs.lstatSync(destination, { throwIfNoEntry: false }) || listStorageFiles(boundary, '', true)
+        .some(file => path.basename(file).toLowerCase() === relative.toLowerCase())) duplicate();
+      try { atomicStorageWrite(destination, bytes, { createOnly: true, onCleanupError }); }
+      catch (error) { if (error.code === 'EEXIST') duplicate(); throw error; }
+    }, { onReleaseError });
+  } else {
+    const destination = path.resolve(boundary, relative);
+    const nativeRelative = process.platform === 'win32' ? relative.replaceAll('/', path.sep) : relative;
+    if (path.isAbsolute(relative) || path.relative(boundary, destination) !== nativeRelative ||
+        !isReviewDestination(nativeRelative)) fail('STORAGE_REVIEW_INVALID', 'review-log-backfill-location-invalid');
+    await withStorageLock(context, () => {
+      const verdict = verifyReviewLogBackfill(candidate, relative, {
+        read: selected => decodeJson(readStorageFile(boundary, selected)),
+        listFixes: () => listStorageFiles(boundary, 'fix-', true),
+      });
+      if (verdict.status !== 'pass') fail('STORAGE_REVIEW_INVALID', verdict.reason);
+      atomicStorageWrite(destination, bytes, { onCleanupError });
+    }, { onReleaseError });
+  }
+  console.log(JSON.stringify({ id: candidate.id, relative, ...(warnings.length ? { warnings } : {}) }));
+}
+
 async function main(argv) {
   const command = argv.shift() ?? 'resolve'; let target; let child = []; let area = 'state'; let relative; let source; let contextFile; let append = false; let prefix = ''; let archive = false;
+  const reviewMutation = ['publish-review', 'backfill-review'].includes(command);
+  const reviewFlags = new Set(['--context', '--source', ...(command === 'backfill-review' ? ['--relative'] : [])]);
   while (argv.length) {
     const arg = argv.shift();
+    if (reviewMutation && !reviewFlags.delete(arg)) fail('STORAGE_USAGE', `unexpected option for ${command}: ${arg}`);
     if (arg === '--target' && argv.length) target = argv.shift();
     else if (arg === '--context' && argv.length) contextFile = argv.shift();
     else if (arg === '--area' && argv.length) area = argv.shift();
@@ -303,7 +405,10 @@ async function main(argv) {
     else if (arg === '--prefix' && argv.length) prefix = argv.shift();
     else if (arg === '--archive') archive = true;
     else if (arg === '--') { child = argv; break; }
-    else fail('STORAGE_USAGE', 'usage: storage-paths.mjs resolve|ensure|ensure-cache|read|list|write|lock|recover-lock [--target directory|--context invocation.json] [--area state|calibration --relative path --source file] [-- command args...]');
+    else fail('STORAGE_USAGE', 'usage: storage-paths.mjs resolve|ensure|ensure-cache|read|list|write|publish-review|backfill-review|lock|recover-lock [--target directory|--context invocation.json] [--area state|calibration --relative path --source file] [-- command args...]');
+  }
+  if (reviewMutation && (reviewFlags.size || !contextFile || !source || (command === 'backfill-review' && !relative))) {
+    fail('STORAGE_USAGE', `usage: storage-paths.mjs ${command} --context invocation.json --source file${command === 'backfill-review' ? ' --relative stored-review-path' : ''}`);
   }
   const context = contextFile ? readStorageContext(contextFile) : resolveStorage({ ...(target ? { target } : {}) });
   if (target && canonical(target) !== context.target) fail('STORAGE_CONTEXT_INVALID', 'target conflicts with supplied invocation context');
@@ -315,25 +420,7 @@ async function main(argv) {
     const result = withExistingStorageReadLock(context, () => {
       if (pendingImports(context).length) fail('STORAGE_IMPORT_PENDING', 'an interrupted import needs explicit retry/recovery before active reads');
       const boundary = area === 'state' ? context.state_dir : context.calibration_dir;
-      if (command === 'read') {
-        if (!relative || path.isAbsolute(relative)) fail('STORAGE_PATH_ESCAPE', 'read requires a relative file path');
-        const file = validateContainedPath(path.resolve(boundary, relative), boundary);
-        if (file === boundary || !fs.existsSync(file) || !fs.statSync(file).isFile()) fail('STORAGE_NOT_FOUND', `selected runtime file does not exist: ${file}`);
-        return fs.readFileSync(file);
-      }
-      const names = [];
-      function collect(dir, recurse) {
-        validateContainedPath(dir, boundary);
-        if (!fs.existsSync(dir)) return;
-        for (const entry of fs.readdirSync(dir, {withFileTypes:true})) {
-          const file = validateContainedPath(path.join(dir, entry.name), boundary);
-          if (entry.isFile() && entry.name.startsWith(prefix)) names.push(path.relative(boundary, file));
-          else if (recurse && entry.isDirectory()) collect(file, true);
-        }
-      }
-      collect(boundary, false);
-      if (archive) collect(path.join(boundary, 'archive'), true);
-      return names.sort();
+      return command === 'read' ? readStorageFile(boundary, relative) : listStorageFiles(boundary, prefix, archive);
     });
     const looked = `target ${context.target}, looked in ${area === 'state' ? context.state_dir : context.calibration_dir}; storage is keyed per checkout, so another worktree or clone has its own store`;
     if (command === 'list') {
@@ -355,20 +442,21 @@ async function main(argv) {
     const preserved = path.join(context.target_dir, `.abandoned-lock-${crypto.randomUUID()}`);
     fs.renameSync(lock, preserved); console.log(JSON.stringify({ preserved }));
   }
+  else if (reviewMutation) await mutateReview(command, context, source, relative);
   else if (command === 'write' && relative && source && ['state', 'calibration'].includes(area)) {
     if (path.isAbsolute(relative)) fail('STORAGE_PATH_ESCAPE', 'write path must be relative');
+    const boundary = area === 'state' ? context.state_dir : context.calibration_dir;
+    const resolved = path.resolve(boundary, relative);
+    if (area === 'state' && isReviewDestination(path.relative(boundary, resolved))) {
+      fail('STORAGE_REVIEW_WRITE_REQUIRED', 'use publish-review for new reviews or backfill-review for predecessor links');
+    }
     await withStorageLock(context, async () => {
-      const boundary = area === 'state' ? context.state_dir : context.calibration_dir;
-      const destination = validateContainedPath(path.resolve(boundary, relative), boundary);
+      const destination = validateContainedPath(resolved, boundary);
       if (destination === boundary) fail('STORAGE_PATH_ESCAPE', 'write requires a file path');
       const bytes = fs.readFileSync(source);
       ensurePrivateDirectory(path.dirname(destination), boundary);
       if (append) fs.appendFileSync(destination, bytes, { mode: 0o600 });
-      else {
-        const temporary = path.join(path.dirname(destination), `.write-${crypto.randomUUID()}`);
-        try { fs.writeFileSync(temporary, bytes, { flag: 'wx', mode: 0o600 }); fs.renameSync(temporary, destination); }
-        finally { if (fs.existsSync(temporary)) fs.unlinkSync(temporary); }
-      }
+      else atomicStorageWrite(destination, bytes);
       console.log(JSON.stringify({ path: destination }));
     });
   }

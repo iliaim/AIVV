@@ -13,6 +13,8 @@ const REVIEW_LOG_SCOPE_KIND_ENUM = new Set(["process", "session", "artifact", "u
 const REVIEW_LOG_EVIDENCE_KIND_ENUM = new Set(["internal-repo", "websearch", "webfetch", "runtime", "command", "state-log", "thread", "unverified", "unverifiable"]);
 const REVIEW_LOG_RECOMMENDED_NEXT_STEP_ENUM = new Set(["fix-now", "investigate-first", "document", "defer-with-rationale", "accept-risk"]);
 const REVIEW_LOG_STATUS_ENUM = new Set(["in-progress", "completed", "failed", "abandoned", "voided-workspace-drift"]);
+const REVIEW_LOG_SEVERITY_ENUM = new Set(["CRITICAL", "MAJOR", "MINOR", "POLISH"]);
+const REVIEW_LOG_MODE_ENUM = new Set(["cold_single_review", "cold_multi_review", "cold_multi_model", "same_agent_review", "evidence_only_review"]);
 const REVIEW_LOG_TRUST_AGREEMENT_ENUM = new Set(["single", "converged", "mixed", "unique_findings", "clean"]);
 const REVIEW_LOG_CHECKPOINT_OUTCOME_ENUM = new Set(["continue", "dry-run", "select-findings", "stop"]);
 const REVIEW_LOG_ASSURANCE_CRITICALITY_ENUM = new Set(["low", "medium", "high"]);
@@ -1118,7 +1120,7 @@ function validateBoundReviewMethod(reviewLog) {
       !validStringArray(method.lenses) || method.lenses.length === 0 ||
       new Set(method.lenses).size !== method.lenses.length ||
       method.lenses.some((lens) => !REVIEW_LOG_LENS_ENUM.has(lens)) ||
-      !["cold_single_review", "cold_multi_review", "cold_multi_model", "same_agent_review", "evidence_only_review"].includes(method.review_mode) ||
+      !REVIEW_LOG_MODE_ENUM.has(method.review_mode) ||
       !nonBlankString(method.thoroughness) || typeof method.direction_enabled !== "boolean" ||
       !nonBlankString(method.severity_model) ||
       !Number.isInteger(method.replication_count) || method.replication_count < 1 || method.replication_count > 16 ||
@@ -1544,12 +1546,10 @@ function validateFinalDispositions(fixLog) {
   return { status: "pass", reason: "pass" };
 }
 
-export function validateReviewLogNewWrite(reviewLog, { requireBoundScopeConfirmation = false } = {}) {
+export function validateReviewLogNewWrite(reviewLog, { requireBoundScopeConfirmation = false, requirePublishable = false, storageContext } = {}) {
   if (!reviewLog || typeof reviewLog !== "object" || Array.isArray(reviewLog)) {
     return { status: "halt", reason: "review-log-object-invalid" };
   }
-  const storageContextVerdict = validateStorageContext(reviewLog.storage_context, reviewLog.target_project, "review-log");
-  if (storageContextVerdict.status === "halt") return storageContextVerdict;
   if (reviewLog.schema_version !== 2) {
     return { status: "halt", reason: "review-log-schema-version-invalid" };
   }
@@ -1559,6 +1559,40 @@ export function validateReviewLogNewWrite(reviewLog, { requireBoundScopeConfirma
   }
   if (!REVIEW_LOG_STATUS_ENUM.has(reviewLog.status)) {
     return { status: "halt", reason: "review-log-status-invalid" };
+  }
+  if (requirePublishable) {
+    if (reviewLog.status === 'in-progress' || reviewLog.status === 'voided-workspace-drift') {
+      return halt('review-log-status-not-publishable');
+    }
+    if (!validReviewLogDateTime(reviewLog.completed_at)) return halt('review-log-completed-at-invalid');
+  }
+  if (requireBoundScopeConfirmation) {
+    if (reviewLog.command !== "aivv") return halt("review-log-command-invalid");
+    if (!validReviewLogDateTime(reviewLog.invoked_at)) return halt("review-log-invoked-at-invalid");
+    if (!absolutePath(reviewLog.target_project)) return halt("review-log-target-project-invalid");
+    if (!validStringArray(reviewLog.capability_degradations)) return halt("review-log-capability-degradations-invalid");
+    if (!Number.isInteger(reviewLog.reviewers) || reviewLog.reviewers < 1 || reviewLog.reviewers > 16) {
+      return halt("review-log-reviewers-invalid");
+    }
+    const lens = reviewLog.lens;
+    if (!REVIEW_LOG_LENS_ENUM.has(lens) && !(Array.isArray(lens) && lens.length >= 2 &&
+        lens.length === reviewLog.reviewers && lens.every(value => REVIEW_LOG_LENS_ENUM.has(value)))) {
+      return halt("review-log-lens-invalid");
+    }
+    if (!REVIEW_LOG_MODE_ENUM.has(reviewLog.review_mode)) return halt("review-log-review-mode-invalid");
+  }
+  const storageContextVerdict = validateStorageContext(reviewLog.storage_context, reviewLog.target_project, "review-log");
+  if (storageContextVerdict.status === "halt") return storageContextVerdict;
+  if (storageContext) {
+    if (reviewLog.target_project !== storageContext.target) return halt("review-log-target-project-mismatch");
+    if (reviewLog.review_scope?.target_project !== storageContext.target ||
+        reviewLog.review_scope?.state_target !== storageContext.target) return halt("review-log-scope-target-mismatch");
+    if (reviewLog.storage_context && reviewLog.storage_context.instance_key !== storageContext.instance_key) {
+      return halt("review-log-storage-context-instance-mismatch");
+    }
+  }
+  if (requireBoundScopeConfirmation && reviewLog.fix_invocation_id != null) {
+    return halt("review-log-new-fix-link-not-allowed", "new reviews cannot link a fix before a verified backfill");
   }
   if (
     reviewLog.fix_invocation_id !== undefined &&
@@ -1570,9 +1604,22 @@ export function validateReviewLogNewWrite(reviewLog, { requireBoundScopeConfirma
   if (!Array.isArray(reviewLog.findings)) {
     return { status: "halt", reason: "review-log-findings-invalid" };
   }
+  if (requirePublishable && reviewLog.findings.length > 0 && reviewLog.trust_summary?.agreement === 'clean') {
+    return halt('review-log-clean-with-findings');
+  }
+  const findingRefs = new Set();
   for (const finding of reviewLog.findings) {
     if (!finding || typeof finding !== "object" || Array.isArray(finding)) {
       return { status: "halt", reason: "review-log-finding-object-invalid" };
+    }
+    if (requireBoundScopeConfirmation) {
+      if (typeof finding.ref !== "string" || !REVIEW_LOG_FINDING_REF_RE.test(finding.ref)) {
+        return halt("review-log-finding-ref-invalid");
+      }
+      if (findingRefs.has(finding.ref)) return halt('review-log-finding-ref-duplicate');
+      findingRefs.add(finding.ref);
+      if (!REVIEW_LOG_SEVERITY_ENUM.has(finding.severity)) return halt("review-log-finding-severity-invalid");
+      if (!nonBlankString(finding.description)) return halt("review-log-finding-description-invalid");
     }
     for (const field of REVIEW_LOG_MODERN_REQUIRED_FIELDS) {
       if (!Object.prototype.hasOwnProperty.call(finding, field)) {
@@ -1585,7 +1632,7 @@ export function validateReviewLogNewWrite(reviewLog, { requireBoundScopeConfirma
     if (!validReviewLogLocation(finding)) {
       return { status: "halt", reason: "review-log-finding-location-invalid" };
     }
-    if (!/^[0-9a-f]{40}$/i.test(finding.fingerprint)) {
+    if (typeof finding.fingerprint !== "string" || !/^[0-9a-f]{40}$/i.test(finding.fingerprint)) {
       return { status: "halt", reason: "review-log-finding-fingerprint-invalid" };
     }
     if (!validReviewLogEvidence(finding.evidence)) {
@@ -1863,13 +1910,27 @@ function validateReviewLogBackfill(candidate, contextFile, relative) {
       relative.split(/[\\/]/).includes("..")) {
     return { status: "halt", reason: "review-log-backfill-location-invalid" };
   }
+  const storageHelper = path.join(path.dirname(fileURLToPath(import.meta.url)), "storage-paths.mjs");
+  return verifyReviewLogBackfill(candidate, relative, {
+    read: selected => JSON.parse(storageRead(contextFile, "state", selected)),
+    listFixes: () => JSON.parse(execFileSync(process.execPath, [
+      storageHelper, "list", "--context", contextFile, "--area", "state",
+      "--prefix", "fix-", "--archive",
+    ], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })),
+  });
+}
+
+// The producer supplies reads from inside the mutation lock; the standalone
+// validator supplies read-only snapshots and does not authorize publication.
+export function verifyReviewLogBackfill(candidate, relative, { read, listFixes }) {
   let previous;
   try {
-    previous = JSON.parse(storageRead(contextFile, "state", relative));
+    previous = read(relative);
   } catch {
     return { status: "halt", reason: "review-log-backfill-prior-read-failed" };
   }
   if (!plainObject(previous) || !plainObject(candidate) || previous.id !== candidate.id ||
+      path.basename(relative) !== `review-${previous.id}.json` ||
       previous.schema_version !== 2 || previous.command !== "aivv" ||
       !nonBlankString(previous.id) || !AIVV_INVOCATION_ID_RE.test(previous.id) ||
       !REVIEW_LOG_STATUS_ENUM.has(previous.status) ||
@@ -1895,11 +1956,7 @@ function validateReviewLogBackfill(candidate, contextFile, relative) {
 
   let fixPaths;
   try {
-    const storageHelper = path.join(path.dirname(fileURLToPath(import.meta.url)), "storage-paths.mjs");
-    fixPaths = JSON.parse(execFileSync(process.execPath, [
-      storageHelper, "list", "--context", contextFile, "--area", "state",
-      "--prefix", "fix-", "--archive",
-    ], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }));
+    fixPaths = listFixes();
   } catch {
     return { status: "halt", reason: "review-log-backfill-fix-list-failed" };
   }
@@ -1913,7 +1970,7 @@ function validateReviewLogBackfill(candidate, contextFile, relative) {
   if (!selectedFixPath) return { status: "halt", reason: "review-log-backfill-fix-log-not-found-or-ambiguous" };
   let fixLog;
   try {
-    fixLog = JSON.parse(storageRead(contextFile, "state", selectedFixPath));
+    fixLog = read(selectedFixPath);
   } catch {
     return { status: "halt", reason: "review-log-backfill-fix-log-read-failed" };
   }

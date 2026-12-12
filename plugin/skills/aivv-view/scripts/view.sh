@@ -7,10 +7,12 @@ source "$SCRIPT_DIR/_lib.sh"
 VIEW_HTML_SCRIPT="${AIVV_VIEW_HTML_SCRIPT:-$SCRIPT_DIR/view-html.sh}"
 VIEWER_VERSION="0.2.0"
 STATE_DIR=""
+DUPLICATE_STATE_DIR=0
 WONT_FIX=""
 REVIEW_ID=""
 REVIEW_FILE=""
 MODE=""
+MULTI_REVIEW_MODE=0
 HTML_OUTPUT=""
 OPEN_HTML=0
 INBOX=0
@@ -21,18 +23,37 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --version)   echo "aivv-view $VIEWER_VERSION"; exit 0 ;;
     --storage-context) export AIVV_VIEW_STORAGE_CONTEXT="$2"; shift 2 ;;
-    --state-dir) STATE_DIR="$2"; shift 2 ;;
-    --review-id) REVIEW_ID="$2"; shift 2 ;;
-    --review-file) REVIEW_FILE="$2"; shift 2 ;;
+    --state-dir|--review-file)
+      if [ -z "${2:-}" ]; then
+        echo "aivv view: $1 requires a path." >&2; exit 64
+      fi
+      if [ "$1" = --state-dir ]; then
+        if [ -n "$STATE_DIR" ]; then DUPLICATE_STATE_DIR=1; fi
+        STATE_DIR="$2"
+      else
+        if [ -n "$REVIEW_FILE" ]; then
+          echo "aivv view: --review-file may be specified only once." >&2; exit 64
+        fi
+        REVIEW_FILE="$2"
+      fi
+      shift 2 ;;
+    --review-id)
+      if [ -z "${2:-}" ]; then
+        echo "aivv view: --review-id requires a review ID." >&2; exit 64
+      fi
+      if [ -n "$REVIEW_ID" ]; then
+        echo "aivv view: a review ID may be specified only once." >&2; exit 64
+      fi
+      REVIEW_ID="$2"; shift 2 ;;
     --json)      MODE="json"; shift ;;
     --summary)   MODE="summary"; shift ;;
     --tui)       MODE="tui"; shift ;;
     --html)      MODE="html"; shift ;;
-    --browser)   MODE="browser"; shift ;;
+    --browser)   MODE="browser"; MULTI_REVIEW_MODE=1; shift ;;
     --inbox)     INBOX=1; shift ;;
     --open)      OPEN_HTML=1; shift ;;
     -o)          HTML_OUTPUT="$2"; shift 2 ;;
-    --list)      MODE="list"; shift ;;
+    --list)      MODE="list"; MULTI_REVIEW_MODE=1; shift ;;
     --help|-h)
       cat <<'EOF'
 Usage: aivv view                          # interactive default: write/open findings browser; JSON when piped
@@ -60,8 +81,12 @@ Examples:
 
 Flags:
   --review-id <id>   Same as positional <review-id>; provided for scripting clarity.
+  --review-file <file> Read one review and its companions from its own store (parent of archive/ for archived reviews).
+                       Cannot be combined with a review ID, --list, --browser, or --inbox.
+                       The resolved path must not contain newlines.
   --storage-context <file>  Use a bound invocation context on hosts with uncertain identity.
   --state-dir <dir>  Read a specific historical state directory (default: external state plus bounded legacy history).
+                     With --review-file, may appear once and must identify that review's source store.
   --tui              Force interactive fzf TUI (default when stdout is a TTY and fzf is installed).
   --html             Render single-file static HTML report (self-contained, offline-readable).
   --browser          Render static multi-cycle browser; -o also writes linked reports/ files.
@@ -98,16 +123,35 @@ if [ "$OPEN_HTML" = "1" ] && { { [ "$MODE" != "html" ] && [ "$MODE" != "browser"
   exit 64
 fi
 
+if [ -n "$REVIEW_FILE" ] && { [ -n "$REVIEW_ID" ] || [ "$MULTI_REVIEW_MODE" = "1" ] || [ "$INBOX" = "1" ]; }; then
+  echo "aivv view: --review-file cannot be combined with a review ID, --list, --browser, or --inbox." >&2
+  exit 64
+fi
+if [ -n "$REVIEW_FILE" ] && [ "$DUPLICATE_STATE_DIR" = "1" ]; then
+  echo "aivv view: --state-dir may be specified only once with --review-file." >&2
+  exit 64
+fi
+
 require_jq
-if [ -z "$STATE_DIR" ]; then
+if [ -n "$REVIEW_FILE" ]; then
+  if [ ! -f "$REVIEW_FILE" ]; then
+    echo "aivv view: review-file '$REVIEW_FILE' not found." >&2
+    exit 65
+  fi
+  # Bind the review and its companions to the same physical source, even when
+  # an alias hides the archive/ component or the review file itself is a link.
+  resolved_review="$(aivv_view_storage canonical-review "$REVIEW_FILE")" || exit $?
+  REVIEW_FILE="${resolved_review%%$'\n'*}"
+  review_state_dir="${resolved_review#*$'\n'}"
+  if [ -n "$STATE_DIR" ] && { [ ! -d "$STATE_DIR" ] || [ ! "$STATE_DIR" -ef "$review_state_dir" ]; }; then
+    echo "aivv view: --state-dir '$STATE_DIR' does not match the source store of --review-file: '$review_state_dir'." >&2
+    exit 64
+  fi
+  STATE_DIR="$review_state_dir"
+elif [ -z "$STATE_DIR" ]; then
   STATE_DIR="$(aivv_view_default_state)"
   export AIVV_VIEW_INCLUDE_HISTORY=history
 fi
-
-# Derive WONT_FIX path from STATE_DIR (after all args parsed so --state-dir is respected)
-WONT_FIX="$STATE_DIR/wont-fix-registry.json"
-
-require_jq
 
 # Bare interactive invocation defaults to the browser-first experience. Piped
 # invocations stay JSON later in the file so existing scripts keep working.
@@ -135,7 +179,7 @@ if [ "$MODE" = "browser" ]; then
     mkdir -p "$html_parent"
   fi
 
-  browser_args=(--state-dir "$STATE_DIR" --wont-fix "$WONT_FIX")
+  browser_args=(--state-dir "$STATE_DIR" --wont-fix "$STATE_DIR/wont-fix-registry.json")
   if [ -n "$HTML_OUTPUT" ]; then
     browser_args+=(--output "$HTML_OUTPUT")
   fi
@@ -163,11 +207,6 @@ fi
 # Resolve REVIEW_ID → matching review file(s)
 matches=()
 if [ -n "$REVIEW_FILE" ]; then
-  # Direct file path mode — used by HTML renderer fixtures + ad-hoc rendering
-  if [ ! -f "$REVIEW_FILE" ]; then
-    echo "aivv view: review-file '$REVIEW_FILE' not found." >&2
-    exit 65
-  fi
   matches=("$REVIEW_FILE")
 elif [ -z "$REVIEW_ID" ]; then
   # Bare invocation — find latest by .invoked_at, mtime fallback
@@ -218,7 +257,7 @@ fi
 
 # Historical companions remain read-only and are joined within their source store.
 SELECTED_STATE_DIR="$STATE_DIR"
-if [ "${AIVV_VIEW_INCLUDE_HISTORY:-}" = history ]; then
+if [ -z "$REVIEW_FILE" ] && [ "${AIVV_VIEW_INCLUDE_HISTORY:-}" = history ]; then
   SELECTED_STATE_DIR="$(aivv_view_state_for_review "${matches[0]}")"
 fi
 WONT_FIX="$SELECTED_STATE_DIR/wont-fix-registry.json"
@@ -237,11 +276,12 @@ if [ "$INBOX" = "0" ] && [ -z "$MODE" ]; then
   fi
 fi
 
-# --tui: delegate entirely to view-tui.sh (which has its own loader + prefix-match logic)
+# --tui: pass through an explicit file rather than reselecting by ID or recency.
 if [ "$MODE" = "tui" ]; then
   exec bash "$SCRIPT_DIR/view-tui.sh" \
     --state-dir "$STATE_DIR" \
     ${REVIEW_ID:+--review-id "$REVIEW_ID"} \
+    ${REVIEW_FILE:+--_resolved-review-file "$REVIEW_FILE"} \
     --wont-fix "$WONT_FIX"
 fi
 

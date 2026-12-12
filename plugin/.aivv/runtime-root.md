@@ -33,6 +33,11 @@ Use the loaded package's shared `.aivv` contract and tools through the runtime
 resolver below. Standalone skills carry their own `.aivv` bootstrap copy; their
 shared runtime remains the sibling `aivv-runtime` selected by the resolver.
 
+For `/aivv-fix`, the loaded skill path is only a bootstrap location. Once
+`AIVV_ROOT` is pinned, apply the skill's operational reference lookup: start
+from the counterpart of the referencing document in the pinned tree, including
+for same-skill procedures. Do not read from the standalone copy after pinning.
+
 Keep procedure reads in that installation for the invocation. Do not substitute
 a workspace checkout, another cached version, or a legacy copy merely because
 it contains a matching filename. An explicit development override may select a

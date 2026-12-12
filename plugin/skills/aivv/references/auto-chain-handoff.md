@@ -1,6 +1,7 @@
 # Auto-Chain Handoff
 
-Read only when `/aivv --fix` or resolved config requests auto-chain.
+Read the decision checkpoint section before Step 7.5. The handoff procedure
+below it applies only when `/aivv --fix` or resolved config requests auto-chain.
 
 ## Trigger
 
@@ -20,6 +21,11 @@ Review scope is unresolved; fix handoff is withheld. Resolve the scope and revie
 ```
 
 ## Decision Checkpoint
+
+For an ordinary advisory review with no fix handoff requested, record
+`required: false`, `interactive: false`, an empty `reason_codes` array, and
+`recorded_at` in `decision_checkpoint`. This is part of the review record,
+not a fix approval. If a fix handoff is requested, apply the following gate.
 
 A finding is action-driving when severity is `CRITICAL`/`MAJOR`,
 `recommended_next_step` is `fix-now`/`investigate-first`, or user/viewer selected
@@ -42,15 +48,18 @@ Non-interactive consequence-gated writes are suppressed unless policy explicitly
 permits dry-run-only routing. `auto_chain_fix: "always"` is not consent for
 non-interactive write-capable consequential fixes.
 
-Render checkpoint, record `decision_checkpoint`, write review log, then invoke
-`/aivv-fix`.
+Render any required checkpoint and record `decision_checkpoint` before
+publishing the review in Step 7.5.
+If publication halts, report that the findings were shown but not saved and do
+not invoke `/aivv-fix`.
 
 ## Durable Handoff
 
-Invoke `/aivv-fix --review-id=<invocation_id>` after Step 7.5 writes
-`review-<invocation_id>.json`. This works in fresh sessions without conversation
-memory. Carry stored policy lookup provenance additively, re-read current policy
-at that location, and never restore serialized auto-apply approvals. Carry the
+Invoke `/aivv-fix --review-id=<id>` only after Step 7.5 `publish-review`
+succeeds, using the full ID it returns. The ID removes the need for conversation
+memory, not the need to reopen the same store. Carry stored policy lookup
+provenance additively, re-read current policy at that location, and never
+restore serialized auto-apply approvals. Carry the
 cached invocation context into the child. Its automatically propagated `--target`
 is routing information; preserve the original policy provenance rather than
 treating this generated argument as a fresh user policy override.
@@ -66,13 +75,23 @@ Propagate only:
 Do not propagate reviewers, lens, or original positional args; the review log is
 the source of findings and scope.
 
-If `--dry-run` is propagated, do not auto-open/generate a post-fix report. Print
-the manual Step 7.6 viewer command when viewer behavior is enabled.
+If `--dry-run` is propagated, do not auto-open/generate a post-fix report. Offer
+the manual Step 7.6 viewer command only when viewer behavior is enabled and the
+[manual viewer command rules](viewer-hook.md#manual-viewer-command) allow it.
 
 <!-- CLAUDE-CODE-SPECIFIC -->
 Claude Code uses `Skill` with `skill: "aivv:aivv-fix"` and args above. Codex
 continues same-agent into the fix workflow; durable `--review-id` preserves the
 handoff contract.
+
+<!-- ANTIGRAVITY-SPECIFIC --> Antigravity CLI has no `Skill` tool. Apply the
+[fresh-session command gate](../../../.aivv/platform-adapters/antigravity.md#fresh-session-command-gate)
+before offering a manual fix command. If the gate passes, give the full review
+ID, the same target (include an originally explicit `--target`; otherwise
+direct the user to the original checkout), and any applicable `--dry-run`,
+`--root-review-id`, and `--outer-cycle` selectors above. Otherwise withhold
+the command and explain the blocker. Never carry over write approval. Reverse
+chaining is manual per the [outer-loop contract](../../../.aivv/outer-loop.md).
 
 ## Stale-Cache Canary
 
@@ -96,5 +115,6 @@ Clean review behavior:
 - Explicit `--fix`: invoke `/aivv-fix`; its no-findings path is cheap.
 - Config-only `auto_chain_fix: always`: do not invoke for clean review.
 
-If peer-skill invocation fails, report and suggest manual `/aivv-fix`; do not
-retry silently.
+If peer-skill invocation fails, report the failure; do not retry silently.
+Suggest manual `/aivv-fix` only if the host's handoff rules allow it, including
+the Antigravity fresh-session command gate above.

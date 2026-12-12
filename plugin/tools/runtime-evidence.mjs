@@ -5,6 +5,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { isStrictRfc3339DateTime } from "./incident-state.mjs";
+import { readStorageContext, validateContainedPath, withStorageLock } from "./storage-paths.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUTCOME_ENUM = new Set(["confirmed", "refuted", "skipped", "error"]);
@@ -405,8 +406,28 @@ function verifyManifest(review, manifest) {
   }
 }
 
-function ingest(args) {
-  const reviewPath = toAbsolute(args.review);
+async function ingest(args) {
+  const requested = toAbsolute(args.review);
+  if (fs.lstatSync(requested).isSymbolicLink()) throw new Error('refusing to ingest into a symlinked review file');
+  const reviewPath = fs.realpathSync(requested);
+  for (let state = path.dirname(reviewPath); state !== path.dirname(state); state = path.dirname(state)) {
+    const target = path.dirname(state);
+    if (path.basename(state) !== 'state' || !/^[a-f0-9]{64}$/.test(path.basename(target)) ||
+        path.basename(path.dirname(target)) !== 'targets') continue;
+    const context = readStorageContext(path.join(target, 'target.json'));
+    if (fs.realpathSync(context.state_dir) !== fs.realpathSync(state)) {
+      throw new Error('review file belongs to a different storage context');
+    }
+    const relative = path.relative(state, reviewPath);
+    return withStorageLock(context, () => {
+      const file = validateContainedPath(path.join(context.state_dir, relative), context.state_dir);
+      ingestReview(args, file);
+    });
+  }
+  ingestReview(args, reviewPath);
+}
+
+function ingestReview(args, reviewPath) {
   const resultsPath = toAbsolute(args.results);
   const review = loadJson(reviewPath);
   const manifestPath = args.manifest ? toAbsolute(args.manifest) : defaultManifestPath(review);
@@ -559,11 +580,11 @@ function validateCommand(args) {
   if (verdict.status !== "valid") process.exit(1);
 }
 
-function main() {
+async function main() {
   const args = parseArgs(process.argv.slice(2));
   try {
     if (args.command === "emit") emit(args);
-    if (args.command === "ingest") ingest(args);
+    if (args.command === "ingest") await ingest(args);
     if (args.command === "validate") validateCommand(args);
   } catch (error) {
     fail(error.message);
@@ -571,5 +592,5 @@ function main() {
 }
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url))) {
-  main();
+  await main();
 }

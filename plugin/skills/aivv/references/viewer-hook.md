@@ -34,6 +34,18 @@ Operational rules:
   ```text
   HTML report ready: [Open report](<absolute-report-path>)
   ```
-  Use the host's clickable local-file-link convention when available; otherwise print the absolute path and the manual `aivv view` command.
+  Use the host's clickable local-file-link convention when available; otherwise
+  print the absolute path and follow the manual viewer command rules below.
 - If resolved `post_review_html_open_mode == "link"` (recommended default), stop after showing the `Open report` affordance. Do not steal browser focus.
 - If resolved `post_review_html_open_mode == "open"`, also best-effort open the generated report using the active platform adapter’s report-opening route when it provides one. If that route is unavailable or cannot open the target, rerun the viewer command with `--open` to use the viewer’s OS opener. Open failures are non-fatal; keep the `Open report` link visible.
+
+### Manual viewer command
+
+On Antigravity, apply the
+[fresh-session command gate](../../../.aivv/platform-adapters/antigravity.md#fresh-session-command-gate)
+before printing a manual viewer command, including the dry-run chain fallback.
+An in-invocation render using the cached context does not prove the manual
+command can reopen that review. If the gate fails, withhold the command;
+show the saved review ID and blocker, plus the report path if one already exists.
+This does not change the in-invocation viewer hook. On other hosts, print the
+manual `aivv view` command as usual.

@@ -3,6 +3,22 @@
 Open only for actual `/aivv` review execution. Contract lookups stay in
 `../SKILL.md`.
 
+## Native solo gate (Case A)
+
+Before spawning, open [native solo review](review-log-schema.md#native-solo-review-case-a)
+for the exact JSON examples and commands. Once scope and method are resolved,
+`prepare`; announce its exact scope/method, retain its digest separately, and
+append its suffix to the native dispatch prompt. After dispatch, parse the
+owned raw message, stage the reviewed result, strictly `publish-review`, then
+clean up the owned handle. Never substitute prose for this sequence. On halt,
+report not saved, clean up owned handles, and skip calibration, viewer and fix.
+
+For plain Case A, the success footer is exactly `Review saved: <full id>`,
+plus the read-only reopen command only when the documented reopen conditions
+are met. No extra next-step offer, `/aivv-fix` command or fix handoff. An
+explicit request (`--fix` or configured `auto_chain_fix: always`) may enter
+the existing Step 8 gate, never the receipt.
+
 ## Progress and Hand-Back
 
 **MUST-READ:** [`.aivv/session-continuity.md`](../../../.aivv/session-continuity.md)
@@ -89,19 +105,21 @@ snapshot BOTH markers from it (`lens_seen = lens_detection_v1 present and
 non-null`, `scope_seen = scope_confirmation_v1 present and non-null`) before
 emitting either — reading both before writing either is load-bearing, else a
 fresh install collapses into case (b). Branch:
-- (a) `!lens_seen && !scope_seen` (fresh install): emit ONE combined lens+scope notice, then write both markers.
-- (b) `lens_seen && !scope_seen` (common upgrade): emit only the shorter scope-only notice, then write `scope_confirmation_v1`.
-- (c) `!lens_seen && scope_seen` (unusual): emit only the standalone lens notice, then write `lens_detection_v1`.
+- (a) `!lens_seen && !scope_seen` (fresh install): emit ONE combined notice; mark both.
+- (b) `lens_seen && !scope_seen` (common upgrade): emit the scope-only notice; mark `scope_confirmation_v1`.
+- (c) `!lens_seen && scope_seen` (unusual): emit the lens-only notice; mark `lens_detection_v1`.
 - (d) both seen: emit nothing.
 
-After any notice, preserve the complete config and marker map, stamp the
-applicable marker or markers with the current UTC ISO 8601 timestamp, and
-atomically write the complete user config. If that write fails, warn and
-continue; the notice may reappear on the next invocation.
+Queue these markers in invocation memory for native Case A. If the route is
+not resolved yet, hold them until it is known. For other modes, persist the
+Step 1.9 markers after notice display as before (if the route is resolved
+later, write when known). Preserve the complete user config, stamp applicable
+markers in UTC ISO 8601 and write atomically; warn and continue on failure.
 If the user config is unavailable or unreadable after Step 1.5's warning, skip
 both notices and continue without a second warning.
 
-These fire before Step 3.4 scope resolution and announcement.
+The notices fire before Step 3.4; first-run preference initialization at
+Step 1.5 and authorized maintenance above are separate preamble effects.
 
 ## Step 1.95: Eval
 
@@ -173,6 +191,11 @@ apply the proposal lifecycle, announce/ask, and hold rules in
 `scope-confirmation.md` before Step 4. `--auto-lens` means smart;
 `--no-auto-lens` means off.
 
+For native Case A, prepare the final proposal with the helper in
+`review-log-schema.md` before the user-visible announcement. Use the prepared
+scope/method, not a separately reconstructed line. The helper captures its
+start snapshot; a superseded revision needs a fresh scratch header and digest.
+
 ## Step 4: Reviewer Prompt
 
 Use `reviewer-prompt-template.md` under the Prompt Construction rules in
@@ -185,8 +208,8 @@ lens coverage, and final/dropped scope.
 ## Step 5: Dispatch
 
 Read `review-dispatch-lifecycle.md` before native dispatch, cleanup, or
-same-agent fallback. Confirm `review_mode` and capture pre-dispatch workspace
-state.
+same-agent fallback. Confirm `review_mode`; for non-Case-A paths capture
+pre-dispatch workspace state as required by the adapter.
 
 For Case D, read `multi-model-dispatch.md`; provider prompts use
 `tools/aivv-prompt-bundle.mjs`.
@@ -196,21 +219,48 @@ For Case D, read `multi-model-dispatch.md`; provider prompts use
 Read `result-rendering-policy.md`. Load `setup-hint.md` or
 `consensus-output-templates.md` only when that policy points to them. For Case D
 synthesis, reopen the synthesis section of `multi-model-dispatch.md`.
+For native solo (Case A), parse the exact owned result (the helper checks drift)
+with the helper in `review-log-schema.md` before rendering the Trust Card or
+findings. Follow Case A's one-correction rule; never treat a malformed or
+missing sidecar as clean. Defer setup/walkthrough marker writes until saved.
 
 ## Step 7: Self-Calibration
 
 Read `self-calibration.md` before writes. Append JSONL to this invocation's
 per-invocation shard `<calibration_dir>/<lens>/<invocation-id>.jsonl`
-(per-invocation sharding contract); never hardcode lens; uppercase severity; write `review_meta`; skip
-`WORKSPACE_DRIFT_VOIDED_REVIEW`.
+(per-invocation sharding contract); never hardcode lens; uppercase severity; write `review_meta`; skip `WORKSPACE_DRIFT_VOIDED_REVIEW`.
+For native Case A, defer this entire step until `publish-review` at Step 7.5
+succeeds without a lock-cleanup warning; skip it on any halt.
 
 ## Step 7.5: Review Log
 
-Read `review-log-schema.md`. Write `review-<invocation_id>.json` for every
+Before building the log, record `decision_checkpoint` using the decision
+checkpoint section of `auto-chain-handoff.md`, even when no chain is requested.
+That step records the decision but does not invoke a fix.
+
+Read the publish rule at the top of `review-log-schema.md`. Use only
+`storage-paths.mjs publish-review` to save a review for every
 actual review that resolved and announced scope/method and ran, including clean
 reviews. Do not write it for a review held on a genuine scope or authority
 question. Persist lens detection, scope-resolution audit, plan_review, severity calibration, predecessor linkage, and
 impact-likelihood extension fields.
+For Case A, use the native solo staging procedure there before marking the
+result consumed and attempting publication.
+
+Only for native Case A, after successful publication without a lock-cleanup
+warning, flush all queued Step 1.9 and Step 6 markers together: re-read the
+current user config, stamp only queued markers still absent/null with the
+current UTC ISO 8601 timestamp, preserve all other data and write atomically.
+If the read or write fails, warn and continue. On hold, failure or a
+lock-cleanup warning, discard the queue without a write.
+
+Only on successful publication, show
+`Review saved: <full id>` (no private paths). Follow `review-log-schema.md`
+for when to offer the read-only reopen
+command. Do not open the viewer or chain to fix on a lock-cleanup warning.
+If staging or publication halts, say the findings were not saved; skip
+deferred Case A writes, Step 7.6 and Step 8 and do not offer a view link.
+Still perform cleanup of the owned handle.
 
 ## Step 7.5.5: Cleanup
 
@@ -218,12 +268,15 @@ Read `review-dispatch-lifecycle.md` before cleanup.
 
 ## Step 7.6: Viewer Hook
 
-Read `viewer-hook.md` only when viewer behavior is enabled.
+Read `viewer-hook.md` only after publication succeeds and viewer behavior is
+enabled.
 
 ## Step 8: Auto-Chain
 
-Read `auto-chain-handoff.md` only when `/aivv --fix` or config auto-chain is
-requested. Chain via durable `--review-id`, propagate `--target=` and
+Use the durable handoff section of `auto-chain-handoff.md` only after publication
+succeeds and `/aivv --fix` or config auto-chain is requested. Do not infer a
+fix request from findings or the plain Case A receipt. Chain via durable
+`--review-id`, propagate `--target=` and
 `--dry-run`, and run stale-cache canary behavior before relying on fresh install
 state.
 
