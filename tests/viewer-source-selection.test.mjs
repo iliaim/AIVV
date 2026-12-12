@@ -89,7 +89,7 @@ test('viewer CLI binds an explicit review to its source store', {
   const archived = { summary: 'archived review excerpt', decision: 'defer', label: 'historical' };
 
   await t.test('infers a copied nested archive owner without a registry', () => {
-    for (const kind of ['decision', 'fix']) {
+    for (const kind of ['decision', 'fix', 'archived fix']) {
       const copied = path.join(root, 'copied ' + kind);
       const nested = path.join(copied, 'archive', 'older');
       mkdirSync(nested, { recursive: true });
@@ -98,7 +98,9 @@ test('viewer CLI binds an explicit review to its source store', {
       if (kind === 'decision') {
         save(copied, `decisions-${id}.json`, { schema_version: 1, review_id: id, decisions: [{ finding_id: findingId, decision: 'defer' }] });
       } else {
-        save(copied, 'fix-copied.json', { invocation_id: 'copied-fix', source_review_id: id });
+        const fixDir = kind === 'archived fix' ? path.join(copied, 'archive', 'sibling') : copied;
+        mkdirSync(fixDir, { recursive: true });
+        save(fixDir, 'fix-copied.json', { invocation_id: 'copied-fix', source_review_id: id });
       }
       for (const selector of [[], ['--state-dir', copied]]) {
         const result = run(['--json', '--review-file', selected, ...selector]);

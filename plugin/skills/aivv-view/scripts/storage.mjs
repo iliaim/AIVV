@@ -55,13 +55,19 @@ export async function main(argv, options = {}) {
         let matchingOwner;
         if (typeof id === 'string' && id && !/[\\/]/.test(id)) {
           const { effectiveSourceReviewId } = await import(pathToFileURL(path.join(runtimeRoot, 'tools/state-compat-index.mjs')));
-          matchingOwner = archiveOwners.find(owner => {
-            const decision = readRecord(path.join(owner, `decisions-${id}.json`));
-            return decision?.review_id === id || fs.readdirSync(owner, { withFileTypes: true }).some(entry => {
+          const hasFix = (directory, recursive = false) => {
+            if (!fs.lstatSync(directory, { throwIfNoEntry: false })?.isDirectory()) return false;
+            return fs.readdirSync(directory, { withFileTypes: true }).some(entry => {
+              const candidate = path.join(directory, entry.name);
+              if (recursive && entry.isDirectory()) return hasFix(candidate, true);
               if (!entry.isFile() || !entry.name.startsWith('fix-') || !entry.name.endsWith('.json')) return false;
-              const fix = readRecord(path.join(owner, entry.name));
+              const fix = readRecord(candidate);
               return fix && effectiveSourceReviewId(fix) === id;
             });
+          };
+          matchingOwner = archiveOwners.find(owner => {
+            const decision = readRecord(path.join(owner, `decisions-${id}.json`));
+            return decision?.review_id === id || hasFix(owner) || hasFix(path.join(owner, 'archive'), true);
           });
         }
         store = matchingOwner ??
