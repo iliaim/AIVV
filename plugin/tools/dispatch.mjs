@@ -525,7 +525,7 @@ export function extractJSONFromOutput(output) {
 // wrong-schema output. Use isInsideClaudeCodeSession() to guard against this.
 async function isClaudeCLIAvailable() {
   return new Promise(resolve => {
-    const child = spawn('claude', ['--version'], { stdio: 'ignore' });
+    const child = spawn('claude', ['--version'], { stdio: 'ignore', timeout: 5000, killSignal: 'SIGKILL' });
     child.on('error', () => resolve(false));
     child.on('close', code => resolve(code === 0));
   });
@@ -619,6 +619,9 @@ async function callAnthropicCLI(model, prompt, timeoutSecs) {
 }
 
 // ── Anthropic provider ────────────────────────────────────────────────────
+const anthropicCliUnavailable = 'Claude CLI is unavailable. Install Claude Code, add claude to PATH, and sign in.';
+const anthropicCliNested = 'Anthropic CLI subprocess is not supported inside a Claude Code session. Use the Agent tool with subagent_type: aivv:reviewer.';
+
 async function probeAnthropic() {
   // When running inside Claude Code in auto mode, spawning `claude --print` as a
   // subprocess is unreliable (session conflict — see file header comment). The correct
@@ -640,10 +643,20 @@ async function probeAnthropic() {
     process.exit(0);
   }
 
-  // Outside Claude Code, or explicit api_key mode: try claude CLI first (uses existing OAuth session).
-  if (args.authMode === 'auto' && await isClaudeCLIAvailable()) {
+  if (args.authMode === 'cli' && isInsideClaudeCodeSession()) {
+    process.stderr.write('[AIVV] ' + anthropicCliNested + '\n');
+    process.exit(4);
+  }
+
+  // Auto prefers an available CLI. Explicit CLI never reaches the API-key path.
+  if (['auto', 'cli'].includes(args.authMode) && await isClaudeCLIAvailable()) {
     process.stdout.write('[AIVV] Anthropic probe OK via claude CLI (OAuth — existing session).\n');
     process.exit(0);
+  }
+
+  if (args.authMode === 'cli') {
+    process.stderr.write('[AIVV] ' + anthropicCliUnavailable + '\n');
+    process.exit(3);
   }
 
   const key = process.env.ANTHROPIC_API_KEY;
@@ -711,12 +724,8 @@ async function callAnthropic(model, prompt, timeoutSecs) {
   // Inside Claude Code in auto mode: CLI subprocess is unreliable. Refuse with a
   // clear error so the orchestrator (SKILL.md Case D) uses the Agent tool instead.
   // Note: --auth-mode api_key bypasses this guard to allow explicit API-key usage.
-  if (args.authMode === 'auto' && isInsideClaudeCodeSession()) {
-    const err = new Error(
-      'Anthropic CLI subprocess is not supported when running inside a Claude Code session ' +
-      '(CLAUDECODE=1). Use the Agent tool with subagent_type: aivv:reviewer for Anthropic ' +
-      'dispatch on Claude Code. For debugging or edge cases, set AIVV_FORCE_CLI_DISPATCH=1 to bypass.'
-    );
+  if (['auto', 'cli'].includes(args.authMode) && isInsideClaudeCodeSession()) {
+    const err = new Error(anthropicCliNested);
     err.fatal = true;
     err.exitCode = 4; // unsupported in this context
     throw err;
@@ -725,14 +734,29 @@ async function callAnthropic(model, prompt, timeoutSecs) {
   // Outside Claude Code: try claude CLI first (uses existing OAuth session, no API key needed).
   let cliFailureClass = null;
   let cliFailureMessage = null;
-  if (args.authMode === 'auto' && await isClaudeCLIAvailable()) {
+  if (['auto', 'cli'].includes(args.authMode) && await isClaudeCLIAvailable()) {
     try {
       return await callAnthropicCLI(model, prompt, timeoutSecs);
     } catch (cliErr) {
       cliFailureClass = classifyClaudeCliFailure(cliErr.message);
+      if (args.authMode === 'cli') {
+        const hint = cliFailureClass === 'auth' ? ' Sign in with the Claude CLI and retry.' : '';
+        const err = new Error('Claude CLI dispatch failed: ' + providerDiagnostic(cliErr.message, 500) + hint);
+        err.fatal = true;
+        err.exitCode = cliFailureClass === 'auth' ? 3 : 9;
+        err.failureClass = cliFailureClass;
+        throw err;
+      }
       cliFailureMessage = cliErr.message;
       process.stderr.write('[AIVV] claude CLI dispatch failed: ' + providerDiagnostic(cliErr.message, 500) + '\n[AIVV] Falling back to ANTHROPIC_API_KEY...\n');
     }
+  }
+
+  if (args.authMode === 'cli') {
+    const err = new Error(anthropicCliUnavailable);
+    err.fatal = true;
+    err.exitCode = 3;
+    throw err;
   }
 
   const key = process.env.ANTHROPIC_API_KEY;
