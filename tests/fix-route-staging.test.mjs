@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -85,12 +85,14 @@ test('fix native and standalone read contract uses only the preflighted runtime 
     });
   }
 
-  const nativeRelative = skill.match(/`<skill-directory>\/([^`]+)` for a native plugin/)?.[1];
+  assert.ok(skill.includes('`$(cd -P "<skill-directory>/../.." && pwd)/.aivv/runtime-root.mjs` for a native plugin'));
   const standaloneRelative = skill.match(/`<skill-directory>\/([^`]+)` for a standalone bootstrap/)?.[1];
-  assert.ok(nativeRelative, 'document the native bootstrap path');
   assert.ok(standaloneRelative, 'document the standalone bootstrap path');
-  const nativeSkill = path.join(native, fix);
-  const nativeResult = preflight(path.resolve(nativeSkill, nativeRelative), nativeSkill);
+  const linkedSkills = path.join(unrelated, 'skills link');
+  symlinkSync(path.join(native, 'skills'), linkedSkills, 'junction');
+  const nativeSkill = path.join(linkedSkills, 'aivv-fix');
+  const nativeRoot = path.resolve(realpathSync(nativeSkill), '../..');
+  const nativeResult = preflight(path.join(nativeRoot, '.aivv/runtime-root.mjs'), nativeSkill);
   const standaloneHelper = path.resolve(standalone, standaloneRelative);
   const standaloneResult = preflight(standaloneHelper, standalone);
   for (const [result, expected] of [[nativeResult, native], [standaloneResult, runtime]]) {

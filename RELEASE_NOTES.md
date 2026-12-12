@@ -1,5 +1,13 @@
 # Release notes
 
+## 0.6.5 — reliable review publication and handoff
+
+- Explicit review files open with decisions, fix logs, and registry entries from their own store, including archived reviews and symlink aliases.
+- Review publication validates the bound target and refuses to overwrite an existing review. Fix backlinks use a locked update that preserves the rest of the review.
+- Native solo reviews bind the confirmed scope and workspace evidence to the reviewer result before saving. The two review builders now generate finding fingerprints with the same recipe.
+- Fix help exits before state resolution, and fix workflows keep one preflighted runtime. The Antigravity guidance distinguishes in-session rendering from commands that have been verified in a fresh session.
+- Native runtime discovery follows symlinked skill folders to find the installed runtime.
+
 ## 0.6.4 — root-cause analysis that removes before it adds; Antigravity support
 
 - `/aivv-fix` investigators now test competing explanations before settling on a cause, unless a single cause is directly evidenced. They record each hypothesis with a check that could refute it, diagnose to the deepest evidenced cause, and fix at the shallowest point that removes the cause for every sibling instance. A deeper cause outside the run's scope is reported as a follow-up.
