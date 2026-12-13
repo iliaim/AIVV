@@ -1306,8 +1306,10 @@ function normalizedFindingIdentityKey(value) {
 function canonicalProjectRelativePath(value, allowRoot = false) {
   if (!nonBlankString(value)) return null;
   const slashPath = value.trim().replaceAll("\\", "/");
+  // Scope checks and filesystem lookups compare literal paths. Brackets in
+  // route directories such as [roomId] do not expand to a character class.
   if (slashPath.startsWith("/") || /^[A-Za-z]:/.test(slashPath) ||
-      slashPath.split("/").includes("..") || /[*?\[\]]/.test(slashPath)) return null;
+      slashPath.split("/").includes("..") || /[*?]/.test(slashPath)) return null;
   const normalized = path.posix.normalize(slashPath);
   if (normalized === ".") return allowRoot ? "." : null;
   if (normalized === ".." || normalized.startsWith("../")) return null;

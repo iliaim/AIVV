@@ -167,6 +167,35 @@ try {
     'a complete write batch passes the CLI gate');
   assert.equal(runCli(completeFixture(), ['--proposal-only']).verdict.proposal_only, true,
     'the CLI keeps the proposal-only marker on a pass');
+
+  const literalRoute = 'src/app/[roomId]/route.ts';
+  mkdirSync(path.join(TARGET, path.dirname(literalRoute)), { recursive: true });
+  writeFileSync(path.join(TARGET, literalRoute), 'old');
+  const routeFixture = (target) => {
+    const result = completeFixture();
+    result.write_intents[0].target_file = target;
+    return result;
+  };
+  assert.deepEqual(runCli(routeFixture(literalRoute)), { status: 0, verdict: { status: 'pass', reason: 'pass' } },
+    'bound pre-write validation accepts a literal Next.js route directory');
+  const literalLog = baseLog();
+  literalLog.authorized_scope.included_paths = ['src/app/[roomId]'];
+  literalLog.write_intents = routeFixture(literalRoute).write_intents;
+  assert.deepEqual(validateFixLogNewWrite(literalLog), { status: 'pass', reason: 'pass' },
+    'the fix-log gate accepts an intent under a literally bracketed scope boundary');
+  literalLog.write_intents[0].target_file = 'src/app/r/route.ts';
+  assert.equal(validateFixLogNewWrite(literalLog).reason, 'fix-log-write-target-outside-explicit-inclusions',
+    'brackets in the authorized scope do not expand into a glob');
+
+  for (const unsafe of ['src/app/[roomId]/../route.ts', 'src/app/[roomId]/.env.local',
+    'src/app/[roomId]/*.ts', 'src/app/[roomId]/route?.ts']) {
+    assert.equal(runCli(routeFixture(unsafe)).status, 1, unsafe);
+  }
+  if (process.platform !== 'win32') {
+    symlinkSync(TARGET, path.join(TARGET, 'src/app/[redirect]'), 'dir');
+    assert.equal(runCli(routeFixture('src/app/[redirect]/src/change.js')).verdict.reason,
+      'unsupported-risky-path', 'literal bracketed directories still receive the symlink check');
+  }
   for (const field of ['content_sha', 'source_step', 'operation', 'pre_write_assertions', 'finding_id']) {
     const missing = completeFixture();
     delete missing.write_intents[0][field];
