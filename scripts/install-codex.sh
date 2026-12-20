@@ -3,12 +3,19 @@ set -euo pipefail
 
 scope="user"
 force="false"
+agents_only="false"
 remove_legacy_methodology="false"
+keep_backups=""
+keep_backups_set="false"
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --scope)
-      scope="${2:-}"
+      if [ "$#" -lt 2 ]; then
+        echo "--scope requires a value (user or project)" >&2
+        exit 2
+      fi
+      scope="$2"
       shift 2
       ;;
     --scope=*)
@@ -19,15 +26,37 @@ while [ "$#" -gt 0 ]; do
       force="true"
       shift
       ;;
+    --agents-only)
+      agents_only="true"
+      shift
+      ;;
+    --keep-backups)
+      if [ "$#" -lt 2 ]; then
+        echo "--keep-backups requires a positive integer (>= 1)" >&2
+        exit 2
+      fi
+      keep_backups="$2"
+      keep_backups_set="true"
+      shift 2
+      ;;
+    --keep-backups=*)
+      keep_backups="${1#*=}"
+      keep_backups_set="true"
+      shift
+      ;;
     --remove-legacy-methodology)
       remove_legacy_methodology="true"
       shift
       ;;
     -h|--help)
       cat <<'EOF'
-Usage: scripts/install-codex.sh [--scope user|project] [--force] [--remove-legacy-methodology]
+Usage: scripts/install-codex.sh [--scope user|project] [--force] [--agents-only] [--keep-backups N] [--remove-legacy-methodology]
 
 Installs AIVV for Codex by copying skills and subagent TOML files.
+Use --agents-only to install only agents/aivv-reviewer.toml and
+agents/aivv-investigator.toml (for native Codex plugin users).
+Use --keep-backups N (integer >= 1) to prune older verified AIVV backup
+directories under the selected Codex root after replacement succeeds.
 Default scope is user, using CODEX_HOME when set and ~/.codex otherwise.
 Existing AIVV destinations are never replaced without --force. With --force,
 the current destinations are backed up under the selected Codex root first.
@@ -43,6 +72,16 @@ done
 
 if [ "$scope" != "user" ] && [ "$scope" != "project" ]; then
   echo "--scope must be user or project" >&2
+  exit 2
+fi
+
+if [ "$agents_only" = "true" ] && [ "$remove_legacy_methodology" = "true" ]; then
+  echo "--agents-only cannot be used with --remove-legacy-methodology" >&2
+  exit 2
+fi
+
+if [ "$keep_backups_set" = "true" ] && ! [[ "$keep_backups" =~ ^[1-9][0-9]*$ ]]; then
+  echo "--keep-backups must be a positive integer (>= 1)" >&2
   exit 2
 fi
 
@@ -108,12 +147,14 @@ runtime_dest="${codex_root}/aivv-runtime"
 skill_names=(aivv aivv-fix aivv-calibrate aivv-view aivv-methodology)
 support_paths=(.aivv skills tools)
 replacement_paths=()
-for name in "${skill_names[@]}"; do
-  replacement_paths+=("skills/${name}")
-done
-for rel_path in "${support_paths[@]}"; do
-  replacement_paths+=("aivv-runtime/${rel_path}")
-done
+if [ "$agents_only" != "true" ]; then
+  for name in "${skill_names[@]}"; do
+    replacement_paths+=("skills/${name}")
+  done
+  for rel_path in "${support_paths[@]}"; do
+    replacement_paths+=("aivv-runtime/${rel_path}")
+  done
+fi
 replacement_paths+=(
   "agents/aivv-reviewer.toml"
   "agents/aivv-investigator.toml"
@@ -136,7 +177,7 @@ for rel_path in "${replacement_paths[@]}"; do
   fi
 done
 
-if [ "$force" = "true" ]; then
+if [ "$force" = "true" ] && [ "$agents_only" != "true" ]; then
   legacy_paths=(
     "skills/.aivv|methodology.md"
     "skills/skills|aivv/SKILL.md"
@@ -152,7 +193,7 @@ if [ "$force" = "true" ]; then
   done
 fi
 
-if [ "$remove_legacy_methodology" = "true" ] && path_exists "${skills_dest}/methodology"; then
+if [ "$agents_only" != "true" ] && [ "$remove_legacy_methodology" = "true" ] && path_exists "${skills_dest}/methodology"; then
   backup_paths+=("skills/methodology")
 fi
 
@@ -258,28 +299,100 @@ EOF
   } > "$out_path"
 }
 
+prune_verified_backups() {
+  local root="$1"
+  local keep="$2"
+  local current_backup="$3"
+
+  node -e '
+    const fs = require("node:fs");
+    const path = require("node:path");
+    const [root, keepRaw, currentRaw] = process.argv.slice(1);
+    const keep = Number(keepRaw);
+    const current = currentRaw ? path.resolve(currentRaw) : "";
+    const entries = fs.readdirSync(root);
+    const verified = [];
+    for (const name of entries) {
+      if (!name.startsWith(".aivv-install-backup.") && !name.startsWith(".aivv-install-backup-")) {
+        continue;
+      }
+      const fullPath = path.join(root, name);
+      let stat;
+      try {
+        stat = fs.lstatSync(fullPath);
+        if (!stat.isDirectory()) continue;
+        if (!fs.lstatSync(path.join(fullPath, "README.txt")).isFile()) continue;
+        if (!fs.lstatSync(path.join(fullPath, "previous")).isDirectory()) continue;
+      } catch {
+        continue;
+      }
+      verified.push({
+        name,
+        fullPath: path.resolve(fullPath),
+        mtimeMs: stat.mtimeMs,
+        isCurrent: Boolean(current && path.resolve(fullPath) === current),
+      });
+    }
+    verified.sort((a, b) => {
+      if (a.isCurrent !== b.isCurrent) return a.isCurrent ? -1 : 1;
+      if (b.mtimeMs !== a.mtimeMs) return b.mtimeMs - a.mtimeMs;
+      return b.name.localeCompare(a.name);
+    });
+    for (const item of verified.slice(keep)) {
+      fs.rmSync(item.fullPath, { recursive: true, force: true });
+    }
+  ' "$root" "$keep" "$current_backup"
+}
+
 # Assemble and validate the replacement before backing up or replacing live paths.
 mkdir -p "$codex_root"
 staging_root="$(mktemp -d "${codex_root}/.aivv-install-stage.XXXXXX")"
-trap 'rm -rf -- "$staging_root"' EXIT
+backup_root=""
+swap_in_progress="false"
+replaced_paths=()
+
+cleanup() {
+  local status=$?
+  if [ "$status" -ne 0 ] && [ "$swap_in_progress" = "true" ] && [ "${#replaced_paths[@]}" -gt 0 ]; then
+    echo "Install failed during replacement; attempting rollback" >&2
+    for rel_path in "${replaced_paths[@]}"; do
+      local dst="${codex_root}/${rel_path}"
+      if [ -n "$backup_root" ] && path_exists "${backup_root}/previous/${rel_path}"; then
+        rm -rf -- "$dst" 2>/dev/null || true
+        mkdir -p "$(dirname "$dst")" 2>/dev/null || true
+        cp -R -- "${backup_root}/previous/${rel_path}" "$dst" 2>/dev/null || echo "Failed to restore $dst from ${backup_root}/previous/${rel_path}" >&2
+      elif path_exists "$dst"; then
+        rm -rf -- "$dst" 2>/dev/null || true
+      fi
+    done
+  fi
+  rm -rf -- "$staging_root"
+}
+trap cleanup EXIT
+
 staged_runtime="${staging_root}/aivv-runtime"
-mkdir -p "${staging_root}/skills" "${staging_root}/agents" "$staged_runtime"
+mkdir -p "${staging_root}/agents" "$staged_runtime"
+if [ "$agents_only" != "true" ]; then
+  mkdir -p "${staging_root}/skills"
+fi
 
 for rel_path in "${support_paths[@]}"; do
   cp -R "${plugin_source_root}/${rel_path}" "${staged_runtime}/${rel_path}"
 done
 node "$runtime_root_helper" --preflight-install "$staged_runtime" >/dev/null
 
-copy_skill "aivv" "aivv" "AIVV IV&V review orchestration skill" false \
-  apply_patch shell_command spawn_agent
-copy_skill "aivv-fix" "aivv-fix" "AIVV finding investigation and remediation skill" false \
-  apply_patch shell_command spawn_agent
-copy_skill "aivv-calibrate" "aivv-calibrate" "AIVV calibration corpus visualization skill (read-only)" false \
-  shell_command
-copy_skill "aivv-view" "aivv-view" "AIVV read-only findings viewer skill" false \
-  shell_command
-copy_skill "methodology" "aivv-methodology" "AIVV methodology support skill" true \
-  shell_command
+if [ "$agents_only" != "true" ]; then
+  copy_skill "aivv" "aivv" "AIVV IV&V review orchestration skill" false \
+    apply_patch shell_command spawn_agent
+  copy_skill "aivv-fix" "aivv-fix" "AIVV finding investigation and remediation skill" false \
+    apply_patch shell_command spawn_agent
+  copy_skill "aivv-calibrate" "aivv-calibrate" "AIVV calibration corpus visualization skill (read-only)" false \
+    shell_command
+  copy_skill "aivv-view" "aivv-view" "AIVV read-only findings viewer skill" false \
+    shell_command
+  copy_skill "methodology" "aivv-methodology" "AIVV methodology support skill" true \
+    shell_command
+fi
 
 write_agent_toml \
   "aivv-reviewer" \
@@ -293,9 +406,9 @@ write_agent_toml \
   "${staged_runtime}/.aivv/prompts/investigator-role.md" \
   "${staging_root}/agents/aivv-investigator.toml"
 
-backup_root=""
 if [ "${#backup_paths[@]}" -gt 0 ]; then
-  backup_root="$(mktemp -d "${codex_root}/.aivv-install-backup.XXXXXX")"
+  backup_ts="$(date -u +%Y%m%dT%H%M%SZ)"
+  backup_root="$(mktemp -d "${codex_root}/.aivv-install-backup.${backup_ts}-XXXXXX")"
   for rel_path in "${backup_paths[@]}"; do
     source="${codex_root}/${rel_path}"
     backup_destination="${backup_root}/previous/${rel_path}"
@@ -312,7 +425,13 @@ EOF
   echo "Backed up existing AIVV destinations to $backup_root"
 fi
 
-mkdir -p "$skills_dest" "$agents_dest" "$runtime_dest"
+if [ "$agents_only" = "true" ]; then
+  mkdir -p "$agents_dest"
+else
+  mkdir -p "$skills_dest" "$agents_dest" "$runtime_dest"
+fi
+
+swap_in_progress="true"
 for rel_path in "${replacement_paths[@]}"; do
   destination="${codex_root}/${rel_path}"
   if path_exists "$destination"; then
@@ -320,22 +439,37 @@ for rel_path in "${replacement_paths[@]}"; do
       echo "Destination exists: $destination (rerun with --force to replace)" >&2
       exit 1
     fi
+    replaced_paths+=("${rel_path}")
     rm -rf -- "$destination"
+  else
+    replaced_paths+=("${rel_path}")
   fi
   mv -- "${staging_root}/${rel_path}" "$destination"
 done
+swap_in_progress="false"
 
-if [ "$force" = "true" ]; then
-  remove_legacy_support_dir "${skills_dest}/.aivv" "methodology.md"
-  remove_legacy_support_dir "${skills_dest}/skills" "aivv/SKILL.md"
-  remove_legacy_support_dir "${skills_dest}/tools" "dispatch.mjs"
+if [ "$agents_only" != "true" ]; then
+  if [ "$force" = "true" ]; then
+    remove_legacy_support_dir "${skills_dest}/.aivv" "methodology.md"
+    remove_legacy_support_dir "${skills_dest}/skills" "aivv/SKILL.md"
+    remove_legacy_support_dir "${skills_dest}/tools" "dispatch.mjs"
+  fi
+
+  if [ "$remove_legacy_methodology" = "true" ] && path_exists "${skills_dest}/methodology"; then
+    rm -rf "${skills_dest}/methodology"
+  fi
 fi
 
-if [ "$remove_legacy_methodology" = "true" ] && path_exists "${skills_dest}/methodology"; then
-  rm -rf "${skills_dest}/methodology"
+if [ "$keep_backups_set" = "true" ]; then
+  prune_verified_backups "$codex_root" "$keep_backups" "$backup_root"
 fi
 
-echo "Installed AIVV Codex skills into $skills_dest"
-echo "Installed AIVV Codex subagents into $agents_dest"
-echo "Installed AIVV Codex runtime support into ${runtime_dest}/{.aivv,skills,tools}"
-echo "Restart Codex to pick up new skills and subagents."
+if [ "$agents_only" = "true" ]; then
+  echo "Installed AIVV Codex subagents into $agents_dest"
+  echo "Restart Codex to pick up new subagents."
+else
+  echo "Installed AIVV Codex skills into $skills_dest"
+  echo "Installed AIVV Codex subagents into $agents_dest"
+  echo "Installed AIVV Codex runtime support into ${runtime_dest}/{.aivv,skills,tools}"
+  echo "Restart Codex to pick up new skills and subagents."
+fi
