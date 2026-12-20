@@ -2,10 +2,25 @@ param(
   [ValidateSet("user", "project")]
   [string] $Scope = "user",
   [switch] $Force,
+  [switch] $AgentsOnly,
+  [string] $KeepBackups = "",
   [switch] $RemoveLegacyMethodology
 )
 
 $ErrorActionPreference = "Stop"
+
+if ($AgentsOnly -and $RemoveLegacyMethodology) {
+  throw "-AgentsOnly cannot be used with -RemoveLegacyMethodology"
+}
+
+$KeepBackupsSet = $PSBoundParameters.ContainsKey('KeepBackups')
+$KeepBackupsCount = 0
+if ($KeepBackupsSet) {
+  if ($KeepBackups -notmatch '^[1-9][0-9]*$') {
+    throw "-KeepBackups must be a positive integer (>= 1)"
+  }
+  $KeepBackupsCount = [int]$KeepBackups
+}
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $RepoRoot = Split-Path -Parent $ScriptDir
@@ -77,18 +92,25 @@ $SkillsDest = Join-Path $CodexRoot "skills"
 $AgentsDest = Join-Path $CodexRoot "agents"
 $RuntimeDest = Join-Path $CodexRoot "aivv-runtime"
 
-$ReplacementRelativePaths = @(
-  "skills/aivv",
-  "skills/aivv-fix",
-  "skills/aivv-calibrate",
-  "skills/aivv-view",
-  "skills/aivv-methodology",
-  "aivv-runtime/.aivv",
-  "aivv-runtime/skills",
-  "aivv-runtime/tools",
-  "agents/aivv-reviewer.toml",
-  "agents/aivv-investigator.toml"
-)
+if ($AgentsOnly) {
+  $ReplacementRelativePaths = @(
+    "agents/aivv-reviewer.toml",
+    "agents/aivv-investigator.toml"
+  )
+} else {
+  $ReplacementRelativePaths = @(
+    "skills/aivv",
+    "skills/aivv-fix",
+    "skills/aivv-calibrate",
+    "skills/aivv-view",
+    "skills/aivv-methodology",
+    "aivv-runtime/.aivv",
+    "aivv-runtime/skills",
+    "aivv-runtime/tools",
+    "agents/aivv-reviewer.toml",
+    "agents/aivv-investigator.toml"
+  )
+}
 $BackupRelativePaths = [System.Collections.Generic.List[string]]::new()
 $Conflicts = [System.Collections.Generic.List[string]]::new()
 
@@ -103,7 +125,7 @@ foreach ($RelativePath in $ReplacementRelativePaths) {
   }
 }
 
-if ($Force) {
+if ($Force -and -not $AgentsOnly) {
   $LegacySupportEntries = @(
     @{ RelativePath = "skills/.aivv"; Marker = "methodology.md" },
     @{ RelativePath = "skills/skills"; Marker = "aivv/SKILL.md" },
@@ -118,7 +140,7 @@ if ($Force) {
 }
 
 $LegacyMethodology = Join-Path $SkillsDest "methodology"
-if ($RemoveLegacyMethodology -and (Test-Path -LiteralPath $LegacyMethodology)) {
+if (-not $AgentsOnly -and $RemoveLegacyMethodology -and (Test-Path -LiteralPath $LegacyMethodology)) {
   $BackupRelativePaths.Add("skills/methodology")
 }
 
@@ -226,16 +248,76 @@ $Body
   Set-Content -LiteralPath $OutPath -Value $Toml -Encoding utf8
 }
 
+function Remove-OldVerifiedBackups {
+  param(
+    [string] $Root,
+    [int] $Keep,
+    [string] $CurrentBackup
+  )
+
+  $CurrentFull = if ($CurrentBackup) { [System.IO.Path]::GetFullPath($CurrentBackup) } else { "" }
+  $Candidates = @()
+  foreach ($Entry in (Get-ChildItem -LiteralPath $Root -Directory -Force)) {
+    if (-not ($Entry.Name.StartsWith(".aivv-install-backup.") -or $Entry.Name.StartsWith(".aivv-install-backup-"))) {
+      continue
+    }
+    if ($Entry.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+      continue
+    }
+    $ReadmePath = Join-Path $Entry.FullName "README.txt"
+    $PreviousPath = Join-Path $Entry.FullName "previous"
+    if (-not (Test-Path -LiteralPath $ReadmePath -PathType Leaf)) {
+      continue
+    }
+    if (-not (Test-Path -LiteralPath $PreviousPath -PathType Container)) {
+      continue
+    }
+    $ReadmeItem = Get-Item -LiteralPath $ReadmePath -Force
+    $PreviousItem = Get-Item -LiteralPath $PreviousPath -Force
+    if (($ReadmeItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -or
+        ($PreviousItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) {
+      continue
+    }
+    $FullPath = [System.IO.Path]::GetFullPath($Entry.FullName)
+    $Candidates += [PSCustomObject]@{
+      Name = $Entry.Name
+      FullPath = $FullPath
+      LastWriteTimeUtc = $Entry.LastWriteTimeUtc
+      IsCurrent = [bool]($CurrentFull -and $FullPath -eq $CurrentFull)
+    }
+  }
+
+  $Sorted = $Candidates | Sort-Object `
+    @{ Expression = { $_.IsCurrent }; Descending = $true }, `
+    @{ Expression = { $_.LastWriteTimeUtc }; Descending = $true }, `
+    @{ Expression = { $_.Name }; Descending = $true }
+
+  $Index = 0
+  foreach ($Item in $Sorted) {
+    $Index += 1
+    if ($Index -gt $Keep) {
+      Remove-Item -Recurse -Force -LiteralPath $Item.FullPath
+    }
+  }
+}
+
 # Assemble and validate the replacement before backing up or replacing live paths.
 New-Item -ItemType Directory -Force -Path $CodexRoot | Out-Null
 $StageId = [Guid]::NewGuid().ToString('N')
 $StagingRoot = Join-Path $CodexRoot ".aivv-install-stage-$StageId"
 New-Item -ItemType Directory -Path $StagingRoot | Out-Null
+$BackupRoot = $null
+$SwapInProgress = $false
+$ReplacedRelativePaths = [System.Collections.Generic.List[string]]::new()
 try {
   $StagedRuntime = Join-Path $StagingRoot "aivv-runtime"
   $StagedSkills = Join-Path $StagingRoot "skills"
   $StagedAgents = Join-Path $StagingRoot "agents"
-  New-Item -ItemType Directory -Path $StagedRuntime, $StagedSkills, $StagedAgents | Out-Null
+  if ($AgentsOnly) {
+    New-Item -ItemType Directory -Path $StagedRuntime, $StagedAgents | Out-Null
+  } else {
+    New-Item -ItemType Directory -Path $StagedRuntime, $StagedSkills, $StagedAgents | Out-Null
+  }
 
   foreach ($RelativePath in @(".aivv", "skills", "tools")) {
     $Source = Join-Path $PluginSourceRoot $RelativePath
@@ -243,36 +325,38 @@ try {
   }
   Test-AivvRuntime $StagedRuntime
 
-  Copy-CodexSkill `
-    -SourceName "aivv" `
-    -DestName "aivv" `
-    -Description "AIVV IV&V review orchestration skill" `
-    -ToolDependencies @("apply_patch", "shell_command", "spawn_agent")
+  if (-not $AgentsOnly) {
+    Copy-CodexSkill `
+      -SourceName "aivv" `
+      -DestName "aivv" `
+      -Description "AIVV IV&V review orchestration skill" `
+      -ToolDependencies @("apply_patch", "shell_command", "spawn_agent")
 
-  Copy-CodexSkill `
-    -SourceName "aivv-fix" `
-    -DestName "aivv-fix" `
-    -Description "AIVV finding investigation and remediation skill" `
-    -ToolDependencies @("apply_patch", "shell_command", "spawn_agent")
+    Copy-CodexSkill `
+      -SourceName "aivv-fix" `
+      -DestName "aivv-fix" `
+      -Description "AIVV finding investigation and remediation skill" `
+      -ToolDependencies @("apply_patch", "shell_command", "spawn_agent")
 
-  Copy-CodexSkill `
-    -SourceName "aivv-calibrate" `
-    -DestName "aivv-calibrate" `
-    -Description "AIVV calibration corpus visualization skill (read-only)" `
-    -ToolDependencies @("shell_command")
+    Copy-CodexSkill `
+      -SourceName "aivv-calibrate" `
+      -DestName "aivv-calibrate" `
+      -Description "AIVV calibration corpus visualization skill (read-only)" `
+      -ToolDependencies @("shell_command")
 
-  Copy-CodexSkill `
-    -SourceName "aivv-view" `
-    -DestName "aivv-view" `
-    -Description "AIVV read-only findings viewer skill" `
-    -ToolDependencies @("shell_command")
+    Copy-CodexSkill `
+      -SourceName "aivv-view" `
+      -DestName "aivv-view" `
+      -Description "AIVV read-only findings viewer skill" `
+      -ToolDependencies @("shell_command")
 
-  Copy-CodexSkill `
-    -SourceName "methodology" `
-    -DestName "aivv-methodology" `
-    -Description "AIVV methodology support skill" `
-    -ToolDependencies @("shell_command") `
-    -RenameFrontmatter
+    Copy-CodexSkill `
+      -SourceName "methodology" `
+      -DestName "aivv-methodology" `
+      -Description "AIVV methodology support skill" `
+      -ToolDependencies @("shell_command") `
+      -RenameFrontmatter
+  }
 
   New-CodexAgentToml `
     -Name "aivv-reviewer" `
@@ -286,7 +370,6 @@ try {
     -PromptPath (Join-Path $StagedRuntime ".aivv\prompts\investigator-role.md") `
     -OutPath (Join-Path $StagedAgents "aivv-investigator.toml")
 
-  $BackupRoot = $null
   if ($BackupRelativePaths.Count -gt 0) {
     $BackupId = "$([DateTime]::UtcNow.ToString('yyyyMMddTHHmmss'))-$PID-$([Guid]::NewGuid().ToString('N'))"
     $BackupRoot = Join-Path $CodexRoot ".aivv-install-backup-$BackupId"
@@ -307,32 +390,77 @@ try {
     Write-Host "Backed up existing AIVV destinations to $BackupRoot"
   }
 
-  New-Item -ItemType Directory -Force -Path $SkillsDest, $AgentsDest, $RuntimeDest | Out-Null
+  if ($AgentsOnly) {
+    New-Item -ItemType Directory -Force -Path $AgentsDest | Out-Null
+  } else {
+    New-Item -ItemType Directory -Force -Path $SkillsDest, $AgentsDest, $RuntimeDest | Out-Null
+  }
+
+  $SwapInProgress = $true
   foreach ($RelativePath in $ReplacementRelativePaths) {
     $Destination = Join-Path $CodexRoot $RelativePath
     if (Test-Path -LiteralPath $Destination) {
       if (-not $Force) {
         throw "Destination exists: $Destination (rerun with -Force to replace)"
       }
+      $ReplacedRelativePaths.Add($RelativePath)
       Remove-Item -Recurse -Force -LiteralPath $Destination
+    } else {
+      $ReplacedRelativePaths.Add($RelativePath)
     }
     Move-Item -Force -LiteralPath (Join-Path $StagingRoot $RelativePath) -Destination $Destination
   }
+  $SwapInProgress = $false
 
-  if ($Force) {
-    Remove-LegacySupportDirectory -Path (Join-Path $SkillsDest ".aivv") -Marker "methodology.md"
-    Remove-LegacySupportDirectory -Path (Join-Path $SkillsDest "skills") -Marker "aivv/SKILL.md"
-    Remove-LegacySupportDirectory -Path (Join-Path $SkillsDest "tools") -Marker "dispatch.mjs"
+  if (-not $AgentsOnly) {
+    if ($Force) {
+      Remove-LegacySupportDirectory -Path (Join-Path $SkillsDest ".aivv") -Marker "methodology.md"
+      Remove-LegacySupportDirectory -Path (Join-Path $SkillsDest "skills") -Marker "aivv/SKILL.md"
+      Remove-LegacySupportDirectory -Path (Join-Path $SkillsDest "tools") -Marker "dispatch.mjs"
+    }
+
+    if ($RemoveLegacyMethodology -and (Test-Path -LiteralPath $LegacyMethodology)) {
+      Remove-Item -Recurse -Force -LiteralPath $LegacyMethodology
+    }
   }
 
-  if ($RemoveLegacyMethodology -and (Test-Path -LiteralPath $LegacyMethodology)) {
-    Remove-Item -Recurse -Force -LiteralPath $LegacyMethodology
+  if ($KeepBackupsSet) {
+    Remove-OldVerifiedBackups -Root $CodexRoot -Keep $KeepBackupsCount -CurrentBackup $BackupRoot
   }
+} catch {
+  if ($SwapInProgress -and $ReplacedRelativePaths.Count -gt 0) {
+    Write-Warning "Install failed during replacement; attempting rollback"
+    foreach ($RelativePath in $ReplacedRelativePaths) {
+      $Destination = Join-Path $CodexRoot $RelativePath
+      $BackupSource = if ($BackupRoot) { Join-Path (Join-Path $BackupRoot "previous") $RelativePath } else { $null }
+      try {
+        if ($BackupSource -and (Test-Path -LiteralPath $BackupSource)) {
+          if (Test-Path -LiteralPath $Destination) {
+            Remove-Item -Recurse -Force -LiteralPath $Destination
+          }
+          New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Destination) | Out-Null
+          Copy-Item -Recurse -Force -LiteralPath $BackupSource -Destination $Destination
+        } elseif (Test-Path -LiteralPath $Destination) {
+          Remove-Item -Recurse -Force -LiteralPath $Destination
+        }
+      } catch {
+        Write-Warning "Failed to restore $Destination"
+      }
+    }
+  }
+  throw
 } finally {
-  Remove-Item -Recurse -Force -LiteralPath $StagingRoot
+  if (Test-Path -LiteralPath $StagingRoot) {
+    Remove-Item -Recurse -Force -LiteralPath $StagingRoot
+  }
 }
 
-Write-Host "Installed AIVV Codex skills into $SkillsDest"
-Write-Host "Installed AIVV Codex subagents into $AgentsDest"
-Write-Host "Installed AIVV Codex runtime support into $RuntimeDest/{.aivv,skills,tools}"
-Write-Host "Restart Codex to pick up new skills and subagents."
+if ($AgentsOnly) {
+  Write-Host "Installed AIVV Codex subagents into $AgentsDest"
+  Write-Host "Restart Codex to pick up new subagents."
+} else {
+  Write-Host "Installed AIVV Codex skills into $SkillsDest"
+  Write-Host "Installed AIVV Codex subagents into $AgentsDest"
+  Write-Host "Installed AIVV Codex runtime support into $RuntimeDest/{.aivv,skills,tools}"
+  Write-Host "Restart Codex to pick up new skills and subagents."
+}

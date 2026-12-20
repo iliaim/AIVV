@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import assert from 'node:assert/strict';
-import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -51,6 +51,8 @@ function createRunners() {
           '--scope': '-Scope',
           '--force': '-Force',
           '--remove-legacy-methodology': '-RemoveLegacyMethodology',
+          '--agents-only': '-AgentsOnly',
+          '--keep-backups': '-KeepBackups',
         })[arg] ?? arg);
         return spawnSync(powerShell, ['-NoProfile', '-File', powerShellScript, ...powerShellArgs], {
           encoding: 'utf8',
@@ -193,6 +195,93 @@ function verifyRunner(runner) {
   const inPlace = run(runner, codexRoot, home, ['--force'], path.join(codexRoot, 'aivv-runtime'));
   assert.equal(inPlace.status, 0, `${runner.name}: upgrade from the installed runtime failed: ${inPlace.output}`);
   verifyInstalledRuntime(codexRoot);
+
+  // Flag combination and --keep-backups validation errors.
+  const incompatibleFlags = run(runner, codexRoot, home, ['--agents-only', '--remove-legacy-methodology']);
+  assert.notEqual(incompatibleFlags.status, 0, `${runner.name}: --agents-only must reject --remove-legacy-methodology`);
+  if (runner.name === 'shell') {
+    assert.equal(incompatibleFlags.status, 2);
+  }
+  assert.match(incompatibleFlags.output, /cannot be used with/i);
+
+  for (const badKeep of [['--keep-backups', '0'], ['--keep-backups', '-1'], ['--keep-backups', 'abc'], ['--keep-backups']]) {
+    const invalidKeep = run(runner, codexRoot, home, badKeep);
+    assert.notEqual(invalidKeep.status, 0, `${runner.name}: must reject ${badKeep.join(' ')}`);
+    if (runner.name === 'shell') {
+      assert.equal(invalidKeep.status, 2);
+    }
+  }
+
+  // --agents-only fresh install, conflict rejection, and --force upgrade.
+  const agentsOnlyRoot = path.join(runnerRoot, 'agents-only-codex');
+  const agentsFresh = run(runner, agentsOnlyRoot, home, ['--scope', 'user', '--agents-only']);
+  assert.equal(agentsFresh.status, 0, `${runner.name}: --agents-only fresh install failed: ${agentsFresh.output}`);
+  assert.doesNotMatch(agentsFresh.output, /Backed up existing AIVV destinations/);
+  assert.match(readFileSync(path.join(agentsOnlyRoot, 'agents/aivv-reviewer.toml'), 'utf8'), /sandbox_mode = "read-only"/);
+  assert.match(readFileSync(path.join(agentsOnlyRoot, 'agents/aivv-investigator.toml'), 'utf8'), /sandbox_mode = "read-only"/);
+  assert.equal(existsSync(path.join(agentsOnlyRoot, 'skills')), false, '--agents-only must not create skills/');
+  assert.equal(existsSync(path.join(agentsOnlyRoot, 'aivv-runtime')), false, '--agents-only must not create aivv-runtime/');
+
+  const agentsConflict = run(runner, agentsOnlyRoot, home, ['--scope', 'user', '--agents-only']);
+  assert.notEqual(agentsConflict.status, 0, `${runner.name}: --agents-only must reject existing profiles without --force`);
+  assert.match(agentsConflict.output, /Existing AIVV destinations found; no files were changed:/);
+
+  const untouchedSkill = path.join(agentsOnlyRoot, 'skills/aivv/KEEP.md');
+  mkdirSync(path.dirname(untouchedSkill), { recursive: true });
+  writeFileSync(untouchedSkill, 'keep existing skill untouched\n');
+  writeFileSync(path.join(agentsOnlyRoot, 'agents/aivv-reviewer.toml'), 'custom agents-only reviewer\n');
+
+  const agentsUpgrade = run(runner, agentsOnlyRoot, home, ['--scope', 'user', '--agents-only', '--force']);
+  assert.equal(agentsUpgrade.status, 0, `${runner.name}: --agents-only --force failed: ${agentsUpgrade.output}`);
+  const agentsBackupMatch = agentsUpgrade.output.match(/Backed up existing AIVV destinations to ([^\r\n]+)/);
+  assert.ok(agentsBackupMatch, `${runner.name}: --agents-only --force did not report backup path`);
+  const agentsBackupRoot = agentsBackupMatch[1].trim();
+  assert.equal(readFileSync(path.join(agentsBackupRoot, 'previous/agents/aivv-reviewer.toml'), 'utf8'), 'custom agents-only reviewer\n');
+  assert.equal(existsSync(path.join(agentsBackupRoot, 'previous/skills/aivv')), false, '--agents-only must not back up skills/');
+  assert.equal(readFileSync(untouchedSkill, 'utf8'), 'keep existing skill untouched\n');
+  assert.equal(existsSync(path.join(agentsOnlyRoot, 'aivv-runtime')), false, '--agents-only --force must not create aivv-runtime/');
+  if (runner.name === 'shell') {
+    assert.match(path.basename(agentsBackupRoot), /^\.aivv-install-backup\.\d{8}T\d{6}Z-[A-Za-z0-9]+$/);
+  }
+
+  // Backup retention keeps N newest verified backups and ignores unverified/unrelated dirs.
+  const retentionRoot = path.join(runnerRoot, 'retention-codex');
+  assert.equal(run(runner, retentionRoot, home, ['--scope', 'user', '--agents-only']).status, 0);
+
+  const makeDir = (name, { readme = false, previous = false, ageSeconds = 0 } = {}) => {
+    const dir = path.join(retentionRoot, name);
+    mkdirSync(dir, { recursive: true });
+    if (readme) writeFileSync(path.join(dir, 'README.txt'), 'backup\n');
+    if (previous) mkdirSync(path.join(dir, 'previous'), { recursive: true });
+    if (ageSeconds > 0) {
+      const ts = new Date(Date.now() - ageSeconds * 1000);
+      utimesSync(dir, ts, ts);
+    }
+    return dir;
+  };
+
+  makeDir('.aivv-install-backup.OLDLEG', { readme: true, previous: true, ageSeconds: 400 });
+  makeDir('.aivv-install-backup.20260101T000001Z-aaa111', { readme: true, previous: true, ageSeconds: 300 });
+  makeDir('.aivv-install-backup.20260101T000002Z-bbb222', { readme: true, previous: true, ageSeconds: 200 });
+  makeDir('.aivv-install-backup.20260101T000003Z-ccc333', { readme: true, previous: true, ageSeconds: 100 });
+  makeDir('.aivv-install-backup.unverified-no-readme', { readme: false, previous: true, ageSeconds: 500 });
+  makeDir('.aivv-install-backup.unverified-no-previous', { readme: true, previous: false, ageSeconds: 500 });
+  makeDir('.aivv-unrelated-dir', { readme: true, previous: true, ageSeconds: 500 });
+
+  const retained = run(runner, retentionRoot, home, ['--scope', 'user', '--agents-only', '--force', '--keep-backups', '2']);
+  assert.equal(retained.status, 0, `${runner.name}: --keep-backups failed: ${retained.output}`);
+  const retainedMatch = retained.output.match(/Backed up existing AIVV destinations to ([^\r\n]+)/);
+  assert.ok(retainedMatch, `${runner.name}: --keep-backups did not report backup path`);
+  const newestBackupName = path.basename(retainedMatch[1].trim());
+  const retentionEntries = readdirSync(retentionRoot);
+  assert.ok(retentionEntries.includes(newestBackupName), 'newest backup must be kept');
+  assert.ok(retentionEntries.includes('.aivv-install-backup.20260101T000003Z-ccc333'), 'second-newest verified backup must be kept');
+  assert.equal(retentionEntries.includes('.aivv-install-backup.20260101T000002Z-bbb222'), false, 'older verified backup must be pruned');
+  assert.equal(retentionEntries.includes('.aivv-install-backup.20260101T000001Z-aaa111'), false, 'older verified backup must be pruned');
+  assert.equal(retentionEntries.includes('.aivv-install-backup.OLDLEG'), false, 'legacy verified backup must be pruned by mtime');
+  assert.ok(retentionEntries.includes('.aivv-install-backup.unverified-no-readme'), 'unverified backup without README.txt must be untouched');
+  assert.ok(retentionEntries.includes('.aivv-install-backup.unverified-no-previous'), 'unverified backup without previous/ must be untouched');
+  assert.ok(retentionEntries.includes('.aivv-unrelated-dir'), 'unrelated dir must be untouched');
 }
 
 try {

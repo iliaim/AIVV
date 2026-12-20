@@ -71,15 +71,23 @@ codex plugin add aivv@aivv
 
 Start a new Codex chat and ask: `Review the changes in this repository with AIVV.`
 
-The native plugin packages AIVV's skills and support files. AIVV's custom reviewer and investigator `.toml` profiles still require the installer below. The [adapter notes](plugin/.aivv/platform-adapters/codex.md) record the verified coverage and limits.
+The native plugin packages AIVV's skills and support files. AIVV's custom reviewer and investigator `.toml` profiles still require the installer below with `--agents-only` (PowerShell `-AgentsOnly`) so skills and `aivv-runtime` are not duplicated. Do **not** run the full standalone installer alongside the native Codex plugin. The [adapter notes](plugin/.aivv/platform-adapters/codex.md) record the verified coverage and limits.
 
-The native plugin and [standalone Codex installation](#standalone-codex-install-and-agent-profiles) have separate update paths. When updating a setup that uses both, rerun the standalone installer from the matching AIVV checkout.
+```bash
+./scripts/install-codex.sh --scope user --agents-only
+```
+
+```powershell
+.\scripts\install-codex.ps1 -Scope user -AgentsOnly
+```
+
+The native plugin and agent-profile installer have separate update paths. When updating, rerun the `--agents-only` (`-AgentsOnly`) command from the matching AIVV checkout with `--force` (`-Force`).
 
 Codex skips bundled plugin hooks until the user trusts the exact definition. AIVV's extra command allowlist has not been verified on Codex; don't rely on it as a sandbox. Review agents inherit the parent session's effective permissions. Use a read-only parent session when the review needs enforced read-only access.
 
 ## Standalone Codex install and agent profiles
 
-Clone the repository, make sure `node` is on `PATH`, and run the installer for your shell. It installs standalone skills, the shared `aivv-runtime`, and reviewer and investigator profiles in the selected Codex root.
+Clone the repository, make sure `node` is on `PATH`, and run the installer for your shell. It installs standalone skills, the shared `aivv-runtime`, and reviewer and investigator profiles in the selected Codex root. Do **not** use the full standalone install together with the [native Codex plugin](#codex-plugin), or skills and runtime files will be duplicated; native plugin users should pass `--agents-only` (`-AgentsOnly`) instead.
 
 ```bash
 ./scripts/install-codex.sh --scope user
@@ -94,6 +102,11 @@ Restart Codex after installation. See [the adapter notes](plugin/.aivv/platform-
 The installer checks the source and stages a complete replacement before backing up or replacing installed files. The staged runtime must pass all four AIVV preflight profiles using its own files. If the installer finds an existing destination, it stops and lists the conflicts unless you use the force option.
 
 To upgrade or repair a standalone `aivv-runtime` reported as incomplete, rerun the installer from a complete, current AIVV checkout with the same scope and Codex root as the existing installation. Add `--force` (PowerShell `-Force`) and restart Codex after it succeeds. The installer backs up existing AIVV destinations under the selected Codex root and prints the backup path. The `previous/` directory preserves each original path for recovering local edits.
+
+Optional flags:
+
+- `--agents-only` (PowerShell `-AgentsOnly`): install or replace only `agents/aivv-reviewer.toml` and `agents/aivv-investigator.toml`, leaving `skills/`, `aivv-runtime/`, and legacy support directories untouched. Cannot be combined with `--remove-legacy-methodology` (`-RemoveLegacyMethodology`).
+- `--keep-backups <N>` (PowerShell `-KeepBackups <N>`): after replacement succeeds, prune older verified AIVV backup directories under the selected Codex root so only the `N` newest remain (`N` must be a positive integer `>= 1`). Only directories matching `.aivv-install-backup.*` or `.aivv-install-backup-*` that contain both `README.txt` and `previous/` are considered; unverified or unrelated entries are never removed.
 
 ## Hermes Agent (experimental local skills-only route)
 
