@@ -89,7 +89,7 @@ For Question 4 only, set aside what the session context told you and walk throug
 - Race conditions, wrong-default-value bugs, performance regressions
 - Security-axis findings — `sec` lens
 - WCAG conformance per se — `visual` and `compliance` lenses
-- Agent-only / admin-only features with no end-user persona: return zero findings — "User-journey lens: no end-user persona for this feature class; no findings applicable."
+- Agent-only / admin-only features with no end-user persona
 - Incremental modifications to already-discoverable, already-functional features (style tweaks, copy edits, internal refactors that do not add new entry points) — skip Questions 2 and 4; apply Questions 1 and 3.
 
 **Review cue:** A flow may appear correct in code while remaining undiscoverable or unclear to a first-time user. Verify the visible entry point, activation feedback, and completion path from the user's perspective.
@@ -105,8 +105,6 @@ For Question 4 only, set aside what the session context told you and walk throug
 The `user-journey` lens operates statically — cognitive walkthrough of source code and static artifacts. No browser, no MCP, no runtime required.
 
 **When runtime evidence is supplied:** Question 3 (perceptible state-change-on-activation) may upgrade to empirical screenshot-diff observation using generated probe scaffolds, user-run Playwright results, or an explicitly supported host runtime adapter. Runtime upgrade is **optional**. The lens functions fully without it.
-
-**No-UI-in-change-set case:** if the review target contains no UI code and no task file with ACs, return zero findings: "User-journey lens: no UI surface or AC set in review target; no findings applicable."
 
 **Pre-implementation mode:** if the review target is a task file without an associated diff, run only Question 1 (AC-framing audit). In legacy mode, return MAJOR findings for each AC that fails UJ-AC-01a or UJ-AC-01b framing; under `severity_model: impact_likelihood`, treat MAJOR as legacy/default label guidance and assign final severity through the IMPACT and LIKELIHOOD anchors above.
 

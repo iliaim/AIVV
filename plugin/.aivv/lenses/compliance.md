@@ -129,9 +129,9 @@ The compliance lens has the highest density of L1-source rules in AIVV's catalog
 
 ## Graceful degradation
 
-The compliance lens operates on static artifacts only — no live regulatory database query, no runtime browser checks, no jurisdictional-IP-detection. If the change set contains no code (pure doc/config change), return zero compliance findings: "Compliance lens: no code in review target; no findings applicable."
+The compliance lens operates on static artifacts only — no live regulatory database query, no runtime browser checks, no jurisdictional-IP-detection.
 
-If the reviewer encounters jurisdiction-specific compliance frameworks NOT in this lens (HIPAA, PCI-DSS, SOC2, ISO 27001, NIST 800-171, sector-specific finance/healthcare/utilities regs), note them as out-of-lens with: "This change touches {jurisdiction}/{framework}; specialist review beyond AIVV's compliance lens required."
+If the reviewer encounters jurisdiction-specific compliance frameworks NOT in this lens (HIPAA, PCI-DSS, SOC2, ISO 27001, NIST 800-171, sector-specific finance/healthcare/utilities regs), name them among what you could not check and say that a specialist must review them.
 
 **Counsel-determination boundary:** AIVV cites the regulatory authority + identifies the code pattern. AIVV does NOT determine:
 - Whether the project is subject to the cited authority (territorial/sectoral applicability)

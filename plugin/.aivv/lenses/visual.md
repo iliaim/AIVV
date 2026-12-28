@@ -119,4 +119,4 @@ The visual lens is a **static review** — JSX/HTML/CSS/component-code inspectio
 
 **Host adapter detection:** if an explicitly supported browser driver is available, the orchestrator may name it as an optional read-only evidence source. If absent, do not mark the review failed; emit/runtime-ingest workflow remains available and the static-review baseline stands on its own. The VVT-* advisory remains the hand-off mechanism for "user should run Playwright externally" when runtime artifacts are missing.
 
-**No-UI-in-change-set case**: if the review target contains no UI code (pure backend change), the visual lens returns zero findings with: "Visual lens: no UI code in review target; no findings applicable." Do not force-apply UI heuristics to non-UI code.
+Do not force-apply UI heuristics to non-UI code.

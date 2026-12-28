@@ -44,7 +44,8 @@ does not suggest one either.
 1. Compare the files under review with the patterns in the first lines of each file in
    `.aivv/lenses/`: `detect_paths`, and `high_risk_paths` for `sec` and `compliance`. For
    example `git diff --name-only HEAD -- ':(glob)**/auth/**'`. For `detect_paths`, leave
-   out generated files and code of others.
+   out generated files and code of others. A pattern that only fits a part of another
+   word is no match, such as `*sso*` in `processor.ts`.
 2. Add each lens with a match, and each lens whose subject the work is plainly about. It
    gets one reviewer.
 3. If nothing was added and the review covers several topics that have little to do with

@@ -113,6 +113,6 @@ These patterns should always produce a finding unless the surrounding context cl
 
 ## Graceful degradation
 
-The `sec` lens operates on static artifacts only (per methodology.md Three-Tier scope — no runtime fuzzing, no network probes). If the change set contains no code (pure doc/config change), return zero security findings and state explicitly: "Security lens: no code in review target; no findings applicable."
+The `sec` lens operates on static artifacts only (per methodology.md Three-Tier scope — no runtime fuzzing, no network probes).
 
-If the reviewer encounters domain-specific security conventions that aren't in this lens (industry frameworks — HIPAA, PCI, SOC2), note them as *out-of-lens* with: "This change touches {domain}; specialist review recommended beyond AIVV's generic security lens." Do not fabricate compliance judgments.
+If the change touches security rules of an industry that aren't in this lens (HIPAA, PCI, SOC2), name them among what you could not check and recommend a specialist. Do not fabricate compliance judgments.
