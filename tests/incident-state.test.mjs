@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { redactText } from '../plugin/tools/incident-state.mjs';
+import { redactText, validateLocalIssueRecord } from '../plugin/tools/incident-state.mjs';
 
 const tool = fileURLToPath(new URL('../plugin/tools/incident-state.mjs', import.meta.url));
 
@@ -40,4 +40,20 @@ test('evidence loses secrets and personal details', async (t) => {
     });
   }
   assert.equal(redactText('exit code 5').sensitive, false);
+});
+
+test('a fix that failed verification sends its issue back to investigation', () => {
+  const at = '2026-11-18T00:00:00Z';
+  const steps = ['drafted', 'rca-pending', 'rca-reviewed', 'fix-planned', 'fix-implemented', 'rca-pending'];
+  const record = {
+    schema_version: 1, id: 'ISS-1', external_id: 'aivv:issue:ISS-1', status: 'rca-pending', title: 'Retry the upload', body_hash: `sha256:${'0'.repeat(64)}`,
+    rca_status: 'reviewed', accepted_unverified_rationale: null, evidence: [], owner: null, due_at: null, labels: [], closure_criteria: [],
+    sync: { mode: 'local-only', status: 'local-only', github: null, last_synced_at: null, last_checked_at: null, stale_after: 'P1D', sync_hash: null },
+    acceptance_criteria: ['An interrupted upload resumes'], links: [{ type: 'fix_log', role: 'fixes', id: '2026-11-18T00-00-00-a001', sync_status: 'local-only' }],
+    closure_gates: { verification_evidence: { status: 'accepted-exception', evidence_links: [], accepted_by: 'dana', accepted_at: at, rationale: 'reproduced by hand' } },
+    timeline: steps.map((to, index) => ({
+      ts: at, kind: 'transition', summary: to, from_status: steps[index - 1] ?? null, to_status: to, transitioned_at: at, transitioned_by: 'agent', transition_source: 'auto',
+    })),
+  };
+  assert.deepEqual(validateLocalIssueRecord(record), { status: 'valid' });
 });

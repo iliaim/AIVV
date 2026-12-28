@@ -52,6 +52,15 @@ try {
   assert.equal(incident.json.state_dir, stateDir);
   assert.match(incident.json.detail, /per checkout/);
 
+  // Records an old version kept inside the project are not lost once the new store exists.
+  mkdirSync(path.join(checkout, '.aivv/state/incidents'), { recursive: true });
+  mkdirSync(stateDir, { recursive: true, mode: 0o700 });
+  assert.equal(route(['--target', checkout, '--incident', 'INC-2026-01-01-0001']).json.reason, 'lifecycle-import-needed');
+  assert.equal(route(['--incident', 'INC-2026-01-01-0001']).json.reason, 'lifecycle-import-needed');
+  rmSync(path.join(checkout, '.aivv'), { recursive: true });
+  assert.equal(route(['--target', checkout, '--incident', 'INC-2026-01-01-0001']).json.reason, 'lifecycle-record-missing');
+  assert.equal(route(['--incident', 'INC-2026-01-01-0001']).json.reason, 'lifecycle-record-missing');
+
   // GitHub sync never guesses the destination repository: without --repo it would
   // otherwise have fallen back to the plugin checkout's own origin remote.
   for (const command of ['plan', 'apply']) {
