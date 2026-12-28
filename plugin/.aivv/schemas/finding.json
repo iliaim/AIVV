@@ -160,7 +160,7 @@
     },
     "reviewer": {
       "type": "string",
-      "description": "Reviewer label. 'alpha', 'beta', 'gamma', ... for N-way consensus runs; 'solo' for N=1. Enables cross-reviewer dedup and consensus synthesis."
+      "description": "Name of the reviewer in its review: 'reviewer' for a single one, otherwise its lens or its provider, such as 'sec-2'. Older records use 'solo', 'alpha', 'beta', 'gamma'."
     },
     "lens": {
       "type": "string",

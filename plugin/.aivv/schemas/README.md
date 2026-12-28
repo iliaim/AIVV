@@ -39,20 +39,7 @@ Envelope-only ships first because:
 
 ## Emission contract (reviewer)
 
-`aivv:reviewer` emits findings as a trailing fenced block AFTER the prose review:
-
-````markdown
-(prose review here — the primary output)
-
-## Findings (machine-readable)
-
-```jsonl
-{"id":"F001","severity":"MAJOR","confidence":"HIGH","category":"code-bug","file":"src/api.py","line":42,"summary":"SQL concatenation in query builder","reviewer":"alpha","lens":"code"}
-{"id":"F002","severity":"MINOR","confidence":"MEDIUM","category":"documentation-gap","summary":"Missing docstring on public save_task() function","reviewer":"alpha","lens":"code"}
-```
-````
-
-One JSON object per line. Each MUST validate against [`finding.json`](finding.json). The fenced block is optional for sessions with no findings — emit a `(no findings)` comment line in the JSONL block or omit the block entirely.
+A reviewer writes its review and then one JSON object for each finding in a fenced `jsonl` block. When it has nothing to report, its whole answer is one block that says so and names what it checked. The format, with the required fields and an example of each, is the last section of [reviewer-role.md](../prompts/reviewer-role.md#your-answer). `tools/stage-native-solo-review.mjs` checks every answer against it. Each finding also validates against [`finding.json`](finding.json).
 
 ## Validation
 
