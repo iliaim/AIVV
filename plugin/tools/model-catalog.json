@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-11-10",
+  "updated_at": "2026-12-28",
   "providers": {
     "anthropic": {
       "adapter_source": ".aivv/platform-adapters/anthropic.md",
@@ -8,13 +8,8 @@
       "legacy_slot": "primary",
       "models": {
         "recommended": "claude-opus-4-7",
-        "fallback": "claude-sonnet-4-6",
         "acceptance": {
           "recommended": {
-            "status": "unverified-legacy",
-            "evidence": []
-          },
-          "fallback": {
             "status": "unverified-legacy",
             "evidence": []
           }
@@ -28,13 +23,8 @@
       "legacy_slot": "secondary",
       "models": {
         "recommended": "gpt-5.5",
-        "fallback": "gpt-5",
         "acceptance": {
           "recommended": {
-            "status": "unverified-legacy",
-            "evidence": []
-          },
-          "fallback": {
             "status": "unverified-legacy",
             "evidence": []
           }
@@ -47,14 +37,9 @@
       "command_source": "skills/aivv/references/non-native-provider-commands/gemini.json",
       "legacy_slot": "fast",
       "models": {
-        "recommended": "gemini-2.5-pro",
-        "fallback": "gemini-2.5-flash",
+        "recommended": "gemini-3.8-flash",
         "acceptance": {
           "recommended": {
-            "status": "unverified-legacy",
-            "evidence": []
-          },
-          "fallback": {
             "status": "unverified-legacy",
             "evidence": []
           }
@@ -63,11 +48,10 @@
       "legacy_auth_mode_key": "auth_mode_gemini"
     }
   },
-  "deprecation_sentinel": [],
   "default_provider_priority": [
     "anthropic",
     "openai",
     "gemini"
   ],
-  "model_validation_note": "The model IDs below are preserved from the legacy catalog and are not model-specifically verified as release-current. Keep each role marked unverified-legacy until its provider adapter has recorded acceptance evidence."
+  "model_validation_note": "Defaults for API requests and the claude CLI. A default stays unverified-legacy until its provider adapter has recorded acceptance evidence for it. Google has answered requests for gemini-2.5-pro with gemini-3.8-flash since 2026-12-01, so the catalog names that model."
 }

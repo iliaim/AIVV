@@ -75,9 +75,7 @@ const sharedWorkflowPaths = [
 ];
 const sharedPromptPaths = [...sharedRolePaths, ...sharedTemplatePaths, ...sharedWorkflowPaths];
 const catalog = readJson('plugin/tools/model-catalog.json');
-const catalogModelIds = Object.values(catalog.providers).flatMap(provider =>
-  [provider.models?.recommended, provider.models?.fallback].filter(Boolean)
-);
+const catalogModelIds = Object.values(catalog.providers).map(provider => provider.models.recommended);
 const catalogProviderModelTerms = [...new Set([
   ...Object.keys(catalog.providers),
   ...catalogModelIds,
@@ -245,14 +243,13 @@ for (const providerId of registry.providerIds) {
     status: 'unverified-legacy',
     evidence: [],
   });
-  assert.deepEqual(provider.models.acceptance.fallback, {
-    status: 'unverified-legacy',
-    evidence: [],
-  });
   const selected = selector.resolveModelSelection({ provider: providerId });
   assert.equal(selected.model, provider.models.recommended);
   assert.equal(selected.model_source, 'model-catalog');
-  assert.ok(selected.warnings.some(message => message.includes('unverified legacy catalog value')));
+  // A warning on every default run has to name the model and the way to choose another.
+  assert.equal(selected.warnings.length, 1);
+  assert.ok(selected.warnings[0].includes(selected.model), selected.warnings[0]);
+  assert.match(selected.warnings[0], /model_overrides/);
   assert.equal(
     selector.resolveModelSelection({
       provider: providerId,
