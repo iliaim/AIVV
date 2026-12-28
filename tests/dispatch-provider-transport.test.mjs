@@ -1,0 +1,254 @@
+// Drives dispatch.mjs with stand-in provider CLIs and a stand-in fetch, so every
+// transport is exercised without contacting a provider.
+import assert from 'node:assert/strict';
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const dispatch = fileURLToPath(new URL('../plugin/tools/dispatch.mjs', import.meta.url));
+const windows = process.platform === 'win32';
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const API_REPLY = {
+  anthropic: (text) => ({ content: [{ type: 'text', text }], stop_reason: 'end_turn' }),
+  gemini: (text) => ({ candidates: [{ content: { parts: [{ text }] } }] }),
+  openai: (text) => ({ choices: [{ message: { content: text } }] }),
+};
+const PROMPT_FROM_BODY = {
+  anthropic: (body) => body.messages[0].content,
+  gemini: (body) => body.contents[0].parts[0].text,
+  openai: (body) => body.messages[0].content,
+};
+const API_KEY = { anthropic: 'ANTHROPIC_API_KEY', gemini: 'GEMINI_API_KEY', openai: 'OPENAI_API_KEY' };
+
+function sandbox(t, clis = {}) {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'aivv-dispatch-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const bin = path.join(dir, 'bin');
+  mkdirSync(bin);
+  for (const [name, body] of Object.entries(clis)) {
+    writeFileSync(path.join(bin, name), `#!/bin/sh\n[ "$1" = --version ] && exit 0\n${body}\n`, { mode: 0o700 });
+  }
+  const requests = path.join(dir, 'requests.jsonl');
+  const spy = path.join(dir, 'fetch.cjs');
+  writeFileSync(spy, [
+    'const { appendFileSync } = require("node:fs");',
+    'global.fetch = async (url, init) => {',
+    '  appendFileSync(process.env.REQUESTS, init.body + "\\n");',
+    '  return { ok: true, status: 200, json: async () => JSON.parse(process.env.API_RESPONSE) };',
+    '};',
+  ].join('\n'));
+  const env = {
+    PATH: `${bin}${path.delimiter}/usr/bin${path.delimiter}/bin`,
+    HOME: dir,
+    REQUESTS: requests,
+    AIVV_PROVIDER_TRUST_MEMORY: path.join(dir, 'trust.json'),
+  };
+  const args = (provider, mode, timeout = '20') => ['--require', spy, dispatch, '--provider', provider, '--model', 'fixture-model',
+    '--auth-mode', mode, '--timeout', timeout, '--provider-egress-consent'];
+  return {
+    dir,
+    env,
+    args,
+    run(provider, { mode = 'auto', timeout, extraEnv = {}, input = 'Review this disposable fixture.' } = {}) {
+      const result = spawnSync(process.execPath, args(provider, mode, timeout), {
+        cwd: dir, input, encoding: 'utf8', timeout: 30000, env: { ...env, ...extraEnv },
+      });
+      assert.ifError(result.error);
+      const lines = result.stdout.trim() ? result.stdout.trim().split('\n').map((line) => JSON.parse(line)) : [];
+      return { ...result, meta: lines.find((line) => line._meta), findings: lines.filter((line) => !line._meta) };
+    },
+    sent: () => (existsSync(requests) ? readFileSync(requests, 'utf8').trim().split('\n').map((line) => JSON.parse(line)) : []),
+  };
+}
+
+const finding = (summary) => ({ id: 'F001', severity: 'MAJOR', confidence: 'HIGH', category: 'code-bug', summary });
+
+test('a provider CLI that quits before reading the prompt is handled, not a crash', { skip: windows }, async (t) => {
+  for (const [provider, cli] of [['openai', 'codex'], ['gemini', 'agy'], ['gemini', 'gemini']]) {
+    await t.test(`${provider} through ${cli}`, (t) => {
+      const box = sandbox(t, { [cli]: 'echo "not logged in" >&2; exit 1' });
+      const large = 'Synthetic fixture text. '.repeat(50000);
+
+      const noKey = box.run(provider, { input: large });
+      assert.equal(noKey.status, 3, noKey.stderr);
+      assert.equal(noKey.meta?.status, 'failed');
+      assert.equal(noKey.meta?.failure_class, 'auth');
+
+      const fallback = box.run(provider, {
+        input: large,
+        extraEnv: {
+          [API_KEY[provider]]: 'fixture-key',
+          API_RESPONSE: JSON.stringify(API_REPLY[provider]('{"findings":[]}')),
+        },
+      });
+      assert.equal(fallback.status, 0, fallback.stderr);
+      assert.equal(fallback.meta?.status, 'complete');
+    });
+  }
+});
+
+test('Codex reviews are read-only whatever the user configured, and work outside a Git repository', { skip: windows }, (t) => {
+  // Mirrors two documented Codex rules: the sandbox comes from the user's configuration
+  // unless the flag is passed, and exec refuses to start outside a Git repository.
+  const box = sandbox(t, {
+    codex: [
+      'sandbox=workspace-write git=required out=',
+      'while [ $# -gt 0 ]; do',
+      '  case "$1" in',
+      '    --sandbox) sandbox=$2; shift;;',
+      '    --skip-git-repo-check) git=optional;;',
+      '    --output-last-message) out=$2; shift;;',
+      '  esac',
+      '  shift',
+      'done',
+      'cat >/dev/null',
+      '[ "$git" = optional ] || { echo "Not inside a trusted directory" >&2; exit 1; }',
+      'echo "$sandbox" > "$HOME/sandbox"',
+      'echo \'{"findings":[]}\' > "$out"',
+    ].join('\n'),
+  });
+  const result = box.run('openai', { mode: 'cli' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(readFileSync(path.join(box.dir, 'sandbox'), 'utf8').trim(), 'read-only');
+});
+
+test('CLI-only mode never spends an API key', { skip: windows }, async (t) => {
+  for (const [provider, cli] of [['openai', 'codex'], ['gemini', 'agy'], ['anthropic', 'claude']]) {
+    await t.test(provider, (t) => {
+      const box = sandbox(t, { [cli]: 'cat >/dev/null; echo "not logged in" >&2; exit 1' });
+      const result = box.run(provider, {
+        mode: 'cli',
+        extraEnv: {
+          [API_KEY[provider]]: 'fixture-key',
+          API_RESPONSE: JSON.stringify(API_REPLY[provider]('{"findings":[]}')),
+        },
+      });
+      assert.deepEqual(box.sent(), []);
+      assert.equal(result.status, 3, result.stderr);
+      assert.equal(result.meta?.failure_class, 'auth');
+    });
+  }
+});
+
+test('a provider CLI that runs out of time is reported as a timeout, not a sign-in problem', { skip: windows }, async (t) => {
+  for (const mode of ['auto', 'cli']) {
+    for (const [provider, cli] of [['openai', 'codex'], ['gemini', 'agy'], ['anthropic', 'claude']]) {
+      await t.test(`${provider} in ${mode} mode`, (t) => {
+        const box = sandbox(t, { [cli]: 'exec sleep 30' });
+        const result = box.run(provider, { mode, timeout: '1' });
+        assert.equal(result.meta?.failure_class, 'timeout', result.stderr);
+        assert.equal(result.status, 9);
+      });
+    }
+  }
+});
+
+test('provider text keeps characters that arrive split across two reads', { skip: windows }, async (t) => {
+  for (const [provider, cli] of [['anthropic', 'claude'], ['gemini', 'agy'], ['gemini', 'gemini']]) {
+    await t.test(`${provider} through ${cli}`, (t) => {
+      // U+2014 is the three bytes 342 200 224; flush between the first and second.
+      const [head, tail] = JSON.stringify({ findings: [finding('before SPLIT after')] }).split('SPLIT');
+      const box = sandbox(t, {
+        [cli]: `cat >/dev/null\nprintf '%s' '${head}'\nprintf '\\342'\nsleep 0.3\nprintf '\\200\\224'\nprintf '%s' '${tail}'`,
+      });
+      const result = box.run(provider, { mode: 'cli' });
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(result.findings[0].summary, 'before \u2014 after');
+    });
+  }
+});
+
+test('stopping dispatch also stops the provider CLI it started', { skip: windows }, async (t) => {
+  const box = sandbox(t, { codex: 'echo $$ > "$HOME/cli.pid"\nexec sleep 30' });
+  const child = spawn(process.execPath, box.args('openai', 'auto'), { cwd: box.dir, env: box.env, stdio: ['pipe', 'ignore', 'ignore'] });
+  child.stdin.end('Review this disposable fixture.');
+  const exited = new Promise((resolve) => child.on('exit', resolve));
+  const pidFile = path.join(box.dir, 'cli.pid');
+  for (let i = 0; i < 100 && !(existsSync(pidFile) && readFileSync(pidFile, 'utf8').trim()); i += 1) await pause(100);
+  const pid = Number(readFileSync(pidFile, 'utf8').trim());
+  t.after(() => { try { process.kill(pid, 'SIGKILL'); } catch { /* already gone */ } });
+
+  child.kill('SIGTERM');
+  await exited;
+  let alive = true;
+  for (let i = 0; i < 30 && alive; i += 1) {
+    try { process.kill(pid, 0); await pause(100); } catch { alive = false; }
+  }
+  assert.equal(alive, false, 'the provider CLI outlived the dispatch that started it');
+});
+
+test('API requests tell the model the response shape dispatch will parse', async (t) => {
+  for (const provider of ['anthropic', 'gemini', 'openai']) {
+    await t.test(provider, (t) => {
+      const box = sandbox(t);
+      const result = box.run(provider, {
+        mode: 'api_key',
+        extraEnv: {
+          [API_KEY[provider]]: 'fixture-key',
+          API_RESPONSE: JSON.stringify(API_REPLY[provider]('{"findings":[]}')),
+        },
+      });
+      assert.equal(result.status, 0, result.stderr);
+      const prompt = PROMPT_FROM_BODY[provider](box.sent()[0]);
+      const ending = prompt.slice(prompt.lastIndexOf('Review this disposable fixture.'));
+      assert.match(ending, /ONLY a valid JSON object/);
+      assert.match(ending, /\{"findings":\[/);
+    });
+  }
+});
+
+test('an Anthropic API reply with prose around the JSON is still read', (t) => {
+  const box = sandbox(t);
+  const reply = `Here is my review.\n\n\`\`\`json\n${JSON.stringify({ findings: [finding('wrapped in a fence')] })}\n\`\`\``;
+  const result = box.run('anthropic', {
+    mode: 'api_key',
+    extraEnv: { ANTHROPIC_API_KEY: 'fixture-key', API_RESPONSE: JSON.stringify(API_REPLY.anthropic(reply)) },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.findings[0].summary, 'wrapped in a fence');
+});
+
+test('an API reply cut off at the output limit says so', async (t) => {
+  const cutOff = '{"findings":[{"id":"F001","severity":"MAJOR"';
+  const replies = {
+    anthropic: { content: [{ type: 'text', text: cutOff }], stop_reason: 'max_tokens' },
+    gemini: { candidates: [{ content: { parts: [{ text: cutOff }] }, finishReason: 'MAX_TOKENS' }] },
+    openai: { choices: [{ message: { content: cutOff }, finish_reason: 'length' }] },
+  };
+  for (const [provider, reply] of Object.entries(replies)) {
+    await t.test(provider, (t) => {
+      const box = sandbox(t);
+      const result = box.run(provider, {
+        mode: 'api_key',
+        extraEnv: { [API_KEY[provider]]: 'fixture-key', API_RESPONSE: JSON.stringify(reply) },
+      });
+      assert.equal(result.status, 9);
+      assert.match(result.meta?.error ?? '', /cut off at its output limit/);
+    });
+  }
+});
+
+test('findings are delivered even when the trust record cannot be saved', (t) => {
+  const box = sandbox(t);
+  writeFileSync(path.join(box.dir, 'not-a-directory'), '');
+  const result = box.run('openai', {
+    mode: 'test',
+    extraEnv: {
+      AIVV_PROVIDER_TRUST_MEMORY: path.join(box.dir, 'not-a-directory', 'trust.json'),
+      AIVV_TEST_PROVIDER_RESPONSE: JSON.stringify({ findings: [finding('already paid for')] }),
+    },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.findings[0].summary, 'already paid for');
+  assert.match(result.stderr, /PROVIDER_TRUST_MEMORY_NOT_SAVED/);
+});
+
+test('the dispatch log counts prompt size in bytes, like the disclosure beside it', (t) => {
+  const result = sandbox(t).run('openai', { mode: 'test', input: 'Révision — déjà vu' });
+  const log = JSON.parse(result.stderr.split('\n').find((line) => line.startsWith('[AIVV LOG] ')).slice('[AIVV LOG] '.length));
+  assert.equal(log.prompt_bytes, log.provider_egress.prompt_bytes);
+});

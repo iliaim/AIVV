@@ -18,18 +18,18 @@
 
 **No auth found:** exits with code 3 and prints guidance listing both options.
 
-Force API key only: `--auth-mode api_key`
+Force API key only: `--auth-mode api_key`. Force the CLI login only: `--auth-mode cli`, which never falls back to the API key.
 
-For shared authentication settings, see [Configuration keys](../configuration.md#configuration-keys) and the [golden configuration schema](../schemas/config.schema.json) (config.schema.json:519-530). In `cli` mode, AIVV tries supported Google CLI subprocesses in order (`agy`, then legacy `gemini`); it does not force one binary (dispatch.mjs:1484-1495).
+For shared authentication settings, see [Configuration keys](../configuration.md#configuration-keys) and the [golden configuration schema](../schemas/config.schema.json) (config.schema.json:519-530). In `cli` mode, AIVV tries supported Google CLI subprocesses in order (`agy`, then legacy `gemini`); it does not force one binary.
 
 ## Capability matrix
 
 | Capability | Status | Notes |
 |---|---|---|
 | `can_spawn_cold_agents` | Available via dispatch.mjs subprocess | Provider subprocesses are not host cold agents; host dispatch isolation is owned by the active host adapter. |
-| `can_structured_output` | Available — API: `responseMimeType: application/json` + validation; CLI: instructed-JSON + retry | CLI path: ~97% with 2-iteration retry |
+| `can_structured_output` | Available — API: `responseMimeType: application/json` + validation; CLI: instructed JSON + validation | One retry when a reply fails validation |
 | `can_parallel_dispatch` | Available — run N dispatch.mjs subprocesses | Practical max 3 (provider quota) |
-| `can_enforce_readonly` | Enforced — dispatch.mjs is a pure HTTP/subprocess client | Provider path has no host tools; host read-only enforcement remains a host-adapter capability. |
+| `can_enforce_readonly` | API: enforced, pure HTTP client. CLI: not enforced by AIVV | Google CLIs are agentic; what they may do unattended follows their own permission settings. Host read-only enforcement remains a host-adapter capability. |
 
 ## CLI subprocess invocation
 
@@ -50,25 +50,19 @@ The packed AIVV review prompt is sent on stdin; the JSON-only response instructi
 
 ## Structured output — API path
 
-The request sets only `generationConfig.responseMimeType: "application/json"`; no `responseSchema` is sent. That yields JSON text, not schema conformance; the prompt carries the output contract and `dispatch.mjs` validates the parsed object.
+The request sets only `generationConfig.responseMimeType: "application/json"`; no `responseSchema` is sent. That yields JSON text, not schema conformance; `dispatch.mjs` appends the output contract to the prompt and validates the parsed object.
 
 **Response extraction:** `candidates[0].content.parts[0].text`, parsed as JSON.
 
 ## Structured output — CLI path
 
-Append a JSON-mode instruction to the end of the prompt before invoking the CLI:
+The response-format instruction (`JSON_RESPONSE_SUFFIX` in `dispatch.mjs`) is passed as the print argument. It asks for only a JSON object of the form `{"findings":[...]}` and lists the finding fields.
 
-```
-\n\nRESPONSE FORMAT: Respond with ONLY a valid JSON object. No markdown code fences, no explanation before or after. Use exactly this structure: {"findings": [...]}. If no issues found, return {"findings": []}.
-```
-
-**Parse + extract:**
-1. Strip any ` ```json...``` ` fences: `/```json\n?([\s\S]*?)\n?```/`
-2. Find first `{` to last `}` in output
-3. `JSON.parse()` the extracted region
-4. Validate against `findings-multimodel.schema.json`
-5. On failure: retry once with stronger JSON instruction prepended
-6. On second failure: emit `{status: "structural-parse-failed", ...}` and exit 9
+**Parse + validate:**
+1. Parse the reply as JSON, or find the findings object inside surrounding prose or code fences.
+2. Check the findings envelope and each finding's required fields.
+3. If that check fails, retry once with the validation error prepended to the prompt.
+4. If the retry fails too, or a reply holds no JSON object, emit a failure record (`status: "failed"`, `failure_class: "parse"`) and exit 9. In `auto` mode, an unreadable CLI reply first falls back to the next route.
 
 ## Error handling (API paths)
 
@@ -76,5 +70,5 @@ Append a JSON-mode instruction to the end of the prompt before invoking the CLI:
 |---|---|
 | 429 | Retry with exponential backoff |
 | 401/403 | Fail-fast, exit code 2 |
-| 503 | Retry |
-| 400 (schema error) | Log schema validation failure, emit structural-parse-failed |
+| ≥500 | Retry |
+| Other 4xx | Fail, exit code 9 |

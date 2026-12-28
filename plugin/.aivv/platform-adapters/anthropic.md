@@ -13,11 +13,11 @@
 | Priority | Method | Setup | Notes |
 |---|---|---|---|
 | 1 | **`claude` CLI subprocess** | Already logged in via Claude Code | Uses `claude --print --tools "" --no-session-persistence --system-prompt <schema-instruction>`. **NOT used inside Claude Code sessions** (CLAUDECODE=1) — use the Agent tool path instead (see Multi-model provider dispatch in `claude-code.md`). |
-| 2 | **`ANTHROPIC_API_KEY` env var** | `export ANTHROPIC_API_KEY=sk-ant-...` (get at [console.anthropic.com](https://console.anthropic.com/)) | REST Messages API; the prompt instructs the JSON output contract. |
+| 2 | **`ANTHROPIC_API_KEY` env var** | `export ANTHROPIC_API_KEY=sk-ant-...` (get at [console.anthropic.com](https://console.anthropic.com/)) | REST Messages API; `dispatch.mjs` appends the JSON output contract to the prompt. |
 
 **No auth found:** exits with code 3 and prints guidance.
 
-Force API key only: `--auth-mode api_key`
+Force API key only: `--auth-mode api_key`. Force the CLI login only: `--auth-mode cli`, which never falls back to the API key.
 
 For shared authentication settings, see [Configuration keys](../configuration.md#configuration-keys) and the [golden configuration schema](../schemas/config.schema.json) (config.schema.json:519-530).
 
@@ -53,7 +53,7 @@ printf '%s' "$prompt" | claude \
 
 **Schema adherence:** the `--system-prompt` path uses instruction-based schema adherence (best-effort), NOT structural enforcement. The model is instructed to return the correct JSON schema but is not structurally bound to it. Consequence: on rare occasions the model may return a differently-keyed JSON object (e.g. `{"review":{...}}`); dispatch.mjs detects this via schema-mismatch validation and falls back to the API key path (`ANTHROPIC_API_KEY`) if available.
 
-**Output parsing:** strip any ` ```json...``` ` fences, locate first `{` to last `}`, parse JSON, validate that `findings` array is present. If JSON parses but has wrong schema (e.g. `{"review":{...}}`), emit a descriptive error listing actual top-level keys.
+**Output parsing:** parse the reply as JSON, or find the findings object inside surrounding prose or code fences. A reply that parses but fails validation is retried once with the validation error; a reply with no JSON object is a `parse` failure.
 
 ## API endpoint (API key path)
 
@@ -63,14 +63,14 @@ printf '%s' "$prompt" | claude \
 
 ## Structured output — API path
 
-The request sends only `model`, `max_tokens`, and the prompt as a user message; there is no tool forcing or schema parameter. The prompt carries the JSON output contract.
+The request sends only `model`, `max_tokens` (16,000), and the prompt as a user message; there is no tool forcing or schema parameter. `dispatch.mjs` appends the JSON output contract to the prompt.
 
-**Response extraction:** the first `text` content block is parsed with `JSON.parse` and then validated like every other provider response. Adherence is instruction-based, not structurally enforced.
+**Response extraction:** the first `text` content block is parsed and validated like every other provider response. Adherence is instruction-based, not structurally enforced. A reply cut off at `max_tokens` is reported as cut off.
 
 ## Error handling (API path)
 
 | HTTP status | Action |
 |---|---|
-| 429 | Retry with exponential backoff (3× max, base=500ms cap=60s, ±50% jitter) |
+| 429 | Retry with exponential backoff and jitter (3× max, base=500ms, cap=60s) |
 | 401/403 | Fail-fast, exit code 2 |
 | ≥500 | Retry |
