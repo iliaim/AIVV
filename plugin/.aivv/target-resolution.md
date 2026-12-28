@@ -15,13 +15,11 @@ node "$AIVV_ROOT/tools/storage-paths.mjs" resolve --target "<bound-target>" > "$
 The read-only JSON result supplies `target`, `instance_key`, `state_dir`,
 `calibration_dir`, and `reports_dir`. In these instructions `<state_dir>`,
 `<calibration_dir>`, and `<reports_dir>` always mean those resolved paths.
-Allocate `storage_context_file` inside private invocation scratch and preserve
-its exact JSON across child operations. On hosts with unreliable instance signals
-it carries the invocation nonce; rerunning `resolve --target` per child would
-split the store. The helper validates cached context against current target
-observations and platform roots; caller-supplied roots are not trusted.
-Resolution never initializes a store. Cache this result and `target_project` for
-the invocation; do not re-resolve after a shell cwd change.
+Keep `storage_context_file` in this run's private scratch folder and pass it
+unchanged to every later command, so that the whole run uses one store. The helper
+checks it against the target folder and the platform's storage roots; roots named in
+the file are not trusted. Resolving never creates a store. Keep the result and
+`target_project` for the run; do not resolve again after the shell changes folder.
 
 Storage target precedence is explicit `--target` > validated selected review's
 target > an existing supported `default_target` binding > Git toplevel of the
@@ -55,19 +53,18 @@ change.
 
 ## Ownership and compatibility
 
-The helper assigns an external per-user target-instance store using canonical
-paths and filesystem-instance signatures. Reliable macOS identities use version 2:
-backing-volume UUID, inode and trustworthy creation time for both target and Git
-administration directory. A changed device number alone does not select another
-v2 namespace. Native UUID discovery failure yields an uncertain invocation-bound
-identity; preserve its exact context across children. Linux/Windows retain v1.
-Linux may renumber a device at every mount, so there the helper continues the most
-recently used store with the same path, inode and creation time. Explicit v1
-contexts are never silently upgraded or rebound. A checkout recreated at the same path
-must not automatically inherit old decisions. If identity cannot be reliably
-established, history stays browsable and fresh reviews remain available; explicit
-attachment/import is required before old mutable decisions activate. Moved
-checkouts and changed home/XDG roots likewise require explicit historical import.
+Every project folder has one store per user, outside the project. The helper knows a
+folder by its path, inode number and creation time, on macOS also by the UUID of its
+volume, and a checkout also by its Git folder.
+
+- A folder keeps its store when Linux gives the disk another device number, when
+  `git init` makes it a checkout, and in a session that cannot run Git.
+- A folder made again at the same path, or one with a replaced `.git`, starts empty:
+  old decisions must not carry over. Where the file system reports no creation time
+  (some network, container and WSL mounts), only the inode number tells the two apart.
+- A moved folder, a changed home or XDG folder, and a volume that macOS cannot
+  identify start empty too. Their earlier records need an explicit import.
+
 There is no writable project-storage mode or silent repo/temp fallback.
 
 Legacy `<target>/.aivv/{state,calibration}` and `.claude/sessions` are read-only

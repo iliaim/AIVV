@@ -74,9 +74,6 @@ const PREFLIGHT_FILES = {
     "skills/aivv/references/help-text.md",
     "skills/aivv/references/lens-composition.md",
     "skills/aivv/references/multi-model-dispatch.md",
-    "skills/aivv/references/non-native-provider-commands/claude.json",
-    "skills/aivv/references/non-native-provider-commands/codex.json",
-    "skills/aivv/references/non-native-provider-commands/gemini.json",
     "skills/aivv/references/orchestration-workflow.md",
     "skills/aivv/references/preferences.md",
     "skills/aivv/references/result-rendering-policy.md",
@@ -287,6 +284,12 @@ function canonicalSkillDir(candidate) {
   }
 }
 
+// Other tools use these variable names too, so the folder must contain this resolver.
+function namedPluginRoot(name) {
+  const candidate = process.env[name]?.trim();
+  return candidate && fs.existsSync(path.join(candidate, ".aivv", "runtime-root.mjs")) ? canonicalCandidate(candidate) : "";
+}
+
 function resolveRuntimeRoot(skillDir) {
   const requestedRoot = process.env.AIVV_ROOT;
   if (requestedRoot) {
@@ -296,11 +299,8 @@ function resolveRuntimeRoot(skillDir) {
     return canonicalCandidate(requestedRoot);
   }
 
-  const claudeRoot = process.env.CLAUDE_PLUGIN_ROOT?.trim();
-  if (claudeRoot) return canonicalCandidate(claudeRoot);
-
-  const pluginRoot = process.env.PLUGIN_ROOT?.trim();
-  if (pluginRoot) return canonicalCandidate(pluginRoot);
+  const pluginRoot = namedPluginRoot("CLAUDE_PLUGIN_ROOT") || namedPluginRoot("PLUGIN_ROOT");
+  if (pluginRoot) return pluginRoot;
 
   const resolverOverride = process.env.AIVV_RUNTIME_ROOT_HELPER?.trim();
   if (resolverOverride) {

@@ -78,19 +78,6 @@ Part of [.aivv/standards/interaction-states/](README.md) (IS-019..023).
 
 ---
 
-### IS-023: Confirmation dialog title must name the object and consequence
+### IS-023: Confirmation dialog title must name the object and consequence (see MC-026)
 
-**Severity**: MINOR
-**Rationale**: "Are you sure?" without object reference or consequence forces users to remember context — recognition-over-recall violation (HEU-NN6) and a top-five microcopy defect (NN/g).
-**Source**: https://www.nngroup.com/articles/confirmation-dialog/
-
-**The rule**: confirmation dialog headlines name the object ("Delete project Acme") and state the consequence ("This cannot be undone").
-
-**Code patterns to flag**:
-- `<Dialog title="Are you sure?">` with no object reference
-- "Confirm action" headlines without naming the action
-- "Delete?" without specifying which object
-
-**Correct pattern**: `Delete project Acme — this cannot be undone.` See also MC-007 / MC-026.
-
-**Quick-fix hint**: read the dialog headline aloud. Does it tell you what's about to happen?
+Same rule as [MC-026](../microcopy/confirmations.md); use and cite that one.

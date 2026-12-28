@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 
 import assert from 'node:assert/strict';
-import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -10,8 +11,10 @@ import { fileURLToPath } from 'node:url';
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const temporaryRoot = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'aivv-codex-installer-')));
 const canonicalPluginRoot = path.join(repoRoot, 'plugin');
-const pluginRoot = path.join(temporaryRoot, 'plugin-source');
+const pluginRoot = path.join(temporaryRoot, 'plugin source [1]');
 const continuityFile = '.aivv/session-continuity.md';
+// Name a PowerShell executable to test only that one, for example powershell.exe.
+const requestedPowerShell = process.argv[2];
 
 function available(command, args = ['--version']) {
   return spawnSync(command, args, { encoding: 'utf8' }).status === 0;
@@ -19,34 +22,40 @@ function available(command, args = ['--version']) {
 
 function createRunners() {
   const runners = [];
-  const shellScript = path.join(repoRoot, 'scripts/install-codex.sh');
-  const powerShellScript = path.join(repoRoot, 'scripts/install-codex.ps1');
 
-  if (available('bash')) {
+  if (!requestedPowerShell && available('bash')) {
     runners.push({
       name: 'shell',
-      invoke(codexRoot, home, args, source) {
-        return spawnSync('bash', [shellScript, ...args], {
-          encoding: 'utf8',
-          env: {
-            ...process.env,
-            HOME: home,
-            AIVV_CODEX_ROOT_OVERRIDE: codexRoot,
-            AIVV_PLUGIN_SOURCE_ROOT: source,
-            AIVV_ROOT: canonicalPluginRoot,
-          },
-        });
+      invoke(codexRoot, home, args, source, { checkout = repoRoot, cwd, move } = {}) {
+        const env = {
+          ...process.env,
+          HOME: home,
+          CODEX_HOME: '',
+          AIVV_CODEX_ROOT_OVERRIDE: codexRoot,
+          AIVV_PLUGIN_SOURCE_ROOT: source,
+          AIVV_ROOT: canonicalPluginRoot,
+        };
+        if (move) {
+          const shims = mkdtempSync(path.join(temporaryRoot, 'shims-'));
+          writeFileSync(path.join(shims, 'mv'), `#!/bin/sh
+case "$*" in *${move.of}*) ${move.shell};; esac
+exec /bin/mv "$@"
+`, { mode: 0o755 });
+          env.PATH = `${shims}${path.delimiter}${process.env.PATH}`;
+        }
+        return spawnSync('bash', [path.join(checkout, 'scripts/install-codex.sh'), ...args], { encoding: 'utf8', cwd, env });
       },
     });
   }
 
   // The PowerShell installer is for Windows users; the windows-latest CI job covers it.
-  // Elsewhere pwsh adds ~45s per run for no extra coverage.
-  const powerShell = process.platform !== 'win32' ? null : available('pwsh') ? 'pwsh' : available('powershell.exe', ['-NoProfile', '-Command', '$PSVersionTable.PSVersion.Major']) ? 'powershell.exe' : null;
+  const powerShell = requestedPowerShell
+    ?? (process.platform !== 'win32' ? null : available('pwsh') ? 'pwsh' : available('powershell.exe', ['-NoProfile', '-Command', '$PSVersionTable.PSVersion.Major']) ? 'powershell.exe' : null);
   if (powerShell) {
     runners.push({
       name: 'powershell',
-      invoke(codexRoot, home, args, source) {
+      invoke(codexRoot, home, args, source, { checkout = repoRoot, cwd, move } = {}) {
+        const script = path.join(checkout, 'scripts/install-codex.ps1');
         const powerShellArgs = args.map((arg) => ({
           '--scope': '-Scope',
           '--force': '-Force',
@@ -54,12 +63,17 @@ function createRunners() {
           '--agents-only': '-AgentsOnly',
           '--keep-backups': '-KeepBackups',
         })[arg] ?? arg);
-        return spawnSync(powerShell, ['-NoProfile', '-File', powerShellScript, ...powerShellArgs], {
+        const start = move
+          ? ['-Command', `function Move-Item { if (($args -join ' ').Replace('\\', '/') -like '*${move.of}*') { ${move.powerShell} }; Microsoft.PowerShell.Management\\Move-Item @args }; & '${script}' ${powerShellArgs.join(' ')}`]
+          : ['-File', script, ...powerShellArgs];
+        return spawnSync(powerShell, ['-NoProfile', '-ExecutionPolicy', 'Bypass', ...start], {
           encoding: 'utf8',
+          cwd,
           env: {
             ...process.env,
             HOME: home,
             USERPROFILE: home,
+            CODEX_HOME: '',
             AIVV_CODEX_ROOT_OVERRIDE: codexRoot,
             AIVV_PLUGIN_SOURCE_ROOT: source,
             AIVV_ROOT: canonicalPluginRoot,
@@ -72,8 +86,8 @@ function createRunners() {
   return runners;
 }
 
-function run(runner, codexRoot, home, args, source = pluginRoot) {
-  const result = runner.invoke(codexRoot, home, args, source);
+function run(runner, codexRoot, home, args, source = pluginRoot, options = {}) {
+  const result = runner.invoke(codexRoot, home, args, source, options);
   return { ...result, output: `${result.stdout ?? ''}${result.stderr ?? ''}` };
 }
 
@@ -101,6 +115,97 @@ function verifyInstalledRuntime(codexRoot) {
   }
 }
 
+// Codex reads these files as UTF-8 and does not load a skill that starts with a byte-order mark.
+function verifyInstalledText(codexRoot) {
+  const text = (...file) => readFileSync(path.join(...file), 'utf8').replaceAll('\r\n', '\n');
+  for (const role of ['reviewer', 'investigator']) {
+    const profile = text(codexRoot, `agents/aivv-${role}.toml`);
+    assert.ok(profile.startsWith(`name = "aivv-${role}"\n`), `the ${role} profile must start with its name`);
+    assert.ok(profile.includes(text(canonicalPluginRoot, `.aivv/prompts/${role}-role.md`)), `the ${role} profile must hold the exact role text`);
+  }
+  assert.equal(text(codexRoot, 'skills/aivv-methodology/SKILL.md'),
+    text(canonicalPluginRoot, 'skills/methodology/SKILL.md').replace('name: methodology\n', 'name: aivv-methodology\n'));
+
+  for (const [skill, source] of [['aivv', 'aivv'], ['aivv-fix', 'aivv-fix'], ['aivv-view', 'aivv-view'],
+    ['aivv-calibrate', 'aivv-calibrate'], ['aivv-methodology', 'methodology']]) {
+    const installed = path.join(codexRoot, 'skills', skill);
+    assert.deepEqual(readdirSync(installed).sort(), ['.aivv', ...readdirSync(path.join(canonicalPluginRoot, 'skills', source))].sort(),
+      `${skill} must be the shipped skill plus the files that find the runtime`);
+    assert.deepEqual(readdirSync(path.join(installed, '.aivv')).sort(), ['runtime-root.md', 'runtime-root.mjs'],
+      `${skill} must use the shared runtime instead of carrying a copy`);
+  }
+}
+
+function snapshot(root) {
+  return readdirSync(root, { recursive: true }).sort().map((name) => {
+    const file = path.join(root, name);
+    return [name, statSync(file).isFile() ? createHash('sha256').update(readFileSync(file)).digest('hex') : 'folder'];
+  });
+}
+
+function backups(codexRoot) {
+  return readdirSync(codexRoot).filter((name) => name.startsWith('.aivv-install-backup'));
+}
+
+// An upgrade that stops half way must give the old installation back.
+function verifyRecovery(runner) {
+  const codexRoot = path.join(temporaryRoot, runner.name, 'recovery-codex');
+  const home = path.join(temporaryRoot, runner.name, 'home');
+  const install = (args, move) => run(runner, codexRoot, home, args, pluginRoot, { move });
+  const setAside = 'previous/skills/aivv-view';
+  const putInPlace = 'stage*aivv-investigator.toml';
+
+  assert.equal(install([]).status, 0);
+  writeFileSync(path.join(codexRoot, 'skills/aivv/LOCAL.md'), 'local edit\n');
+  const before = snapshot(codexRoot);
+
+  const failures = [[setAside, 1, 'exit 1', "throw 'file in use'"], [putInPlace, 1, 'exit 1', "throw 'disk full'"]];
+  if (runner.name === 'shell') {
+    failures.push([putInPlace, 129, 'kill -HUP $PPID'], [putInPlace, 130, 'kill -INT $PPID'], [putInPlace, 143, 'kill -TERM $PPID']);
+  }
+  for (const [of, status, shell, powerShell] of failures) {
+    const stopped = install(['--force'], { of, shell, powerShell });
+    assert.equal(stopped.status, status, `${runner.name}: ${shell} at ${of}: ${stopped.output}`);
+    assert.deepEqual(snapshot(codexRoot), before, `${runner.name}: ${shell} at ${of} must leave the old installation unchanged`);
+  }
+
+  // Nothing can clean up after a kill: the old files stay in a backup that a later run can prune.
+  const killed = install(['--force'], { of: setAside, shell: 'kill -KILL $PPID', powerShell: 'Stop-Process -Id $PID -Force' });
+  assert.notEqual(killed.status, 0);
+  const [interrupted] = backups(codexRoot);
+  assert.equal(readFileSync(path.join(codexRoot, interrupted, 'previous/skills/aivv/LOCAL.md'), 'utf8'), 'local edit\n');
+  assert.match(readFileSync(path.join(codexRoot, interrupted, 'README.txt'), 'utf8'), /To restore an entry/);
+  const repaired = install(['--force', '--keep-backups', '1']);
+  assert.equal(repaired.status, 0, `${runner.name}: install after a kill failed: ${repaired.output}`);
+  verifyInstalledRuntime(codexRoot);
+  assert.equal(backups(codexRoot).length, 1);
+  assert.equal(existsSync(path.join(codexRoot, interrupted)), false, 'an interrupted backup must be pruned like any other');
+}
+
+// --scope project installs into the folder it is run from, and never into an AIVV checkout.
+function verifyProjectScope(runner) {
+  const runnerRoot = path.join(temporaryRoot, runner.name);
+  const checkout = path.join(runnerRoot, 'AIVV');
+  const otherCheckout = path.join(runnerRoot, 'AIVV copy');
+  const project = path.join(runnerRoot, 'my project');
+  mkdirSync(path.join(otherCheckout, 'plugin/.aivv'), { recursive: true });
+  writeFileSync(path.join(otherCheckout, 'plugin/.aivv/runtime-root.mjs'), '');
+  for (const part of ['plugin', 'scripts']) cpSync(path.join(repoRoot, part), path.join(checkout, part), { recursive: true });
+  mkdirSync(project, { recursive: true });
+  const install = (cwd) => run(runner, '', path.join(runnerRoot, 'home'), ['--scope', 'project'], '', { checkout, cwd });
+
+  for (const cwd of [checkout, path.join(checkout, 'plugin'), otherCheckout]) {
+    const refused = install(cwd);
+    assert.notEqual(refused.status, 0, `${runner.name}: --scope project must refuse ${cwd}`);
+    assert.match(refused.output, /AIVV checkout/);
+    assert.equal(existsSync(path.join(cwd, '.codex')), false);
+  }
+  const installed = install(project);
+  assert.equal(installed.status, 0, `${runner.name}: project install failed: ${installed.output}`);
+  verifyInstalledRuntime(path.join(project, '.codex'));
+  assert.deepEqual(readdirSync(checkout).sort(), ['plugin', 'scripts'], 'a project install must not write into the AIVV checkout');
+}
+
 function verifyRunner(runner) {
   const runnerRoot = path.join(temporaryRoot, runner.name);
   const codexRoot = path.join(runnerRoot, 'codex-home');
@@ -122,6 +227,7 @@ function verifyRunner(runner) {
   assert.doesNotMatch(fresh.output, /Backed up existing AIVV destinations/);
   assert.match(readFileSync(reviewerProfile, 'utf8'), /sandbox_mode = "read-only"/);
   verifyInstalledRuntime(codexRoot);
+  verifyInstalledText(codexRoot);
 
   const localSkillEdit = path.join(codexRoot, 'skills/aivv/LOCAL.md');
   writeFileSync(localSkillEdit, 'keep this local edit in the backup\n');
@@ -240,9 +346,7 @@ function verifyRunner(runner) {
   assert.equal(existsSync(path.join(agentsBackupRoot, 'previous/skills/aivv')), false, '--agents-only must not back up skills/');
   assert.equal(readFileSync(untouchedSkill, 'utf8'), 'keep existing skill untouched\n');
   assert.equal(existsSync(path.join(agentsOnlyRoot, 'aivv-runtime')), false, '--agents-only --force must not create aivv-runtime/');
-  if (runner.name === 'shell') {
-    assert.match(path.basename(agentsBackupRoot), /^\.aivv-install-backup\.\d{8}T\d{6}Z-[A-Za-z0-9]+$/);
-  }
+  assert.match(path.basename(agentsBackupRoot), /^\.aivv-install-backup\.\d{8}T\d{6}Z-[A-Za-z0-9]+$/);
 
   // Backup retention keeps N newest verified backups and ignores unverified/unrelated dirs.
   const retentionRoot = path.join(runnerRoot, 'retention-codex');
@@ -287,11 +391,17 @@ function verifyRunner(runner) {
 try {
   cpSync(canonicalPluginRoot, pluginRoot, { recursive: true });
   const runners = createRunners();
-  const requiredRunner = process.platform === 'win32' ? 'powershell' : 'shell';
+  const requiredRunner = requestedPowerShell || process.platform === 'win32' ? 'powershell' : 'shell';
   assert.ok(runners.some((runner) => runner.name === requiredRunner), `${requiredRunner} is required to test the Codex installer`);
-  for (const runner of runners) verifyRunner(runner);
+  for (const runner of runners) {
+    verifyRunner(runner);
+    // Windows users run the PowerShell installer; signals and mv work differently in Git Bash.
+    if (runner.name === 'shell' && process.platform === 'win32') continue;
+    verifyRecovery(runner);
+    verifyProjectScope(runner);
+  }
 } finally {
   rmSync(temporaryRoot, { recursive: true, force: true });
 }
 
-console.log('Codex installer: validates runtime sources and installed skills, and backs up AIVV paths before upgrades');
+console.log('Codex installer: validates runtime sources and installed skills, backs up AIVV paths before upgrades, and gives them back when an upgrade stops');

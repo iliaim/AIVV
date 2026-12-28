@@ -134,11 +134,11 @@ When code is in the confirmed scope, for each encountered construct class verify
 
 | Construct | Required companion to verify |
 |-----------|------------------------------|
-| `async` function/method touching network, clipboard, storage, or IndexedDB | `try/catch` with a user-facing error path (not silent swallow) |
+| `async` function/method touching network, clipboard, storage, or IndexedDB | The failure reaches a handler that tells the user: here, in a caller, in an error boundary, or in the data library's error state. Do not ask for a local `try/catch` that hides it from them |
 | `useEffect` / `onMounted` / equivalent lifecycle hook registering a timer, event listener, WebSocket, or subscription | Cleanup teardown (`return () => { ... }` / explicit remove/close/unsubscribe call) |
 | New file added under `lib/`, `utils/`, or `helpers/` directory where the project has a test coverage gate | Corresponding test file at the expected path |
-| `await`-ed Web API call (`navigator.clipboard`, `navigator.vibrate`, `IntersectionObserver`, `ResizeObserver`, `requestFullscreen`, etc.) | Feature availability guard (`'x' in navigator` / `typeof X !== 'undefined'`) |
-| New interactive element added (button, input, select, textarea, or custom control) | Accessible label (`aria-label`, `<label for>`, or `aria-labelledby`) |
+| Call to a Web API that some target browsers or contexts lack (`navigator.clipboard` needs HTTPS; `navigator.vibrate`; `requestFullscreen`) | A guard or a handled rejection. Observers need one only for server rendering or older targets |
+| New interactive element added (button, input, select, textarea, or custom control) | An accessible name: visible text, a wrapping or linked `<label>`, `aria-labelledby` or `aria-label` |
 
 #### Runtime Correctness (when code changes exist)
 

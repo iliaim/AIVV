@@ -72,6 +72,16 @@ try {
     pluginRoot,
     'PLUGIN_ROOT should identify the active plugin package before a legacy user runtime',
   );
+  // Other tools use these names too, and a project can have its own .aivv folder.
+  const unrelatedRoot = path.join(temporaryRoot, 'unrelated');
+  mkdirSync(path.join(unrelatedRoot, '.aivv'), { recursive: true });
+  for (const name of ['CLAUDE_PLUGIN_ROOT', 'PLUGIN_ROOT']) {
+    assert.equal(
+      resolve(pluginResolver, { [name]: unrelatedRoot, skillDir: pluginSkill }),
+      pluginRoot,
+      `${name} must not select a folder that is not an AIVV package`,
+    );
+  }
 
   const installedSkill = path.join(codexHome, 'skills', 'aivv');
   mkdirSync(installedSkill, { recursive: true });
@@ -194,6 +204,7 @@ try {
     for (const [result, expected] of [
       [bootstrap(linkedSkillDir(profile), '../../.aivv/runtime-root.md'), vendoredRoot],
       [bootstrap(local, '.aivv/runtime-root.md'), standaloneRuntime],
+      [bootstrap(local, '.aivv/runtime-root.md', { CLAUDE_PLUGIN_ROOT: unrelatedRoot, PLUGIN_ROOT: unrelatedRoot }), standaloneRuntime],
     ]) {
       assert.equal(result.status, 0, result.stderr);
       assert.equal(result.stdout.trim(), expected);

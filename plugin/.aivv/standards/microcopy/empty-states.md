@@ -2,31 +2,9 @@
 
 Part of [.aivv/standards/microcopy/](README.md) (MC-022..025).
 
-### MC-022: Empty states explain what the user will see + how to create the first item
+### MC-022: Empty states explain what the user will see + how to create the first item (see UX-010)
 
-**Severity**: MAJOR
-**Rationale**: A bare "No data" tells the user nothing. Effective empty states explain (a) what populates this surface normally, (b) the action the user can take to create the first item. NN/g's empty-state research correlates well-designed empty states with ~30% higher first-action conversion.
-**Source**: https://www.nngroup.com/articles/empty-state-interface-design/
-
-**The rule**: Every empty list/table/grid has at least: a one-sentence explanation of what would normally appear, and a primary CTA (or instruction if no CTA is appropriate) for creating the first item.
-
-**Code patterns to flag**:
-- `{data.length === 0 && <p>No data</p>}` — minimal empty state with no context or CTA
-- `<EmptyState message="Nothing here" />` — same pattern, slightly nicer phrasing, still missing the first-action prompt
-- Empty states that only render an illustration with no text
-
-**Correct pattern**:
-```jsx
-{projects.length === 0 && (
-  <EmptyState
-    title="No projects yet"
-    description="Projects organize your work into shareable boards."
-    cta={<Button>Create your first project</Button>}
-  />
-)}
-```
-
-**Quick-fix hint**: An empty state should make a first-time user understand the feature in 5 seconds.
+Same rule as [UX-010](../ui-ux/state-handling.md); use and cite that one.
 
 ---
 
@@ -34,7 +12,7 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-022..025).
 
 **Severity**: MINOR
 **Rationale**: A bare "No results" after a search leaves users unsure whether they typed the query wrong, the data doesn't exist, or the system failed. Naming the query in the empty state confirms the system received and processed the input.
-**Source**: https://www.nngroup.com/articles/search-no-results/
+**Source**: https://www.nngroup.com/articles/search-no-results-serp/
 
 **The rule**: Empty states for filtered/searched lists name the active filter or query and offer a clear "clear / reset" affordance.
 
@@ -52,7 +30,7 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-022..025).
 
 **Severity**: POLISH
 **Rationale**: Persistent empty state ("you've never created any projects") and transient empty state ("no notifications today") are different states with different affordances. Confusing them — implying permanence when the state is transient — frustrates users.
-**Source**: https://www.shopify.com/polaris/components/empty-state
+**Source**: https://www.nngroup.com/articles/empty-state-interface-design/
 
 **The rule**: Persistent empty states focus on "create the first one". Transient empty states focus on "what would normally appear" and optionally a refresh affordance.
 
@@ -66,16 +44,6 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-022..025).
 
 ---
 
-### MC-025: Don't dead-end the user — empty states have a path forward
+### MC-025: Don't dead-end the user — empty states have a path forward (see UX-010)
 
-**Severity**: MINOR
-**Rationale**: An empty state with no actionable affordance (no CTA, no clear-filter, no help link) is a dead end. The user is told "nothing here" and given nothing to do.
-**Source**: https://material.io/design/communication/empty-states.html
-
-**The rule**: Empty states offer at least one of: (a) a primary CTA to create the missing content, (b) a clear-filter / reset affordance, (c) a link to documentation or support, (d) a refresh action for transient empty states.
-
-**Code patterns to flag**: Empty states that render only text/illustration with no interactive element.
-
-**Correct pattern**: Pair every empty state with the most-relevant single action.
-
-**Quick-fix hint**: After reading the empty state, the user should know what button to click next.
+Same rule as [UX-010](../ui-ux/state-handling.md); use and cite that one.

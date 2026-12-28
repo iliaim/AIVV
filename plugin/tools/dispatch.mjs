@@ -28,15 +28,12 @@
 
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { assessProviderTrust, redactProviderDiagnostic, writeProviderTrustMemory } from './provider-trust.mjs';
+import { assessProviderTrust, redactProviderDiagnostic } from './provider-trust.mjs';
 import { assertProviderAdapterParity, providerIds, validateProviderCatalog } from './provider-registry.mjs';
-
-const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
-const AIVV_ROOT = dirname(SCRIPT_DIR);
 
 // Run the CLI only when executed directly, so tests can import helpers without reading
 // stdin or dispatching. Compare real paths: Node resolves symlinks in import.meta.url but
@@ -102,7 +99,6 @@ function splitListArg(value) {
 }
 
 const args = parseArgs(IS_CLI ? process.argv.slice(2) : []);
-const PROVIDER_PROMPT_MAX_BYTES = Number.parseInt(process.env.AIVV_PROVIDER_PROMPT_MAX_BYTES || '0', 10);
 
 // Post-parse arg validation: guard against NaN from missing-value args (e.g., --timeout with no value)
 if (!Number.isFinite(args.timeout) || args.timeout <= 0) {
@@ -364,78 +360,23 @@ function remediationForFailureClass(failureClass) {
   return 'Inspect provider stderr and retry after resolving the underlying provider failure.';
 }
 
-// ── Provider role/methodology prompt pack ─────────────────────────────────
-const PROMPT_PACK_SENTINEL = '## AIVV Provider Role/Methodology Prompt Pack';
-const PROVIDER_REVIEWER_ROLE_PATH = '.aivv/prompts/reviewer-role.md';
-const PROVIDER_METHODOLOGY_PATH = 'skills/methodology/SKILL.md';
-
-function readRepoText(relPath) {
-  const direct = join(AIVV_ROOT, relPath);
-  if (existsSync(direct)) return readFileSync(direct, 'utf8');
-  return readFileSync(join(AIVV_ROOT, 'plugin', relPath), 'utf8');
-}
-
+// ── What is sent, and where ───────────────────────────────────────────────
 function sha256Text(text) {
   return createHash('sha256').update(text || '').digest('hex');
-}
-
-function stripFrontmatter(text) {
-  if (!text.startsWith('---\n')) return text.trim();
-  const end = text.indexOf('\n---\n', 4);
-  return end === -1 ? text.trim() : text.slice(end + 5).trim();
-}
-
-function buildProviderPromptPack(coldPrompt) {
-  const trimmed = coldPrompt.trimStart();
-  if (trimmed.startsWith(PROMPT_PACK_SENTINEL)) return coldPrompt;
-  const reviewerRole = stripFrontmatter(readRepoText(PROVIDER_REVIEWER_ROLE_PATH));
-  const methodology = stripFrontmatter(readRepoText(PROVIDER_METHODOLOGY_PATH));
-
-  return [
-    PROMPT_PACK_SENTINEL,
-    '',
-    `Source: ${PROVIDER_REVIEWER_ROLE_PATH}`,
-    '',
-    reviewerRole,
-    '',
-    `Source: ${PROVIDER_METHODOLOGY_PATH}`,
-    '',
-    methodology,
-    '',
-    'Provider transport note: the sections above are source-derived AIVV reviewer role and operational methodology content, included because provider subprocesses do not receive native AIVV subagent skill preload.',
-    '',
-    'The Step 4 cold prompt below is expected to include Review Dispatch Metadata near the top and include these dispatch metadata fields in the prompt body: Reviewer label, Review mode, Lens, and Capability degradations. Use those fields to identify your reviewer slot and any dispatch limitations.',
-    '',
-    'The provider structured-output JSON is the machine-readable sidecar for provider transport, parsing, and synthesis; it is not a replacement for AIVV review methodology. Apply the methodology first, then encode the resulting findings in the provider-requested structured-output format.',
-    '',
-    'A [REDACTED:...] marker stands for a secret that AIVV removed before sending this prompt. It is not in the reviewed file. Report a secret written into the code, not the marker.',
-    '',
-    '## Step 4 Cold Prompt',
-    '',
-    coldPrompt,
-  ].join('\n');
-}
-
-function includedPromptPackSources(sourceList) {
-  const sources = [
-    PROVIDER_REVIEWER_ROLE_PATH,
-    PROVIDER_METHODOLOGY_PATH,
-    ...sourceList,
-  ];
-  return [...new Set(sources.filter(Boolean))];
 }
 
 function buildProviderDisclosure({ prompt, consented }) {
   return {
     provider: args.provider,
     model: args.model,
+    model_source: args.modelSource,
     reviewer_id: args.reviewerId,
     evidence_classes: args.evidenceClasses,
     destination_shape: destinationShapeForArgs(),
     auth_mode: args.authMode,
     prompt_sha256: sha256Text(prompt),
     prompt_bytes: Buffer.byteLength(prompt, 'utf8'),
-    source_list: includedPromptPackSources(args.sourceList),
+    source_list: args.sourceList,
     consent_source: consented ? 'cli-flag:--provider-egress-consent' : 'absent',
   };
 }
@@ -449,19 +390,6 @@ function destinationShapeForArgs() {
 function printProviderTrustBlock(report) {
   process.stderr.write('[AIVV] PROVIDER_TRUST_BLOCKED: refusing to invoke provider ' + args.provider + ' because provider trust policy blocked prompt sources.\n');
   process.stderr.write('[AIVV PROVIDER_TRUST] ' + JSON.stringify(report) + '\n');
-}
-
-function enforceProviderPromptLimit(prompt) {
-  if (PROVIDER_PROMPT_MAX_BYTES === 0) return;
-  if (!Number.isFinite(PROVIDER_PROMPT_MAX_BYTES) || PROVIDER_PROMPT_MAX_BYTES < 0) {
-    process.stderr.write('[AIVV] PROVIDER_PROMPT_LIMIT_INVALID: AIVV_PROVIDER_PROMPT_MAX_BYTES must be a non-negative integer\n');
-    process.exit(4);
-  }
-  const promptBytes = Buffer.byteLength(prompt, 'utf8');
-  if (promptBytes > PROVIDER_PROMPT_MAX_BYTES) {
-    process.stderr.write('[AIVV] PROVIDER_PROMPT_TOO_LARGE: ' + promptBytes + ' bytes exceeds limit ' + PROVIDER_PROMPT_MAX_BYTES + '\n');
-    process.exit(9);
-  }
 }
 
 // ── Log entry (content hashed, never verbatim) ────────────────────────────
@@ -480,9 +408,13 @@ async function makeLogEntry(fields) {
 // Whether the CLI starts at all. Sign-in, quota and model access only show on dispatch.
 function isCLIAvailable(command) {
   return new Promise(resolve => {
-    const child = spawn(command, ['--version'], { stdio: 'ignore', timeout: 15000, killSignal: 'SIGKILL' });
-    child.on('error', () => resolve(false));
-    child.on('close', code => resolve(code === 0));
+    const child = spawn(command, ['--version'], { stdio: 'ignore' });
+    // Not spawn's own timeout option: when the CLI is missing, its timer keeps running and
+    // this process waits for it.
+    const timer = setTimeout(() => child.kill('SIGKILL'), 15000);
+    const done = available => { clearTimeout(timer); resolve(available); };
+    child.on('error', () => done(false));
+    child.on('close', code => done(code === 0));
   });
 }
 
@@ -1180,19 +1112,16 @@ async function main() {
   }
 
   const startMs = Date.now();
-  const coldPrompt = await readStdin();
-  if (!coldPrompt.trim()) {
+  const providerPrompt = await readStdin();
+  if (!providerPrompt.trim()) {
     process.stderr.write('[AIVV] Empty prompt received on stdin\n');
     process.exit(9);
   }
-  const providerPrompt = buildProviderPromptPack(coldPrompt);
-  enforceProviderPromptLimit(providerPrompt);
   const disclosure = buildProviderDisclosure({
     prompt: providerPrompt,
     consented: args.providerEgressConsent,
   });
   const trustDecision = assessProviderTrust({
-    root: AIVV_ROOT,
     provider: args.provider,
     model: args.model,
     authMode: args.authMode,
@@ -1227,12 +1156,6 @@ async function main() {
   if (!providerTrust.allowed) {
     printProviderTrustBlock(providerTrust);
     process.exit(9);
-  }
-
-  for (const warning of providerTrust.warnings) {
-    if (warning.code === 'PROVIDER_TRUST_CHANGED') {
-      process.stderr.write('[AIVV] PROVIDER_TRUST_CHANGED: provider/auth/evidence trust signature changed since last approved dispatch.\n');
-    }
   }
 
   // One request. In test mode the answer comes from the environment, not from a provider.
@@ -1275,10 +1198,6 @@ async function main() {
 
   const durableResponse = normalizeProviderResponseForDurableOutput(answer.value);
   const durationMs = Date.now() - startMs;
-  // The saved record only powers a later "trust changed" warning. Losing it must not
-  // cost the findings, which the provider has already been paid for.
-  try { writeProviderTrustMemory(providerTrust); }
-  catch (err) { process.stderr.write('[AIVV] PROVIDER_TRUST_MEMORY_NOT_SAVED: ' + providerDiagnostic(err.message) + '\n'); }
   // Create log entry with hashed prompt/response (never log content verbatim)
   const logEntry = await makeLogEntry({
     timestamp: new Date().toISOString(),

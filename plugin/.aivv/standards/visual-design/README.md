@@ -42,8 +42,8 @@ These route to `visual-verification-triggers/` triggers and `runtime-visual.md` 
 | web.dev | https://web.dev/ | CSS modern features (Learn courses), performance-conscious motion, responsive |
 | MDN | https://developer.mozilla.org/ | CSS reference (Logical Properties, aspect-ratio, gap, color, font-display, etc.) |
 | Material Symbols | https://fonts.google.com/icons | Icon family guidance |
-| W3C TR | https://www.w3.org/TR/css-color-4/ | CSS Color Module Level 4 (modern color syntax — color-mix, lab, oklch) |
+| W3C TR | https://www.w3.org/TR/css-color-4/ | CSS Color Module Level 4 (`lab()`, `oklch()`; `color-mix()` is in Level 5) |
 | WebKit blog | https://webkit.org/blog/7929/designing-websites-for-iphone-x/ | Safe-area-inset / notched-device viewport (canonical introduction) |
 | Smashing Magazine | https://www.smashingmagazine.com/2015/01/designing-for-print-with-css/ | Print-stylesheet conventions |
 
-**Citation-grounding policy**: every URL in this directory resolved to HTTP 200 at authoring time. When citing in findings, prefer the most-specific landing page; if a future deep-link 404s due to source-system reorganization, swap to the source-system root + topic-prose and surface the swap in a future cycle's citation-grounding pass.
+**Citing**: prefer the most specific page. When a link is dead, replace it with a page that says the same thing.

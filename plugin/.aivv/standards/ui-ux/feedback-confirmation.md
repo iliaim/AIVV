@@ -8,12 +8,12 @@ Part of [.aivv/standards/ui-ux/](README.md) (UX-012..014).
 **Rationale**: One-click delete without confirmation or undo causes irreversible data loss; the user cannot recover.
 **Source**: https://www.nngroup.com/articles/confirmation-dialog/
 
-**The rule**: Destructive actions (delete, remove, archive-without-trash, send, publish, pay) either (a) open a confirmation dialog that restates the target and consequence, or (b) apply immediately with an Undo affordance visible for at least 5 seconds.
+**The rule**: An action that destroys data, spends money or reaches a wide audience (delete, remove, pay, publish to everyone) either (a) opens a confirmation that names the target and the consequence (MC-026), or (b) can be reversed: an undo toast (UX-013), a trash folder or version history. When it cannot be reversed, (a) is required.
 
 **Code patterns to flag**:
-- `<button onClick={() => deleteItem(id)}>Delete</button>` with no confirm prompt and no undo
-- `confirm("Are you sure?")` — browser default confirm lacks restatement / specificity
-- Undo toast that auto-dismisses in <3s
+- `<button onClick={() => deleteItem(id)}>Delete</button>` with no confirmation and no way back
+- Bulk delete that does not say how many items ("Delete 47 items?")
+- Account deletion with neither a typed confirmation nor a password check
 
 **Correct pattern**:
 ```jsx
@@ -24,35 +24,35 @@ Part of [.aivv/standards/ui-ux/](README.md) (UX-012..014).
   onConfirm={() => deleteProject(project.id)} />
 ```
 
-**Quick-fix hint**: Name the exact target ("Delete project 'Q3 launch'?") and describe the consequence.
+**Quick-fix hint**: For each destructive verb, ask how the user gets the data back after a misclick.
 
 ---
 
-### UX-013: Toast/snackbar notifications must have a minimum 5s dwell and be screen-reader-announceable
+### UX-013: Toast and snackbar notifications must stay long enough to read and be announced
 
 **Severity**: MAJOR
-**Rationale**: Toasts that vanish in 2s leave slow readers / AT users behind; missing aria-live silently excludes screen readers.
-**Source**: https://www.sarasoueidan.com/blog/accessible-notifications-with-aria-live-regions-part-1/
+**Rationale**: A toast that vanishes in two seconds is missed by slow readers and by anyone looking elsewhere. Without a live region, screen-reader users never hear it.
+**Source**: https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable.html, https://www.sarasoueidan.com/blog/accessible-notifications-with-aria-live-regions-part-1/
 
-**The rule**: Auto-dismissing toasts live at least 5 seconds and the container uses `role="status"` with `aria-live="polite"` (or `role="alert"` for errors). **Error/destructive toasts must not auto-dismiss at all** — they persist until the user dismisses them (WCAG 2.2 SC 2.2.1; see also A11Y-035). Toasts containing interactive actions (Undo, Retry) must not auto-dismiss.
+**The rule**: A success or information toast may time out after at least 5 seconds (a rule of thumb, not a WCAG number) if the same information can be found elsewhere. Errors (A11Y-035), and messages the user did not trigger but may have to act on, stay until dismissed. An Undo toast may time out only if the user can also undo elsewhere (trash, history) or extend the time. The toast container is a live region: `role="status"`, or `role="alert"` for errors. A close button is good practice (MC-034), not a WCAG requirement.
 
 **Code patterns to flag**:
 - `setTimeout(() => dismiss(), 2000)` on a toast
 - Toast container with no `role` / `aria-live`
-- Auto-dismissing toast containing an `<button>Undo</button>`
-- Error toast (`variant="destructive"`) with a finite `duration` — must use `Infinity` or no auto-dismiss
+- Error toast with a finite `duration`
+- Undo, or any other information, that exists only in a toast that times out
 
 **Correct pattern**:
 ```jsx
-// Success toast — 5s auto-dismiss OK
-<div role="status" aria-live="polite">Project saved</div>
+// Success: may time out
+<div role="status">Project saved</div>
 
-// Error toast — must persist until dismissed
+// Error: stays until dismissed
 toast({ variant: "destructive", duration: Infinity, ... });
-<div role="alert" aria-live="assertive">Save failed — try again.</div>
+<div role="alert">We couldn't save the project. Try again.</div>
 ```
 
-**Quick-fix hint**: 5s minimum for info toasts; `duration: Infinity` for error toasts; no auto-dismiss when actions are inside.
+**Quick-fix hint**: 5 seconds or more for information, `duration: Infinity` for errors, and a second way to undo.
 
 ---
 

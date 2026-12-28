@@ -2,39 +2,25 @@
 
 Part of [.aivv/standards/interaction-states/](README.md) (IS-024..026).
 
-### IS-024: Navigation must indicate current location
+### IS-024: Navigation must indicate current location (see UX-015)
 
-**Severity**: MINOR
-**Rationale**: Users who can't tell where they are within a navigation hierarchy lose orientation — recognition-over-recall (HEU-NN6) and visibility-of-system-status (HEU-NN1) violations.
-**Source**: https://www.nngroup.com/articles/navigation-current-location/ + WCAG SC 2.4.8 Location
-
-**The rule**: current navigation item is visually distinct (active state) AND signaled to assistive tech via `aria-current="page"`. Breadcrumbs render the active path on hierarchical surfaces.
-
-**Code patterns to flag**:
-- Nav `<a>` items styled identically regardless of current route
-- `<NavLink>` without `aria-current` configuration
-- Multi-level nav without breadcrumbs on deep pages
-
-**Correct pattern**: active class + `aria-current="page"` on current item; breadcrumbs ≥ 2 levels deep.
-
-**Quick-fix hint**: at any page, can you tell where you are without looking at the URL?
+Same rule as [UX-015](../ui-ux/navigation.md); use and cite that one.
 
 ---
 
-### IS-025: Back-nav must preserve form / filter state
+### IS-025: Back-nav must not lose a half-finished form
 
 **Severity**: MAJOR
-**Rationale**: Users who navigate away from a partially-completed form and return expect their work intact. SPA back-nav that resets form state produces data loss.
-**Source**: https://www.nngroup.com/articles/lost-data/ + general SPA UX best practice
+**Rationale**: Users who leave a half-finished form and come back expect their work intact.
+**Source**: https://developer.mozilla.org/en-US/docs/Web/API/Window/beforeunload_event ("listen for `beforeunload` only when users have unsaved changes")
 
-**The rule**: form state and filter state survive back-navigation. URL-driven where possible (`?filter=active`); session-storage backed for in-progress forms; warning prompt on dirty-form navigation.
+**The rule**: In a long or multi-step form, what the user has typed survives going back and forward, or a warning comes before it is lost. A short form needs neither; a warning there only annoys. For filters see UX-022 (`ui-ux/data-performance.md`).
 
 **Code patterns to flag**:
-- Forms backed only by component state with no persistence
-- Filters in component state (lost on route change)
-- Navigation away from dirty forms with no `beforeunload` / framework-equivalent confirm
+- A long or multi-step form kept only in component state, with no saved draft and no warning
+- A `beforeunload` handler that is always active, also when nothing has changed (MINOR)
 
-**Correct pattern**: filters in URL; draft state in session-storage; route-change confirm on dirty forms.
+**Correct pattern**: a draft in session storage (not passwords or card data), or `beforeunload` and the router's equivalent while there are unsaved changes.
 
 **Quick-fix hint**: fill out half the form, navigate away, come back. Is the work intact?
 
@@ -44,15 +30,14 @@ Part of [.aivv/standards/interaction-states/](README.md) (IS-024..026).
 
 **Severity**: MINOR
 **Rationale**: Links that leave the application without indication surprise users — violating user-control (HEU-NN3) and Jakob's-Law convention (HEU-LUX-jakob, lives in `ux-heuristics/laws-of-ux/mental-models.md`).
-**Source**: https://www.nngroup.com/articles/external-links-new-windows/
+**Source**: https://www.nngroup.com/articles/new-browser-windows-and-tabs/
 
-**The rule**: external links visually marked (icon, "External" label) and announced to assistive tech (`aria-label="External link"` or visually-hidden text). If opening in a new tab, communicate that.
+**The rule**: external links visually marked (icon, "External" label) and announced to assistive tech (visually hidden text). If opening in a new tab, communicate that.
 
 **Code patterns to flag**:
-- `<a href="https://other-domain.com">` with no external indicator
-- `target="_blank"` without `rel="noopener noreferrer"`
+- `<a href="https://example.com">` with no external indicator
 - `target="_blank"` without indication ("opens in new tab")
 
-**Correct pattern**: `<a href={url} target="_blank" rel="noopener noreferrer" aria-label="External — opens in new tab">External link <ExternalIcon aria-hidden /></a>`.
+**Correct pattern**: `<a href={url} target="_blank">Billing docs<span className="sr-only"> (opens in new tab)</span> <ExternalIcon aria-hidden="true" /></a>`. An `aria-label` would replace the link text.
 
 **Quick-fix hint**: would the user be surprised when this link launches a new tab or leaves the app?

@@ -23,7 +23,7 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-036..038).
 ### MC-037: Use straight quotes in code, curly quotes in body prose (when project supports it)
 
 **Severity**: POLISH
-**Rationale**: ASCII straight quotes (`'` `"`) in body prose look amateur. Curly quotes (`'` `'` `"` `"`) are the typographic default for English prose. Most modern frameworks support Unicode strings; legacy ASCII-only environments are the exception.
+**Rationale**: ASCII straight quotes (`'` `"`) in body prose look amateur. Curly quotes (`‘` `’` `“` `”`) are the typographic default for English prose.
 **Source**: https://practicaltypography.com/straight-and-curly-quotes.html
 
 **The rule**: Body prose (descriptions, error messages, help text, dialog content) uses curly quotes. Code identifiers, technical exemplars, and user input echoes (where the user typed straight quotes) use straight quotes. Apply consistently per surface.
@@ -32,7 +32,7 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-036..038).
 - Mixed straight + curly quotes in the same prose surface
 - Apostrophes consistently rendered as `'` in user-facing copy ("don't", "you're")
 
-**Correct pattern**: Body: "Don't share your password." Code identifier in prose: `"const x = 1"` (straight, monospace).
+**Correct pattern**: Body: `Don’t share your password.` Code identifier in prose: `"const x = 1"` (straight, monospace).
 
 **Quick-fix hint**: If the prose is for human reading, use curly quotes. If it's reproducing code, use straight.
 
