@@ -37,11 +37,11 @@ const LIKELIHOOD_TIERS = ["CERTAIN", "PROBABLE", "POSSIBLE", "UNLIKELY"];
 
 function usage() {
   return [
-    "Usage: node <AIVV_ROOT>/tools/aivv-calibrate.mjs [--lens <lens>] [--target <dir>] [--all-lenses] [--raw]",
+    "Usage: node <AIVV_ROOT>/tools/aivv-calibrate.mjs [--lens <lens> | --all-lenses] [--target <dir> | --context <target.json>] [--raw]",
     "       node <AIVV_ROOT>/tools/aivv-calibrate.mjs --migrate [--lens <lens> | --all-lenses] [--target <dir>]",
     "",
-    "Reads external target calibration plus uncovered read-only legacy shared files/shards",
-    "calibration analytics (union of legacy shared file + per-invocation shards).",
+    "Reports on one project's calibration records: its external store, plus any legacy",
+    ".aivv/calibration files that have not been imported into it. Reading changes nothing.",
     "",
     "--migrate relocates a legacy <lens>.jsonl to <lens>/legacy.jsonl (git-aware, idempotent).",
   ].join("\n");
@@ -305,12 +305,12 @@ function analyze(target, lens, records) {
 
 function formatRate(item) {
   if (item.insufficient_data) return `insufficient_data (N=${item.n}, threshold=${item.threshold})`;
-  return `${Math.floor(item.value * 100)}% (N=${item.n})`;
+  return `${Math.round(item.value * 100)}% (N=${item.n})`;
 }
 
 function formatLikelihood(item) {
   if (typeof item.rate === "number") {
-    return `${item.manifestation_observed}/${item.n} manifestation observed (${Math.floor(item.rate * 100)}%)`;
+    return `${item.manifestation_observed}/${item.n} manifestation observed (${Math.round(item.rate * 100)}%)`;
   }
   return `${item.manifestation_observed}/${item.n} manifestation observed (insufficient_data; threshold=${item.rate.threshold})`;
 }
@@ -342,7 +342,7 @@ function formatHuman(result, emptyCorpus) {
   if (!result.off_schema_kinds) lines.push("  All records on-schema.");
   else for (const [kind, count] of Object.entries(result.off_schema_kinds)) lines.push(`  ${kind}: ${count} - operator-extension; consider proposing schema graduation if pattern persists`);
   lines.push("", `Trade-offs accepted (heuristic by-design / deliberate / intentional substring): ${result.trade_offs_accepted}`);
-  lines.push("", "Scope: target-only (single corpus). Cross-project aggregation deferred to v0.3.");
+  lines.push("", "Scope: this project only. AIVV does not combine calibration across projects.");
   return lines.join("\n");
 }
 
