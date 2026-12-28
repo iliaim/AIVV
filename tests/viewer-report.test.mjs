@@ -1,0 +1,417 @@
+// What a person sees when they open saved reviews. One store holds most cases, and one run of
+// `--browser` renders them all.
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { after, before, describe, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const runtime = fileURLToPath(new URL('../plugin', import.meta.url));
+const viewer = path.join(runtime, 'skills/aivv-view/scripts/view.sh');
+const hasJq = spawnSync('bash', ['-c', 'command -v jq'], { stdio: 'ignore' }).status === 0;
+const skip = process.platform === 'win32' || !hasJq ? 'requires POSIX Bash and jq' : false;
+
+const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'aivv-view-report-')));
+after(() => rmSync(root, { recursive: true, force: true }));
+const store = path.join(root, 'store');
+
+const save = (directory, name, value) => {
+  mkdirSync(directory, { recursive: true });
+  writeFileSync(path.join(directory, name), typeof value === 'string' ? value : JSON.stringify(value));
+};
+const saveReview = (review, directory = store) => save(directory, `review-${review.id}.json`, {
+  status: 'completed', lens: 'code', reviewers: 1, review_mode: 'cold_single_review', findings: [], warnings: [], ...review,
+});
+const saveFix = (fix, directory = store) => save(directory, `fix-${fix.id}.json`, { status: 'completed', ...fix });
+
+const environment = {
+  PATH: process.env.PATH, HOME: root, TMPDIR: root, TZ: 'America/New_York', AIVV_HEADLESS: '1',
+  XDG_STATE_HOME: path.join(root, 'xdg'), XDG_CACHE_HOME: path.join(root, 'cache'),
+};
+function bash(script, args, extra = { AIVV_ROOT: runtime }) {
+  const result = spawnSync('bash', [script, ...args], { cwd: root, encoding: 'utf8', timeout: 60_000, env: { ...environment, ...extra } });
+  assert.ifError(result.error);
+  return result;
+}
+function view(args, extra) {
+  const result = bash(viewer, args, extra);
+  assert.equal(result.status, 0, result.stderr);
+  return result.stdout;
+}
+const envelope = (id, directory = store) => JSON.parse(view([id, '--json', '--state-dir', directory]));
+
+// The text of a page, without its style and script.
+const textOf = (html) => html.replace(/<(style|script)>[\s\S]*?<\/\1>|<[^>]+>/g, ' ')
+  .replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&')
+  .replace(/\s+/g, ' ');
+// These texts in the order in which the page has them, without the missing ones.
+const found = (page, texts) => texts.filter((text) => page.includes(text)).sort((a, b) => page.indexOf(a) - page.indexOf(b));
+
+const CLEAN = '2026-01-01T09-00-00-aaaa';
+saveReview({ id: CLEAN, invoked_at: '2026-01-01T09:00:00.000Z' });
+
+const FAILED = '2026-01-02T09-00-00-bbbb';
+saveReview({
+  id: FAILED,
+  invoked_at: '2026-01-02T09:00:00.000Z',
+  status: 'failed',
+  reviewer_roster: [{ label: 'r1', display_name: 'Reviewer 1', status: 'failed', status_reason: 'Timed out.' }],
+});
+
+const UNREADABLE = '2026-01-03T09-00-00-cccc';
+save(store, `review-${UNREADABLE}.json`, '{"id": "2026-01-03T09-00-00-cccc", "finding');
+
+// Two fix sessions. The first needed two attempts at F001 and settled F001 to F003. The
+// second fixed F004 and says nothing about the others.
+const FIXED = '2026-01-04T09-00-00-dddd';
+const saveFixed = (directory) => {
+  saveReview({
+    id: FIXED,
+    invoked_at: '2026-01-04T09:00:00.000Z',
+    fix_invocation_id: '2026-01-04T11-00-00-0002',
+    findings: ['F001', 'F002', 'F003', 'F004', 'F005'].map((id) => ({ id, severity: 'MAJOR', file: 'src/a.js', summary: `Problem ${id}.` })),
+  }, directory);
+  saveFix({
+    id: '2026-01-04T10-00-00-0001',
+    source_review_id: FIXED,
+    invoked_at: '2026-01-04T10:00:00.000Z',
+    findings_addressed: ['F001', 'F001-cls1', 'F002', 'F003-sib1'],
+    changes_summary: [
+      { finding_id: 'F001', file: 'src/a.js', change: 'Escaped the value by hand.', fix_outcome: 'regression-introduced' },
+      { finding_id: 'F001', file: 'src/a.js', change: 'Bound the value.', fix_outcome: 'resolved' },
+      { finding_id: 'F001', file: 'src/db.js', change: 'Added a query helper.', fix_outcome: 'resolved' },
+      { finding_id: 'F001-cls1', file: 'src/b.js', change: 'Bound the same value here.', fix_outcome: 'abandoned' },
+      { finding_id: 'F002', file: 'src/c.js', change: 'Hashed the password.', fix_outcome: 'resolved' },
+      { finding_id: 'F003-sib1', file: 'src/d.js', change: 'Same change in a sibling.', fix_outcome: 'resolved' },
+    ],
+    verification_cycles: [
+      { finding_id: 'F001', status: 'needs_rework', verifier: 'v', evidence: 'The count query was still open.' },
+      { finding_id: 'F001', status: 'verified_resolved', verifier: 'v', evidence: 'All 14 cases return no rows.' },
+    ],
+    final_dispositions: [
+      { finding_id: 'F001', disposition: 'closed' },
+      { finding_id: 'F001-cls1', disposition: 'needs_rework' },
+      { finding_id: 'F002', disposition: 'closed_with_residual_risk', residual_risk: 'Old hashes stay until the next login.' },
+      { finding_id: 'F003', disposition: 'deferred', rationale: 'Needs a shared store.' },
+      { finding_id: 'F003-sib1', disposition: 'closed' },
+    ],
+  }, directory);
+  saveFix({
+    id: '2026-01-04T11-00-00-0002',
+    source_review_id: FIXED,
+    invoked_at: '2026-01-04T11:00:00.000Z',
+    findings_addressed: ['F004'],
+    changes_summary: [{ finding_id: 'F004', file: 'src/e.js', change: 'Return a plain 400.' }],
+  }, directory);
+};
+saveFixed(store);
+
+// Two reviewers, one finding with a saved decision and one without, at night in New York.
+const OPEN = '2026-07-05T03-30-00-eeee';
+saveReview({
+  id: OPEN,
+  invoked_at: '2026-07-05T03:30:00.000Z',
+  completed_at: '2026-07-05T03:36:10.000Z',
+  reviewers: 2,
+  review_mode: 'cold_multi_review',
+  reviewer_roster: ['Reviewer 1', 'Reviewer 2'].map((display_name) => ({ label: display_name, display_name, status: 'completed', finding_refs: ['F001'] })),
+  findings: [
+    { id: 'F002', severity: 'POLISH', summary: 'The readme can name the test command.' },
+    {
+      id: 'F001', severity: 'CRITICAL', category: 'code-bug', confidence: 'HIGH', file: 'src/search.js', line: 12, agreement: 'unanimous',
+      summary: 'Search builds SQL from user text.',
+      impact: 'Anyone can read every row.',
+      severity_rationale: 'Reachable without a login.',
+      evidence: [{ kind: 'internal-repo', ref: 'src/search.js:12', excerpt: 'db.query(prefix + q)' }],
+      suggested_action: 'Bind the value.',
+      verification_path: 'Send a quote and expect no rows.',
+    },
+  ],
+});
+save(store, `decisions-${OPEN}.json`, {
+  schema_version: 1, review_id: OPEN, decisions: [{ finding_id: 'F001', decision: 'defer', notes: 'After the release.' }],
+});
+
+// Older records hold plain text where newer ones hold objects.
+const OLD = '2026-01-06T09-00-00-ffff';
+saveReview({
+  id: OLD,
+  invoked_at: '2026-01-06T09:00:00.000Z',
+  review_scope: { evidence_sources: ['The diff of main.'] },
+  findings: ['No id and no fields.', { id: 'F001', severity: 'HIGH', summary: 'Old finding.', evidence: 'Line 3 of a.js.', grounded_by: ['RFC 9110'], devils_advocate_signals: ['Could be on purpose.'] }],
+});
+
+// Text from a reviewed project can try to act on the reader's browser or terminal.
+const HOSTILE = '2026-01-07T09-00-00-9999';
+saveReview({
+  id: HOSTILE,
+  invoked_at: '2026-01-07T09:00:00.000Z',
+  findings: [{
+    id: 'F001"><script>alert(1)</script>', severity: 'MINOR', file: 'a.js', summary: '</script><script>alert(2)</script>\u001b[2J\u009b31mred', impact: '<img src=x onerror=alert(3)>',
+    evidence: [{ kind: 'websearch', ref: 'javascript:alert(4)' }, { kind: 'websearch', ref: 'https://example.com/?a="b"' }],
+  }],
+});
+
+// Every field has a type that the viewer does not expect.
+const ODD = '2026-01-08T09-00-00-8888';
+saveReview({
+  id: ODD,
+  invoked_at: 7, completed_at: [], lens: [{ a: 1 }, 'code'], reviewers: {}, review_mode: [], warnings: 'text',
+  trust_summary: { evidence_posture: { a: 1 }, high_risk_not_applied: 'text', filtering: [] },
+  provider_trust: { warnings: 3, redactions: true, blocked_paths: 'text' }, review_scope: [], plan_review: 'text',
+  review_prompt_profile: { redaction_summary: 'text' }, reviewer_evidence_packet: 4, reviewer_roster: [{ finding_refs: 'F001', lens: {} }, 'text'],
+  capability_degradations: { a: 1 },
+  findings: [{ id: 1, severity: {}, summary: ['Odd finding.'], file: {}, line: [], line_anchor: {}, evidence: [[]], fingerprint: 5, agreement: {}, confidence: 0.8, proportional_remediation: 'text', fix_status: {}, value: [], reviewer_attribution: {} }],
+});
+
+describe('saved reviews', { skip }, () => {
+  const site = path.join(root, 'site');
+  const page = (name) => readFileSync(path.join(site, name), 'utf8');
+  const report = (id) => page(`reviews/review-${id}.html`);
+  before(() => view(['--browser', '-o', path.join(site, 'index.html'), '--state-dir', store]));
+
+  test('a long fix history does not stop a review from opening', () => {
+    const many = path.join(root, 'many');
+    saveReview({ id: 'one', findings: [{ id: 'F001', severity: 'MAJOR', summary: 'Example.' }] }, many);
+    for (let index = 1; index <= 60; index += 1) {
+      saveFix({
+        id: `2026-01-01T09-00-00-${String(index).padStart(4, '0')}`,
+        source_review_id: `other-${index}`,
+        changes_summary: [{ finding_id: 'F001', file: 'a.js', change: 'x'.repeat(3000) }],
+      }, many);
+    }
+    assert.equal(envelope('one', many).findings[0].summary, 'Example.');
+  });
+
+  test('each finding keeps the result of the last session that worked on it', () => {
+    const resolution = Object.fromEntries(envelope(FIXED).findings.map((finding) => [finding.id, finding.resolution]));
+    assert.deepEqual(
+      Object.entries(resolution).map(([id, { addressed, fix_invocation_id, final_disposition }]) => [id, addressed, fix_invocation_id, final_disposition?.disposition ?? null]),
+      [
+        ['F001', true, '2026-01-04T10-00-00-0001', 'closed'],
+        ['F002', true, '2026-01-04T10-00-00-0001', 'closed_with_residual_risk'],
+        ['F003', false, '2026-01-04T10-00-00-0001', 'deferred'],
+        ['F004', true, '2026-01-04T11-00-00-0002', null],
+        ['F005', false, '2026-01-04T11-00-00-0002', null],
+      ],
+    );
+  });
+
+  test('a finding shows the attempt that counted, without its siblings\' results', () => {
+    const [first] = envelope(FIXED).findings;
+    assert.equal(first.resolution.fix_outcome, 'resolved');
+    assert.equal(first.verification_cycle.evidence, 'All 14 cases return no rows.');
+    assert.deepEqual(first.resolution.changes, [
+      { file: 'src/a.js', change: 'Bound the value.' },
+      { file: 'src/db.js', change: 'Added a query helper.' },
+    ]);
+    assert.deepEqual(first.files_modified, ['src/a.js', 'src/db.js']);
+    assert.deepEqual(
+      first.sub_findings.map(({ id, resolution }) => [id, resolution.changes[0].file, resolution.final_disposition.disposition]),
+      [['F001-cls1', 'src/b.js', 'needs_rework']],
+    );
+  });
+
+  test('a report shows the outcome of each fix and the risk that remains', () => {
+    const html = report(FIXED);
+    assert.deepEqual([...html.matchAll(/class="chip status-\w+">([^<]+)</g)].map(([, state]) => state), [
+      'Verified resolved', 'Open in 1 other place', 'Resolved, some risk remains', 'Deferred', 'Addressed, not verified', 'Open',
+    ]);
+    assert.ok(textOf(html).includes('Remaining risk : Old hashes stay until the next login.'));
+    assert.ok(!html.includes('Escaped the value by hand.'));
+  });
+
+  test('every view tells a finding in the order in which a reader decides', () => {
+    const told = [
+      'Search builds SQL from user text.', 'src/search.js:12', 'Anyone can read every row.', 'Reachable without a login.', 'db.query(prefix + q)',
+      'Bind the value.', 'Send a quote and expect no rows.', 'Reviewer 1, Reviewer 2', 'After the release.', 'The readme can name the test command.',
+    ];
+    assert.deepEqual(found(view([OPEN, '--summary', '--state-dir', store]), told), told);
+    const [decision] = told.splice(8, 1);
+    assert.deepEqual(found(textOf(report(OPEN)), told), told);
+    assert.ok(report(OPEN).includes(`>${decision}</textarea>`));
+  });
+
+  test('a report counts what the reader has decided', () => {
+    const html = report(OPEN);
+    assert.match(html, /value="defer" checked/);
+    assert.ok(textOf(html).includes('1 of 2 findings decided.'));
+  });
+
+  test('a review that did not finish never looks clean', () => {
+    const rows = page('index.html').split('<article').slice(1).map(textOf);
+    const row = (id) => rows.find((text) => text.includes(id));
+    assert.ok(row(CLEAN).includes('Code review: no findings'));
+    for (const [text, sentence] of [
+      [row(FAILED), 'This review failed before it finished. Findings can be missing.'],
+      [row(UNREADABLE), 'This review could not be read, so its findings are not shown.'],
+      [textOf(report(FAILED)), 'This review failed before it finished. Findings can be missing.'],
+      [view([FAILED, '--summary', '--state-dir', store]), 'This review failed before it finished. Findings can be missing.'],
+    ]) {
+      assert.ok(text.includes(sentence), text);
+      assert.doesNotMatch(text, /no findings|0 findings|found nothing/i);
+    }
+    assert.ok(textOf(report(FAILED)).includes('Reviewer 1 failed: Timed out. What it would have found is missing.'));
+
+    const listed = JSON.parse(view(['--list', '--state-dir', store]));
+    assert.deepEqual(
+      listed.filter(({ review_id }) => [FAILED, UNREADABLE].includes(review_id)).map(({ status, finding_count }) => [status, finding_count]),
+      [['list-error', null], ['failed', 0]],
+    );
+    const refused = bash(viewer, [UNREADABLE, '--html', '--state-dir', store]);
+    assert.equal(refused.status, 65);
+    assert.equal(refused.stderr, `aivv-view: the review '${path.join(store, `review-${UNREADABLE}.json`)}' is not valid JSON.\n`);
+  });
+
+  test('a clean review has no warnings', () => {
+    const text = textOf(report(CLEAN));
+    assert.ok(text.includes('The review finished and found nothing to report.'));
+    assert.ok(!text.includes('Heads up'));
+  });
+
+  test('a damaged record costs only what it recorded, and is named once', () => {
+    const damaged = path.join(root, 'damaged');
+    saveFixed(damaged);
+    saveReview({ id: CLEAN }, damaged);
+    save(damaged, 'fix-2026-01-09T09-00-00-0bad.json', '{"id": "2026-01-09T09-00-00-0bad", "source_rev');
+    save(damaged, 'wont-fix-registry.json', '{"entries": [');
+    const list = textOf(view(['--browser', '--state-dir', damaged]));
+    assert.ok(list.includes('Verified resolved: 2'));
+    for (const sentence of [
+      '~/damaged/fix-2026-01-09T09-00-00-0bad.json is not valid JSON. What it fixed is not shown here. Restore the file or remove it.',
+      '~/damaged/wont-fix-registry.json is not valid JSON. Findings that you dismissed before are not marked as such.',
+    ]) assert.equal(list.split(sentence).length, 2, `${sentence}\n${list}`);
+  });
+
+  test('older records with plain text or unknown types stay readable', () => {
+    for (const text of ['No id and no fields.', 'Old finding.', 'Line 3 of a.js.', 'RFC 9110', 'Could be on purpose.', 'The diff of main.']) {
+      assert.ok(textOf(report(OLD)).includes(text), text);
+    }
+    assert.ok(textOf(report(ODD)).includes('Odd finding.'));
+    assert.ok(view([ODD, '--summary', '--state-dir', store]).includes('Odd finding.'));
+  });
+
+  test('--json keeps the field names that other programs read', () => {
+    const output = envelope(FIXED);
+    const names = (value) => Object.keys(value).sort().join(' ');
+    assert.equal(names(output), 'capability_degradations findings lifecycle loader_warnings plan_review provider_trust review_id review_meta '
+      + 'review_prompt_profile review_scope review_warnings reviewer_evidence_packet reviewer_roster schema_version source_file trust_summary');
+    assert.equal(names(output.review_meta), 'completed_at invoked_at lens review_mode reviewers status');
+    assert.equal(names(output.lifecycle), 'incidents issues loader_warnings problems');
+    assert.equal(names(output.findings[0]), 'agreement agreement_count agreement_diversity category confidence decision devils_advocate '
+      + 'devils_advocate_signals effort evidence f_id_display file files_modified fingerprint fix_plan fix_status grounded_by id impact impact_tier '
+      + 'improvement lens likelihood line line_anchors location_label proportional_remediation quality_profile recommended_next_step reported_by '
+      + 'resolution reviewer reviewer_attribution reviewer_attribution_legacy_text rule_id runtime_evidence scope_ref severity severity_rationale '
+      + 'sub_findings suggested_action summary title value verification_cycle verification_path wont_fix');
+    assert.equal(names(output.findings[0].resolution), 'addressed change_summary changes cycle_status files_modified final_disposition '
+      + 'fix_invocation_id fix_outcome root_cause');
+  });
+
+  test('times are in the time zone of the reader, in winter and in summer', () => {
+    assert.ok(textOf(report(FIXED)).includes('Sun Jan 4, 2026 at 4:00 AM'));
+    assert.ok(textOf(report(OPEN)).includes('Sat Jul 4, 2026 at 11:30 PM · took 6m 10s'));
+  });
+
+  test('text from a record cannot act on the reader\'s browser or terminal', () => {
+    const outside = (html) => html.match(/(?:src|href)="(?!#|reviews\/|\.\.\/index\.html)[^"]*"/g) ?? [];
+    for (const [html, links] of [[report(HOSTILE), ['href="https://example.com/?a=&quot;b&quot;"']], [page('index.html'), []]]) {
+      assert.equal(html.match(/<script/g).length, 1);
+      assert.doesNotMatch(html, /<img/);
+      assert.deepEqual(outside(html), links);
+    }
+    assert.doesNotMatch(view([HOSTILE, '--summary', '--state-dir', store]), /[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/);
+  });
+
+  test('the page of every review is sorted, and its links lead to the reports', () => {
+    const html = page('index.html');
+    assert.ok(textOf(html).includes('8 reviews, 11 findings'));
+    assert.deepEqual([...html.matchAll(/<code>(2026-[^<]+)<\/code>/g)].map(([, id]) => id), [OPEN, ODD, HOSTILE, OLD, FIXED, UNREADABLE, FAILED, CLEAN]);
+    const links = [...html.matchAll(/href="(reviews\/[^"#]+)(?:#([^"]+))?"/g)];
+    assert.equal(links.length, 7 + 11);
+    for (const [, file, anchor] of links) assert.ok(anchor ? page(file).includes(`id="${anchor}"`) : existsSync(path.join(site, file)), `${file}#${anchor}`);
+    assert.equal(readdirSync(path.join(site, 'reviews')).length, 7);
+  });
+
+  test('--open writes a page and names it, also where nothing can be opened', () => {
+    for (const [args, name] of [[['--browser'], 'browser'], [[CLEAN, '--html'], `review-${CLEAN}`]]) {
+      const result = bash(viewer, [...args, '--open', '--state-dir', store]);
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(result.stdout, '');
+      const [, file] = result.stderr.match(/^aivv-view: \w+ written to (.+)\n$/);
+      assert.equal(path.basename(file), `${name}.html`);
+      assert.match(readFileSync(file, 'utf8'), /^<!DOCTYPE html>/);
+    }
+  });
+
+  test('the page of many reviews starts no more programs than the page of one', () => {
+    const bin = path.join(root, 'bin');
+    const started = path.join(root, 'started');
+    for (const name of ['jq', 'node']) {
+      const real = spawnSync('bash', ['-c', `command -v ${name}`], { encoding: 'utf8' }).stdout.trim();
+      save(bin, name, `#!/bin/sh\necho ${name} >> '${started}'\nexec '${real}' "$@"\n`);
+      chmodSync(path.join(bin, name), 0o755);
+    }
+    const one = path.join(root, 'one');
+    saveReview({ id: 'one', findings: [{ id: 'F001', severity: 'MAJOR', summary: 'Example.' }] }, one);
+    const programs = (directory) => {
+      writeFileSync(started, '');
+      view(['--browser', '-o', path.join(root, 'count/index.html'), '--state-dir', directory], { AIVV_ROOT: runtime, PATH: `${bin}${path.delimiter}${process.env.PATH}` });
+      return readFileSync(started, 'utf8').split('\n').length;
+    };
+    assert.equal(programs(store), programs(one));
+  });
+
+  test('an incident belongs to the review it names, not to every review with that finding ID', () => {
+    const project = path.join(root, 'project');
+    mkdirSync(project);
+    writeFileSync(path.join(root, 'output.txt'), 'failed');
+    const recorded = spawnSync(process.execPath, [
+      path.join(runtime, 'tools/incident-state.mjs'), 'record-viewer-render-error', '--target', project, '--review-id', 'a', '--command', '/aivv-view',
+      '--exit-code', '5', '--stderr-file', path.join(root, 'output.txt'), '--stdout-file', path.join(root, 'output.txt'), '--report-path', 'none',
+    ], { encoding: 'utf8', env: environment });
+    assert.equal(recorded.status, 0, recorded.stderr);
+    const incident = JSON.parse(readFileSync(JSON.parse(recorded.stdout).path, 'utf8'));
+    const linked = path.join(root, 'linked');
+    for (const id of ['a', 'b']) saveReview({ id, findings: [{ id: 'F001', severity: 'MAJOR', summary: 'Example.' }] }, linked);
+    const [toReview] = incident.links;
+    for (const [name, links] of [
+      ['1', [toReview, { ...toReview, type: 'finding', id: 'F001' }]],
+      ['2', [{ ...toReview, type: 'finding', id: 'F1' }]],
+    ]) {
+      save(path.join(linked, 'incidents'), `incident-${name}.json`, { ...incident, id: incident.id.replace(/.$/, name), links });
+    }
+    const shown = (id) => envelope(id, linked).lifecycle.incidents.map((record) => record.id.at(-1));
+    assert.deepEqual([shown('a'), shown('b')], [['1', '2'], ['2']]);
+  });
+
+  test('only the page of the Action Inbox can queue a fix', () => {
+    const render = (...args) => bash(path.join(runtime, 'skills/aivv-view/scripts/view-html.sh'), ['--file', path.join(store, `review-${OPEN}.json`), ...args]);
+    const token = 'a'.repeat(64);
+    const inbox = render('--action-endpoint', 'http://127.0.0.1:4100/v1/remediation-requests', '--action-token', token).stdout;
+    assert.ok(inbox.includes(`data-action-token="${token}"`));
+    assert.ok(inbox.includes('id="queue-remediation"'));
+    assert.doesNotMatch(report(OPEN), /data-action-token=|id="queue-remediation"/);
+    assert.equal(render('--action-endpoint', 'https://example.com/v1/remediation-requests', '--action-token', token).status, 64);
+  });
+
+  test('a flag that would have no effect is an error', () => {
+    for (const args of [
+      [OPEN, '-o', 'report.html'], [OPEN, '--html', '-o'], [OPEN, '--summary', '--open'], [OPEN, '--browser'], [OPEN, '--list'],
+      ['--html', '--json'], ['--unknown'], [OPEN, CLEAN],
+    ]) {
+      const result = bash(viewer, ['--state-dir', store, ...args]);
+      assert.equal(result.status, 64, args.join(' '));
+      assert.match(result.stderr, /^aivv-view: .+\n$/);
+    }
+  });
+
+  test('a store that cannot be listed is not reported as empty', () => {
+    for (const args of [[OPEN, '--json'], ['--json'], ['--list'], ['--browser']]) {
+      const result = bash(viewer, [...args, '--state-dir', viewer]);
+      assert.equal(result.status, 65, args.join(' '));
+      assert.match(result.stderr, /^aivv-view: ENOTDIR: .+\n$/);
+    }
+  });
+});

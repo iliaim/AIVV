@@ -1,337 +1,375 @@
-# skills/aivv-view/scripts/humanize.jq
-#
-# Centralized translation module: maps technical field values to human-friendly labels.
-# Single source of truth for every label translation across the viewer's renderers
-# (Phase 0 summary, Phase 1 TUI, Phase 2 HTML) and for any external AIVV consumer.
-#
-# Usage:
-#   jq -L /path/to/scripts 'include "humanize"; humanize' < canonical-envelope.json
-#
-# Idempotent: running humanize on already-humanized input safely re-writes the *_label
-# fields without accumulating duplicates or losing information.
+# Adds what people read to an envelope from `view-loader.sh`: the `*_label` fields, `notices`, and
+# each finding's `evidence_state`. Every view takes its words from here. See references/humanize.md.
+#   jq -L <this directory> 'include "humanize"; humanize' < envelope.json
+
+# The words for a recorded value. A value without an entry is shown as it was recorded.
+def words($table):
+  if type == "string" then $table[.] // . else . end;
+
+def count($n; $one; $many):
+  "\($n) \(if $n == 1 then $one else $many end)";
+
+def recorded:
+  select(. != null and . != "");
+
+# The recorded ones of these values, in one text.
+def joined(values; $separator):
+  [values | recorded | tostring] | join($separator);
 
 def lens_label:
-  if . == null then null
-  elif type == "array" then ([.[] | lens_label] | unique | join(", "))
-  else {"general":"General review", "code":"Code review", "visual":"Visual design", "ux":"User experience",
-        "sec":"Security", "polish":"Refinement suggestions"}[.] // .
-  end;
+  if type == "array" then [.[] | strings | lens_label] | unique | join(", ")
+  else words({
+    "general": "General review", "code": "Code review", "sec": "Security", "visual": "Visual design",
+    "ux": "User experience", "polish": "Refinement suggestions", "compliance": "Compliance",
+    "i18n": "Localization", "user-journey": "User journey", "perf": "Performance", "a11y": "Accessibility"
+  }) end;
+
+# The lens inside a sentence: "security", "code".
+def lens_name:
+  lens_label | if . == null then "" else tostring | ascii_downcase | sub(" review$"; "") end;
 
 def mode_label($n):
-  if . == null then null
-  else {"cold_multi_review":  "\($n) reviewers, run independently",
-        "cold_single_review": "Single reviewer",
-        "same_agent_review":  "Self-review (single agent)",
-        "evidence_only_review":"Evidence-gathering pass"}[.] // .
-  end;
+  (if $n == null then "Several reviewers" else count($n; "reviewer"; "reviewers") end) as $reviewers
+  | words({
+      "cold_multi_review": "\($reviewers), run independently",
+      "cold_multi_model": "\($reviewers) on different models, run independently",
+      "cold_single_review": "Single reviewer",
+      "same_agent_review": "Self-review: the agent checked its own work",
+      "evidence_only_review": "Review of supplied files only, without the session"
+    });
 
 def severity_desc:
-  # Normalise to uppercase before table lookup so "major"/"MAJOR" both resolve.
-  if . == null then ""
-  else (ascii_upcase |
-    {"CRITICAL":"(must address before shipping)",
-     "MAJOR":   "(real defects, address soon)",
-     "MINOR":   "(small issues, low urgency)",
-     "POLISH":  "(a way to make this better — not a defect)"}[.] // "")
-  end;
+  words({
+    "CRITICAL": "(must address before shipping)",
+    "MAJOR": "(real defects, address soon)",
+    "MINOR": "(small issues, low urgency)",
+    "POLISH": "(a way to make this better — not a defect)"
+  });
 
-def enum_title_label:
-  if . == null then null
-  else
-    (tostring | gsub("_"; " ") | ascii_downcase | split(" ")
-      | map(if length == 0 then . else (.[0:1] | ascii_upcase) + .[1:] end)
-      | join(" "))
-  end;
+# Severity order and style. An older record can have another word; it is shown as recorded.
+def severity_rank:
+  {"CRITICAL": 0, "MAJOR": 1, "POLISH": 3}[.severity] // 2;
+def severity_class:
+  ["critical", "major", "minor", "polish"][severity_rank];
 
-def improvement_value_label:
-  if . == null then null
-  elif (tostring | ascii_downcase) | IN("high","medium","low") then enum_title_label
+# Seconds since 1970. The built-in fromdateiso8601 of jq 1.6 is an hour off in summer.
+def epoch:
+  if type == "string" and test("^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d+)?Z$") then
+    .[0:19] | [scan("\\d+") | tonumber] as [$y, $m, $d, $hour, $minute, $second]
+    | (if $m > 2 then [$y, $m - 3] else [$y - 1, $m + 9] end) as [$y, $m]
+    | (365 * $y + ($y / 4 | floor) - ($y / 100 | floor) + ($y / 400 | floor)
+       + ((153 * $m + 2) / 5 | floor) + $d - 719469) * 86400
+      + $hour * 3600 + $minute * 60 + $second
   else null end;
 
-def agreement_label($severity):
-  # POLISH variant: "suggested" not "spotted"
-  (($severity // "") | ascii_upcase == "POLISH") as $is_polish |
+# "Sun Jan 4, 2026 at 9:05 AM", in the time zone of the reader's computer.
+def date_label:
+  . as $recorded | epoch
+  | if . == null then $recorded else
+      localtime as [$year, $month, $day, $hour, $minute, $second, $weekday]
+      | ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][$weekday] + " "
+        + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][$month]
+        + " \($day), \($year) at \(($hour + 11) % 12 + 1):\("0\($minute)"[-2:]) \(if $hour < 12 then "AM" else "PM" end)"
+    end;
+
+def duration_label($from; $to):
+  ($from | epoch) as $from | ($to | epoch) as $to
+  | if $from == null or $to == null or $to < $from then null
+    else ($to - $from) | "\(. / 60 | floor)m \(. % 60)s" end;
+
+def title_label:
   if . == null then null
-  elif . == "cross_reviewer_convergent"  then (if $is_polish then "Both reviewers suggested this" else "Both reviewers spotted this" end)
-  elif (. | IN("alpha_unique","solo-alpha","unique-to-alpha","unique-alpha","solo_alpha")) then (if $is_polish then "Reviewer A suggested this" else "Reviewer A spotted this" end)
-  elif (. | IN("beta_unique","solo-beta","unique-to-beta","unique-beta","solo_beta"))     then (if $is_polish then "Reviewer B suggested this" else "Reviewer B spotted this" end)
-  elif . == "unanimous"                  then "All reviewers agreed"
-  elif . == "devils_advocate_convergent" then "Confirmed by adversarial check"
-  else . end;  # free-form passthrough
+  else tostring | gsub("_"; " ") | ascii_downcase | split(" ")
+    | map((.[0:1] | ascii_upcase) + .[1:]) | join(" ") end;
 
-def multi_model_agreement_label($count; $diversity):
-  if ($count // null) == null or $count < 2 then null
-  elif $diversity == "cross-provider" then "✓ \($count) cross-provider reviewers agreed"
-  elif $diversity == "same-provider" then "✓ \($count) reviewers agreed (same provider)"
-  else "✓ \($count) reviewers agreed" end;
+def sentence_label:
+  if . == null then null
+  else tostring | gsub("[-_]"; " ") | (.[0:1] | ascii_upcase) + .[1:] end;
 
-def files_modified_label:
-  if . == null or (type != "array") or length == 0 then null
-  elif length == 1 then "1 file modified"
-  else "\(length) files modified" end;
+# How many reviewers stand behind a finding. Not said when there was only one reviewer.
+def agreement_label($reviewers):
+  (.severity == "POLISH") as $is_polish
+  | (if $is_polish then "suggested" else "spotted" end) as $verb
+  | (.lens | if type == "array" then map(lens_name) | join(" and ") else lens_name end) as $lens
+  | (.agreement // .reviewer_attribution_legacy_text) as $agreement
+  | if $agreement == null then null
+    elif $agreement == "solo" and $reviewers == 1 then null
+    elif $agreement == "lens-domain-catch" then "Only the \($lens) reviewer reported this"
+    elif $agreement == "cross-lens-convergence" then "Reviewers for \($lens) each reported this"
+    elif $agreement == "intra-lens-convergence" then "All \($lens) reviewers reported this"
+    elif $agreement | IN("alpha_unique", "solo-alpha", "unique-to-alpha", "unique-alpha", "solo_alpha") then "Reviewer A \($verb) this"
+    elif $agreement | IN("beta_unique", "solo-beta", "unique-to-beta", "unique-beta", "solo_beta") then "Reviewer B \($verb) this"
+    else $agreement | words({
+      "unanimous": "All reviewers reported this",
+      "majority": "Most reviewers reported this",
+      "dissent": "Reviewers disagreed about this",
+      "solo": "One reviewer reported this",
+      "cross_reviewer_convergent": "Both reviewers \($verb) this",
+      "devils_advocate_convergent": "Confirmed by adversarial check"
+    }) end;
 
-def devils_advocate_signals_label:
-  if . == null or (type != "array") or length == 0 then null
-  else
-    ([.[] | .kind] | join(", ")) as $kinds |
-    (. | length) as $n |
-    "\($n) devils-advocate signal\(if $n == 1 then "" else "s" end): \($kinds)"
-  end;
+def multi_model_agreement_label:
+  if (.agreement_count | type) != "number" or .agreement_count < 2 then null
+  elif .agreement_diversity == "cross-provider" then "\(.agreement_count) reviewers from different providers agreed"
+  else "\(.agreement_count) reviewers agreed" end;
 
 def provider_trust_label:
   if . == null then null
   else
-    (.redactions // [] | length) as $redaction_count |
-    (.blocked_paths // [] | length) as $blocked_count |
-    (.warnings // [] | map(.code // .kind // "warning") | unique | join(", ")) as $warnings |
-    (.prompt_sha256 // "unknown" | .[0:12]) as $prompt_hash |
-    (.policy_sha256 // "unknown" | .[0:12]) as $policy_hash |
-    "\(.provider // "provider") · \(.auth_mode // "auth") · \(.destination_shape // "destination") · prompt \($prompt_hash) · policy \($policy_hash) · blocked \($blocked_count) · redacted \($redaction_count)\(if $warnings == "" then "" else " · warnings: \($warnings)" end)"
+    def short_hash: . // "unknown" | tostring | .[0:12];
+    ([.warnings[]? | if type == "object" then .code // .kind // "warning" else . end | tostring] | unique | join(", ")) as $warnings
+    | "\(.provider // "provider") · \(.auth_mode // "auth") · \(.destination_shape // "destination")"
+      + " · prompt \(.prompt_sha256 | short_hash) · policy \(.policy_sha256 | short_hash)"
+      + " · blocked \([.blocked_paths[]?] | length) · redacted \([.redactions[]?] | length)"
+      + (if $warnings == "" then "" else " · warnings: \($warnings)" end)
   end;
 
-def f_id_display_label:
-  if . == null then null
-  elif (.review_ref // null) == null then .primary
-  else "\(.primary) (review ref: \(.review_ref))" end;
+# What the records say about a finding, or about one of its `sub_findings`. The recorded decision
+# counts first, then the outcome of the fix, then the check of the fix.
+def evidence_state:
+  .resolution as $fix
+  | (.fix_status // "" | tostring | ascii_downcase) as $claimed
+  | if $fix == null then
+      if .wont_fix != null then "wont_fix"
+      elif $claimed | startswith("fixed") then "legacy_fixed_claim"
+      elif $claimed | startswith("deferred") then "deferred"
+      else "no_fix_session" end
+    elif $fix.status == "unlinked" then
+      if .wont_fix != null then "wont_fix" else "fix_unjoinable" end
+    else
+      {
+        "closed": "verified_resolved", "closed_with_residual_risk": "verified_resolved",
+        "accepted_risk": "wont_fix", "false_positive": "wont_fix",
+        "deferred": "deferred", "needs_evidence": "addressed_unverified",
+        "needs_rework": "open", "reopened": "open"
+      } as $by_decision
+      | {
+        "resolved": "verified_resolved", "verifier-pass-with-residual-warning": "verified_resolved",
+        "regression-introduced": "open", "escalated": "open", "abandoned": "open"
+      } as $by_outcome
+      | {
+        "verified_resolved": "verified_resolved", "verified_unresolved": "open", "needs_rework": "open"
+      } as $by_check
+      | $by_decision[$fix.final_disposition.disposition // "" | tostring]
+        // $by_outcome[$fix.fix_outcome // "" | tostring]
+        // $by_check[.verification_cycle.status // "" | tostring]
+        // (if $fix.addressed then "addressed_unverified"
+            elif $fix.cycle_status == "deferred" then "deferred"
+            else "open" end)
+    end;
 
-def line_anchors_label:
-  if . == null or (type != "array") or length == 0 then null
-  else "L" + ([.[] | tostring] | join(",L")) end;
+def state_label:
+  words({
+    "open": "Open",
+    "no_fix_session": "No fix session yet",
+    "fix_unjoinable": "Fix log not found",
+    "addressed_unverified": "Addressed, not verified",
+    "verified_resolved": "Verified resolved",
+    "deferred": "Deferred",
+    "wont_fix": "Won't fix",
+    "legacy_fixed_claim": "Marked fixed, no fix log"
+  });
 
-def warning_sentence($count; $details):
-  {"fingerprint_missing":            "\($count) finding\(if $count == 1 then "" else "s" end) lack persisted fingerprints; recurrence and wont-fix matching are unavailable for those findings",
-   "fix_log_unjoinable":             "This review claims a fix session, but no linked fix log was found; addressed/open counts are evidence-limited",
-   "addressed_unjoinable_id_shape":  "Finding IDs and fix-log addressed-list use incompatible formats — addressed status may be inaccurate (check id forms in both files)",
-   "finding_quality_legacy_weak":    "\($count) finding\(if $count == 1 then "" else "s" end) use legacy weak handoff shape; evidence and fix guidance may require original review context",
-   "finding_quality_modern_incomplete": "\($count) historical modern finding\(if $count == 1 then "" else "s" end) predate the proportional-remediation handoff field",
-   "field_shape_coerced":            "\($count) field shape\(if $count == 1 then "" else "s" end) coerced for legacy compatibility — \($details); validate producer output if this review is new",
-   "lifecycle_record_malformed":     "\($count) lifecycle record\(if $count == 1 then "" else "s" end) could not be loaded; linked lifecycle panels may be incomplete"
-  }[.kind] // .detail;
+# The state, or a more exact word when the fix log has one.
+def status_label:
+  evidence_state as $state
+  | (.resolution.final_disposition.disposition // .resolution.fix_outcome // "" | tostring) as $result
+  | (.resolution.final_disposition.residual_risk // null) as $risk
+  | if $state == "verified_resolved" and ($risk != null or ($result | IN("closed_with_residual_risk", "verifier-pass-with-residual-warning")))
+    then "Resolved, some risk remains"
+    else {
+      "false_positive": "Not a real problem",
+      "accepted_risk": "Risk accepted",
+      "needs_evidence": "Addressed, proof missing",
+      "needs_rework": "Open, the fix needs rework",
+      "reopened": "Reopened",
+      "regression-introduced": "Open, the fix broke something",
+      "escalated": "Open, needs a decision",
+      "abandoned": "Open, the fix was given up"
+    }[$result] // ($state | state_label) end;
 
-def is_anomalous_warning:
-  .kind | IN("fingerprint_missing","fix_log_unjoinable","addressed_unjoinable_id_shape","finding_quality_legacy_weak","finding_quality_modern_incomplete","field_shape_coerced","loader_error","humanize_error","render_error","calibration_skipped_deferred","lifecycle_record_malformed");
-
-def all_loader_warnings:
-  (.loader_warnings // []) + (.lifecycle.loader_warnings // []);
-
-def warning_display_group($completed_at):
-  # dev.182 shipped producer-side review-log validation. Before this cutoff,
-  # weak fingerprints/handoff fields are historical compatibility; after it,
-  # they indicate a current producer defect.
-  "2026-06-02T18:42:22.000Z" as $modern_profile_cutoff |
-  # proportional_remediation became a new-write requirement later. Its warning
-  # therefore needs its own cutoff so valid intervening records stay historical.
-  "2026-07-27T13:45:26.000Z" as $proportional_remediation_cutoff |
-  if .kind == "calibration_skipped_deferred" then "deferred_design"
-  elif .kind | IN("fix_log_unjoinable","addressed_unjoinable_id_shape") then "join_gap"
-  elif .kind | IN("loader_error","humanize_error","render_error","lifecycle_record_malformed") then "render_gap"
-  elif .kind == "finding_quality_modern_incomplete" then
-    if (($completed_at // "") >= $proportional_remediation_cutoff) then "producer_defect" else "compatibility" end
-  elif .kind | IN("fingerprint_missing","finding_quality_legacy_weak") then
-    if (($completed_at // "") >= $modern_profile_cutoff) then "producer_defect" else "compatibility" end
-  else "compatibility" end;
-
-def evidence_state($wont_fix; $fix_status):
-  if . == null then
-    if ($wont_fix // null) != null then "wont_fix"
-    elif (($fix_status // "") | ascii_downcase | startswith("fixed")) then "legacy_fixed_claim"
-    elif (($fix_status // "") | ascii_downcase | startswith("deferred")) then "deferred"
-    else "no_fix_session" end
-  elif ((.final_disposition.disposition // null) | IN("closed","closed_with_residual_risk")) then "verified_resolved"
-  elif ((.final_disposition.disposition // null) | IN("accepted_risk","false_positive")) then "wont_fix"
-  elif (.final_disposition.disposition // null) == "deferred" then "deferred"
-  elif (.final_disposition.disposition // null) == "needs_evidence" then "addressed_unverified"
-  elif ((.final_disposition.disposition // null) | IN("needs_rework","reopened")) then "open"
-  elif (.fix_outcome // null) | IN("resolved","verifier-pass-with-residual-warning") then "verified_resolved"
-  elif (.status // null) == "verified" then "verified_resolved"
-  elif (.status // null) == "wont-fix" then "wont_fix"
-  elif (.status // null) == "unlinked" and ($wont_fix // null) != null then "wont_fix"
-  elif (.status // null) == "unlinked" then "fix_unjoinable"
-  elif (.addressed // false) == true then "addressed_unverified"
-  elif (.status // null) == "fixed" then "addressed_unverified"
-  elif ((.cycle_status // .status // null) == "deferred") then "deferred"
-  else "open" end;
-
-def status_label_from_state:
-  {"open":"Open",
-   "no_fix_session":"No fix session yet",
-   "fix_unjoinable":"Fix evidence unjoinable",
-   "addressed_unverified":"Addressed, not verified",
-   "verified_resolved":"Verified resolved",
-   "deferred":"Deferred",
-   "wont_fix":"Won't fix",
-   "render_error":"Render error",
-   "legacy_fixed_claim":"Legacy fixed claim, no fix-log evidence"}[.] // "Open";
-
-def title_case_hyphen_label:
-  if . == null then null
-  else split("-") | map(. as $word | ($word[0:1] | ascii_upcase) + $word[1:]) | join(" ") end;
-
-def lifecycle_rca_status_label:
-  if . == null then null
-  else "RCA " + (title_case_hyphen_label | ascii_downcase) end;
-
-def lifecycle_problem_status_label:
-  {
-    "candidate":"Candidate",
-    "investigating":"Investigating",
-    "prevention-active":"Prevention Active",
-    "monitoring":"Monitoring",
-    "closed":"Closed"
-  }[.] // .;
-
-def lifecycle_issue_status_label:
-  {
-    "drafted":"Drafted",
-    "rca-pending":"RCA pending",
-    "rca-reviewed":"RCA reviewed",
-    "fix-planned":"Fix planned",
-    "fix-implemented":"Fix implemented",
-    "prevention-verified":"Prevention verified",
-    "closed":"Closed"
-  }[.] // .;
-
-def lifecycle_sync_status_label:
-  {
-    "local-only":"Local only",
-    "pending-user-confirmation":"Pending user confirmation",
-    "synced":"Synced",
-    "conflict":"Conflict",
-    "sync-failed":"Sync failed"
-  }[.] // .;
-
-def sentence_case_hyphen_label:
-  if . == null then null
-  else (gsub("-"; " ") as $words | ($words[0:1] | ascii_upcase) + $words[1:]) end;
+def place_label:
+  if .file == null then .location_label
+  else "\(.location_label // .file)\(
+    if (.line_anchors | type) == "array" and (.line_anchors | length) > 0 then ":L" + (.line_anchors | map(tostring) | join(",L"))
+    elif .line != null then ":\(.line)" else "" end)" end;
 
 def runtime_evidence_label:
   if . == null then null
-  else
-    {
-      "confirmed": "Runtime confirmed",
-      "refuted": "Runtime refuted",
-      "skipped": "Runtime skipped",
-      "error": "Runtime error"
-    }[.outcome] // ("Runtime " + (.outcome // "unknown"))
-  end;
+  else "Runtime " + (.outcome // "unknown" | words({"confirmed": "confirmed", "refuted": "refuted"}) | tostring) end;
 
 def decision_label:
   if . == null then null
-  else
-    {
-      "fix": "Fix",
-      "defer": "Defer",
-      "wont_fix": "Won't fix",
-      "needs_info": "Needs info"
-    }[.decision] // (.decision | enum_title_label)
-  end;
+  else .decision | words({"fix": "Fix", "defer": "Defer", "wont_fix": "Won't fix", "needs_info": "Needs info"}) end;
 
-def fix_plan_status_label:
-  if . == null then null
-  else
-    {
-      "proposed": "Proposed",
-      "approved": "Approved",
-      "applied": "Applied",
-      "superseded": "Superseded",
-      "abandoned": "Abandoned"
-    }[.] // enum_title_label
-  end;
+def evidence_kind_label:
+  words({
+    "internal-repo": "Code", "websearch": "Web search", "webfetch": "Web page", "runtime": "Runtime",
+    "command": "Command", "state-log": "AIVV record", "thread": "Conversation",
+    "unverified": "Not verified", "unverifiable": "Cannot be verified"
+  });
 
-def verification_status_label:
-  if . == null then null
-  else
-    {
-      "verified_resolved": "verified resolved",
-      "verified_unresolved": "verified unresolved",
-      "needs_rework": "needs rework",
-      "skipped": "skipped",
-      "error": "error"
-    }[.] // ((tostring | gsub("_"; " ")) | ascii_downcase)
-  end;
+def next_step_label:
+  words({
+    "fix-now": "Fix now", "investigate-first": "Investigate first", "document": "Document it",
+    "defer-with-rationale": "Defer, and record why", "accept-risk": "Accept the risk"
+  });
+
+# Why the findings of this run cannot be taken as complete, or null.
+def unfinished_sentence:
+  {
+    "in-progress": "This review has not finished. Findings can be missing.",
+    "failed": "This review failed before it finished. Findings can be missing.",
+    "abandoned": "This review was stopped before it finished. Findings can be missing.",
+    "voided-workspace-drift": "Project files changed while this review ran, so its result does not count. Run the review again.",
+    "unreadable": "This review could not be read, so its findings are not shown."
+  }[.review_meta.status // "" | tostring];
+
+# How many findings a humanized envelope has. A run that did not finish never says "no findings".
+def count_label:
+  (.findings | length) as $total
+  | if $total > 0 then count($total; "finding"; "findings")
+    elif .review_meta.status == "unreadable" then "not readable"
+    elif .review_meta.unfinished_sentence != null then "not finished"
+    else "no findings" end;
+
+# A path without the reader's home directory, because reports are shared.
+def short_path:
+  (env.HOME // "") as $home
+  | if $home != "" and startswith($home + "/") then "~" + .[($home | length):] else . end;
+
+# Loader warnings that change what the reader can rely on, one entry per sentence. The other
+# warnings only say which older field a value came from.
+def warnings_to_show:
+  [(.loader_warnings // [])[], (.lifecycle.loader_warnings // [])[]]
+  | group_by(.kind)
+  | map(
+      . as $group | .[0].kind as $kind
+      | {
+          "loader_error": ". Restore the file, or run the review again.",
+          "fix_log_malformed": ". What it fixed is not shown here. Restore the file or remove it.",
+          "wont_fix_registry_malformed": ". Findings that you dismissed before are not marked as such.",
+          "decisions_record_malformed": ". Your saved decisions are not shown.",
+          "lifecycle_record_malformed": ". This incident, problem or issue is not shown."
+        }[$kind] as $consequence
+      | if $consequence != null then
+          $group[] | . + {count: 1, sentence: "\(.file | short_path) \(.detail)\($consequence)"}
+        else
+          ($group | length) as $n
+          | {
+              "fix_log_unjoinable": "This review names a fix session, but its fix log was not found. Findings may already be fixed; check the code.",
+              "addressed_unjoinable_id_shape": "The fix log lists findings that are not in this review, so the fix status shown here can be wrong.",
+              "finding_quality_legacy_weak": "\(count($n; "finding was"; "findings were")) saved without evidence, impact or a way to check. Confirm them in the code before you act on them.",
+              "field_shape_coerced": "Not shown, because it was recorded in an unknown form: \([$group[].detail | sub(" (coerced|dropped) .*"; "")] | unique | join(", "))."
+            }[$kind] as $sentence
+          | select($sentence != null) | $group[0] + {count: $n, sentence: $sentence}
+        end
+    );
+
+def notices:
+  def reason: if . == null or . == "" then "." else ": \(tostring | sub("\\.$"; ""))." end;
+  [
+    (.trust_summary.high_risk_not_applied | arrays | map(tostring) | select(length > 0)
+      | "No reviewer checked \(map(lens_label) | join(", ")), although this change looks high-risk there. To cover it, run /aivv --lens=\(join(","))."),
+    (.reviewer_roster[]? | (.display_name // .label // "A reviewer") as $name | .status_reason as $reason
+      | {
+          "failed": "\($name) failed\($reason | reason) What it would have found is missing.",
+          "skipped": "\($name) was skipped\($reason | reason) What it would have found is missing.",
+          "unfilled": "\($name) was not started\($reason | reason) What it would have found is missing.",
+          "degraded": "\($name) ran with limits\($reason | reason)"
+        }[.status // "" | tostring] // empty),
+    (.capability_degradations[]? | "Limit of this run\(reason)"),
+    (.review_warnings[]? | if type == "object" then .message // .code else . end | "Noted during the run\(reason)"),
+    (.loader_warnings_anomalous[] | .sentence)
+  ];
+
+# What a card says about a humanized finding, in the order in which a reader needs it. The terminal
+# and the HTML report both print this list: [{title, items: [{label, ref, text, excerpt}]}].
+def card_parts:
+  def part($title; items):
+    {title: $title, items: [items | select(any(.ref, .text, .excerpt; . != null and . != ""))]} | select(.items != []);
+  .resolution as $fix
+  | ($fix.final_disposition | if . == null or .disposition == "closed" then {} else . end) as $outcome
+  | (.proportional_remediation // {}) as $remedy
+  | [
+      part("Why it matters"; {text: .impact}),
+      part("Why this severity"; {text: .severity_rationale}, {label: "Impact", text: .impact_tier_label}, {label: "Likelihood", text: .likelihood_label}),
+      part("Evidence";
+        (.evidence[] | {label: .kind_label, ref, excerpt}),
+        (.grounded_by[] | {label: .source_type, ref: .source_ref, excerpt}),
+        (.runtime_evidence | values | {label: "Test in the running app", ref: .spec_path, text: joined(.outcome, .assertion_message; ": ")})),
+      part("Suggested fix";
+        {text: (.suggested_action // $remedy.simplest_viable_correction)},
+        (select(.suggested_action != null) | {label: "Smallest fix", text: $remedy.simplest_viable_correction}),
+        {label: "What it adds", text: $remedy.net_complexity},
+        {label: "Why the code cannot stay as it is", text: $remedy.why_current_shape_insufficient},
+        {label: "Improvement", text: .improvement},
+        {label: "How to check", text: .verification_path},
+        (select(.evidence_state | IN("verified_resolved", "wont_fix") | not) | {label: "Next step", text: .next_step_label})),
+      part("Planned fix"; select(($fix.changes // []) == []) | .fix_plan | values | {text: (.summary // .selected_approach)}),
+      part("What was changed"; ($fix.changes[]? | {ref: .file, text: .change}), {label: "Cause", text: $fix.root_cause}),
+      part("Check of the fix"; {text: .verification_cycle.evidence}),
+      part("Outcome"; {label: "Remaining risk", text: $outcome.residual_risk}, {label: "Reason", text: $outcome.rationale}, {label: "Reopen when", text: $outcome.reopen_trigger}),
+      part("Same problem elsewhere"; .sub_findings[] | {ref: .id, text: joined(.status_label, (.resolution.changes[] | joined(.file, .change; ": ")); ". ")}),
+      part("Dismissed before"; .wont_fix | values | {text: joined((.decided_at | date_label), .reason; ": ")}),
+      part("Devil's advocate"; .devils_advocate_signals[]? | {label: .kind, text: .prose}),
+      part("Reported by"; {text: .reported_by_label}, {text: .agreement_label}, {text: .multi_model_agreement_label}),
+      part("Your decision"; .decision | values | {text: joined(decision_label, .notes; ": ")}),
+      part("Details"; {text: joined((.confidence | recorded | "\(tostring | ascii_downcase) confidence"), .category, (.rule_id | recorded | "rule \(.)"), (.effort | recorded | "effort \(tostring | ascii_downcase)"), (.value | recorded | "value \(tostring | ascii_downcase)"); " · ")})
+    ];
 
 def humanize:
-  (.review_meta.reviewers // 2) as $reviewers |
-  .review_meta += {
-    lens_label:        (.review_meta.lens // null | lens_label),
-    review_mode_label: (.review_meta.review_mode // null | mode_label($reviewers))
-  }
-  | .provider_trust = (
-      if (.provider_trust // null) == null then null
-      else .provider_trust + { provider_trust_label: (.provider_trust | provider_trust_label) }
-      end
-    )
-  | .reviewer_roster = [
-      .reviewer_roster[]? | . + {lens_label: (.lens // null | lens_label)}
-    ]
-  | .findings = [ .findings[]? | . as $f |
-      . + {
-        severity_desc:    ($f.severity // null | severity_desc),
-        impact_tier_label:($f.impact_tier // null | enum_title_label),
-        likelihood_label: ($f.likelihood // null | enum_title_label),
-        value_label:      ($f.value // null | improvement_value_label),
-        effort_label:     ($f.effort // null | enum_title_label),
-        agreement_label:  (($f.agreement // $f.reviewer_attribution // null) | agreement_label($f.severity // "")),
-        evidence_state:   ($f.resolution // null | evidence_state($f.wont_fix // null; $f.fix_status // null)),
-        status_label:     (($f.resolution // null | evidence_state($f.wont_fix // null; $f.fix_status // null)) | status_label_from_state),
-        wont_fix_label:   (if ($f.wont_fix.recurring_in_current_review // false)
-                           then "↩ Recurring · previously dismissed"
-                           else null end),
-        multi_model_agreement_label:   multi_model_agreement_label($f.agreement_count; $f.agreement_diversity),
-        files_modified_label:          ($f.files_modified | files_modified_label),
-        devils_advocate_signals_label: ($f.devils_advocate_signals | devils_advocate_signals_label),
-        f_id_display_label:            ($f.f_id_display | f_id_display_label),
-        line_anchors_label:            ($f.line_anchors | line_anchors_label),
-        runtime_evidence_label:        ($f.runtime_evidence | runtime_evidence_label),
-        decision_label:                ($f.decision | decision_label),
-        fix_plan_status_label:         ($f.fix_plan.status // null | fix_plan_status_label),
-        verification_cycle_status_label: ($f.verification_cycle.status // null | verification_status_label)
+  (.review_meta.reviewers) as $reviewers
+  | .review_meta += {
+      lens_label: (.review_meta.lens | lens_label),
+      review_mode_label: (.review_meta.review_mode | mode_label($reviewers)),
+      evidence_label: (.trust_summary.evidence_posture | if type == "array" then joined(.[]; "; ") else . end),
+      ran_at_label: (.review_meta.invoked_at | date_label),
+      duration_label: duration_label(.review_meta.invoked_at; .review_meta.completed_at),
+      unfinished_sentence: unfinished_sentence
+    }
+  | .provider_trust |= (if . == null then null else . + {provider_trust_label: provider_trust_label} end)
+  | .reviewer_roster = [.reviewer_roster[]? | . + {lens_label: (.lens | lens_label)}]
+  | .findings = [
+      .findings[]? | . + {
+        severity_class: severity_class,
+        severity_desc: (.severity | severity_desc),
+        impact_tier_label: (.impact_tier | title_label),
+        likelihood_label: (.likelihood | title_label),
+        value_label: (.value | if tostring | ascii_downcase | IN("high", "medium", "low") then title_label else null end),
+        effort_label: (.effort | title_label),
+        reported_by_label: (if $reviewers == 1 then null else [.reported_by[], .reviewer_attribution[]?] | unique | joined(.[]; ", ") end),
+        agreement_label: agreement_label($reviewers),
+        multi_model_agreement_label: multi_model_agreement_label,
+        evidence_state: evidence_state,
+        status_label: status_label,
+        sub_findings: [.sub_findings[]? | . + {evidence_state: evidence_state, status_label: status_label}],
+        wont_fix_label: (if .wont_fix != null then "Dismissed before" else null end),
+        next_step_label: (.recommended_next_step | next_step_label),
+        evidence: [.evidence[]? | . + {kind_label: (.kind | evidence_kind_label)}],
+        runtime_evidence_label: (.runtime_evidence | runtime_evidence_label),
+        decision_label: (.decision | decision_label),
+        place_label: place_label,
+        fix_plan_status_label: (.fix_plan.status | sentence_label),
+        verification_cycle_status_label: (.verification_cycle.status | sentence_label)
       }
     ]
-  | if (.lifecycle // null) == null then .
-    else
-      .lifecycle = (.lifecycle + {
-        incidents: [
-          .lifecycle.incidents[]? | . + {
-            status_label: (.status | title_case_hyphen_label),
-            severity_label: (.severity | title_case_hyphen_label),
-            rca_status_label: (.rca_status | lifecycle_rca_status_label),
-            closure_profile_label: (.closure_profile | sentence_case_hyphen_label)
-          }
-        ],
-        problems: [
-          .lifecycle.problems[]? | . + {
-            status_label: (.status | lifecycle_problem_status_label),
-            rca_status_label: (.rca_status | lifecycle_rca_status_label)
-          }
-        ],
-        issues: [
-          .lifecycle.issues[]? | . + {
-            status_label: (.status | lifecycle_issue_status_label),
-            sync_status_label: (.sync_status | lifecycle_sync_status_label)
-          }
-        ]
-      })
-    end
-  | .loader_warnings_anomalous = (
-      [all_loader_warnings[]? | select(is_anomalous_warning)]
-      | group_by(.kind)
-      | map(
-          length as $count |
-          ([.[] | .detail // empty] | join("; ")) as $details |
-          (.[0]) + {
-            sentence: (.[0] | warning_sentence($count; $details)),
-            count: $count
-          }
-        )
-    )
-  | .loader_warning_groups = (
-      (.review_meta.completed_at // .review_meta.invoked_at // null) as $completed_at |
-      [all_loader_warnings[]? | select(is_anomalous_warning) | . + {display_group: (. | warning_display_group($completed_at))}]
-      | group_by(.display_group)
-      | map({
-          group: .[0].display_group,
-          count: length,
-          kinds: ([.[].kind] | unique)
-        })
-    );
+  | if .lifecycle == null then .
+    else .lifecycle += {
+      incidents: [.lifecycle.incidents[]? | . + {
+        status_label: (.status | sentence_label),
+        severity_label: (.severity | sentence_label),
+        rca_status_label: (.rca_status | if . == null then null else "RCA " + (sentence_label | ascii_downcase) end),
+        closure_profile_label: (.closure_profile | sentence_label)
+      }],
+      problems: [.lifecycle.problems[]? | . + {
+        status_label: (.status | sentence_label),
+        rca_status_label: (.rca_status | if . == null then null else "RCA " + (sentence_label | ascii_downcase) end)
+      }],
+      issues: [.lifecycle.issues[]? | . + {
+        status_label: (.status | sentence_label | if . == null then null else sub("^Rca "; "RCA ") end),
+        sync_status_label: (.sync_status | sentence_label)
+      }]
+    } end
+  | .loader_warnings_anomalous = warnings_to_show
+  | .notices = notices;
