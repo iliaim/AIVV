@@ -4,7 +4,6 @@
   "providers": {
     "anthropic": {
       "adapter_source": ".aivv/platform-adapters/anthropic.md",
-      "command_source": "skills/aivv/references/non-native-provider-commands/claude.json",
       "legacy_slot": "primary",
       "models": {
         "recommended": "claude-opus-4-7",
@@ -19,7 +18,6 @@
     },
     "openai": {
       "adapter_source": ".aivv/platform-adapters/openai.md",
-      "command_source": "skills/aivv/references/non-native-provider-commands/codex.json",
       "legacy_slot": "secondary",
       "models": {
         "recommended": "gpt-5.5",
@@ -34,7 +32,6 @@
     },
     "gemini": {
       "adapter_source": ".aivv/platform-adapters/gemini.md",
-      "command_source": "skills/aivv/references/non-native-provider-commands/gemini.json",
       "legacy_slot": "fast",
       "models": {
         "recommended": "gemini-3.8-flash",

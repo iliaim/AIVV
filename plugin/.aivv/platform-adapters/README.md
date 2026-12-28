@@ -13,10 +13,10 @@ own review methodology or provider transport details.
 ## Provider adapters
 
 Provider adapters describe authentication, CLI/API transport, model behavior,
-probe support, prompt command context, and structured response compatibility.
+probe support, and structured response compatibility.
 The central registry in tools/model-catalog.json owns provider IDs,
 default model IDs and acceptance status, adapter documentation paths,
-prompt command source paths, and legacy configuration aliases. tools/provider-registry.mjs
+and legacy configuration aliases. tools/provider-registry.mjs
 validates that metadata and tools/dispatch.mjs checks registration parity
 against the implemented transport map.
 

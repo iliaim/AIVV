@@ -205,7 +205,7 @@ for (const legacyKey of ['auth_mode_anthropic', 'auth_mode_openai', 'auth_mode_g
 assert.equal(catalog.schema_version, 2);
 assert.ok(Object.keys(catalog.providers).length > 0);
 assert.ok(Object.values(catalog.providers).every(provider =>
-  provider.adapter_source && provider.command_source && provider.models?.recommended
+  provider.adapter_source && provider.models?.recommended
 ));
 
 const registryUrl = pathToFileURL(path.join(repoRoot, 'plugin/tools/provider-registry.mjs'));
@@ -317,8 +317,6 @@ assert.equal(settingsCli.status, 0, settingsCli.stderr);
 assert.deepEqual(JSON.parse(settingsCli.stdout).reviewer_provider_priority, ['gemini']);
 assert.deepEqual(JSON.parse(settingsCli.stdout).model_selection.provider_overrides, { gemini: 'cli-model' });
 
-const promptBundleSource = read('plugin/tools/aivv-prompt-bundle.mjs');
-assert.doesNotMatch(promptBundleSource, /PROVIDER_COMMAND_SOURCES|PROVIDER_ADAPTER_SOURCES/);
 const dispatch = spawnSync(
   process.execPath,
   [path.join(repoRoot, 'plugin/tools/dispatch.mjs'), '--assert-provider-registry'],

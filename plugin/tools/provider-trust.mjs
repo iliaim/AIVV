@@ -111,8 +111,6 @@ function evidenceClassForPath(pathValue) {
   const relPath = normalizeRelPath(pathValue).replace(/^plugin\//, '');
   if (relPath.startsWith('.aivv/prompts/') || relPath.startsWith('skills/methodology/')) return 'role-methodology';
   if (relPath.startsWith('skills/')) return 'skill';
-  if (relPath.startsWith('.aivv/platform-adapters/')) return 'platform-adapter';
-  if (relPath.startsWith('tools/tests/fixtures/')) return 'fixture';
   if (relPath.startsWith('docs/')) return 'target-doc';
   return 'repo-source';
 }
