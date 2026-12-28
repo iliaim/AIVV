@@ -85,15 +85,14 @@ test('fix native and standalone read contract uses only the preflighted runtime 
     });
   }
 
-  assert.ok(skill.includes('`node "$(cd -P "<skill-dir>/../.." && pwd)/.aivv/runtime-root.mjs" --preflight aivv-fix "<skill-dir>"`'));
-  const standaloneRelative = skill.match(/`<skill-directory>\/([^`]+)` for a standalone bootstrap/)?.[1];
-  assert.ok(standaloneRelative, 'document the standalone bootstrap path');
+  assert.ok(skill.includes('../../.aivv/runtime-root.md#helper-resolution'));
+  assert.ok(skill.includes('`.aivv/runtime-root.md`'), 'document the standalone bootstrap contract');
   const linkedSkills = path.join(unrelated, 'skills link');
   symlinkSync(path.join(native, 'skills'), linkedSkills, 'junction');
   const nativeSkill = path.join(linkedSkills, 'aivv-fix');
   const nativeRoot = path.resolve(realpathSync(nativeSkill), '../..');
   const nativeResult = preflight(path.join(nativeRoot, '.aivv/runtime-root.mjs'), nativeSkill);
-  const standaloneHelper = path.resolve(standalone, standaloneRelative);
+  const standaloneHelper = path.join(standalone, '.aivv/runtime-root.mjs');
   const standaloneResult = preflight(standaloneHelper, standalone);
   for (const [result, expected] of [[nativeResult, native], [standaloneResult, runtime]]) {
     assert.equal(result.status, 0, result.stderr);

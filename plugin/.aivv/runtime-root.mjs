@@ -411,6 +411,11 @@ try {
       }
     });
     if (missing.length > 0 || indexed.problems.length > 0 || externalFiles.length > 0) {
+      if (!installing && process.env.AIVV_ROOT && path.basename(root) === ".aivv" &&
+          fs.existsSync(path.join(root, "runtime-root.mjs"))) {
+        console.error(`[AIVV] AIVV_INSTALLATION_INCOMPLETE: AIVV_ROOT points to the resolver directory ${root}. Unset it for automatic selection or specify the runtime containing .aivv/, skills/, and tools/ in a new invocation. No alternate runtime root was used.`);
+        process.exit(3);
+      }
       const formatIssues = (label, issues) => {
         const examples = issues.slice(0, 3).join(", ");
         const remainder = issues.length > 3 ? `, and ${issues.length - 3} more` : "";
