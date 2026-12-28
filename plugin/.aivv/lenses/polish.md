@@ -116,6 +116,6 @@ The `polish` lens runs against the same artifacts the reviewer is already lookin
 
 **No-content case**: pure formatting-only diffs (whitespace, file moves) produce zero polish findings. Polish targets the substance, not the diff mechanics.
 
-**Cross-lens overlap**: the `polish` lens often fires alongside `ux` or `visual` — the same surface produces a MAJOR finding under `ux` (e.g., "missing label") AND a POLISH finding under `polish` (e.g., "label could be more specific"). This is intentional: the orchestrator's consensus synthesis (when N reviewers run with mixed lenses) deduplicates only on rule-ID + summary equivalence, not on lens-overlap. Polish suggestions are additive value.
+**Cross-lens overlap**: `ux` or `visual` may report a defect (e.g., "missing label") where `polish` sees a possible improvement (e.g., "label could be more specific"). Report the improvement anyway; [De-duplication](../../skills/aivv-fix/references/finding-collection.md#de-duplication) decides which findings are merged.
 
 **When --reviewers=N runs all-polish**: emitting only polish findings is acceptable and not a degraded review — it is a *focused* review. The user invoked `--lens=polish` deliberately. Do not pad with non-polish findings.

@@ -80,7 +80,7 @@ If the walkthrough requires the user to read source, read documentation, or have
 Under `severity_model: impact_likelihood`, treat those labels as legacy/default anchors and map the final severity from journey impact plus how many target users reach the path.
 
 **Walkthrough protocol — Cognitive Walkthrough (Polson-Lewis) + Heuristic Evaluation (Nielsen-Molich) layered:**
-The reviewer reads Session Activity FIRST per the universal Information Hierarchy contract (`.aivv/prompts/reviewer-role.md:41,104`). The cognitive-walkthrough simulation is then performed as a **per-lens reasoning layer** that brackets session context only for the duration of Question 4's simulation step. The reviewer never declares session activity "adversarial"; the reviewer applies a structured perspective-shift, then returns to the universal hierarchy for synthesis and verdict.
+For Question 4 only, set aside what the session context told you and walk through the flow as a first-time user. Use the session context again for synthesis and verdict.
 
 **Time-threshold disambiguation** when emitting UJ-ACT-* findings:
 - Use **Doherty 1982** (IBM Systems Journal, 400ms productivity inflection) when evaluating "did the user perceive the activation succeeded within productivity-flow time?"

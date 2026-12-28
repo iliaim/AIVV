@@ -8,7 +8,7 @@ Each file in this directory defines a **review lens** — domain-scoped focus ap
 ---
 name: <lens>
 description: <one-line scope>
-calibration_lens: <lens>   # stored as .aivv/calibration/<this>.jsonl
+calibration_lens: <lens>   # folder that holds this lens's calibration files, one per run
 applies_to: <artifact types — code / UI / schemas / docs>
 runtime_driver: none | optional | required
 ---
@@ -38,7 +38,7 @@ Every lens carries Focus, Trigger patterns, Standards to consult, and Graceful d
 1. Resolves the lens name → `.aivv/lenses/<name>.md` (plugin-root-relative).
 2. Reads the file; if missing, errors with the list of shipped lenses.
 3. Parses frontmatter + body. The body content under `## Focus`, `## Trigger patterns`, and `## Standards to consult` is injected into the reviewer prompt under a **Lens-specific focus** section after the shared checklist and Scope and Artifact Coherence Check.
-4. `calibration_lens` from frontmatter determines the per-run calibration filename.
+4. `calibration_lens` from frontmatter names the folder for this lens's calibration files; each run writes its own file there ([self-calibration.md](../../skills/aivv/references/self-calibration.md)).
 
 ## Current lenses
 
