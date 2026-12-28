@@ -11,9 +11,9 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-032..035, A11Y-070..07
 **The rule**: Any information signaled by color (required fields, errors, success, link state, chart series) must also be conveyed by text, icon, pattern, or underline.
 
 **Code patterns to flag**:
-- Error state rendered only as `color: red` on input text with no icon / text / `aria-invalid`
+- Error state rendered only as `color: red` on input text with no visible icon or text
 - Chart legend that distinguishes series by color only (no label, no pattern, no marker shape in markup)
-- Links in body text styled `text-decoration: none` with color as the sole differentiator from surrounding text
+- Links in body text styled `text-decoration: none` with color as the sole differentiator from surrounding text (passes if link and text differ by 3:1 and another cue appears on hover and focus: technique G183)
 - Required field shown purely by red border
 
 **Correct pattern**:
@@ -21,40 +21,48 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-032..035, A11Y-070..07
 <label htmlFor="email">
   Email <span aria-hidden="true">*</span>
 </label>
-<input id="email" required aria-invalid={hasError} aria-describedby="email-err" />
+<input id="email" required aria-invalid={hasError} aria-describedby={hasError ? "email-err" : undefined} />
 {hasError && <p id="email-err"><Icon name="warning" aria-hidden="true" /> Enter a valid email.</p>}
 ```
 
-**Quick-fix hint**: Pair color with an icon, a label, or `aria-*` state so the signal survives in grayscale or for colorblind users.
+**Quick-fix hint**: Pair color with a visible icon, text, pattern or underline so the signal survives in grayscale or for colorblind users. ARIA helps screen-reader users but does not meet 1.4.1.
 
 ---
 
 ### A11Y-033: Respect `prefers-reduced-motion`
 
 **Severity**: MAJOR
-**WCAG**: 2.3.3 Level AAA (widely treated as AA baseline)
-**Source**: https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion
+**WCAG**: 2.3.3 Level AAA, for motion that an interaction starts. The wider scope below and the MAJOR severity rest on COGA, not on WCAG.
+**Source**: https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion, https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html
+**COGA**: O5 (Help users focus) + O8 (Support adaptation and personalization) — https://www.w3.org/TR/coga-usable/
 
-**The rule**: Non-essential animations, transitions, and auto-scrolling must be reduced or removed when the user has requested reduced motion.
+**The rule**: When the user asks for reduced motion, remove or shorten entrance animations, parallax, auto-scrolling carousels and any other movement that is not essential. The preference is available as a CSS media query and through `window.matchMedia()`. Fades and color changes are not motion.
 
 **Code patterns to flag**:
 - Large-movement animations / parallax / autoplaying sliders with no `@media (prefers-reduced-motion: reduce)` override
-- JS animation libraries (GSAP, Framer Motion, Lottie autoplay) with no guard on `window.matchMedia('(prefers-reduced-motion: reduce)').matches`
+- JS animation (GSAP, Framer Motion, React Spring, Lottie autoplay) with no guard: no `useReducedMotion()` and no check of `window.matchMedia('(prefers-reduced-motion: reduce)').matches`
 
 **Correct pattern**:
 ```css
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important; /* or an endless animation stops halfway */
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
 }
 ```
 
-**Quick-fix hint**: Add a global `prefers-reduced-motion` media query that disables or shortens non-essential motion.
+```jsx
+import { useReducedMotion, motion } from "framer-motion";
+const prefersReducedMotion = useReducedMotion();
+<motion.div animate={{ x: prefersReducedMotion ? 0 : 100 }} />
+```
 
-**See also**: **VVT-054** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger when code authors a `@media (prefers-reduced-motion: …)` block; this rule defines the policy (WCAG compliance), VVT-054 flags when code changes warrant runtime verification (OS-toggle test, cascade integrity, JS-driven motion path coverage). **VVT-065** (`visual-verification-triggers/responsive.md`) — runtime-verification trigger when code authors CSS scroll-snap; scroll-snap is motion and must respect this rule's policy. **VVT-069** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger for CSS scroll-driven animations (`animation-timeline: scroll()` / `view()`); scroll-driven animations are visually intense motion that MUST honor this rule's policy via a `prefers-reduced-motion: reduce` override block or alternative. **VVT-071** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger for CSS `interpolate-size` declarations; intrinsic-size animations (height/width from `0` to `auto`) are motion under this rule's scope and MUST honor `prefers-reduced-motion: reduce` via animation-shortening or discrete state change. **A11Y-070** for the broader COGA-grounded animation policy variant. **COMP-WCAG-AAA-06** (`compliance/wcag-aaa.md`, "No flashing more than 3 times per second regardless of brightness/size") — A11Y-033 covers user-preference-driven motion reduction (WCAG 2.3.3 AAA); COMP-WCAG-AAA-06 is the orthogonal flash-rate-cap rule (WCAG 2.3.2 AAA) that fires regardless of user preference.
+**Quick-fix hint**: Add a global `prefers-reduced-motion` media query that disables or shortens non-essential motion, and gate JS animations behind the same preference.
+
+**See also**: runtime checks for code that touches motion: **VVT-054** (`@media (prefers-reduced-motion: …)` blocks), **VVT-065** (scroll-snap), **VVT-069** (scroll-driven animations), **VVT-071** (`interpolate-size`). **COMP-WCAG-AAA-06** (`compliance/wcag-aaa.md`, "No flashing more than 3 times per second regardless of brightness/size") — the flash limit applies whatever the user prefers.
 
 ---
 
@@ -82,72 +90,31 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-032..035, A11Y-070..07
 
 ### A11Y-035: Error notifications must not auto-dismiss
 
-**Severity**: CRITICAL
+**Severity**: MAJOR
 **WCAG**: 2.2.1 Level A (Timing Adjustable)
 **Source**: https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable.html
 
-**The rule**: Toast/snackbar notifications that convey error states must persist until the user explicitly dismisses them. Auto-dismissing error messages violate SC 2.2.1 because users with cognitive disabilities, slow readers, or screen-reader users may not process the content before it disappears. Success/informational toasts may auto-dismiss (minimum 5s per UX-013). Error toasts must use `role="alert"` with `aria-live="assertive"` (not `polite`).
+**The rule**: An error shown only in a toast/snackbar must stay until the user dismisses it, or also be available elsewhere (inline text, a notification list). SC 2.2.1 accepts a message that disappears only if the user has another way to get the same information; users with cognitive disabilities, slow readers, or screen-reader users may not process it in time. Success/informational toasts may auto-dismiss (minimum 5s per UX-013). Use `role="alert"` on its own: it already implies `aria-live="assertive"`.
 
 **Code patterns to flag**:
-- Toast with `variant="destructive"` (or equivalent error styling) using a finite `duration` or `setTimeout`
-- Error toast container using `aria-live="polite"` instead of `assertive`
+- Toast with `variant="destructive"` (or equivalent error styling) using a finite `duration` or `setTimeout`, when the error is shown nowhere else
 - Error toast relying on color alone (red background) without an icon or text indicator
 
 **Correct pattern**:
 ```jsx
 toast({ title: "Save failed", description: "...", variant: "destructive", duration: Infinity });
-// Container: <div role="alert" aria-live="assertive">
+// Container: <div role="alert">
 ```
 
-**Quick-fix hint**: Set `duration: Infinity` (or equivalent no-auto-dismiss) for error/destructive toasts. Use `aria-live="assertive"` and include a visible error icon alongside the text.
+**Quick-fix hint**: Set `duration: Infinity` (or equivalent no-auto-dismiss) for error/destructive toasts. Use `role="alert"` and include a visible error icon alongside the text.
 
 **See also**: **COMP-WCAG-AAA-12** (`compliance/wcag-aaa.md`, "Error prevention for all submissions (reversible / checked / confirmed)") — A11Y-035 ensures errors stay visible long enough to process (WCAG 2.2.1 Timing Adjustable A); COMP-WCAG-AAA-12's "Checked" mechanism (validate + give correction opportunity) is satisfied by the persistent error display A11Y-035 enables — the two rules are complementary on the error-handling axis.
 
 ---
 
-### A11Y-070: Respect `prefers-reduced-motion` for animations
+### A11Y-070: Respect `prefers-reduced-motion` for animations (see A11Y-033)
 
-**Severity**: MAJOR
-**WCAG**: 2.3.3 Animation from Interactions Level AAA covers motion-from-interaction scope specifically; COGA O5/O8 motivate broader reduced-motion adoption (entrance animations, parallax, auto-scroll carousels) beyond 2.3.3's AAA scope. Rule severity is MAJOR on COGA grounds + practical UX impact, not WCAG-AAA mandatory authority.
-**Source**: https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion, https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html
-**COGA**: O5 (Help users focus) + O8 (Support adaptation and personalization)
-
-**The rule**: Animations longer than ~250ms, parallax effects, auto-scrolling carousels, and any motion that isn't directly user-triggered must be disabled or significantly reduced when `prefers-reduced-motion: reduce` is set. The OS-level preference is exposed via CSS media query AND `window.matchMedia()`.
-
-**Code patterns to flag**:
-- Long-running CSS animations / transitions (`animation: slide 800ms`) with no `@media (prefers-reduced-motion: reduce)` override
-- Framer Motion / React Spring animations with no `useReducedMotion()` hook gating
-- Parallax scroll effects with no reduced-motion fallback
-- Carousel auto-rotate behaviors with no respect for user pref
-- GSAP / Lottie / animated-illustration code paths without OS-pref check
-
-**Correct pattern**:
-```css
-.fade-in {
-  animation: fade 600ms ease;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .fade-in {
-    animation: none; /* or much shorter, < 200ms */
-  }
-  * {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-```
-
-```jsx
-import { useReducedMotion, motion } from "framer-motion";
-const prefersReducedMotion = useReducedMotion();
-<motion.div animate={{ x: prefersReducedMotion ? 0 : 100 }} />
-```
-
-**Quick-fix hint**: Add a global `@media (prefers-reduced-motion: reduce)` override that disables/shortens animations near the top of the stylesheet. For JS animation libraries, gate every animation behind a `useReducedMotion()` (or equivalent matchMedia) check.
-
-**See also**: **VVT-054** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger when code authors a `@media (prefers-reduced-motion: …)` block or `matchMedia('(prefers-reduced-motion: reduce)')` listener; complements this rule's broader COGA-grounded policy by flagging the code-change-to-runtime-verification handoff. **VVT-065** (`visual-verification-triggers/responsive.md`) — runtime-verification trigger when code authors CSS scroll-snap; scroll-snap is motion and must respect this rule's COGA-grounded animation policy. **VVT-069** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger for CSS scroll-driven animations (`animation-timeline: scroll()` / `view()`); the scroll-progress-bound animation surface that this rule's COGA-grounded policy applies to (entrance + parallax + auto-scroll patterns are the primary scroll-driven animation use cases). **VVT-071** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger for CSS `interpolate-size`; intrinsic-size animations are motion under COGA O5/O8 and this rule's policy applies (shorten or replace with discrete state change under reduced-motion). **A11Y-033** for the WCAG 2.3.3 AAA-anchored variant of the same surface. **COMP-WCAG-AAA-06** (`compliance/wcag-aaa.md`, "No flashing more than 3 times per second regardless of brightness/size") — A11Y-070 covers user-preference-driven animation reduction; COMP-WCAG-AAA-06 is the orthogonal flash-rate-cap rule (WCAG 2.3.2 AAA) that applies regardless of `prefers-reduced-motion` setting.
+Same rule as [A11Y-033](color-motion.md); use and cite that one.
 
 ---
 

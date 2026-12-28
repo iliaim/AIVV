@@ -1,6 +1,6 @@
 ---
 name: compliance
-description: Regulatory + accessibility-conformance + legal-risk review lens — WCAG 2.2 AAA realistic subset, full ARIA APG widget conformance, FTC + GDPR + CCPA/CPRA + COPPA + ADA + Section 508 + EU EAA legal-risk subset
+description: Regulatory + accessibility-conformance + legal-risk review lens — WCAG 2.2 AAA realistic subset, ARIA APG widget patterns, FTC + GDPR + CCPA/CPRA + COPPA + ADA + Section 508 + EU EAA legal-risk subset
 calibration_lens: compliance
 applies_to: source code touching WCAG-AAA-relevant surfaces, ARIA-widget implementations, legal-risk surfaces (cookie consent, account deletion, age verification, marketing copy, opt-out flows, payment forms)
 detect_paths: "**/*consent*, **/*cookie*, **/*gdpr*, **/*ccpa*, **/*privacy*, **/*terms*, **/*tracking*, **/*analytics*, **/*.tsx, **/*.jsx, **/*.vue, **/*.svelte, **/*.html"
@@ -21,32 +21,32 @@ Apply these review concerns **in addition to** the universal Phase 2 VERIFY rule
 AAA conformance is opt-in beyond AA-baseline (which is covered by the `visual` lens via `accessibility/`). The COMP-WCAG-AAA-* rules surface code-observable AAA criteria most commonly project-targeted:
 
 - COMP-WCAG-AAA-01 Contrast Enhanced (7:1 for normal text, 4.5:1 for large text)
-- COMP-WCAG-AAA-02 Visual Presentation (5-sub-req: line-spacing, paragraph-spacing, letter/word-spacing, line-length ≤ 80 chars, justification, foreground/background user-selectable)
+- COMP-WCAG-AAA-02 Visual Presentation (5 sub-requirements: user-selectable colors, line length ≤ 80 chars, no justified text, line + paragraph spacing, 200% text resize)
 - COMP-WCAG-AAA-03 Images of Text No Exception
 - COMP-WCAG-AAA-04 Keyboard No Exception
 - COMP-WCAG-AAA-05 No Timing
-- COMP-WCAG-AAA-06 Three Flashes (general flash threshold)
-- COMP-WCAG-AAA-07 Identify Purpose (input purpose + region/landmark purpose)
+- COMP-WCAG-AAA-06 Three Flashes (no exception for size or brightness)
+- COMP-WCAG-AAA-07 Identify Purpose (components, icons, regions)
 - COMP-WCAG-AAA-08 Re-authenticating data preservation
-- COMP-WCAG-AAA-09 Location (breadcrumbs/site-map for multi-page processes)
+- COMP-WCAG-AAA-09 Location (one cue is enough: breadcrumb, marked navigation link or site map)
 - COMP-WCAG-AAA-10 Link Purpose Link Only
 - COMP-WCAG-AAA-11 Change on Request (no auto-context-change without explicit user action)
-- COMP-WCAG-AAA-12 Error Prevention All (legal/financial/data-modification: review + confirm + reverse)
+- COMP-WCAG-AAA-12 Error Prevention All (every submission is reversible, checked or confirmed)
 - COMP-WCAG-AAA-13 Help (context-sensitive help available)
 - COMP-WCAG-AAA-14 Section Headings
-- COMP-WCAG-AAA-15 Timeouts (warning + extension required)
+- COMP-WCAG-AAA-15 Timeouts (tell users the inactivity limit)
 
 **Default severity:** MINOR. Escalate to MAJOR when project declares AAA conformance as a target (per project's accessibility statement or contract requirement).
 
-### Full ARIA APG widget conformance (see `.aivv/standards/compliance/aria-apg-full.md`)
+### ARIA APG widget patterns in full (see `.aivv/standards/compliance/aria-apg-full.md`)
 
-The COMP-APG-* rules cover full conformance to ARIA Authoring Practices Guide (APG) patterns where the `visual` lens's A11Y APG baseline subset is not sufficient. Full-conformance applies when project declares ARIA APG conformance OR when implementing the widget at production-quality level (custom date picker, complex grid, treegrid, multi-thumb slider, listbox with virtual focus, etc.):
+The COMP-APG-* rules describe patterns of the ARIA Authoring Practices Guide (APG) in more detail than the `visual` lens's A11Y APG subset. Apply them when the project names the APG as its target or when the change builds a custom widget (date picker, complex grid, treegrid, multi-thumb slider, listbox with virtual focus, etc.):
 
 - COMP-APG-01 Carousel
 - COMP-APG-02 Checkbox tri-state (mixed)
 - COMP-APG-03 Combobox (4 aria-autocomplete variants + virtual focus)
 - COMP-APG-04 Feed
-- COMP-APG-05 Grid (cell navigation + virtualization + cell-edit mode)
+- COMP-APG-05 Grid (cell editing + virtualized rows)
 - COMP-APG-06 Spinbutton
 - COMP-APG-07 Date Picker Dialog (composes Dialog + Grid)
 - COMP-APG-08 Multi-thumb Slider
@@ -55,10 +55,10 @@ The COMP-APG-* rules cover full conformance to ARIA Authoring Practices Guide (A
 - COMP-APG-11 Window Splitter
 - COMP-APG-12 Tabs full keyboard (automatic-vs-manual activation choice)
 - COMP-APG-13 Listbox virtual focus
-- COMP-APG-14 Dialog initial-focus decision tree
-- COMP-APG-15 Table interactive sorting
+- COMP-APG-14 Dialog: where focus starts
+- COMP-APG-15 Table interactive sorting (see UX-037)
 
-**Default severity:** MAJOR. APG conformance is part of WCAG 4.1.2 Name/Role/Value when ARIA roles are used — code shipping `role="<APG-pattern>"` without conforming to the APG keyboard + state-management requirements is a compliance defect.
+**Default severity:** MINOR. The APG is informative guidance with no conformance model. Raise to MAJOR only when the deviation also fails a WCAG Level A or AA criterion (usually 2.1.1 or 4.1.2) or a MUST in WAI-ARIA 1.2 or ARIA in HTML, and cite that requirement.
 
 ### Regulatory + statutory legal-risk subset (see `.aivv/standards/compliance/legal-risk.md`)
 

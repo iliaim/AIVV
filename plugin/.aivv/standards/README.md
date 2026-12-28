@@ -18,7 +18,7 @@ One row per family. Each family README (or single file) holds its own index; for
 
 | Family | Purpose |
 |---|---|
-| [`accessibility/`](accessibility/README.md) | WCAG 2.1 AA + WCAG 2.2 + ARIA APG + COGA code-reviewable baseline |
+| [`accessibility/`](accessibility/README.md) | Code-reviewable subset of WCAG 2.1 and 2.2 (A and AA), plus ARIA APG and COGA |
 | [`ui-ux/`](ui-ux/README.md) | UI/UX patterns — forms, state handling, navigation, checkout, tables, search |
 | [`visual-verification-triggers/`](visual-verification-triggers/README.md) | When the reviewer emits "⚠ Visual verification required" |
 | [`microcopy/`](microcopy/README.md) | UX-writing patterns — buttons, labels, errors, empty states, confirmations |
@@ -26,7 +26,7 @@ One row per family. Each family README (or single file) holds its own index; for
 | [`interaction-states/`](interaction-states/README.md) | Per-primitive state inventories — buttons, forms, async lists, dialogs, navigation, toasts |
 | [`visual-design/`](visual-design/README.md) | Code-reviewable aesthetic baselines — typography, spacing, color, iconography, motion, layout |
 | [`dark-patterns/`](dark-patterns/README.md) | Manipulative-UX detection, including the L1 `DP-LEGAL-*` subset |
-| [`compliance/`](compliance/README.md) | WCAG AAA subset, full ARIA APG conformance, legal-risk rules (carry "Consult counsel" notes) |
+| [`compliance/`](compliance/README.md) | WCAG AAA subset, ARIA APG widget patterns in full, legal-risk rules (carry "Consult counsel" notes) |
 | [`i18n/`](i18n/README.md) | Internationalization — translation discipline, pluralization, locale-aware formatters, RTL/bidi |
 | [`user-journey.md`](user-journey.md) | Zero-knowledge user journey — AC framing, discoverability, activation feedback, time to first success |
 | [`runtime-visual.md`](runtime-visual.md) | Runtime evidence rules — axe-core, computed contrast, screenshot diff; opt-in via `/aivv --runtime` |
@@ -69,7 +69,7 @@ When triggered, the reviewer:
 The reviewer should **NOT**:
 - Try to verify rendered-output properties (color contrast ratios, focus ring visibility, animation timing, layout at different viewports). Those are runtime checks; the reviewer emits the visual-verification advisory so the user runs them externally.
 - Invent rules not in these standards. If a diff pattern looks problematic but no rule covers it, the reviewer can still flag it using general code-review judgment but MUST NOT cite one of these rule IDs.
-- Re-derive WCAG criteria from first principles. The standards doc curates what matters; trust it.
+- Report a WCAG failure from memory. Open the cited W3C page if you can; if it disagrees with this catalog, follow W3C and say so in the finding.
 
 ## Scope boundary
 

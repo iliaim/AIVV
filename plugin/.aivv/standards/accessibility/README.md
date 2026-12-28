@@ -1,6 +1,6 @@
-# Accessibility Standards — WCAG 2.1 AA + WCAG 2.2 NEW SC Code-Reviewable Baseline
+# Accessibility Standards — code-reviewable subset of WCAG 2.1 and 2.2
 
-This subdir is a lookup reference for the AIVV code-reviewer when inspecting diffs that touch UI code (HTML, JSX/TSX, Vue, Svelte, CSS). It curates WCAG 2.1 Level A/AA + WCAG 2.2 NEW Level A/AA/AAA rules that can be verified by reading source code alone — no runtime, no rendered output, no screen-reader testing required. Rules requiring rendered output (computed contrast ratios, actual focus appearance, live screen-reader announcements) are flagged at the bottom of this README for Tier 2 visual verification. All rules cite an authoritative source (W3C WAI, WebAIM, MDN, or The A11y Project). Severities are assigned on impact: CRITICAL blocks assistive tech; MAJOR degrades UX for disabled users; MINOR is best-practice drift.
+This subdir is a lookup reference for the AIVV code-reviewer when inspecting diffs that touch UI code (HTML, JSX/TSX, Vue, Svelte, CSS). It holds WCAG rules, mostly Level A and AA, that can be verified by reading source code alone — no runtime, no rendered output, no screen-reader testing required. It is a subset: many Level A and AA criteria (for example 1.2.1, 1.3.4, 2.1.2, 2.4.4 and 2.5.1) have no rule here. Rules requiring rendered output (computed contrast ratios, actual focus appearance, live screen-reader announcements) are flagged at the bottom of this README for Tier 2 visual verification. All rules cite an authoritative source (W3C WAI, WebAIM, MDN, or The A11y Project). Severities are assigned on impact: CRITICAL blocks assistive tech; MAJOR degrades UX for disabled users; MINOR is best-practice drift.
 
 ## Files
 
@@ -19,7 +19,7 @@ For exact rule IDs per file, run `node <plugin>/tools/standards-lookup.mjs --fam
 
 **WCAG 2.2 new SC coverage:** A11Y-036..044 = the 9 new SC added between WCAG 2.1 and WCAG 2.2 (2.4.11, 2.4.12, 2.4.13, 2.5.7, 2.5.8, 3.2.6, 3.3.7, 3.3.8, 3.3.9). Per W3C, WCAG 2.2 was published as a W3C Recommendation 2023-10-05.
 
-**Legal-risk axis:** the full A11Y baseline catalog (WCAG 2.1 AA + WCAG 2.2 NEW + COGA + ARIA APG baseline) is the practical compliance target for **COMP-LEGAL-06** (`compliance/legal-risk.md`, "ADA Title III — public-accommodation digital accessibility (WCAG 2.1 AA as practical baseline)"). Passing the A11Y baseline substantially reduces ADA Title III lawsuit exposure for public-accommodation websites. Title III names no technical standard; *Robles v. Domino's Pizza* (9th Cir. 2019) held the ADA applies to a website and app with a nexus to a physical place of public accommodation, and WCAG 2.x Level AA is the benchmark settlements and consent decrees commonly use. Consult counsel on applicability. COMP-LEGAL-06 makes that conformance an explicit legal-risk axis that is forced-shown by L1-source-class detection; the hard legal floor applies when Project Context makes the cited authority applicable.
+**Legal risk:** **COMP-LEGAL-06** (`compliance/legal-risk.md`, "ADA Title III — public-accommodation digital accessibility (WCAG 2.1 AA as practical baseline)") says who the ADA covers and how it relates to WCAG. Passing this subset is not WCAG conformance. Do not present it as lower legal risk or as VPAT evidence.
 
 **ARIA APG widget patterns:** A11Y-045..060 = ARIA Authoring Practices Guide widget patterns covering accordion, alert, alertdialog, combobox, dialog (modal), disclosure, listbox, menu/menubar, menu button, radio group, slider, switch, tabs, toolbar, tooltip, tree view. Each cites the canonical W3C APG pattern page.
 
@@ -33,10 +33,10 @@ The rules below are important but require a rendered page, real keyboard input, 
 - **WCAG 1.4.11 Non-text Contrast, AA** — UI component and graphical object contrast ≥ 3:1. Requires rendered output.
 - **WCAG 2.4.7 Focus Visible, AA (appearance)** — actual focus indicator must be perceivable. Code review can confirm a `:focus-visible` rule exists (A11Y-030); only rendering confirms it is visible against the background. Code review can also confirm focus-ring thickness ≥ 2px (A11Y-038); only rendering confirms the 3:1 contrast ratio.
 - **WCAG 2.4.11/2.4.12 Focus Not Obscured (Minimum AA / Enhanced AAA)** — code review can flag sticky/fixed elements lacking `scroll-padding` (A11Y-036..037); only rendering at varying viewport sizes confirms actual obscuring.
-- **WCAG 2.5.5 Target Size (Enhanced), AAA / 2.5.8 Target Size (Minimum), AA** — interactive target ≥ 24×24 CSS px. Code review catches hard-coded too-small dimensions (A11Y-040); cascade-dependent computed-only cases still require visual verification.
+- **WCAG 2.5.8 Target Size (Minimum), AA / 2.5.5 Target Size (Enhanced), AAA** — interactive target ≥ 24×24 CSS px (2.5.8) or ≥ 44×44 CSS px (2.5.5). Code review catches hard-coded too-small dimensions (A11Y-040); cascade-dependent computed-only cases still require visual verification.
 - **WCAG 1.4.10 Reflow, AA** — content reflows at 320 CSS px width without loss. Requires viewport testing.
 - **Screen-reader announcement quality** — whether `aria-live` updates are actually spoken, and at the right verbosity, requires NVDA / JAWS / VoiceOver testing.
 - **Focus-trap behavior in dialogs** — code review can confirm an `inert` / trap library is wired up; only keyboard testing confirms Tab/Shift-Tab cannot escape and Esc restores focus to the opener.
 - **Keyboard operation of custom widgets** (menus, comboboxes, tabs, grids) — arrow-key semantics per WAI-ARIA APG require runtime testing.
-- **WCAG 2.3.1 Three Flashes, A** — three or more flashes per second in animated content / video requires playback analysis.
+- **WCAG 2.3.1 Three Flashes, A** — more than three flashes in any one second in animated content / video requires playback analysis.
 - **WCAG 1.2.4 Captions (Live), AA / 1.2.5 Audio Description, AA** — caption and audio-description content quality requires watching the media.

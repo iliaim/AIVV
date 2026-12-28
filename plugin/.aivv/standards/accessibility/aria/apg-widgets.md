@@ -43,18 +43,18 @@ Patterns were selected from the APG catalog by frequency in production codebases
 **WCAG**: 4.1.3 Level AA
 **Source**: https://www.w3.org/WAI/ARIA/apg/patterns/alert/
 
-**The rule**: Use `role="alert"` ONLY for transient, time-sensitive notifications that need immediate AT announcement. The role implies `aria-live="assertive"` + `aria-atomic="true"` — it interrupts the current AT speech. Static / persistent content should NOT carry `role="alert"`.
+**The rule**: Use `role="alert"` ONLY for transient, time-sensitive notifications that need immediate AT announcement. The role implies `aria-live="assertive"` + `aria-atomic="true"` — it interrupts the current AT speech. Static / persistent content should NOT carry `role="alert"`. Keep an empty container in the page and put the message into it (A11Y-028).
 
 **Code patterns to flag**:
 - `role="alert"` on persistent banner / notification stream (use `role="status"` or `aria-live="polite"` instead)
-- Empty `<div role="alert"></div>` on initial mount with text appended later via DOM mutation (some AT does not re-announce; prefer remounting with text inside)
+- The same alert text set again without emptying the container first (nothing changes, so nothing is announced)
 - Multiple `role="alert"` regions firing rapidly — AT behavior varies across NVDA / JAWS / VoiceOver and announcements may be missed or queued unpredictably; design for one alert at a time
 - Alert content that re-renders on every state change (each render fires AT — over-noisy)
 
 **Correct pattern**:
 ```jsx
-{showError && <div role="alert">Could not save changes. Try again.</div>}
-<output role="status">Saved successfully.</output>
+<div role="alert">{showError ? "Could not save changes. Try again." : ""}</div>
+<output>{saved ? "Saved." : ""}</output> {/* <output> is a status region */}
 ```
 
 **Quick-fix hint**: Reserve `role="alert"` for true interruption-worthy events; use `role="status"` / `aria-live="polite"` for non-urgent feedback.
@@ -72,20 +72,24 @@ Patterns were selected from the APG catalog by frequency in production codebases
 **Code patterns to flag**:
 - `role="alertdialog"` without `aria-labelledby` / `aria-label`
 - `role="alertdialog"` without `aria-describedby` pointing at the warning message
-- No `<dialog>` element OR no focus-trap library wired up
-- Initial focus not set; Esc-to-close not wired
+- `<dialog open>` or `.show()`: that dialog is not modal, so focus is not trapped and Esc does nothing
+- Neither a `<dialog>` opened with `showModal()` nor a focus-trap library
+- Custom dialog with no initial focus or no Esc-to-close
 
 **Correct pattern**:
 ```html
-<dialog open role="alertdialog" aria-labelledby="dlg-title" aria-describedby="dlg-desc">
+<dialog id="confirm" role="alertdialog" aria-labelledby="dlg-title" aria-describedby="dlg-desc">
   <h2 id="dlg-title">Delete account?</h2>
   <p id="dlg-desc">This action cannot be undone.</p>
-  <button autofocus>Cancel</button>
-  <button>Delete</button>
+  <form method="dialog">
+    <button autofocus>Cancel</button>
+    <button value="delete">Delete</button>
+  </form>
 </dialog>
+<script>document.getElementById("confirm").showModal();</script>
 ```
 
-**Quick-fix hint**: Prefer native `<dialog>`; add `aria-labelledby` + `aria-describedby`; initial focus on the safe default action.
+**Quick-fix hint**: Prefer native `<dialog>` with `showModal()`; add `aria-labelledby` + `aria-describedby`; initial focus on the safe default action.
 
 **Runtime caveat**: focus-trap and Esc-restore-focus behaviors require keyboard testing per the parent runtime-deferred list.
 
@@ -99,12 +103,12 @@ Patterns were selected from the APG catalog by frequency in production codebases
 **WCAG**: 4.1.2 Level A, 2.1.1 Level A
 **Source**: https://www.w3.org/WAI/ARIA/apg/patterns/combobox/
 
-**The rule**: Comboboxes (autocomplete inputs, select-search inputs) use `<input role="combobox">` carrying `aria-expanded`, `aria-controls` (popup id), `aria-autocomplete` (`list` / `both` / `inline` / `none`), and `aria-activedescendant` (current option id while navigating with arrows without moving DOM focus).
+**The rule**: Comboboxes (autocomplete inputs, select-search inputs) use `<input role="combobox">` carrying `aria-expanded`, `aria-controls` (popup id), `aria-autocomplete` (`list` / `both` / `inline` / `none`), and `aria-activedescendant` (current option id while navigating with arrows without moving DOM focus). The popup is a listbox, grid, tree or dialog; DOM focus moves into a dialog popup only.
 
 **Code patterns to flag**:
 - `<input>` with attached dropdown but no `role="combobox"` / `aria-expanded` / `aria-controls`
-- Popup with no `role="listbox"` and no `role="option"` children
-- Arrow-key navigation that moves DOM focus into the popup (vs setting `aria-activedescendant` on the input)
+- Popup whose role is not `listbox`, `grid`, `tree` or `dialog`
+- Arrow-key navigation that moves DOM focus into a listbox, grid or tree popup (vs setting `aria-activedescendant` on the input)
 - `aria-autocomplete="off"` paired with a visible filtering list (mismatch)
 - No `aria-selected` on the currently-highlighted option
 
@@ -127,7 +131,7 @@ Patterns were selected from the APG catalog by frequency in production codebases
 
 **Runtime caveat**: keyboard semantics (Down/Up to navigate, Enter to select, Esc to close+restore) require runtime verification.
 
-**See also**: **VVT-073** (`visual-verification-triggers/css-styling.md`, "CSS Anchor Positioning") — runtime-verification trigger when the combobox popup surface migrates to native CSS Anchor Positioning (replacing JS-positioned popup via Floating UI / Popper.js / Downshift's positioning). Verify the anchored popup respects this rule's keyboard semantics (Down/Up navigation, Enter to select, Esc to close + restore focus to input) under the anchored layout — anchor positioning resolves at layout time, so SSR / hydration timing may briefly mis-position the popup before keyboard handlers are wired. **COMP-APG-03** (`compliance/aria-apg-full.md`, "Combobox — `role='combobox'` + `aria-expanded` + `aria-activedescendant` + popup `role='listbox'`") — A11Y-048 is the baseline-conformance rule (most common combobox defects); COMP-APG-03 extends to FULL APG conformance including the four `aria-autocomplete` variants + complete keyboard model + strict `aria-activedescendant` tracking semantics.
+**See also**: **VVT-073** (`visual-verification-triggers/css-styling.md`, "CSS Anchor Positioning") — runtime-verification trigger when the combobox popup surface migrates to native CSS Anchor Positioning (replacing JS-positioned popup via Floating UI / Popper.js / Downshift's positioning). Verify the anchored popup respects this rule's keyboard semantics (Down/Up navigation, Enter to select, Esc to close + restore focus to input) under the anchored layout — anchor positioning resolves at layout time, so SSR / hydration timing may briefly mis-position the popup before keyboard handlers are wired. **COMP-APG-03** (`compliance/aria-apg-full.md`, "Combobox — `role='combobox'` + `aria-expanded` + `aria-activedescendant` + popup `role='listbox'`") — A11Y-048 covers the most common combobox defects; COMP-APG-03 adds the four `aria-autocomplete` variants, the keyboard model and how `aria-activedescendant` tracks the option.
 
 ---
 
@@ -137,23 +141,31 @@ Patterns were selected from the APG catalog by frequency in production codebases
 **WCAG**: 2.4.3 Level A, 4.1.2 Level A
 **Source**: https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/
 
-**The rule**: Modal dialogs must (1) use `role="dialog"` (or `<dialog>`) with `aria-modal="true"`, (2) carry an accessible name (`aria-labelledby` or `aria-label`), (3) move focus to a sensible element on open, (4) trap focus inside the dialog while open, (5) close on Esc, (6) restore focus to the triggering element on close.
+**The rule**: Modal dialogs must (1) be a `<dialog>` opened with `showModal()`, or have `role="dialog"` and `aria-modal="true"`, (2) carry an accessible name (`aria-labelledby` or `aria-label`), (3) move focus to a sensible element on open, (4) trap focus inside the dialog while open, (5) close on Esc, (6) restore focus to the triggering element on close. `showModal()` takes care of (1) and (3) to (6); you still give the dialog a name and decide where focus starts.
 
 **Code patterns to flag**:
-- `role="dialog"` without `aria-modal="true"` on a modal
+- `<dialog open>` or `.show()` used as a modal: it is not modal, so Tab leaves it and Esc does nothing
 - No `aria-labelledby` / `aria-label`
-- No `inert` on the underlying page content — Tab can escape
-- Missing Esc-handler; no focus-restore on close
-- Custom dialog without focus-trap library AND without inert backdrop
+- Custom dialog without `aria-modal="true"`
+- Custom dialog with neither `inert` on the page behind it nor a focus trap — Tab can escape
+- Custom dialog with no Esc handler, or no focus restore on close
 
 **Correct pattern**:
 ```html
-<div inert>{/* main page */}</div>
-<dialog open aria-labelledby="dlg-title">
+<button type="button" id="edit">Edit profile</button>
+
+<dialog id="edit-profile" aria-labelledby="dlg-title">
   <h2 id="dlg-title">Edit profile</h2>
-  <button autofocus>Cancel</button>
-  …
+  <form method="dialog">
+    <label>Name <input name="name" autocomplete="name"></label>
+    <button>Save</button>
+  </form>
 </dialog>
+
+<script>
+  const dialog = document.getElementById("edit-profile");
+  document.getElementById("edit").addEventListener("click", () => dialog.showModal());
+</script>
 ```
 
 **Quick-fix hint**: Use native `<dialog>.showModal()` — it provides focus trap, inert backdrop, and Esc handling automatically. For React/Vue, use Radix / react-aria / Headless UI dialog primitives.
@@ -205,7 +217,7 @@ Patterns were selected from the APG catalog by frequency in production codebases
 
 **Code patterns to flag**:
 - Custom `<ul>` / `<div>` rendering options without `role="listbox"` / `role="option"`
-- Selection state communicated only via CSS class (`.selected`) with no `aria-selected`
+- Selection state communicated only via CSS class (`.selected`) with no `aria-selected` or `aria-checked`
 - Multi-select listbox missing `aria-multiselectable="true"`
 - `<select>` replaced by custom widget without complete APG semantics — prefer native `<select>` unless filtering is needed (in which case use combobox A11Y-048)
 
@@ -213,7 +225,7 @@ Patterns were selected from the APG catalog by frequency in production codebases
 
 **Runtime caveat**: arrow navigation + Home/End + type-ahead require keyboard testing.
 
-**See also**: **COMP-APG-03** (`compliance/aria-apg-full.md`, "Combobox — `role='combobox'` + `aria-expanded` + `aria-activedescendant` + popup `role='listbox'`") — A11Y-051 covers standalone listbox composition; the combobox popup IS a listbox, so COMP-APG-03 references A11Y-051's rules for the popup composition (role / option / aria-selected / aria-multiselectable when applicable). **COMP-APG-13** (`compliance/aria-apg-full.md`, "Listbox (multi-select with virtual focus) — `aria-multiselectable` + `aria-activedescendant` + range-extending keyboard model") — A11Y-051 covers the baseline single-select listbox; COMP-APG-13 extends to multi-select with virtual focus (DOM focus stays on listbox container; aria-activedescendant tracks virtually-focused option) + full range-extending keyboard set (Shift+arrows, Ctrl+Space, Ctrl+A).
+**See also**: **COMP-APG-03** (`compliance/aria-apg-full.md`, "Combobox — `role='combobox'` + `aria-expanded` + `aria-activedescendant` + popup `role='listbox'`") — A11Y-051 covers standalone listbox composition; the combobox popup IS a listbox, so COMP-APG-03 references A11Y-051's rules for the popup composition (role / option / aria-selected / aria-multiselectable when applicable). **COMP-APG-13** (`compliance/aria-apg-full.md`, "Listbox (multi-select with virtual focus) — `aria-multiselectable` + `aria-activedescendant` + range-extending keyboard model") — A11Y-051 covers roles and `aria-selected`; COMP-APG-13 adds focus and keyboard in a multi-select listbox.
 
 ---
 
@@ -283,7 +295,7 @@ Patterns were selected from the APG catalog by frequency in production codebases
 **The rule**: A group of related radio buttons must have a group-level accessible name. Native: `<fieldset><legend>Question</legend><input type="radio">…</fieldset>`. Custom: `<div role="radiogroup" aria-labelledby="q1-title">` with `<div role="radio" aria-checked>` children + roving tabindex.
 
 **Code patterns to flag**:
-- Multiple `<input type="radio">` with same `name` but no `<fieldset>` / `<legend>` wrapper
+- Multiple `<input type="radio">` with same `name` and neither `<fieldset>` / `<legend>` nor a named `role="radiogroup"` around them
 - Custom radio group without `role="radiogroup"` or accessible name
 - All radio elements have `tabindex="0"` AND no `aria-activedescendant` on the radiogroup container (must be roving-tabindex OR aria-activedescendant — both APG-sanctioned)
 
@@ -313,7 +325,7 @@ Patterns were selected from the APG catalog by frequency in production codebases
 **Code patterns to flag**:
 - Custom `<div>` thumb without `role="slider"` / `tabindex="0"`
 - Missing `aria-valuenow` (no live value announcement)
-- Arrow-key handlers not wired (must respond to Left/Right/Up/Down + Home/End + PageUp/PageDown)
+- Arrow-key handlers not wired (must respond to Left/Right/Up/Down + Home/End; PageUp/PageDown are optional)
 - Slider with semantic labels (Low/Medium/High) where `aria-valuenow="1"` is announced without context — needs `aria-valuetext`
 
 **Correct pattern**:
@@ -339,13 +351,12 @@ Patterns were selected from the APG catalog by frequency in production codebases
 **WCAG**: 4.1.2 Level A
 **Source**: https://www.w3.org/WAI/ARIA/apg/patterns/switch/
 
-**The rule**: A toggle widget that flips a setting on/off uses `<button role="switch" aria-checked="true|false">` with click + Space + Enter handlers, OR `<input type="checkbox" role="switch">` (UA support uneven). Visually styled as track + thumb but semantically a two-state toggle.
+**The rule**: A toggle widget that flips a setting on/off uses `<button role="switch" aria-checked="true|false">` or `<input type="checkbox" role="switch">`; a plain checkbox is also valid. Visually styled as track + thumb but semantically a two-state toggle.
 
 **Code patterns to flag**:
 - `<div onClick>` toggle without `role="switch"` or `<button>`
 - `role="switch"` without `aria-checked`
-- `<input type="checkbox">` styled as a switch but no `role="switch"` (some AT will still announce as checkbox)
-- No keyboard handler on a custom switch (must respond to Enter and Space)
+- No keyboard handler on a custom switch (Space must toggle it; Enter is optional)
 
 **Correct pattern**:
 ```html
@@ -354,7 +365,7 @@ Patterns were selected from the APG catalog by frequency in production codebases
 </button>
 ```
 
-**Quick-fix hint**: Prefer `<button role="switch">` over native checkbox-styled-as-switch; supports keyboard activation cleanly.
+**Quick-fix hint**: Use `<button role="switch">` or a native checkbox; both work by keyboard without extra code.
 
 ---
 
@@ -377,7 +388,7 @@ Patterns were selected from the APG catalog by frequency in production codebases
 
 **Runtime caveat**: arrow-key navigation + automatic vs. manual activation choice require runtime verification.
 
-**See also**: **COMP-APG-01** (`compliance/aria-apg-full.md`, "Carousel — `aria-roledescription='carousel'` + rotation control + per-slide naming") — A11Y-057 covers standalone Tabs composition; the tabbed-carousel variant composes Tabs as its slide-picker mechanism, so COMP-APG-01 references A11Y-057's rules when the carousel uses tab semantics. **COMP-APG-12** (`compliance/aria-apg-full.md`, "Tabs (full keyboard model) — automatic-vs-manual activation choice + full keyboard set") — A11Y-057 covers the baseline Tabs requirements (roles, roving tabindex, basic arrow nav); COMP-APG-12 extends to formalize the automatic-vs-manual activation choice + Home/End + wrap-around at ends + sync between `aria-selected` and the active tab.
+**See also**: **COMP-APG-01** (`compliance/aria-apg-full.md`, "Carousel — `aria-roledescription='carousel'` + rotation control + per-slide naming") — A11Y-057 covers standalone Tabs composition; the tabbed-carousel variant composes Tabs as its slide-picker mechanism, so COMP-APG-01 references A11Y-057's rules when the carousel uses tab semantics. **COMP-APG-12** (`compliance/aria-apg-full.md`, "Tabs (full keyboard model) — automatic-vs-manual activation choice + full keyboard set") — A11Y-057 covers roles, roving tabindex and arrow keys; COMP-APG-12 adds the choice between automatic and manual activation and wrap-around at the ends.
 
 ---
 
@@ -450,7 +461,7 @@ Patterns were selected from the APG catalog by frequency in production codebases
 - `aria-level` / `aria-setsize` / `aria-posinset` missing on a tree with **dynamic loading or virtualization** where the complete hierarchy is NOT in the DOM (APG: these attributes are conditionally required only when nodes are not all present in the DOM)
 - All treeitems have `tabindex="0"` AND no `aria-activedescendant` on the tree container (should be roving-tabindex OR aria-activedescendant — both APG-sanctioned)
 
-**Correct pattern**: follow the canonical APG tree pattern — tree is one of the more complex APG widgets; prefer mature libraries (react-aria, Headless UI, RC Tree) over hand-rolling.
+**Correct pattern**: follow the canonical APG tree pattern — tree is one of the more complex APG widgets; prefer mature libraries (react-aria, RC Tree) over hand-rolling.
 
 **Quick-fix hint**: For simple hierarchical navigation, consider whether disclosure (A11Y-050) or accordion (A11Y-045) would suffice; reach for full tree semantics only when the hierarchy is deep + interactive.
 

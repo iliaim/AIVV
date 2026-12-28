@@ -43,91 +43,91 @@
       "rule_id": "A11Y-048",
       "title": "Combobox — input + popup with full ARIA pattern",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 96,
+      "line": 100,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-049",
       "title": "Dialog (Modal) — focus trap + initial focus + Esc + return focus",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 134,
+      "line": 138,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-050",
       "title": "Disclosure — `<button aria-expanded>` toggling a region",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 167,
+      "line": 179,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-051",
       "title": "Listbox — `role=\"listbox\"` + `role=\"option\"` + `aria-selected`",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 198,
+      "line": 210,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-052",
       "title": "Menu / Menubar — `role=\"menu\"` + `role=\"menuitem\"` + roving-tabindex",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 220,
+      "line": 232,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-053",
       "title": "Menu Button — `<button aria-haspopup aria-expanded aria-controls>`",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 246,
+      "line": 258,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-054",
       "title": "Radio Group — `<fieldset><legend>` or `role=\"radiogroup\"` with name",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 277,
+      "line": 289,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-055",
       "title": "Slider — `role=\"slider\"` + `aria-valuemin/max/now` + `aria-valuetext` where needed",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 305,
+      "line": 317,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-056",
       "title": "Switch — `role=\"switch\"` + `aria-checked`",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 336,
+      "line": 348,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-057",
       "title": "Tabs — `role=\"tablist\"` + `role=\"tab\"` + `role=\"tabpanel\"` + roving tabindex",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 361,
+      "line": 372,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-058",
       "title": "Toolbar — `role=\"toolbar\"` + arrow-key + roving tabindex",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 384,
+      "line": 395,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-059",
       "title": "Tooltip — `role=\"tooltip\"` + `aria-describedby` + hover + focus + Esc",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 410,
+      "line": 421,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-060",
       "title": "Tree View — `role=\"tree\"` + `role=\"treeitem\"` + `aria-expanded` / `aria-level`",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 439,
+      "line": 450,
       "family": "accessibility"
     },
     {
@@ -169,7 +169,7 @@
       "rule_id": "A11Y-029",
       "title": "Use `disabled` on native controls; `aria-disabled` only when needed",
       "file": ".aivv/standards/accessibility/aria/fundamentals.md",
-      "line": 140,
+      "line": 139,
       "family": "accessibility"
     },
     {
@@ -204,28 +204,28 @@
       "rule_id": "A11Y-034",
       "title": "Do not disable viewport zoom",
       "file": ".aivv/standards/accessibility/color-motion.md",
-      "line": 61,
+      "line": 69,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-035",
       "title": "Error notifications must not auto-dismiss",
       "file": ".aivv/standards/accessibility/color-motion.md",
-      "line": 83,
+      "line": 91,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-070",
-      "title": "Respect `prefers-reduced-motion` for animations",
+      "title": "Respect `prefers-reduced-motion` for animations (see A11Y-033)",
       "file": ".aivv/standards/accessibility/color-motion.md",
-      "line": 108,
+      "line": 115,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-071",
       "title": "Respect `prefers-color-scheme` for theme",
       "file": ".aivv/standards/accessibility/color-motion.md",
-      "line": 154,
+      "line": 121,
       "family": "accessibility"
     },
     {
@@ -251,7 +251,7 @@
     },
     {
       "rule_id": "A11Y-072",
-      "title": "Prefer BCP 47 region-qualified `lang` values for screen-reader pronunciation",
+      "title": "Keep `lang` values short; add a region or script only where it matters",
       "file": ".aivv/standards/accessibility/document-language.md",
       "line": 79,
       "family": "accessibility"
@@ -272,7 +272,7 @@
     },
     {
       "rule_id": "A11Y-011",
-      "title": "Common inputs should declare `autocomplete`",
+      "title": "Common inputs should declare `autocomplete` (see A11Y-061)",
       "file": ".aivv/standards/accessibility/forms.md",
       "line": 59,
       "family": "accessibility"
@@ -281,70 +281,70 @@
       "rule_id": "A11Y-012",
       "title": "Required fields must be programmatically indicated",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 86,
+      "line": 65,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-013",
       "title": "Error messages must be associated with their inputs",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 109,
+      "line": 88,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-014",
       "title": "Do not use `autofocus` on page load",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 136,
+      "line": 115,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-042",
       "title": "Do not require redundant entry of previously-provided information",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 156,
+      "line": 135,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-043",
       "title": "Authentication must not require cognitive function tests without alternative",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 191,
+      "line": 169,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-044",
       "title": "Authentication must not rely solely on object/media recognition",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 230,
+      "line": 208,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-061",
       "title": "Use HTML `autocomplete` attribute on personal-information fields",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 250,
+      "line": 227,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-062",
-      "title": "Pair HTML `required` with `aria-required` redundantly for assistive-tech coverage",
+      "title": "Expose required state: `required` on native inputs, `aria-required` on custom widgets",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 282,
+      "line": 260,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-063",
       "title": "Multi-step processes must indicate current step via `aria-current=\"step\"`",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 313,
+      "line": 287,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-064",
       "title": "Destructive actions require confirmation OR undo",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 345,
+      "line": 319,
       "family": "accessibility"
     },
     {
@@ -363,7 +363,7 @@
     },
     {
       "rule_id": "A11Y-022",
-      "title": "`<video>` and `<audio>` must not autoplay with sound",
+      "title": "`<video>` and `<audio>` must not autoplay with sound (see A11Y-068)",
       "file": ".aivv/standards/accessibility/images-media.md",
       "line": 60,
       "family": "accessibility"
@@ -372,7 +372,7 @@
       "rule_id": "A11Y-023",
       "title": "Video needs a captions `<track>`",
       "file": ".aivv/standards/accessibility/images-media.md",
-      "line": 82,
+      "line": 66,
       "family": "accessibility"
     },
     {
@@ -400,14 +400,14 @@
       "rule_id": "A11Y-018",
       "title": "Do not use positive `tabindex` values",
       "file": ".aivv/standards/accessibility/interactive-elements.md",
-      "line": 81,
+      "line": 82,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-019",
       "title": "Links that open in a new tab/window must announce that",
       "file": ".aivv/standards/accessibility/interactive-elements.md",
-      "line": 106,
+      "line": 107,
       "family": "accessibility"
     },
     {
@@ -435,7 +435,7 @@
       "rule_id": "A11Y-069",
       "title": "Session timeout warning + extend mechanism BEFORE expiration",
       "file": ".aivv/standards/accessibility/interactive-elements.md",
-      "line": 230,
+      "line": 232,
       "family": "accessibility"
     },
     {
@@ -489,51 +489,51 @@
     },
     {
       "rule_id": "A11Y-006",
-      "title": "Heading hierarchy must be logical and not skip levels",
+      "title": "Headings must be real heading elements",
       "file": ".aivv/standards/accessibility/semantic-structure.md",
-      "line": 60,
+      "line": 61,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-007",
       "title": "Use list elements for list content",
       "file": ".aivv/standards/accessibility/semantic-structure.md",
-      "line": 89,
+      "line": 88,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-008",
       "title": "Tabular data must use `<table>` with header cells",
       "file": ".aivv/standards/accessibility/semantic-structure.md",
-      "line": 115,
+      "line": 114,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-041",
       "title": "Help mechanism placement must be consistent across pages",
       "file": ".aivv/standards/accessibility/semantic-structure.md",
-      "line": 149,
+      "line": 148,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-065",
       "title": "Each page should have a clear, descriptive `<h1>` (typically one) near the top of main content",
       "file": ".aivv/standards/accessibility/semantic-structure.md",
-      "line": 173,
+      "line": 171,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-066",
       "title": "Heading levels in source order should not skip (best practice)",
       "file": ".aivv/standards/accessibility/semantic-structure.md",
-      "line": 205,
+      "line": 204,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-067",
       "title": "Breadcrumb navigation uses `<nav aria-label=\"breadcrumb\">` + `aria-current=\"page\"`",
       "file": ".aivv/standards/accessibility/semantic-structure.md",
-      "line": 234,
+      "line": 233,
       "family": "accessibility"
     },
     {
@@ -715,105 +715,105 @@
       "rule_id": "COMP-APG-01",
       "title": "Carousel — `aria-roledescription=\"carousel\"` + rotation control + per-slide naming",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 13,
+      "line": 11,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-02",
       "title": "Checkbox (tri-state / mixed) — `role=\"checkbox\"` + `aria-checked=\"mixed\"` cycle",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 54,
+      "line": 56,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-03",
       "title": "Combobox — `role=\"combobox\"` + `aria-expanded` + `aria-activedescendant` + popup `role=\"listbox\"`",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 93,
+      "line": 91,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-04",
       "title": "Feed — `role=\"feed\"` + `aria-busy` + per-article `aria-posinset` / `aria-setsize`",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 148,
+      "line": 145,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-05",
       "title": "Grid — `role=\"grid\"` + cell navigation keyboard model + `aria-rowindex` / `aria-colindex` for virtual grids",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 190,
+      "line": 185,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-06",
       "title": "Spinbutton — `role=\"spinbutton\"` + `aria-valuemin/max/now` + arrow-key step",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 239,
+      "line": 231,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-07",
       "title": "Date Picker Dialog — text input + button trigger + dialog with `role=\"grid\"` calendar + full keyboard model",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 286,
+      "line": 281,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-08",
       "title": "Slider (Multi-thumb) — each thumb is `role=\"slider\"` with independent valuenow + mutually-constrained min/max",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 340,
+      "line": 336,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-09",
       "title": "Treegrid — `role=\"treegrid\"` + `aria-expanded` on parent rows + `aria-level` + cell navigation with expand/collapse",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 391,
+      "line": 387,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-10",
       "title": "Meter — `role=\"meter\"` + `aria-valuenow/min/max` for static measurement (NOT progress)",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 438,
+      "line": 434,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-11",
       "title": "Window Splitter — `role=\"separator\"` + `aria-controls` + arrow-key resize + Enter to collapse/restore",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 476,
+      "line": 471,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-12",
       "title": "Tabs (full keyboard model) — automatic-vs-manual activation choice + full keyboard set",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 523,
+      "line": 521,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-13",
       "title": "Listbox (multi-select with virtual focus) — `aria-multiselectable` + `aria-activedescendant` + range-extending keyboard model",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 601,
+      "line": 597,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-14",
       "title": "Dialog (Modal) — initial-focus selection rule + return-focus exceptions",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 665,
+      "line": 664,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-15",
-      "title": "Table (interactive sorting) — `aria-sort` on `columnheader` + grid-role when interactivity dominates",
+      "title": "Table (interactive sorting) — `aria-sort` on `columnheader` + grid-role when interactivity dominates (see UX-037)",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 713,
+      "line": 730,
       "family": "compliance"
     },
     {
@@ -897,91 +897,91 @@
       "rule_id": "COMP-WCAG-AAA-03",
       "title": "Avoid images-of-text except for pure-decoration or essential-presentation",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 82,
+      "line": 80,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-04",
       "title": "Full keyboard operability (No Exception — no path-dependent input)",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 123,
+      "line": 120,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-05",
       "title": "No timing constraints on essential interactions (except synchronized media + real-time events)",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 165,
+      "line": 150,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-06",
       "title": "No flashing more than 3 times per second regardless of brightness/size",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 207,
+      "line": 185,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-07",
       "title": "Identify purpose of UI components, icons, and regions",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 249,
+      "line": 221,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-08",
       "title": "Re-authenticating must preserve user data",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 289,
+      "line": 261,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-09",
       "title": "Provide location information within a set of pages",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 340,
+      "line": 308,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-10",
       "title": "Link purpose identifiable from link text alone",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 382,
+      "line": 348,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-11",
       "title": "Context changes only on user request",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 422,
+      "line": 388,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-12",
       "title": "Error prevention for all submissions (reversible / checked / confirmed)",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 471,
+      "line": 424,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-13",
       "title": "Context-sensitive help is available",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 518,
+      "line": 469,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-14",
       "title": "Section headings organize the content",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 556,
+      "line": 502,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-15",
       "title": "Warn users of inactivity timeouts that could cause data loss",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 598,
+      "line": 544,
       "family": "compliance"
     },
     {
