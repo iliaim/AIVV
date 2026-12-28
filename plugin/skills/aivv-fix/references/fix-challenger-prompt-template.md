@@ -283,7 +283,9 @@ Review independently: you have no stake in the plan and no view of the maker's c
 > silently resolve against the wrong tree and make you REJECT a fix for a
 > file that exists (or APPROVE against stale content). Search and read with
 > absolute paths under the path above. On Claude Code use the Read, Grep and
-> Glob tools: the Bash guard allows only read-only `git` in the inherited CWD.
+> Glob tools. If you have no Grep or Glob, use the `git ... grep` and
+> `git ... ls-files` commands from your agent instructions; they reach the
+> target only when the inherited CWD is inside it.
 >
 > - ✓ Grep `pattern` in `{target_project}/src`
 > - ✓ Glob `**/*.ts` in `{target_project}/src`

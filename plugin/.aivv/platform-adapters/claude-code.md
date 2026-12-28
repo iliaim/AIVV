@@ -23,8 +23,8 @@ AIVV workflows refer to abstract actions; Claude Code implements them via these 
 | Modify an existing file | `Edit` |
 | Create a new file | `Write` |
 | Run a shell command | `Bash` |
-| Search file contents by pattern | `Grep` |
-| Find files by glob | `Glob` |
+| Search file contents by pattern | `Grep`, or `grep` in `Bash` where Claude Code has no such tool (macOS, Linux and WSL) |
+| Find files by glob | `Glob`, or `find` in `Bash` where Claude Code has no such tool |
 | Track task progress during a workflow | Whichever progress tool the session exposes: the Task tools (`TaskCreate`, `TaskUpdate`, `TaskList`, `TaskGet`) create or update one item at a time; `TodoWrite`, where enabled, sends the whole list each call; the desktop app's plan tool sends the whole list, caps its length, and allows one in-progress item. Follow `.aivv/session-continuity.md`. |
 | Spawn a subagent | `Agent` (or `Task` — alias depending on Claude Code version) |
 | Browse the web | `WebFetch`, `WebSearch` |
@@ -38,7 +38,7 @@ Some existing skills still contain host-specific tool references. Keep those ref
 
 AIVV reviewer and investigator agents are intended to be read-only outside explicit fix/execution phases.
 
-**Bash pattern allowlists are not sufficient enforcement by themselves.** Empirically verified 2026-10-30 (Claude Code v2.1.309): a probe agent with `tools: Bash(git log:*)` successfully ran `pwd` when permission checks were bypassed. `tools:` also blocked the investigator's `Write` tool in the same version. The AIVV plugin now adds a bundled `PreToolUse` hook for both read-only agents. It blocks shell composition, expansions, redirection, and commands outside each agent's read-only allowlist.
+**Bash pattern allowlists are not sufficient enforcement by themselves.** Empirically verified 2026-10-30 (Claude Code v2.1.309): a probe agent with `tools: Bash(git log:*)` successfully ran `pwd` when permission checks were bypassed. `tools:` also blocked the investigator's `Write` tool in the same version. The AIVV plugin now adds a bundled `PreToolUse` hook for both read-only agents. It reads each command as the shell will and accepts one simple command from the agent's read-only allowlist.
 
 Read-only enforcement in Claude Code comes from:
 - The plugin's `PreToolUse` Bash guard and the declared tool surfaces.
@@ -46,12 +46,18 @@ Read-only enforcement in Claude Code comes from:
 - Claude Code's interactive permission system as defense in depth.
 - The orchestrator's workspace snapshot guard.
 
-The Bash guard rejects DNS clients such as `dig` and `nslookup` because caller-controlled
-queries can transmit inspected data. Every allowed Git invocation must use `git --no-pager`;
-`git status` and `git diff` must use `git --no-pager --no-optional-locks -c core.fsmonitor=false`
-so a configured fsmonitor program cannot run; `git log`, `git diff`, and `git show` must also
-include `--no-ext-diff --no-textconv` so repository-level configuration cannot execute pager,
-external diff, or text-conversion programs.
+The agent files list the exact commands that pass. Git commands need fixed opening flags so that
+repository configuration cannot start a pager, file-system monitor, external diff or text
+converter. DNS clients such as `dig` are rejected because caller-controlled queries can transmit
+inspected data.
+
+**The guard is not a sandbox.** Two limits matter:
+
+- Git has no switch for some programs a repository can configure: filters, signature checks,
+  submodule diffs and a post-index-change hook. The top of `tools/investigator-bash-guard.mjs`
+  lists them. Review a checkout you do not trust in a container or virtual machine.
+- The hook runs with `node`. If Claude Code cannot find `node`, the hook fails and Claude Code
+  runs the command unchecked.
 
 ---
 

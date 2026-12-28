@@ -117,7 +117,9 @@ When reporting on each finding, use one of three resolution states:
 > content: a false `RESOLVED` (the real tree still has the defect) or a false
 > `NOT RESOLVED` (the stale tree lacks the applied fix). Search and read with
 > absolute paths under the path above. On Claude Code use the Read, Grep and
-> Glob tools: the Bash guard allows only read-only `git` in the inherited CWD.
+> Glob tools. If you have no Grep or Glob, use the `git ... grep` and
+> `git ... ls-files` commands from your agent instructions; they reach the
+> target only when the inherited CWD is inside it.
 > Where this prompt writes `grep -F "<text>" <path>`, run a literal
 > (fixed-string) search for that text in `{target_project}/<path>`.
 >
