@@ -15,6 +15,8 @@ Part of [.aivv/standards/ui-ux/](README.md) (UX-008..011).
 - A component that renders `data.map(...)` without a guard for `data === undefined`
 - Loading state re-using the empty-state component (ambiguous to user)
 
+Do not flag a component whose data cannot be missing when it renders: under a `<Suspense>` boundary, from a route loader, in a server component, or a static array.
+
 **Correct pattern**:
 ```jsx
 if (isLoading) return <Skeleton rows={5} />;
@@ -46,18 +48,18 @@ return <List items={data} />;
 
 ---
 
-### UX-010: Empty states must include a recovery / next-step CTA
+### UX-010: Empty states must say what belongs here and offer the next step
 
 **Severity**: MAJOR
 **Rationale**: An empty list with no guidance strands first-time users; they leave instead of creating their first item.
-**Source**: https://www.nngroup.com/videos/empty-states-in-application-design-guidelines/
+**Source**: https://www.nngroup.com/articles/empty-state-interface-design/
 
-**The rule**: "No results / empty" UI includes a headline, short description, and an actionable CTA (create, clear filter, invite teammates).
+**The rule**: An empty view says what will appear here and offers the next step: create the first item, invite teammates, read the help page. If the user can do nothing yet, say what will fill it ("New messages appear here"). For a search or filter with no matches, cite MC-023 (`microcopy/empty-states.md`).
 
 **Code patterns to flag**:
-- `{items.length === 0 && <p>No items</p>}`
-- Empty state with only an illustration and no button/link
-- "No results for your search" with no "Clear filters" or "Try a different query" action
+- `{items.length === 0 && <p>No items</p>}`, or `return null` for an empty list
+- Empty state with only an illustration
+- Text with no button or link where the user could act
 
 **Correct pattern**:
 ```jsx
@@ -68,7 +70,7 @@ return <List items={data} />;
 />
 ```
 
-**Quick-fix hint**: Every empty state ships with a primary action.
+**Quick-fix hint**: Ask what a new user should do on this screen, and put that action here.
 
 ---
 
@@ -82,7 +84,7 @@ return <List items={data} />;
 
 **Code patterns to flag**:
 - `if (error) return <p>Something went wrong</p>;`
-- Error boundaries that render only a message
+- Error boundaries, or 404 and 500 pages, that render only a message
 - A toast-only error for a failed critical action with no inline retry
 
 **Correct pattern**:

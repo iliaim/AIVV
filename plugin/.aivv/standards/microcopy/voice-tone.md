@@ -50,10 +50,10 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-001..005).
 
 **Code patterns to flag**:
 - "Your changes were saved" (passive — "We saved your changes" / "Changes saved" is clearer)
-- "An error was encountered" (passive — "Something went wrong" / "We couldn't reach the server" is clearer)
+- "An error was encountered" (passive — "We couldn't reach the server" is clearer)
 - "The form has been submitted" (passive — "Form submitted" / "We received your form" is clearer)
 
-**Correct pattern**: "We saved your changes" / "Something went wrong — try again" / "Form submitted."
+**Correct pattern**: "We saved your changes" / "We couldn't save your changes. Try again." / "Form submitted."
 
 **Quick-fix hint**: Find the verb. Find the actor. Put the actor in front of the verb.
 
@@ -62,7 +62,7 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-001..005).
 ### MC-004: Avoid blaming the user for system errors
 
 **Severity**: MAJOR
-**Rationale**: Phrasing system failures as user mistakes ("you entered an invalid value", "your input is wrong") shifts blame to the person and damages trust. The Nielsen Norman Group's error-message guidelines specifically call out blame-language as a top-five error-message defect.
+**Rationale**: Phrasing system failures as user mistakes ("you entered an invalid value", "your input is wrong") shifts blame to the person and damages trust. The Nielsen Norman Group's error-message guidelines advise against wording that blames the user.
 **Source**: https://www.nngroup.com/articles/error-message-guidelines/
 
 **The rule**: When the system rejects input, describe what's wrong with the input, not what's wrong with the user. When the system fails internally, take responsibility ("we couldn't…") rather than implying user fault.
@@ -72,7 +72,7 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-001..005).
 - "You did something wrong"
 - "Your file is corrupt" (when the system is the one that detects the corruption — re-read flag is fine; "your file" framing is not)
 
-**Correct pattern**: "Email format isn't recognized — check for typos" / "Something went wrong on our end — try again in a moment" / "We couldn't open this file. It may be corrupt."
+**Correct pattern**: "Email format isn't recognized — check for typos" / "We couldn't save your changes. Try again in a moment." / "We couldn't open this file. It may be corrupt."
 
 **Quick-fix hint**: Replace "you" + a negative verb with a description of the input or the system state.
 

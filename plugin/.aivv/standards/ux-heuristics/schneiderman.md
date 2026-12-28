@@ -84,34 +84,20 @@ Part of [.aivv/standards/ux-heuristics/](README.md).
 **Rationale**: Same intent as HEU-NN5; Schneiderman's framing is broader: *prevent serious errors* through input constraints, expert-level confirmation gates, and forgiveness mechanisms.
 **Source**: https://www.cs.umd.edu/~ben/goldenrules.html
 
-**The rule**: high-stakes operations are gated by intent confirmation; low-stakes operations are gated by constraint.
+**The rule**: inputs are constrained so that mistakes are hard to make. For destructive actions cite UX-012 (`ui-ux/feedback-confirmation.md`).
 
 **Code patterns to flag**:
-- Single-click destructive operations (delete account, send irreversible message) without typed-confirm or dwell
 - Auto-save mutations on form fields without explicit save intent for fields with user-visible consequences
 
-**Correct pattern**: typed-confirm for critical; opt-in auto-save for low-stakes.
+**Correct pattern**: opt-in auto-save for low-stakes fields; an explicit save for the rest.
 
 **Quick-fix hint**: a misclick happens — what's the worst that can result? Calibrate the gate to that worst case.
 
 ---
 
-### HEU-SCH6: Permit easy reversal of actions
+### HEU-SCH6: Permit easy reversal of actions (see UX-012)
 
-**Severity**: MAJOR
-**Rationale**: Reversibility removes the need for prevention dialogs in many cases. If a user knows they can always undo, they're free to explore.
-**Source**: https://www.cs.umd.edu/~ben/goldenrules.html
-
-**The rule**: every action that can be reversed should be — undo toast, version history, trash bin with restoration period.
-
-**Code patterns to flag**:
-- `await deleteItem(id)` with hard-delete semantics (no soft-delete column, no recovery path)
-- Edit flows without revision history when the data has audit-log requirements
-- Bulk operations with no per-item undo
-
-**Correct pattern**: soft-delete + 30-day trash, undo toasts, revision history.
-
-**Quick-fix hint**: every destructive verb gets paired with an inverse verb. If the inverse is "no recovery", the action needs a much stronger gate.
+Same rule as [UX-012](../ui-ux/feedback-confirmation.md); use and cite that one.
 
 ---
 

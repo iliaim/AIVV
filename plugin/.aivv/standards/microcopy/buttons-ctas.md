@@ -66,7 +66,7 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-006..010).
 **Rationale**: Visually competing primary CTAs ("Save AND Cancel both styled `variant="primary"`") destroy the visual signal that primary buttons are supposed to carry. Hick's Law operationalized: one obvious primary action reduces decision time.
 **Source**: https://www.nngroup.com/articles/cta-buttons/
 
-**The rule**: Within a single rendered screen, dialog, or form, exactly one button is `variant="primary"`. Secondary actions are `variant="secondary"` / `variant="ghost"` / `variant="link"`.
+**The rule**: A rendered screen, dialog, or form has at most one `variant="primary"` button. Secondary actions are `variant="secondary"` / `variant="ghost"` / `variant="link"`.
 
 **Code patterns to flag**:
 - Two or more `<Button variant="primary">` rendered in the same modal or form subtree

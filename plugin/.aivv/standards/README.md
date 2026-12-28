@@ -83,6 +83,7 @@ These standards are curated content, not author-invented. When adding a rule:
 2. **Verify the rule is code-reviewable** — if verification requires rendered output, put it in the Out-of-code-review-scope section, not the main checklist.
 3. **Follow the numbering convention** — `A11Y-NNN`, `UX-NNN`, `VVT-NNN`; sequential per file.
 4. **Add each rule as a `### PREFIX-ID: title` heading** in the family's subfile, then regenerate the index as described in Generated Rule Index above.
+5. **Keep one rule per defect.** If another family already has the rule, the new heading only points to it ("Same rule as …; use and cite that one."). Change such a rule only where it is written out.
 
 ## Relationship to Tier 2
 

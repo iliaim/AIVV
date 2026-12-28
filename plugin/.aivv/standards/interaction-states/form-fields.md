@@ -21,60 +21,21 @@ Part of [.aivv/standards/interaction-states/](README.md) (IS-006..012).
 
 ---
 
-### IS-007: Validation errors must display inline at the field
+### IS-007: Validation errors must display inline at the field (see UX-004)
 
-**Severity**: MAJOR
-**Rationale**: Errors aggregated at form-bottom or top force users to scan-and-locate, especially painful on long forms. Inline-at-field is the established convention for error recovery (HEU-NN9).
-**Source**: https://www.nngroup.com/articles/errors-forms-design-guidelines/ + WCAG SC 3.3.1
-
-**The rule**: validation errors render adjacent to the offending field with `aria-describedby` linkage. Optionally also summarized at top with anchor links to fields.
-
-**Code patterns to flag**:
-- `<Form>` with errors rendered only as a top-of-form list, no inline indicators
-- Toast-only error display for form validation (no per-field association)
-- Error messages that reference fields by index ("error in field 3") instead of by label
-
-**Correct pattern**: inline error below field + `aria-describedby` linking input to error; optional summary at top with anchor links.
-
-**Quick-fix hint**: a user with 12 fields and one error — how quickly can they locate the offending field?
+Same rule as [UX-004](../ui-ux/forms.md); use and cite that one.
 
 ---
 
-### IS-008: Validation must run after first interaction, not on render
+### IS-008: Validation must run after first interaction, not on render (see UX-004)
 
-**Severity**: MAJOR
-**Rationale**: Showing required-field errors on initial render — before the user has had any chance to interact — is hostile error-prevention violation (HEU-NN5). Users perceive the system as accusatory before they've made any mistake.
-**Source**: https://www.nngroup.com/articles/inline-validation-web-forms/
-
-**The rule**: validation triggers on blur (after user has finished a field) or on submit (after user has expressed completion intent). Real-time validation acceptable for username availability and password strength only.
-
-**Code patterns to flag**:
-- `<Field error={!value}>` where `error` is true on initial render
-- Form components passing `errors` from props on mount before any interaction
-- `useEffect(() => validate(formState), [formState])` running on mount
-
-**Correct pattern**: `touched` flag per field, errors only shown when `touched && invalid`; or errors-on-submit pattern.
-
-**Quick-fix hint**: load the form. Are there any error indicators visible before you've interacted with any field?
+Same rule as [UX-004](../ui-ux/forms.md); use and cite that one.
 
 ---
 
-### IS-009: Forms must guard against double-submit
+### IS-009: Forms must guard against double-submit (see UX-003)
 
-**Severity**: MAJOR
-**Rationale**: A form whose submit button is not disabled during async submit allows the user to multi-click, producing duplicate writes — a data-integrity defect.
-**Source**: https://web.dev/forms/ + general async-submit pattern
-
-**The rule**: on form submit, the submit button is disabled until the submit completes (success or error). Submit handler is idempotent or guarded against re-entry.
-
-**Code patterns to flag**:
-- `<form onSubmit={async () => { await save() }}>` with no submitting-state pattern
-- Submit button without `disabled={submitting}`
-- Forms with `<button type="submit">` and `<form onSubmit>` neither checking re-entry
-
-**Correct pattern**: disable submit during in-flight; or use submission-id idempotency on the server.
-
-**Quick-fix hint**: rage-click the submit button. Does the server receive multiple writes?
+Same rule as [UX-003](../ui-ux/forms.md); use and cite that one.
 
 ---
 

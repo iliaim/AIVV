@@ -61,22 +61,9 @@ Part of [.aivv/standards/interaction-states/](README.md) (IS-001..005).
 
 ---
 
-### IS-004: Destructive button must require explicit confirmation
+### IS-004: Destructive button must require explicit confirmation (see UX-012)
 
-**Severity**: MAJOR
-**Rationale**: Destructive operations (delete, remove, archive, drop) executed on a single click are user-control and freedom violations (HEU-NN3); they generate one of the most-reported support categories.
-**Source**: https://www.nngroup.com/articles/confirmation-dialog/
-
-**The rule**: any operation labeled `Delete` / `Remove` / `Drop` / `Erase` / `Wipe` / `Discard` (or causing irreversible state change) requires either: (a) typed-confirm gate, (b) two-step click with explicit second confirm, or (c) post-action time-bounded undo toast. Single-click execution is forbidden.
-
-**Code patterns to flag**:
-- `<button onClick={() => deleteItem(id)}>Delete</button>` with no confirm or undo
-- Bulk-delete affordances without summary confirmation ("Delete 47 items?")
-- Account-deletion buttons with no typed-confirm or password re-prompt
-
-**Correct pattern**: typed-confirm for high-stakes; undo toast for routine destructive; password re-prompt for account-level.
-
-**Quick-fix hint**: for every destructive verb, ask: how does the user reverse this if it was a misclick?
+Same rule as [UX-012](../ui-ux/feedback-confirmation.md); use and cite that one.
 
 ---
 

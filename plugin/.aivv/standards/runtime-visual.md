@@ -35,7 +35,7 @@ Part of [.aivv/standards/](README.md). RTV-* rule namespace. Opt-in via `/aivv -
 **Authority**: Deque axe-core impact levels
 **Source**: https://github.com/dequelabs/axe-core/blob/develop/doc/rule-descriptions.md — axe-core's per-rule impact field documents Deque's classification (minor / moderate / serious / critical)
 
-**The rule**: Map axe-core impact levels to AIVV finding severities deterministically: `critical` → CRITICAL, `serious` → MAJOR, `moderate` → MINOR, `minor` → POLISH. Reviewer prose MUST cite axe-core's `impact` field in the `grounded_by` field (e.g., `{runtime: 'axe-core', rule_id: 'color-contrast', impact: 'serious'}`) so the severity assignment is auditable. Custom impact-overrides require inline justification cite.
+**The rule**: Map axe-core impact levels to AIVV finding severities deterministically: `critical` → CRITICAL, `serious` → MAJOR, `moderate` → MINOR, `minor` → POLISH. Reviewer prose MUST cite axe-core's `impact` field in the `grounded_by` field (e.g., `{runtime: 'axe-core', rule_id: 'color-contrast', impact: 'serious'}`) so the severity assignment is auditable. Custom impact-overrides require inline justification cite. This mapping decides the severity of an axe result; the Severity lines of RTV-AXE-03 to -10 apply only when there is no axe data.
 
 **Code patterns to flag**:
 - Findings from axe-core surfaced without `impact` field grounding

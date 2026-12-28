@@ -21,7 +21,7 @@ The lens treats the following heuristic catalogs as the L2 cognitive-psychology 
 
 - **Nielsen's 10 usability heuristics** (`HEU-NN1..NN10`): visibility of system status, real-world match, user control, consistency, error prevention, recognition over recall, flexibility, minimal aesthetic, error recovery, help/docs.
 - **Schneiderman's 8 golden rules** (`HEU-SCH1..SCH8`): consistency, universal usability, informative feedback, dialog closure, error handling, easy reversal, internal locus of control, short-term memory load.
-- **Laws of UX** (`HEU-LUX-<slug>`): Doherty Threshold (≤400ms perceived response), Fitts's Law (target size + distance), Hick's Law (choice count → decision time), Miller's Law (7±2 chunking), Postel's Law (input tolerance), Jakob's Law (convention familiarity), and others — see [.aivv/standards/ux-heuristics/README.md](../standards/ux-heuristics/README.md) for the full catalog.
+- **Laws of UX** (`HEU-LUX-<slug>`): Doherty Threshold (respond fast enough to keep the user's flow), Fitts's Law (target size + distance), Hick's Law (choice count → decision time), Miller's Law (limits of working memory), Postel's Law (input tolerance), Jakob's Law (convention familiarity), and others — see [.aivv/standards/ux-heuristics/README.md](../standards/ux-heuristics/README.md) for the full catalog.
 
 The specific `HEU-*` rule IDs (`HEU-NN1`, `HEU-LUX-doherty`, etc.) are defined in [.aivv/standards/ux-heuristics/README.md](../standards/ux-heuristics/README.md). Reviewers cite these rule IDs directly in findings; the Forward-reference rule under "Standards to consult" below covers rules that are not yet catalogued.
 
@@ -43,16 +43,16 @@ Every interactive primitive has a finite set of states it must handle. See [.aiv
 
 Specifics:
 - Async ops > 1s without loading state — visibility-of-system-status violation
-- Async ops > 10s without optimistic update / progress indication — Doherty-threshold violation
-- Forms without inline validation feedback — error-prevention violation
-- Lists without empty state — recognition-over-recall violation
-- Destructive actions without confirmation + undo — error-recovery violation
-- Skeleton/spinner/SWR-stale indicator missing on data-fetching components
+- Async ops > 10s without a progress bar — ten seconds is about the limit of attention
+- Form errors not shown next to the field they belong to (UX-004)
+- Lists without an empty state (UX-010)
+- Destructive actions without confirmation or undo (UX-012)
+- Data-fetching components with no loading state, unless Suspense, a route loader or the server supplies the data (UX-008)
 
 ### Navigation and AI-pattern misuse
 
 - Multi-step flows: progress indication, ability to navigate back without losing state — internal-locus-of-control violation
-- Primary CTA per screen ≤ 1 — Hick's-Law operationalized (adding decisions costs time)
+- At most one primary button per screen, dialog or form (MC-009)
 - AI suggestion patterns (autocomplete, AI rewrites, "summarize this") — user can dismiss, undo, or override; the AI never silently mutates user input
 
 ## Severity anchors
@@ -79,17 +79,17 @@ Persistence is a likelihood/exposure modifier: friction that recurs every intera
 
 These patterns produce a finding under the `ux` lens unless the surrounding context establishes a justified exception:
 
-- `<button>OK</button>` / `<button>Submit</button>` / `<button>Cancel</button>` — generic verb without object/consequence (cite MC-006, HEU-NN6 — recognition-over-recall: the user must remember which action they're confirming when the verb doesn't name the object)
+- `<button>OK</button>` / `<button>Submit</button>` — generic verb without object/consequence (cite MC-006)
 - `<input placeholder="Email">` without an associated label — placeholder-as-label is an established UX defect (cite UX-001, MC-013)
 - Async fetch / mutation handler without a `loading` / `pending` UI branch — visibility of system status
 - `setLoading(true)` / `setSubmitting(true)` set without any UI consumer reading it — dead-state-management bug
-- List/table components rendered without an empty-state branch (`{data.length === 0 ? ... : ...}` missing) (cite MC-022)
-- Destructive button (`Delete`, `Remove`, `Drop`) without a confirmation step in the same component or a parent that gates it (cite MC-007, MC-026)
+- List/table components rendered without an empty-state branch (`{data.length === 0 ? ... : ...}` missing) (cite UX-010)
+- Destructive button (`Delete`, `Remove`, `Drop`) without a confirmation step in the same component or a parent that gates it, and without undo (cite UX-012)
 - Hardcoded English-only strings in components likely to ship to multi-locale targets (out-of-`i18n`-lens scope; `ux` lens flags as MINOR microcopy concern with i18n note)
-- Primary buttons stacked > 1 per visible screen / modal / form (Hick's-Law — `variant="primary"` count > 1 in the rendered subtree) (cite MC-009)
-- Toasts / notifications without a dismiss control or auto-dismiss timer — user-control violation (cite MC-033, MC-034)
+- `variant="primary"` count > 1 in the rendered screen, modal or form (cite MC-009)
+- Toasts that vanish before they can be read, or that time out while holding an error or the only Undo (cite UX-013)
 - Modal / dialog opens without focus trap + return-focus-on-close — also a `visual` lens trigger; `ux` flags the *flow* impact (user loses orientation)
-- Form fields with required validation that activates on first render before user interaction (premature error display) — error-prevention violation (cite MC-021)
+- Field errors shown on first render or while the user is typing (cite UX-004)
 - Optimistic UI updates without an error-rollback path
 - AI-suggestion pattern (autocomplete dropdown, AI rewrite preview) with no explicit accept/reject control — silent mutation risk
 
@@ -112,7 +112,7 @@ The `ux` lens audits *the surface a user encounters*, assuming the user is alrea
 
 The `ux` lens is a **static heuristic walkthrough** — JSX/HTML/copy-string inspection against the standards files above + the operationalized-heuristic catalog. This requires no browser, no MCP, no runtime.
 
-**When runtime evidence is supplied** (B3 generated probes + user-run Playwright JSON, or an explicitly supported host adapter), the lens may upgrade to runtime confirmation for state-machine timing (e.g., empirical Doherty-threshold check against rendered async ops). Runtime upgrade is **optional** and **not required for the lens to function**.
+**When runtime evidence is supplied** (B3 generated probes + user-run Playwright JSON, or an explicitly supported host adapter), the lens may upgrade to runtime confirmation for state-machine timing (e.g., measured response times of async ops). Runtime upgrade is **optional** and **not required for the lens to function**.
 
 **No-UI-in-change-set case**: if the review target contains no UI code, no copy strings, and no interaction surface, the `ux` lens returns zero findings with: "UX lens: no UX surface in review target; no findings applicable." Do not force-apply heuristics to non-UI code.
 

@@ -2,22 +2,9 @@
 
 Part of [.aivv/standards/interaction-states/](README.md) (IS-024..026).
 
-### IS-024: Navigation must indicate current location
+### IS-024: Navigation must indicate current location (see UX-015)
 
-**Severity**: MINOR
-**Rationale**: Users who can't tell where they are within a navigation hierarchy lose orientation — recognition-over-recall (HEU-NN6) and visibility-of-system-status (HEU-NN1) violations.
-**Source**: https://www.nngroup.com/articles/navigation-current-location/ + WCAG SC 2.4.8 Location
-
-**The rule**: current navigation item is visually distinct (active state) AND signaled to assistive tech via `aria-current="page"`. Breadcrumbs render the active path on hierarchical surfaces.
-
-**Code patterns to flag**:
-- Nav `<a>` items styled identically regardless of current route
-- `<NavLink>` without `aria-current` configuration
-- Multi-level nav without breadcrumbs on deep pages
-
-**Correct pattern**: active class + `aria-current="page"` on current item; breadcrumbs ≥ 2 levels deep.
-
-**Quick-fix hint**: at any page, can you tell where you are without looking at the URL?
+Same rule as [UX-015](../ui-ux/navigation.md); use and cite that one.
 
 ---
 

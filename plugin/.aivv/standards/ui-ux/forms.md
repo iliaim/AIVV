@@ -71,18 +71,18 @@ Part of [.aivv/standards/ui-ux/](README.md) (UX-001..007).
 
 ---
 
-### UX-004: Validate on blur, show errors inline next to the field
+### UX-004: Show a field error on blur or on submit, next to the field
 
 **Severity**: MAJOR
-**Rationale**: Validating on every keystroke feels like scolding; validating only on submit forces the user to re-hunt for broken fields. On-blur with inline placement minimizes interaction cost.
-**Source**: https://www.nngroup.com/articles/errors-forms-design-guidelines/
+**Rationale**: An error that appears while someone is still typing, or before they have typed anything, reads as a scolding. An error shown only at the top of the page sends them looking for the field.
+**Source**: https://www.nngroup.com/articles/errors-forms-design-guidelines/ (inline validation "as soon as the user has finished filling in a field"), https://design-system.service.gov.uk/patterns/validation/ (check only on submit)
 
-**The rule**: Field-level validation fires on blur (or with a short debounce for format-specific fields), and errors render adjacent to the offending field, not only in a top-of-page banner.
+**The rule**: Show a field's error after the user leaves the field, or on submit; both are fine. Never show it on first render or while the user is typing. Live feedback is fine for password strength and for whether a username is free. Put each error next to its field and link the two (A11Y-013). A summary at the top is an addition, not a replacement.
 
 **Code patterns to flag**:
-- `onChange` handlers that set field-level errors on every keystroke
-- Error rendering only in a top summary with no per-field anchor / `aria-describedby`
-- Validation fires only in `onSubmit` with no on-blur hook
+- `onChange` handlers that set a field's error on every keystroke
+- Errors visible on first render, or an effect that validates on mount
+- Errors shown only in a top summary or a toast, with nothing at the field
 
 **Correct pattern**:
 ```jsx
@@ -92,39 +92,30 @@ Part of [.aivv/standards/ui-ux/](README.md) (UX-001..007).
 {error && <p id="email-error" role="alert">{error}</p>}
 ```
 
-**Quick-fix hint**: Wire `onBlur` validation + an `id`-anchored error element referenced by `aria-describedby`.
+**Quick-fix hint**: Keep a `touched` flag per field, set it on blur and on submit, and show the error only when it is set.
 
 ---
 
-### UX-005: Error messages must be specific, plain-language, and actionable
+### UX-005: Error messages must say what went wrong and how to fix it
 
 **Severity**: MAJOR
 **Rationale**: "Invalid input" or "ERROR 500" leaves the user unable to recover; users contact support or abandon the flow.
-**Source**: https://design-system.service.gov.uk/components/error-message/
-**See also**: [`ux-microcopy.md` UX-021](ux-microcopy.md) (plain-language error microcopy), [`progressive-enhancement.md` UX-028](progressive-enhancement.md) (forward-looking framing — the stricter flag list for "Could not"/"Failed to"/"please"/"contact support").
+**Source**: https://design-system.service.gov.uk/components/error-message/, https://www.nngroup.com/articles/error-message-guidelines/
+**See also**: UX-028 (`progressive-enhancement.md`, wording), MC-017 (`microcopy/errors.md`, codes and stack traces), UX-004 (when and where to show it)
 
-**The rule**: Error copy must describe what went wrong and how to fix it, using the same words as the field label. Use **forward-looking framing** — lead with context, end with action. Avoid backward-looking openers ("Could not...", "Failed to...", "Unable to..."). Drop "please" from retry prompts (filler that delays the useful instruction — GOV.UK Content Design). Drop "contact support" from transient-error messages (dead-end — users rarely follow through; use retry buttons or "Copy details" for request IDs instead).
+**The rule**: An error message says what went wrong and what the user can do about it, in the same words as the field label. When the fix is obvious, naming the problem is enough: "Enter your email address" or "Email is required" is complete for an empty required field. When the user can do nothing, say so and offer a retry or a contact.
 
 **Code patterns to flag**:
-- String literals like `"Invalid"`, `"Error"`, `"Wrong format"`, `"Please try again"`, `"Something went wrong"`
-- Backward-looking framing: `"Could not ..."`, `"Failed to ..."`, `"Unable to ..."`
-- Vague validation messages: `"Check your input"`, `"Invalid field"`, `"Correct the errors"` — must reference the specific field and constraint
-- Raw error objects rendered: `{error.message}` showing `"E_VALIDATION_422"`
-- Status-code messages leaked to UI: `"Error: 500 Internal Server Error"`
-- Dead-end CTAs in toasts: `"contact support"`, `"reach out to support"` (acceptable only in inline blocking errors, not toasts)
+- Text that says nothing: `"Invalid"`, `"Error"`, `"Wrong format"`, `"Check your input"`, `"Something went wrong"` on its own
+- A problem whose fix is neither obvious nor stated (`"Password is invalid."`)
 
 **Correct pattern**:
 ```jsx
-// Validation — specific, forward-looking
 <p role="alert">Enter an email address in the format name@example.com</p>
-
-// Transient error — forward-looking with action
-toast({ title: "Save failed", description: "Your resume didn't save — try again." });
-
-// NOT: "Could not save your resume. Please try again, or contact support."
+<p role="alert">We couldn't reach the server. Check your connection and try again.</p>
 ```
 
-**Quick-fix hint**: Map backend error codes to human strings at the UI boundary. Use "{Context} didn't {verb} — {action}" structure. Include the expected format for validation errors. Drop "please" and "contact support" from retry messages.
+**Quick-fix hint**: Map backend error codes to sentences at the UI boundary. For a format error, show the expected format.
 
 ---
 
@@ -153,17 +144,18 @@ toast({ title: "Save failed", description: "Your resume didn't save — try agai
 
 ---
 
-### UX-007: Mark optional fields, or all-required-by-default
+### UX-007: Mark required or optional fields the same way in the whole form
 
 **Severity**: MINOR
-**Rationale**: Mixed conventions (some required, some optional, no marker) force users to guess — which causes submit-time errors they could have avoided.
-**Source**: https://design-system.service.gov.uk/patterns/question-pages/
+**Rationale**: When a form does not show which fields are required, users find out from an error.
+**Source**: https://www.nngroup.com/articles/required-fields/, https://design-system.service.gov.uk/patterns/question-pages/
 
-**The rule**: Pick a convention per form: either every field is required and optional ones are marked `(optional)` in the label, or required ones are explicitly marked. Don't mix.
+**The rule**: Pick one convention per form: mark every required field, or mark every optional one with "(optional)". NN/g recommends marking required fields. GOV.UK marks only optional ones and never uses asterisks. Either works if the form is consistent. For the `required` attribute see A11Y-012.
 
 **Code patterns to flag**:
-- A form where some labels carry `*` and others don't, with no "required" legend
-- `required` attribute present on some inputs, absent on others, with no visual marker
+- A form that mixes required and optional fields and marks neither
+- A form that marks some required fields and not others, or uses both conventions
+- `*` in labels with no text that explains it
 
 **Correct pattern**:
 ```jsx
@@ -171,4 +163,4 @@ toast({ title: "Save failed", description: "Your resume didn't save — try agai
 <input id="phone" type="tel" autoComplete="tel" />
 ```
 
-**Quick-fix hint**: Add `(optional)` to the label text for non-required fields, drop the `*` convention.
+**Quick-fix hint**: Choose the convention with fewer marks and apply it to every field.

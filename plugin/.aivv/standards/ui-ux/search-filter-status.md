@@ -213,4 +213,4 @@ function SelectAllCheckbox({ rows, selected, setSelected }) {
 - **UX-040** (`ui-ux/tables-pagination.md`) — `<nav aria-label="Pagination">` + `aria-current="page"`; sister landmark pattern to UX-042's `<search>`.
 - **MC-023** (`microcopy/empty-states.md`) — Empty filter / search results microcopy; UX-043's no-results case ("No results for X") should follow MC-023's prose conventions ("show me how to recover, not just that nothing matched").
 - **IS-002** (`interaction-states/buttons-ctas.md`) — Async-action button must clear loading state in `finally`; applies to "Search" / "Apply filters" submit buttons.
-- **IS-013** (`interaction-states/async-lists.md`) — Initial / loading / empty / populated / error state inventory; the result list controlled by these filter / search semantics must implement all five states.
+- **UX-008**, **UX-010**, **UX-011** (`ui-ux/state-handling.md`) — Loading, empty and error states; the result list needs all three.

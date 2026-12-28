@@ -102,10 +102,9 @@ Part of [.aivv/standards/ux-heuristics/laws-of-ux/](README.md). 6 rules covering
 **Rationale**: An item that visually differs from its surroundings is more likely to be noticed and remembered (von Restorff, 1933).
 **Source**: https://lawsofux.com/von-restorff-effect/
 
-**The rule**: differentiate the primary action visually from secondary actions. Color, size, weight, position can all signal hierarchy. Don't differentiate everything — that's just noise.
+**The rule**: differentiate the primary action visually from secondary actions. Color, size, weight, position can all signal hierarchy. Don't differentiate everything — that's just noise. For several primary buttons cite [MC-009](../../microcopy/buttons-ctas.md).
 
 **Code patterns to flag**:
-- Multiple primary-styled buttons on the same surface
 - Important actions styled identically to noise
 - Status indicators (success / warning / error) using identical visual weight
 

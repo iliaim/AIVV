@@ -20,22 +20,9 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-011..015).
 
 ---
 
-### MC-012: Mark required fields visibly; do not rely on optional-marking alone
+### MC-012: Mark required fields visibly; do not rely on optional-marking alone (see UX-007)
 
-**Severity**: MAJOR
-**Rationale**: Forms where every required field is marked are clearer than forms where every optional field is marked. The `(required)` / `*` convention is the established web pattern (W3C Forms WG, GOV.UK). When a form has more required than optional fields, marking the optional ones is acceptable — but pick one convention per form, not both.
-**Source**: https://www.nngroup.com/articles/required-fields/
-
-**The rule**: Required fields are marked with a visible indicator (`*` after the label or `(required)` text) AND the `required` attribute on the input. Optional fields can be marked `(optional)` instead, but never mix conventions within one form.
-
-**Code patterns to flag**:
-- Inputs with `required` attribute but no visible required indicator on the label
-- Forms that mark some required fields but not all
-- Both `*` (required) and `(optional)` markers used in the same form
-
-**Correct pattern**: `<label htmlFor="email">Email <span aria-hidden="true">*</span></label>` with `<input id="email" required aria-required="true" />`. Pair `*` with a legend explaining "* = required" in the form.
-
-**Quick-fix hint**: Pick a convention. Apply it to every field.
+Same rule as [UX-007](../ui-ux/forms.md); use and cite that one.
 
 ---
 

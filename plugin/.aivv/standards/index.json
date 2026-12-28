@@ -1847,44 +1847,44 @@
     },
     {
       "rule_id": "IS-013",
-      "title": "Async list must handle initial / loading / empty / populated / error",
+      "title": "Async list must handle initial / loading / empty / populated / error (see UX-008, UX-010, UX-011)",
       "file": ".aivv/standards/interaction-states/async-lists.md",
       "line": 5,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-014",
-      "title": "Empty states must guide the user toward content creation",
+      "title": "Empty states must guide the user toward content creation (see UX-010)",
       "file": ".aivv/standards/interaction-states/async-lists.md",
-      "line": 24,
+      "line": 11,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-015",
       "title": "Loading states should match the shape of the loaded content",
       "file": ".aivv/standards/interaction-states/async-lists.md",
-      "line": 43,
+      "line": 17,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-016",
       "title": "Stale data should be marked while refreshing",
       "file": ".aivv/standards/interaction-states/async-lists.md",
-      "line": 62,
+      "line": 36,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-017",
-      "title": "Error states must offer recovery, not dead-end",
+      "title": "Error states must offer recovery, not dead-end (see UX-011)",
       "file": ".aivv/standards/interaction-states/async-lists.md",
-      "line": 81,
+      "line": 55,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-018",
       "title": "Pagination must preserve scroll position on back-nav",
       "file": ".aivv/standards/interaction-states/async-lists.md",
-      "line": 100,
+      "line": 61,
       "family": "interaction-states"
     },
     {
@@ -1910,7 +1910,7 @@
     },
     {
       "rule_id": "IS-004",
-      "title": "Destructive button must require explicit confirmation",
+      "title": "Destructive button must require explicit confirmation (see UX-012)",
       "file": ".aivv/standards/interaction-states/buttons-ctas.md",
       "line": 64,
       "family": "interaction-states"
@@ -1919,7 +1919,7 @@
       "rule_id": "IS-005",
       "title": "Focus state must be visible on all interactive controls",
       "file": ".aivv/standards/interaction-states/buttons-ctas.md",
-      "line": 83,
+      "line": 70,
       "family": "interaction-states"
     },
     {
@@ -1952,7 +1952,7 @@
     },
     {
       "rule_id": "IS-023",
-      "title": "Confirmation dialog title must name the object and consequence",
+      "title": "Confirmation dialog title must name the object and consequence (see MC-026)",
       "file": ".aivv/standards/interaction-states/dialogs-modals.md",
       "line": 81,
       "family": "interaction-states"
@@ -1966,49 +1966,49 @@
     },
     {
       "rule_id": "IS-007",
-      "title": "Validation errors must display inline at the field",
+      "title": "Validation errors must display inline at the field (see UX-004)",
       "file": ".aivv/standards/interaction-states/form-fields.md",
       "line": 24,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-008",
-      "title": "Validation must run after first interaction, not on render",
+      "title": "Validation must run after first interaction, not on render (see UX-004)",
       "file": ".aivv/standards/interaction-states/form-fields.md",
-      "line": 43,
+      "line": 30,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-009",
-      "title": "Forms must guard against double-submit",
+      "title": "Forms must guard against double-submit (see UX-003)",
       "file": ".aivv/standards/interaction-states/form-fields.md",
-      "line": 62,
+      "line": 36,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-010",
       "title": "Long-running forms must surface progress",
       "file": ".aivv/standards/interaction-states/form-fields.md",
-      "line": 81,
+      "line": 42,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-011",
       "title": "Password fields must support show/hide toggle",
       "file": ".aivv/standards/interaction-states/form-fields.md",
-      "line": 100,
+      "line": 61,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-012",
       "title": "Autofocus must be used sparingly",
       "file": ".aivv/standards/interaction-states/form-fields.md",
-      "line": 118,
+      "line": 79,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-024",
-      "title": "Navigation must indicate current location",
+      "title": "Navigation must indicate current location (see UX-015)",
       "file": ".aivv/standards/interaction-states/navigation.md",
       "line": 5,
       "family": "interaction-states"
@@ -2017,19 +2017,19 @@
       "rule_id": "IS-025",
       "title": "Back-nav must preserve form / filter state",
       "file": ".aivv/standards/interaction-states/navigation.md",
-      "line": 24,
+      "line": 11,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-026",
       "title": "External links must be marked",
       "file": ".aivv/standards/interaction-states/navigation.md",
-      "line": 43,
+      "line": 30,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-027",
-      "title": "Toasts must be dismissible",
+      "title": "Toasts must be dismissible (see UX-013)",
       "file": ".aivv/standards/interaction-states/notifications.md",
       "line": 5,
       "family": "interaction-states"
@@ -2038,21 +2038,21 @@
       "rule_id": "IS-028",
       "title": "Toasts must not stack indefinitely",
       "file": ".aivv/standards/interaction-states/notifications.md",
-      "line": 24,
+      "line": 11,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-029",
       "title": "Live-region announcements must respect priority",
       "file": ".aivv/standards/interaction-states/notifications.md",
-      "line": 43,
+      "line": 30,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-030",
-      "title": "Critical errors must surface persistently, not via auto-dismissed toast",
+      "title": "Critical errors must surface persistently, not via auto-dismissed toast (see UX-013, UX-011)",
       "file": ".aivv/standards/interaction-states/notifications.md",
-      "line": 62,
+      "line": 49,
       "family": "interaction-states"
     },
     {
@@ -2115,12 +2115,12 @@
       "rule_id": "MC-029",
       "title": "Confirmation buttons re-state the destructive action",
       "file": ".aivv/standards/microcopy/confirmations.md",
-      "line": 60,
+      "line": 58,
       "family": "microcopy"
     },
     {
       "rule_id": "MC-022",
-      "title": "Empty states explain what the user will see + how to create the first item",
+      "title": "Empty states explain what the user will see + how to create the first item (see UX-010)",
       "file": ".aivv/standards/microcopy/empty-states.md",
       "line": 5,
       "family": "microcopy"
@@ -2129,26 +2129,26 @@
       "rule_id": "MC-023",
       "title": "Empty states for filter/search results explain \"what didn't match\"",
       "file": ".aivv/standards/microcopy/empty-states.md",
-      "line": 33,
+      "line": 11,
       "family": "microcopy"
     },
     {
       "rule_id": "MC-024",
       "title": "Distinguish \"you have no X yet\" from \"this list is empty for now (try later)\"",
       "file": ".aivv/standards/microcopy/empty-states.md",
-      "line": 51,
+      "line": 29,
       "family": "microcopy"
     },
     {
       "rule_id": "MC-025",
-      "title": "Don't dead-end the user — empty states have a path forward",
+      "title": "Don't dead-end the user — empty states have a path forward (see UX-010)",
       "file": ".aivv/standards/microcopy/empty-states.md",
-      "line": 69,
+      "line": 47,
       "family": "microcopy"
     },
     {
       "rule_id": "MC-016",
-      "title": "Error messages tell the user what's wrong AND what to do",
+      "title": "Error messages tell the user what's wrong AND what to do (see UX-005)",
       "file": ".aivv/standards/microcopy/errors.md",
       "line": 5,
       "family": "microcopy"
@@ -2157,35 +2157,35 @@
       "rule_id": "MC-017",
       "title": "Don't expose stack traces, error codes, or exception class names to users",
       "file": ".aivv/standards/microcopy/errors.md",
-      "line": 24,
+      "line": 11,
       "family": "microcopy"
     },
     {
       "rule_id": "MC-018",
-      "title": "Validation error placement: next to the field, not in a top banner only",
+      "title": "Validation error placement: next to the field, not in a top banner only (see UX-004)",
       "file": ".aivv/standards/microcopy/errors.md",
-      "line": 43,
+      "line": 30,
       "family": "microcopy"
     },
     {
       "rule_id": "MC-019",
       "title": "Color is not the only carrier of error state",
       "file": ".aivv/standards/microcopy/errors.md",
-      "line": 66,
+      "line": 36,
       "family": "microcopy"
     },
     {
       "rule_id": "MC-020",
       "title": "Distinguish \"couldn't\" (system) from \"can't\" (rule)",
       "file": ".aivv/standards/microcopy/errors.md",
-      "line": 84,
+      "line": 54,
       "family": "microcopy"
     },
     {
       "rule_id": "MC-021",
-      "title": "Don't show errors before the user has had a chance to act",
+      "title": "Don't show errors before the user has had a chance to act (see UX-004)",
       "file": ".aivv/standards/microcopy/errors.md",
-      "line": 102,
+      "line": 72,
       "family": "microcopy"
     },
     {
@@ -2197,7 +2197,7 @@
     },
     {
       "rule_id": "MC-012",
-      "title": "Mark required fields visibly; do not rely on optional-marking alone",
+      "title": "Mark required fields visibly; do not rely on optional-marking alone (see UX-007)",
       "file": ".aivv/standards/microcopy/labels-fields.md",
       "line": 23,
       "family": "microcopy"
@@ -2206,21 +2206,21 @@
       "rule_id": "MC-013",
       "title": "Don't use placeholder text as the only label",
       "file": ".aivv/standards/microcopy/labels-fields.md",
-      "line": 42,
+      "line": 29,
       "family": "microcopy"
     },
     {
       "rule_id": "MC-014",
       "title": "Help text describes format / constraints / examples — not field purpose",
       "file": ".aivv/standards/microcopy/labels-fields.md",
-      "line": 58,
+      "line": 45,
       "family": "microcopy"
     },
     {
       "rule_id": "MC-015",
       "title": "Don't capitalize random words in labels",
       "file": ".aivv/standards/microcopy/labels-fields.md",
-      "line": 76,
+      "line": 63,
       "family": "microcopy"
     },
     {
@@ -2246,7 +2246,7 @@
     },
     {
       "rule_id": "MC-033",
-      "title": "Toasts auto-dismiss; persistent notifications remain until acknowledged",
+      "title": "Toasts auto-dismiss; persistent notifications remain until acknowledged (see UX-013)",
       "file": ".aivv/standards/microcopy/notifications.md",
       "line": 5,
       "family": "microcopy"
@@ -2255,14 +2255,14 @@
       "rule_id": "MC-034",
       "title": "Notifications include a dismiss control",
       "file": ".aivv/standards/microcopy/notifications.md",
-      "line": 23,
+      "line": 11,
       "family": "microcopy"
     },
     {
       "rule_id": "MC-035",
       "title": "Notifications convey severity through more than color",
       "file": ".aivv/standards/microcopy/notifications.md",
-      "line": 42,
+      "line": 28,
       "family": "microcopy"
     },
     {
@@ -2589,7 +2589,7 @@
     },
     {
       "rule_id": "UX-013",
-      "title": "Toast/snackbar notifications must have a minimum 5s dwell and be screen-reader-announceable",
+      "title": "Toast and snackbar notifications must stay long enough to read and be announced",
       "file": ".aivv/standards/ui-ux/feedback-confirmation.md",
       "line": 31,
       "family": "ui-ux"
@@ -2624,14 +2624,14 @@
     },
     {
       "rule_id": "UX-004",
-      "title": "Validate on blur, show errors inline next to the field",
+      "title": "Show a field error on blur or on submit, next to the field",
       "file": ".aivv/standards/ui-ux/forms.md",
       "line": 74,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-005",
-      "title": "Error messages must be specific, plain-language, and actionable",
+      "title": "Error messages must say what went wrong and how to fix it",
       "file": ".aivv/standards/ui-ux/forms.md",
       "line": 99,
       "family": "ui-ux"
@@ -2640,14 +2640,14 @@
       "rule_id": "UX-006",
       "title": "Use the `autocomplete` attribute on standard fields",
       "file": ".aivv/standards/ui-ux/forms.md",
-      "line": 131,
+      "line": 122,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-007",
-      "title": "Mark optional fields, or all-required-by-default",
+      "title": "Mark required or optional fields the same way in the whole form",
       "file": ".aivv/standards/ui-ux/forms.md",
-      "line": 156,
+      "line": 147,
       "family": "ui-ux"
     },
     {
@@ -2661,14 +2661,14 @@
       "rule_id": "UX-016",
       "title": "Provide a skip-link to main content",
       "file": ".aivv/standards/ui-ux/navigation.md",
-      "line": 27,
+      "line": 29,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-017",
       "title": "Use `<a>` for navigation and `<button>` for actions",
       "file": ".aivv/standards/ui-ux/navigation.md",
-      "line": 51,
+      "line": 53,
       "family": "ui-ux"
     },
     {
@@ -2680,7 +2680,7 @@
     },
     {
       "rule_id": "UX-028",
-      "title": "Error message copy must use forward-looking framing",
+      "title": "Error wording: plain, short and without blame",
       "file": ".aivv/standards/ui-ux/progressive-enhancement.md",
       "line": 30,
       "family": "ui-ux"
@@ -2689,7 +2689,7 @@
       "rule_id": "UX-029",
       "title": "Retry failed reads; retry a write only when repeating it is safe",
       "file": ".aivv/standards/ui-ux/progressive-enhancement.md",
-      "line": 61,
+      "line": 48,
       "family": "ui-ux"
     },
     {
@@ -2752,21 +2752,21 @@
       "rule_id": "UX-009",
       "title": "Skeletons for full-page loads under 10s; spinners for 2-10s actions; progress bars for >10s",
       "file": ".aivv/standards/ui-ux/state-handling.md",
-      "line": 30,
+      "line": 32,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-010",
-      "title": "Empty states must include a recovery / next-step CTA",
+      "title": "Empty states must say what belongs here and offer the next step",
       "file": ".aivv/standards/ui-ux/state-handling.md",
-      "line": 49,
+      "line": 51,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-011",
       "title": "Error states must offer a recovery path",
       "file": ".aivv/standards/ui-ux/state-handling.md",
-      "line": 75,
+      "line": 77,
       "family": "ui-ux"
     },
     {
@@ -2806,16 +2806,16 @@
     },
     {
       "rule_id": "UX-020",
-      "title": "Button labels describe the resulting action, not \"OK\" / \"Submit\" / \"Yes\"",
+      "title": "Button labels describe the resulting action, not \"OK\" / \"Submit\" / \"Yes\" (see MC-006, MC-029)",
       "file": ".aivv/standards/ui-ux/ux-microcopy.md",
       "line": 7,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-021",
-      "title": "Error microcopy uses plain language, not codes or \"hostile\" wording",
+      "title": "Error microcopy uses plain language, not codes or \"hostile\" wording (see MC-017, UX-028)",
       "file": ".aivv/standards/ui-ux/ux-microcopy.md",
-      "line": 29,
+      "line": 13,
       "family": "ui-ux"
     },
     {
@@ -2927,7 +2927,7 @@
       "rule_id": "HEU-COG-novelty",
       "title": "Novelty Effect",
       "file": ".aivv/standards/ux-heuristics/cognitive-biases.md",
-      "line": 84,
+      "line": 83,
       "family": "ux-heuristics"
     },
     {
@@ -3144,56 +3144,56 @@
       "rule_id": "HEU-NN3",
       "title": "User control and freedom",
       "file": ".aivv/standards/ux-heuristics/nielsen.md",
-      "line": 47,
+      "line": 45,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-NN4",
       "title": "Consistency and standards",
       "file": ".aivv/standards/ux-heuristics/nielsen.md",
-      "line": 69,
+      "line": 66,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-NN5",
       "title": "Error prevention",
       "file": ".aivv/standards/ux-heuristics/nielsen.md",
-      "line": 89,
+      "line": 86,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-NN6",
       "title": "Recognition rather than recall",
       "file": ".aivv/standards/ux-heuristics/nielsen.md",
-      "line": 109,
+      "line": 105,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-NN7",
       "title": "Flexibility and efficiency of use",
       "file": ".aivv/standards/ux-heuristics/nielsen.md",
-      "line": 131,
+      "line": 127,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-NN8",
       "title": "Aesthetic and minimalist design",
       "file": ".aivv/standards/ux-heuristics/nielsen.md",
-      "line": 152,
+      "line": 148,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-NN9",
       "title": "Help users recognize, diagnose, and recover from errors",
       "file": ".aivv/standards/ux-heuristics/nielsen.md",
-      "line": 171,
+      "line": 167,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-NN10",
       "title": "Help and documentation",
       "file": ".aivv/standards/ux-heuristics/nielsen.md",
-      "line": 191,
+      "line": 173,
       "family": "ux-heuristics"
     },
     {
@@ -3233,23 +3233,23 @@
     },
     {
       "rule_id": "HEU-SCH6",
-      "title": "Permit easy reversal of actions",
+      "title": "Permit easy reversal of actions (see UX-012)",
       "file": ".aivv/standards/ux-heuristics/schneiderman.md",
-      "line": 99,
+      "line": 98,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-SCH7",
       "title": "Keep users in control (internal locus of control)",
       "file": ".aivv/standards/ux-heuristics/schneiderman.md",
-      "line": 118,
+      "line": 104,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-SCH8",
       "title": "Reduce short-term memory load",
       "file": ".aivv/standards/ux-heuristics/schneiderman.md",
-      "line": 138,
+      "line": 124,
       "family": "ux-heuristics"
     },
     {

@@ -30,11 +30,9 @@ Part of [.aivv/standards/ux-heuristics/](README.md).
 **Rationale**: Users carry mental models from physical and conventional digital systems. Surfaces that use developer jargon ("HTTP 500", "null reference", "deserialization failure") instead of user-meaningful language force translation work and increase abandonment.
 **Source**: https://www.nngroup.com/articles/match-system-real-world/
 
-**The rule**: copy uses words, phrases, and concepts familiar to the target user. Order content to follow real-world conventions (date pickers show calendars, not Unix timestamps; address fields follow postal-format ordering; file pickers show files, not paths).
+**The rule**: copy uses words, phrases, and concepts familiar to the target user. For error text cite MC-017 (`microcopy/errors.md`). Order content to follow real-world conventions (date pickers show calendars, not Unix timestamps; address fields follow postal-format ordering; file pickers show files, not paths).
 
 **Code patterns to flag**:
-- Error strings echoing exception class names (`ValidationError: required`, `AxiosError: 500`)
-- Status codes shown to end-users (`Error 422`, `HTTP 500 — try again`) without translation
 - Timestamps rendered in ISO 8601 / Unix-epoch in user-facing surfaces
 - Programming concepts in labels ("array index", "primary key", "string length")
 
@@ -50,15 +48,14 @@ Part of [.aivv/standards/ux-heuristics/](README.md).
 **Rationale**: Users make mistakes and change their minds. Surfaces that lock the user into a flow without escape — modals without close, multi-step wizards without back, destructive actions without undo — produce frustration and trust loss. Undo is the canonical signal of control.
 **Source**: https://www.nngroup.com/articles/user-control-and-freedom/
 
-**The rule**: every flow has a clearly marked exit (close, cancel, back) that returns the user to a known prior state without loss of in-progress work. Destructive actions (delete, archive, send) provide either a confirmation step or a time-bounded undo.
+**The rule**: every flow has a clearly marked exit (close, cancel, back) that returns the user to a known prior state without loss of in-progress work. For destructive actions cite UX-012 (`ui-ux/feedback-confirmation.md`).
 
 **Code patterns to flag**:
 - `<Dialog>` / `<Modal>` without an explicit close affordance (X button, Cancel button, Esc key handler)
 - Multi-step wizards without a Back button or with a Back button that resets prior steps
-- `await deleteItem(id)` immediately following the click handler with no confirmation gate or undo toast
 - Form submission that navigates away without a confirmation when fields are dirty
 
-**Correct pattern**: modal closes via Esc + click-outside + X; wizards preserve step state; destructive actions show "Deleted — Undo (8s)" toast.
+**Correct pattern**: modal closes via Esc + click-outside + X; wizards preserve step state.
 
 **Quick-fix hint**: imagine the user clicked by accident. Can they recover? If not, you have a freedom violation.
 
@@ -92,15 +89,14 @@ Part of [.aivv/standards/ux-heuristics/](README.md).
 **Rationale**: Recovering from an error is more expensive than preventing it. Inputs that cannot be invalid (constrained widgets, sensible defaults, clear pre-conditions) eliminate whole classes of error states. Confirmation dialogs are a last-resort prevention; better to make the error impossible.
 **Source**: https://www.nngroup.com/articles/slips/
 
-**The rule**: design inputs and flows so the easy path is the correct path. Use constrained inputs (date pickers vs. free text, dropdowns vs. typed enums) where a valid set is finite. Apply guard-rails before commit (disabled-until-valid, format-on-blur, server-side echo).
+**The rule**: design inputs and flows so the easy path is the correct path. Use constrained inputs (date pickers vs. free text, dropdowns vs. typed enums) where a valid set is finite. Apply guard-rails before commit (format-tolerant inputs, server-side echo).
 
 **Code patterns to flag**:
 - Free-text `<input>` for a finite-set field (country, state, currency, status enum)
-- Form `<button type="submit">` not `disabled` while required fields are empty
 - Dangerous mutations (account deletion, irreversible payment) without typed-confirm gate
 - Input fields without `pattern` / `min` / `max` / `step` constraints when the domain has them
 
-**Correct pattern**: typed dropdown for enums; submit button gated on validity; "Type ACME to confirm" for high-stakes deletes.
+**Correct pattern**: typed dropdown for enums; submit stays enabled and says what is missing; "Type ACME to confirm" for high-stakes deletes.
 
 **Quick-fix hint**: ask, *"what is the smallest set of valid inputs?"* — then constrain the widget to that set.
 
@@ -170,21 +166,7 @@ Part of [.aivv/standards/ux-heuristics/](README.md).
 
 ### HEU-NN9: Help users recognize, diagnose, and recover from errors
 
-**Severity**: MAJOR
-**Rationale**: Errors are inevitable. The cost of an error is largely the recovery cost, which depends on whether the user understands what happened, why, and what to do next. NN/g's error-message guidelines specify human-readable language, plain-English explanation, and a clear next action.
-**Source**: https://www.nngroup.com/articles/error-message-guidelines/
-
-**The rule**: error messages identify the problem in plain language, explain (briefly) the cause when relevant, and propose a constructive next action. Generic "Something went wrong" is an anti-pattern.
-
-**Code patterns to flag**:
-- `catch (e) { setError("Error") }` with a static one-word error
-- Error toasts that show stack traces or HTTP error names
-- Form validation errors without per-field positioning ("Please fix errors above")
-- 404 / 500 pages without a "Go to home" / "Try again" / "Contact support" affordance
-
-**Correct pattern**: "We couldn't save your changes — check your connection and try again" + retry button.
-
-**Quick-fix hint**: read each error message aloud and ask: *what do I do now?* If the answer is unclear, rewrite.
+Use and cite the rule for the defect you see: [UX-005](../ui-ux/forms.md) (what the message says), [UX-004](../ui-ux/forms.md) (when and where a field error shows), [MC-017](../microcopy/errors.md) (codes and stack traces), [UX-011](../ui-ux/state-handling.md) (a way to recover). Nielsen's text: https://www.nngroup.com/articles/error-message-guidelines/
 
 ---
 

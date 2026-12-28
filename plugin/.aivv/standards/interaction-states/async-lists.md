@@ -2,41 +2,15 @@
 
 Part of [.aivv/standards/interaction-states/](README.md) (IS-013..018).
 
-### IS-013: Async list must handle initial / loading / empty / populated / error
+### IS-013: Async list must handle initial / loading / empty / populated / error (see UX-008, UX-010, UX-011)
 
-**Severity**: MAJOR
-**Rationale**: Lists that render `data.map(...)` without distinguishing the four meaningful states produce confusing UX: empty arrays look like "no data" when they should look like "loading", and errors look like emptiness.
-**Source**: https://www.nngroup.com/articles/empty-states/ + general data-fetching pattern
-
-**The rule**: every async list explicitly branches on state: `loading` shows skeleton/spinner; `empty` shows empty-state with next-action; `populated` shows the list; `error` shows error with retry.
-
-**Code patterns to flag**:
-- `{data.map(item => <Row item={item} />)}` with no preceding loading/empty/error branches
-- `if (data.length === 0) return null` (silent emptiness)
-- Components that show emptiness as a generic "No data" with no next action
-
-**Correct pattern**: explicit state branches: `if (loading) return <Skeleton />; if (error) return <Error onRetry={...} />; if (data.length === 0) return <EmptyState onAction={...} />; return <List ... />`.
-
-**Quick-fix hint**: at every async-list render, can you point to the four state branches?
+Use and cite the rule for the state that is missing, in [state-handling.md](../ui-ux/state-handling.md): UX-008 (loading), UX-010 (empty), UX-011 (error).
 
 ---
 
-### IS-014: Empty states must guide the user toward content creation
+### IS-014: Empty states must guide the user toward content creation (see UX-010)
 
-**Severity**: MINOR
-**Rationale**: Bare "No data" leaves the user without a path forward. Empty states are an opportunity to teach the system and guide first-use (Mailchimp, Shopify, Linear all model this well).
-**Source**: https://www.nngroup.com/articles/empty-states/
-
-**The rule**: empty-state UI explains (a) what the user will see when content arrives, (b) how to create the first item or trigger arrival, (c) optionally why this state happens.
-
-**Code patterns to flag**:
-- `<EmptyState>No items.</EmptyState>` (bare text, no affordance)
-- "0 results" without "try a broader search"
-- Empty inboxes without "you'll see new messages here" + filter affordance
-
-**Correct pattern**: illustration + explanation + primary action (e.g., "No projects yet — create your first project").
-
-**Quick-fix hint**: a brand-new user lands on this. What's their next action?
+Same rule as [UX-010](../ui-ux/state-handling.md); use and cite that one.
 
 ---
 
@@ -78,22 +52,9 @@ Part of [.aivv/standards/interaction-states/](README.md) (IS-013..018).
 
 ---
 
-### IS-017: Error states must offer recovery, not dead-end
+### IS-017: Error states must offer recovery, not dead-end (see UX-011)
 
-**Severity**: MAJOR
-**Rationale**: Error UIs without a retry path leave the user stuck — they must navigate away and back. Retry affordance is universal recovery convention (HEU-NN9).
-**Source**: https://www.nngroup.com/articles/error-message-guidelines/
-
-**The rule**: error states surface (a) what failed in plain language, (b) a retry button or alternate path forward, (c) optional support escalation.
-
-**Code patterns to flag**:
-- `<Error>` components that show only a message, no retry button
-- 500/network errors that re-direct without "Try again" affordance
-- Toast errors that auto-dismiss with no surfaced retry
-
-**Correct pattern**: "Couldn't load — Retry" with retry handler; persistent error UI for severe failures.
-
-**Quick-fix hint**: simulate a network failure. Can the user recover without refreshing the page?
+Same rule as [UX-011](../ui-ux/state-handling.md); use and cite that one.
 
 ---
 

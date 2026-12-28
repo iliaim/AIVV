@@ -216,7 +216,7 @@ async function handleSubmit(e) {
 
 **Quick-fix hint**: On validation-error / server-error response, preserve `values` state; only update `errors`. Never call `form.reset()` on error.
 
-**See also**: A11Y-042 (in `accessibility/forms.md`) — Redundant Entry, WCAG 3.3.7 Level A authority for cross-step data-preservation; UX-004 (in `ui-ux/forms.md`) — Validate on blur, show errors inline next to the field (the on-blur validation timing UX-036 implicitly assumes); UX-005 — Validation summary at form level for screen readers.
+**See also**: A11Y-042 (in `accessibility/forms.md`) — Redundant Entry, WCAG 3.3.7 Level A authority for cross-step data-preservation; UX-004 (in `ui-ux/forms.md`) — when and where to show a field error.
 
 ---
 
