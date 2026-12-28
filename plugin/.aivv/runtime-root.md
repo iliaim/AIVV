@@ -87,6 +87,13 @@ when a skill's materialized script is invoked from an unrelated project
 directory. Separate commands must receive the pinned `AIVV_ROOT`; they must not
 re-resolve from a changed working directory.
 
+Set `SKILL_BASE_DIR` to the absolute directory containing the loaded `SKILL.md`
+when available. Replace `<profile>` below with the active route name
+(`aivv`, `aivv-fix`, `aivv-view`, or `aivv-calibrate`). Leave `AIVV_ROOT`
+unset unless a deliberate override already exists. The standalone skill's
+`.aivv` directory contains the bootstrap. Only a successful preflight
+identifies the runtime containing `.aivv/`, `skills/`, and `tools/`.
+
 ```bash
  AIVV_CODEX_HOME="${CODEX_HOME:-${HOME:-}/.codex}"
  AIVV_SKILL_BASE_DIR="${SKILL_BASE_DIR:-}"
@@ -115,14 +122,9 @@ re-resolve from a changed working directory.
  else
    AIVV_RUNTIME_ROOT_HELPER="$AIVV_CODEX_HOME/aivv-runtime/.aivv/runtime-root.mjs"
  fi
- if [ -z "$AIVV_RUNTIME_ROOT_HELPER" ]; then
-   echo "[AIVV] AIVV_INSTALLATION_INCOMPLETE: runtime-root resolver not found in the selected installation. Repair or reinstall this AIVV installation, restart the host, and retry in a new invocation." >&2
-   exit 3
- fi
-# Set this to the active route: aivv, aivv-fix, aivv-view, or aivv-calibrate.
-AIVV_PREFLIGHT_PROFILE="aivv"
+AIVV_PREFLIGHT_PROFILE="<profile>"
 if [ ! -f "$AIVV_RUNTIME_ROOT_HELPER" ]; then
-  echo "[AIVV] AIVV_INSTALLATION_INCOMPLETE: runtime-root resolver not found in the selected installation. Repair or reinstall this AIVV installation, restart the host, and retry in a new invocation." >&2
+  echo "[AIVV] AIVV_INSTALLATION_INCOMPLETE: runtime-root resolver not found in the selected installation. Check any AIVV_ROOT override points to the package containing .aivv/, skills/, and tools/. Otherwise repair or reinstall this installation and restart the host." >&2
   exit 3
 fi
 if ! AIVV_ROOT="$(node "$AIVV_RUNTIME_ROOT_HELPER" --preflight "$AIVV_PREFLIGHT_PROFILE" "$AIVV_SKILL_BASE_DIR")"; then
@@ -157,17 +159,13 @@ if ($env:AIVV_ROOT) {
 } else {
   $AivvRuntimeRootHelper = Join-Path $AivvCodexHome "aivv-runtime/.aivv/runtime-root.mjs"
 }
-if (-not $AivvRuntimeRootHelper) {
-  throw "[AIVV] AIVV_INSTALLATION_INCOMPLETE: runtime-root resolver not found in the selected installation. Repair or reinstall this AIVV installation, restart the host, and retry in a new invocation."
+if (-not $AivvRuntimeRootHelper -or -not (Test-Path -LiteralPath $AivvRuntimeRootHelper -PathType Leaf)) {
+  throw "[AIVV] AIVV_INSTALLATION_INCOMPLETE: runtime-root resolver not found in the selected installation. Check any AIVV_ROOT override points to the package containing .aivv/, skills/, and tools/. Otherwise repair or reinstall this installation and restart the host."
 }
-if (-not (Test-Path -LiteralPath $AivvRuntimeRootHelper -PathType Leaf)) {
-  throw "[AIVV] AIVV_INSTALLATION_INCOMPLETE: runtime-root resolver not found in the selected installation. Repair or reinstall this AIVV installation, restart the host, and retry in a new invocation."
-}
-# Set this to the active route: aivv, aivv-fix, aivv-view, or aivv-calibrate.
-$AivvPreflightProfile = "aivv"
-$AIVV_ROOT = (& node $AivvRuntimeRootHelper --preflight $AivvPreflightProfile $env:SKILL_BASE_DIR).Trim()
+$AivvPreflightProfile = "<profile>"
+$AIVV_ROOT = & node $AivvRuntimeRootHelper --preflight $AivvPreflightProfile $AivvSkillBaseDir
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-$env:AIVV_ROOT = $AIVV_ROOT
+$env:AIVV_ROOT = $AIVV_ROOT.Trim()
 ```
 
 Then invoke the helper by absolute path, for example:

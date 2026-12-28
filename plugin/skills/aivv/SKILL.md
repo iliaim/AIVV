@@ -87,26 +87,17 @@ runtime-evidence flags, and multi-model provider overrides.
 
 ## Route Loading
 
-- For actual reviews, first read the reference-resolution contract relative to
-  this loaded `SKILL.md`: `.aivv/runtime-root.md` when present (standalone
-  install), otherwise `../../.aivv/runtime-root.md` (native plugin package).
-  Bind procedure paths there before opening the workflow; the consuming
-  project's working directory is not the skill root.
-- Before any actual review reads state, extracts context, asks a scope question,
-  or dispatches a reviewer, run the selected runtime's
-  `node "$(cd -P "<skill-dir>/../.." && pwd)/.aivv/runtime-root.mjs" --preflight aivv "<skill-dir>"`
-  once, where `<skill-dir>` is this skill's directory as the host reports it.
-  `.aivv/` is at the plugin root, two levels above the skill directory's real
-  path: `cd -P` follows symlinks first, so a skill reached through a linked
-  skills folder (for example `.claude/skills` -> `../.agents/skills`) finds
-  `.agents/.aivv/`, not `.claude/.aivv/`. Do not count `../..` by hand or pass
-  an unresolved `<skill-dir>/../..` path to `node`, which resolves it without
-  following the link. A standalone skill copy carries its own `.aivv/` inside
-  `<skill-dir>`. Export its result
-  as `AIVV_ROOT` and use that same root for every helper and procedure in this
-  invocation. If it reports `AIVV_INSTALLATION_INCOMPLETE`, surface that single
-  diagnostic and stop; do not fall back to another installation or retry the
-  missing reference.
+- Before an actual review reads state, extracts context, asks a scope question,
+  or dispatches a reviewer, set `SKILL_BASE_DIR` to the absolute directory of
+  this loaded `SKILL.md`. Resolve links before traversing parents. Read
+  `.aivv/runtime-root.md` there for a standalone install,
+  [the plugin contract](../../.aivv/runtime-root.md#helper-resolution) for a bundled
+  skill, or `../../aivv-runtime/.aivv/runtime-root.md` for legacy Codex without a local bootstrap.
+- Run that contract's **Helper resolution** bootstrap once with profile `aivv`
+  (`--preflight aivv`). Never set `AIVV_ROOT` to the skill or its `.aivv`
+  directory. Export only the successful result and reuse it for every helper
+  and procedure. On failure surface `AIVV_INSTALLATION_INCOMPLETE` once and
+  stop without retrying or switching installations.
 - Real reviews: read [orchestration-workflow.md](references/orchestration-workflow.md) first; it owns execution and routes to the other references.
 - Argument/config/setup/eval/maintenance: [argument-parsing.md](references/argument-parsing.md), [help-text.md](references/help-text.md), [preferences.md](references/preferences.md), [thoroughness-dial.md](references/thoroughness-dial.md), [setup-wizard.md](references/setup-wizard.md), [eval-harness.md](references/eval-harness.md), [state-maintenance.md](../../.aivv/state-maintenance.md).
 - Review shape/scope: [review-shape-resolution.md](references/review-shape-resolution.md), [lens-composition.md](references/lens-composition.md), [scope-confirmation.md](references/scope-confirmation.md).
