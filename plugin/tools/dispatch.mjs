@@ -480,9 +480,13 @@ async function makeLogEntry(fields) {
 // Whether the CLI starts at all. Sign-in, quota and model access only show on dispatch.
 function isCLIAvailable(command) {
   return new Promise(resolve => {
-    const child = spawn(command, ['--version'], { stdio: 'ignore', timeout: 15000, killSignal: 'SIGKILL' });
-    child.on('error', () => resolve(false));
-    child.on('close', code => resolve(code === 0));
+    const child = spawn(command, ['--version'], { stdio: 'ignore' });
+    // Not spawn's own timeout option: when the CLI is missing, its timer keeps running and
+    // this process waits for it.
+    const timer = setTimeout(() => child.kill('SIGKILL'), 15000);
+    const done = available => { clearTimeout(timer); resolve(available); };
+    child.on('error', () => done(false));
+    child.on('close', code => done(code === 0));
   });
 }
 

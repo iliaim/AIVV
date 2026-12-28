@@ -161,6 +161,13 @@ test('the Gemini CLI runs although nobody trusted the folder', { skip: windows }
   assert.equal(result.status, 0, result.stderr);
 });
 
+test('looking for a CLI that is not installed does not hold the finished review back', { skip: windows }, (t) => {
+  const started = Date.now();
+  const result = sandbox(t, { gemini: GEMINI }).run('gemini', { mode: 'cli' }); // agy, tried first, is missing
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(Date.now() - started < 10_000, `took ${Date.now() - started} ms`);
+});
+
 test('a provider CLI starts in an empty folder, out of reach of the reviewed project', { skip: windows }, async (t) => {
   for (const [provider, cli, body] of [['openai', 'codex', CODEX], ['gemini', 'agy', AGY], ['gemini', 'gemini', GEMINI], ['anthropic', 'claude', CLAUDE]]) {
     await t.test(cli, (t) => {
