@@ -6,7 +6,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 **Severity**: POLISH
 **Rationale**: Arbitrary spacing values (`margin: 13px`, `padding: 11px 17px`) produce visual disharmony. A scale (multiples of 4px or 8px) creates implicit alignment between unrelated elements.
-**Source**: Material Design 3 layout-spacing — https://m3.material.io/foundations/layout/applying-layout/window-size-classes
+**Source**: Atlassian Design System spacing — https://atlassian.design/foundations/spacing
 
 **The rule**: spacing values come from a 4px or 8px baseline scale (or design tokens). Inline literal margins/padding that bypass the scale are flagged.
 
@@ -136,7 +136,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 **Severity**: POLISH
 **Rationale**: Codebases that drift from "spacing scale" to "use the scale OR an arbitrary value" lose the scale's benefits. Enforcing scale consumption is a maintainability concern.
-**Source**: Material Design 3 layout — https://m3.material.io/foundations/layout/understanding-layout/overview
+**Source**: Atlassian Design System spacing — https://atlassian.design/foundations/spacing
 
 **The rule**: spacing literals appear only in design-token definition sites; consumption sites reference tokens by name (CSS custom property or Tailwind class). Tailwind arbitrary-value spacing (`mt-[17px]`) is flagged as scale drift unless context justifies.
 
@@ -173,7 +173,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 **Severity**: POLISH
 **Rationale**: Spacing scales differ between mobile and desktop — 16px gutter on mobile may be 32px on desktop. Hardcoded spacing that doesn't scale with breakpoint produces cramped desktop or sprawling mobile.
-**Source**: Material Design 3 layout — https://m3.material.io/foundations/layout/applying-layout/window-size-classes
+**Source**: Material Design 3 spacing — https://m3.material.io/foundations/layout/understanding-layout/spacing
 
 **The rule**: container padding / section gaps scale at breakpoints (`px-4 md:px-6 lg:px-8`). Single-value padding across all breakpoints is acceptable for non-container content but flagged for top-level layout.
 

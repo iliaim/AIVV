@@ -43,7 +43,7 @@ Part of [.aivv/standards/ux-heuristics/laws-of-ux/](README.md). 4 rules covering
 ### HEU-LUX-pareto: Pareto Principle (80/20)
 
 **Severity**: POLISH
-**Rationale**: Roughly 80% of effects come from 20% of causes. In UX, 80% of usage comes from 20% of features.
+**Rationale**: For many events, roughly 80% of the effects come from 20% of the causes. A few features often get most of the use.
 **Source**: https://lawsofux.com/pareto-principle/
 
 **The rule**: prioritize the surfaces and flows that drive most of the user's value; deprioritize the long tail.
@@ -53,7 +53,7 @@ Part of [.aivv/standards/ux-heuristics/laws-of-ux/](README.md). 4 rules covering
 - Onboarding that surfaces seldom-used capabilities before primary use cases
 - Settings screens grouping rare and common toggles in the same list
 
-**Correct pattern**: primary nav for 20% of features driving 80% of usage; settings sorted by frequency.
+**Correct pattern**: primary navigation for the features that get most of the use; settings sorted by frequency.
 
 **Quick-fix hint**: instrument feature usage. Front-of-house should reflect real frequency.
 

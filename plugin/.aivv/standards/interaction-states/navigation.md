@@ -12,7 +12,7 @@ Same rule as [UX-015](../ui-ux/navigation.md); use and cite that one.
 
 **Severity**: MAJOR
 **Rationale**: Users who navigate away from a partially-completed form and return expect their work intact. SPA back-nav that resets form state produces data loss.
-**Source**: https://www.nngroup.com/articles/lost-data/ + general SPA UX best practice
+**Source**: https://developer.mozilla.org/en-US/docs/Web/API/Window/beforeunload_event (warning about unsaved changes)
 
 **The rule**: form state and filter state survive back-navigation. URL-driven where possible (`?filter=active`); session-storage backed for in-progress forms; warning prompt on dirty-form navigation.
 
@@ -31,7 +31,7 @@ Same rule as [UX-015](../ui-ux/navigation.md); use and cite that one.
 
 **Severity**: MINOR
 **Rationale**: Links that leave the application without indication surprise users — violating user-control (HEU-NN3) and Jakob's-Law convention (HEU-LUX-jakob, lives in `ux-heuristics/laws-of-ux/mental-models.md`).
-**Source**: https://www.nngroup.com/articles/external-links-new-windows/
+**Source**: https://www.nngroup.com/articles/new-browser-windows-and-tabs/
 
 **The rule**: external links visually marked (icon, "External" label) and announced to assistive tech (visually hidden text). If opening in a new tab, communicate that.
 

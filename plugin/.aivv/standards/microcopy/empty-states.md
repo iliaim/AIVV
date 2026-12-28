@@ -12,7 +12,7 @@ Same rule as [UX-010](../ui-ux/state-handling.md); use and cite that one.
 
 **Severity**: MINOR
 **Rationale**: A bare "No results" after a search leaves users unsure whether they typed the query wrong, the data doesn't exist, or the system failed. Naming the query in the empty state confirms the system received and processed the input.
-**Source**: https://www.nngroup.com/articles/search-no-results/
+**Source**: https://www.nngroup.com/articles/search-no-results-serp/
 
 **The rule**: Empty states for filtered/searched lists name the active filter or query and offer a clear "clear / reset" affordance.
 
@@ -30,7 +30,7 @@ Same rule as [UX-010](../ui-ux/state-handling.md); use and cite that one.
 
 **Severity**: POLISH
 **Rationale**: Persistent empty state ("you've never created any projects") and transient empty state ("no notifications today") are different states with different affordances. Confusing them — implying permanence when the state is transient — frustrates users.
-**Source**: https://www.shopify.com/polaris/components/empty-state
+**Source**: https://www.nngroup.com/articles/empty-state-interface-design/
 
 **The rule**: Persistent empty states focus on "create the first one". Transient empty states focus on "what would normally appear" and optionally a refresh affordance.
 

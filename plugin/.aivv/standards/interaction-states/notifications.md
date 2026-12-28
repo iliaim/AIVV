@@ -31,7 +31,7 @@ Same rule as [UX-013](../ui-ux/feedback-confirmation.md); use and cite that one.
 
 **Severity**: MINOR
 **Rationale**: ARIA live regions broadcast updates to screen readers; misconfigured priority spams users (everything `aria-live="assertive"`) or misses updates (everything `polite`).
-**Source**: https://www.w3.org/WAI/ARIA/apg/practices/live-regions/
+**Source**: https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Guides/Live_regions
 
 **The rule**: `aria-live="polite"` for non-urgent updates (success, info); `aria-live="assertive"` for urgent (error, alert). Don't apply assertive to routine confirmations.
 

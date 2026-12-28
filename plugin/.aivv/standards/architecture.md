@@ -38,7 +38,7 @@
 
 **Severity (default):** POLISH
 **Source-class:** L3 (engineering convention)
-**Source:** Parnas, D. (1972). "On the Criteria To Be Used in Decomposing Systems into Modules." *Communications of the ACM* 15:12 (information hiding: each module hides a design decision; modules are decomposed around what is likely to change, not around processing steps) (print) <!-- PRINT-VERIFY-PENDING for Parnas 1972 CACM -->. Ousterhout, J. APoSD — "information leakage" anti-pattern: the same design decision reflected in two modules so a change to it requires editing both (https://web.stanford.edu/~ouster/cgi-bin/cs190-winter18/lecture.php?topic=complexity — change-amplification symptom).
+**Source:** Parnas, D. (1972). "On the Criteria To Be Used in Decomposing Systems into Modules." *Communications of the ACM* 15:12 (information hiding: each module hides a design decision; modules are decomposed around what is likely to change, not around processing steps) (print) <!-- PRINT-VERIFY-PENDING for Parnas 1972 CACM -->. Ousterhout, J. APoSD — "information leakage": the same design decision reflected in two modules, so a change to it requires editing both (print) <!-- PRINT-VERIFY-PENDING -->. CS190 lecture (https://web.stanford.edu/~ouster/cgi-bin/cs190-winter18/lecture.php?topic=complexity) — change amplification: "a simple change requires many code modifications".
 
 **Rule:** A module boundary is mis-placed when the same design decision must be changed in two files together (information leakage), or when related code that shares a single reason to change is split across distant files while unrelated code shares a file. The boundary should hide a design decision behind a narrow interface; a boundary that forces callers to know the module's internal representation (or that splits one decision across two modules) is a structural flag. Surface when a diff changes the same decision in two places in lockstep, or when a new file's interface exposes internal representation that a narrower boundary would hide.
 
@@ -48,7 +48,7 @@
 - Related code with one reason to change split across distant files; unrelated code with different reasons to change sharing one file
 - A "manager"/"coordinator" that reaches into the internals of the modules it coordinates rather than calling a narrow interface (feature envy)
 
-**grounded_by:** `{webfetch: https://web.stanford.edu/~ouster/cgi-bin/cs190-winter18/lecture.php?topic=complexity}` — Ousterhout CS190: information leakage (a design decision reflected in multiple modules) is a change-amplification complexity cause; cohesive boundaries hide decisions. Parnas 1972 grounds the information-hiding criterion (print, pending).
+**grounded_by:** `{webfetch: https://web.stanford.edu/~ouster/cgi-bin/cs190-winter18/lecture.php?topic=complexity}` — Ousterhout CS190: change amplification is a symptom of complexity; the page does not mention information leakage. Parnas 1972 grounds the information-hiding criterion (print, pending).
 
 **See also:** AS-001 (oversized module), AS-006 (dependency direction across boundaries).
 
@@ -98,7 +98,7 @@
 **Source-class:** L3 (engineering convention)
 **Source:** Martin, R. (2017). *Clean Architecture.* Acyclic Dependencies Principle — "Allow no cycles in the component dependency graph" (print) <!-- PRINT-VERIFY-PENDING for Martin Clean Architecture ADP chapter -->. Wikipedia, "Circular dependency": https://en.wikipedia.org/wiki/Circular_dependency (circular dependencies are an anti-pattern — tight coupling that prevents separate reuse, a domino effect where a local change spreads globally, and possible initialization/build failures).
 
-**Rule:** Two modules that depend on each other (an import cycle, direct or transitive) cannot be understood, tested, reused, or built independently — a change in one ripples into the other, and the pair must be reasoned about as a unit. A new import that closes a dependency cycle between files/modules is a structural flag. Surface when a diff introduces an import that makes module A depend on B while B already depends on A (directly or transitively), or when a cycle is observable in the changed files' import graph. Re-route to the DEFECT track only when the cycle already produces a concrete failure (build error, initialization-order bug, untestable unit).
+**Rule:** Two modules that depend on each other (an import cycle, direct or transitive, not counting `import type`, which leaves no import at runtime) cannot be understood, tested, reused, or built independently — a change in one ripples into the other, and the pair must be reasoned about as a unit. A new import that closes a dependency cycle between files/modules is a structural flag. Surface when a diff introduces an import that makes module A depend on B while B already depends on A (directly or transitively), or when a cycle is observable in the changed files' import graph. Re-route to the DEFECT track only when the cycle already produces a concrete failure (build error, initialization-order bug, untestable unit).
 
 **Code patterns to flag (when Improvement-articulation passes):**
 - A new `import`/`require` that closes an A→B→A cycle between two files or modules

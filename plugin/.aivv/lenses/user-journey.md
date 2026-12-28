@@ -82,9 +82,7 @@ Under `severity_model: impact_likelihood`, treat those labels as legacy/default 
 **Walkthrough protocol — Cognitive Walkthrough (Polson-Lewis) + Heuristic Evaluation (Nielsen-Molich) layered:**
 For Question 4 only, set aside what the session context told you and walk through the flow as a first-time user. Use the session context again for synthesis and verdict.
 
-**Time-threshold disambiguation** when emitting UJ-ACT-* findings:
-- Use **Doherty 1982** (IBM Systems Journal, 400ms productivity inflection) when evaluating "did the user perceive the activation succeeded within productivity-flow time?"
-- Use **Nielsen 1993** (*Usability Engineering*, 0.1s instantaneous-perception threshold) when evaluating "could the user attribute the visible change to their action?"
+**Response times** for UJ-ACT-* findings (Nielsen): about 0.1 s feels like a direct result of the action, 1 s keeps the user's flow of thought, 10 s is the limit of attention. Do not cite 400 ms as a threshold.
 
 **Scope boundary** (this lens does NOT cover):
 - Algorithm-reversibility / threat-model gaps — `sec` lens

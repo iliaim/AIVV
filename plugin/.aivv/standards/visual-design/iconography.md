@@ -26,7 +26,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 ### VD-ICON-02: Icon + label for ambiguous icons
 
 **Severity**: MINOR
-**Rationale**: Icons without labels fail when the icon's meaning is non-obvious (gear=settings is conventional; gear+star=??? is not). Industry research (NN/g) shows icon-only buttons have higher mis-tap rates than icon+label. Defer-to A11Y-027 (lives in `accessibility/aria/fundamentals.md` — "Accessible name must include visible label") and A11Y-021 (lives in `accessibility/images-media.md` — "Inline SVG needs accessible naming or hiding") for the compliance variants.
+**Rationale**: Icons without labels fail when the icon's meaning is non-obvious (gear=settings is conventional; gear+star=??? is not). Defer-to A11Y-027 (lives in `accessibility/aria/fundamentals.md` — "Accessible name must include visible label") and A11Y-021 (lives in `accessibility/images-media.md` — "Inline SVG needs accessible naming or hiding") for the compliance variants.
 **Source**: Apple HIG sf-symbols — https://developer.apple.com/design/human-interface-guidelines/sf-symbols
 
 **The rule**: icons used as buttons are paired with text labels (visible or tooltip-on-hover) unless the icon is universally recognizable (×=close, ?=help, gear=settings, magnifying-glass=search).

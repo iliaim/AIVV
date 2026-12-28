@@ -128,7 +128,7 @@ Part of [.aivv/standards/ux-heuristics/](README.md).
 
 **Severity**: POLISH
 **Rationale**: Different users have different proficiencies. Surfaces that provide accelerators for power users (keyboard shortcuts, bulk operations, saved presets) without burdening novices respect both audiences.
-**Source**: https://www.nngroup.com/articles/flexibility-efficiency/
+**Source**: https://www.nngroup.com/articles/flexibility-efficiency-heuristic/
 
 **The rule**: provide shortcuts for repeated tasks where the cost of authoring them is low. Keyboard handlers, bulk-action affordances, search filters, and saved-state defaults are common accelerators.
 

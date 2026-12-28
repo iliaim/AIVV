@@ -5,7 +5,7 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-011..015).
 ### MC-011: Field labels are nouns describing what the field captures
 
 **Severity**: MAJOR
-**Rationale**: Labels like "Enter your email" or "Type your name" mix instruction with identification, increasing the read-time per field. Concise nouns ("Email", "Full name", "Phone") let users scan a form in a fraction of the time. NN/g eye-tracking shows label-as-noun forms have ~20% lower time-to-first-input.
+**Rationale**: Labels like "Enter your email" or "Type your name" mix instruction with identification, increasing the read-time per field. Short nouns ("Email", "Full name", "Phone") are quicker to scan.
 **Source**: https://www.nngroup.com/articles/form-design-white-space/
 
 **The rule**: Field labels are nouns or noun phrases. Verbs and instructions ("Enter…", "Type…", "Please provide…") move to placeholder hints or help text below the field, not into the label itself.
@@ -64,7 +64,7 @@ Same rule as [UX-007](../ui-ux/forms.md); use and cite that one.
 
 **Severity**: POLISH
 **Rationale**: "Email Address" is title case; "Email address" is sentence case. Mixed capitalization within the same form ("First name", "Last Name", "Email Address", "phone") signals careless authoring and reduces scanability.
-**Source**: https://www.shopify.com/polaris/content/grammar-and-mechanics
+**Source**: https://atlassian.design/foundations/content/language-and-grammar
 
 **The rule**: Use sentence case for labels by default. Capitalize only the first word and proper nouns. Apply consistently across all labels in the form.
 

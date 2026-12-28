@@ -54,8 +54,8 @@ Same rule as [UX-004](../ui-ux/forms.md); use and cite that one.
 ### MC-020: Distinguish "couldn't" (system) from "can't" (rule)
 
 **Severity**: MINOR
-**Rationale**: Error UX research distinguishes transient system failures (network, server) from policy enforcement (validation, permission). Users react differently — retry for the former, change input for the latter. Mixing them confuses recovery.
-**Source**: https://www.atlassian.design/content/voice-and-tone
+**Rationale**: After a system failure (network, server) the user should try again. After a broken rule (validation, permission) the user should change the input. Wording that mixes them up sends the user the wrong way.
+**Source**: https://www.nngroup.com/articles/error-message-guidelines/
 
 **The rule**: Use "We couldn't…" for transient system failures (suggests retry). Use "You can't…" / "X is not allowed…" for policy enforcement (suggests change-input). Pair the framing with the appropriate recovery affordance.
 

@@ -42,10 +42,10 @@ Same rule as [UX-003](../ui-ux/forms.md); use and cite that one.
 ### IS-010: Long-running forms must surface progress
 
 **Severity**: MINOR
-**Rationale**: Submit operations exceeding ~3 seconds with no progress indication trigger Doherty-threshold violation (HEU-LUX-doherty, lives in `ux-heuristics/laws-of-ux/timing-perception.md`) and user re-click.
-**Source**: https://lawsofux.com/doherty-threshold/
+**Rationale**: A submit that runs for seconds with no sign of progress looks broken, and users press the button again.
+**Source**: https://www.nngroup.com/articles/response-times-3-important-limits/
 
-**The rule**: submit operations expected to take >3s show progress (spinner, progress bar, "Uploading 3 of 5 files…").
+**The rule**: A submit that can take more than 1 s shows that it is running (MC-030). One that can take more than 10 s shows how far it is ("Uploading 3 of 5 files…").
 
 **Code patterns to flag**:
 - File-upload submit with no progress percentage

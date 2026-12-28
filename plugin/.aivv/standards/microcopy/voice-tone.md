@@ -5,8 +5,8 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-001..005).
 ### MC-001: Use plain, conversational language at a consistent reading level
 
 **Severity**: POLISH
-**Rationale**: Jargon and complex sentence structures exclude users with lower literacy, non-native speakers, and users in cognitive load. Plain language is the established baseline for accessibility (WCAG 2.1 AAA Reading Level 3.1.5; UK Government writing standard targets a reading age of 9).
-**Source**: https://design-system.service.gov.uk/styles/writing/
+**Rationale**: Jargon and complex sentences exclude users with lower literacy, non-native speakers, and people who are tired or distracted. GOV.UK makes plain English mandatory. WCAG covers the reading level only at AAA (3.1.5).
+**Source**: https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/clear-language/
 
 **The rule**: UI copy targets a Grade 8 / age-14 reading level by default. Avoid Latin abbreviations (e.g., "i.e.", "etc."), uncommon technical jargon, and multi-clause sentences in interactive elements.
 
@@ -25,7 +25,7 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-001..005).
 
 **Severity**: MINOR
 **Rationale**: Second-person pronouns clarify ownership of the action; first-person plural reads as the product company speaking. Mixed first/second/third person within the same surface confuses agency.
-**Source**: https://styleguide.mailchimp.com/voice-and-tone/
+**Source**: https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/style-guides/a-to-z-style-guide/ (address the user as "you"), https://styleguide.mailchimp.com/grammar-and-mechanics/ (the company is "we")
 
 **The rule**: User-directed instructions use "you" / "your". Brand-voice statements use "we" / "our". Do not refer to the user as "the customer", "the account holder", "they", or by their stored name in instruction prose.
 
@@ -44,7 +44,7 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-001..005).
 
 **Severity**: MINOR
 **Rationale**: Active voice clarifies the actor — who did what — which is critical when users are recovering from errors or confirming actions. Passive voice obscures agency, which feels evasive in error states ("the request was denied" — by whom?).
-**Source**: https://www.atlassian.design/content/voice-and-tone
+**Source**: https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/clear-language/
 
 **The rule**: Default to active voice. Passive is acceptable only when the actor is genuinely unknown or irrelevant.
 
@@ -82,7 +82,7 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-001..005).
 
 **Severity**: POLISH
 **Rationale**: A formal product that suddenly uses casual humor in an error message (or a casual product that goes formal in a confirmation) breaks the established trust signal. Voice consistency is a brand-identity pillar.
-**Source**: https://www.shopify.com/polaris/content/voice-and-tone
+**Source**: https://atlassian.design/foundations/content/voice-tone
 
 **The rule**: Within a single product surface, voice is consistent — formality, contraction usage, idiom level. If the project's maintainer guidance / contributor docs / design system specifies a voice, defer to that. If unspecified, the existing copy in the codebase is the implicit standard.
 

@@ -46,7 +46,7 @@ Part of [.aivv/standards/interaction-states/](README.md) (IS-001..005).
 
 **Severity**: MINOR
 **Rationale**: A button that's disabled with no explanation forces the user to guess the precondition. Disabled-state alone violates recognition-over-recall (HEU-NN6).
-**Source**: https://www.nngroup.com/articles/disabled-buttons-usability/
+**Source**: https://design-system.service.gov.uk/components/button/ ("Disabled buttons have poor contrast and can confuse some users, so avoid them if possible.")
 
 **The rule**: when a button is disabled, say why nearby: inline help text or a list of what is missing.
 

@@ -81,7 +81,7 @@ Part of [.aivv/standards/ux-heuristics/laws-of-ux/](README.md). 6 rules covering
 
 **Severity**: POLISH
 **Rationale**: People perceive ambiguous or complex images in their simplest form (Gestalt).
-**Source**: https://lawsofux.com/law-of-pragnanz/
+**Source**: https://lawsofux.com/law-of-pr%C3%A4gnanz/
 
 **The rule**: prefer simple, clean shapes and layouts. Visual complexity is interpreted as functional complexity.
 

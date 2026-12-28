@@ -17,8 +17,8 @@
 ### UJ-AC-01a: AC text describes implementation invariant
 
 **Severity**: MAJOR (CRITICAL when ALL ACs for the feature are implementation-invariant with zero user-perceptible outcome assertions)
-**Rationale**: Acceptance criteria that describe only code/state invariants ("function Z is called", "variable X is set to Y") can be verified by a reviewer reading source code while the feature is functionally broken for users. The reviewer correctly verifies code-against-AC; the AC itself is framed at the wrong abstraction layer. Per Fagan 1976 (*IBM Systems Journal*), spec-phase inspection finds 60–90% of defects; user-journey ACs enable that inspection. Capers Jones, in his body of software quality research, consistently identifies requirements defects as a leading source of delivered defects — conformance-to-wrong-requirements is not quality.
-**Source**: Mavin, Wilkinson, Harwood, Novak, "Easy Approach to Requirements Syntax (EARS)," IEEE RE 2009 (targets 8 requirement-quality problems, of which ambiguity is one; EARS templates are designed for single-trigger stateless conditions — multi-step user journeys require story-mapping augmentation). Patton, *User Story Mapping* (O'Reilly 2014) — user story as conversation scaffold; outcomes framed in user-observable terms. ISO/IEC 25010:2023 self-descriptiveness sub-characteristic of Interaction Capability.
+**Rationale**: Acceptance criteria that describe only code/state invariants ("function Z is called", "variable X is set to Y") can be verified by a reviewer reading source code while the feature is functionally broken for users. The reviewer correctly verifies code-against-AC; the AC itself is framed at the wrong abstraction layer. Code that meets the wrong criterion is still wrong for the user.
+**Source**: Mavin, Wilkinson, Harwood, Novak, "Easy Approach to Requirements Syntax (EARS)," IEEE RE 2009 (an EARS sentence has at most one trigger, so it describes one requirement, not a journey: https://alistairmavin.com/ears/). Patton, *User Story Mapping* (O'Reilly 2014) — user story as conversation scaffold; outcomes framed in user-observable terms. ISO/IEC 25010:2023 self-descriptiveness sub-characteristic of Interaction Capability.
 
 **The rule**: every AC that describes a user-visible feature must contain at least one assertion in user-observable terms. The assertion must describe what the user *sees*, *can do*, or *knows* — not what the code *calls*, *stores*, or *returns*.
 
@@ -47,12 +47,12 @@
 
 **Failure pattern** (fires UJ-AC-01b):
 - AC: "The selected tool is visibly highlighted after activation" — user-observable.
-- Reviewer cites: `activeTool` changes in application state — code-internal state mutation. Does NOT prove the cursor visibly changes in the rendered surface.
+- Reviewer cites: `activeTool` changes in application state — code-internal state mutation. Does NOT prove that the highlight appears in the rendered surface.
 
 **Acceptable evidence** (does NOT fire UJ-AC-01b):
-- Screenshot or video showing the rendered cursor change.
-- Playwright test: `expect(page.locator('canvas')).toHaveCSS('cursor', 'crosshair')`.
-- Rendered DOM snapshot showing `cursor: crosshair` in computed styles.
+- Screenshot or video showing the highlighted tool.
+- Playwright test: `await expect(page.getByRole('button', { name: 'Blur' })).toHaveCSS('border-color', 'rgb(0, 80, 255)')`.
+- Rendered DOM snapshot showing the highlight in the computed styles of the tool.
 
 **Emission target**: same as UJ-AC-01a — route to task file, to spec author, for evidence-quality revision or AC revision before verdict.
 
@@ -103,7 +103,7 @@
 
 **Severity**: MINOR (MAJOR when the hovered element itself is not discoverable without prior knowledge)
 **Rationale**: Touch users, users with motor impairments, and users in remote-desktop/low-bandwidth contexts may not be able to hover. Additionally, a control that only appears on hover requires the user to know in advance where to hover — a recall requirement.
-**Source**: HEU-NN6 (recognition rather than recall). WCAG 2.5.3 Label in Name and WCAG 1.4.13 Content on Hover or Focus (the accessibility dimension is compliance-lens scope; the UJ-DISC-03 concern is the discoverability dimension).
+**Source**: HEU-NN6 (recognition rather than recall). WCAG 1.4.13 Content on Hover or Focus (the accessibility dimension is compliance-lens scope; the UJ-DISC-03 concern is the discoverability dimension).
 
 **The rule**: interactive controls that appear only on hover MUST be accompanied by a persistent affordance (icon, button, `...` / `⋮` menu) visible without hover that signals more actions are available. Never rely solely on hover-reveal for primary feature activation paths.
 
@@ -141,10 +141,10 @@
 ### UJ-ACT-01: No visible feedback when the primary activation action fires
 
 **Severity**: MAJOR
-**Rationale**: Users must be able to tell that their action took effect. A feature that changes internal state without any visible surface change leaves the user in ambiguity: did the action register? Did it succeed? HEU-NN1 (visibility of system status) operationalizes this at the implementation level; UJ-ACT-01 operationalizes it at the user-journey level — did the user PERCEIVE the change, not just did a loading state render. Per Doherty & Thadhani 1982 (IBM Systems Journal), below 400ms, users perceive the action as having taken immediate effect; a visible change must appear within that window.
-**Source**: Nielsen & Molich, HEU-NN1 (visibility of system status) — the design should always keep users informed about what is going on, through appropriate feedback within a reasonable amount of time — see [ux-heuristics/nielsen.md](ux-heuristics/nielsen.md). Doherty & Thadhani, "The Economic Value of Rapid Response Time," IBM Systems Journal 21(4) 1982 — 400ms productivity inflection threshold.
+**Rationale**: Users must be able to tell that their action took effect. A feature that changes internal state without any visible surface change leaves the user in ambiguity: did the action register? Did it succeed? HEU-NN1 (visibility of system status) operationalizes this at the implementation level; UJ-ACT-01 operationalizes it at the user-journey level — did the user PERCEIVE the change, not just did a loading state render.
+**Source**: Nielsen & Molich, HEU-NN1 (visibility of system status) — the design should always keep users informed about what is going on, through appropriate feedback within a reasonable amount of time — see [ux-heuristics/nielsen.md](ux-heuristics/nielsen.md). Nielsen, https://www.nngroup.com/articles/response-times-3-important-limits/ — about 0.1 s feels instantaneous, 1 s keeps the flow of thought.
 
-**The rule**: the rendered surface must visibly change within 400ms of the user's primary activation action. The change must be perceptible to a user looking at the screen — a state update invisible to the user does not satisfy this rule.
+**The rule**: the rendered surface must visibly change as soon as the user performs the primary activation action (about 0.1 s), even when the result takes longer. The change must be perceptible to a user looking at the screen — a state update invisible to the user does not satisfy this rule.
 
 **Code patterns to flag**:
 - Feature toggle that updates only internal state (e.g., `activeTool = 'blur'`) with no visual indicator (no button highlight, no cursor change, no status display)
@@ -200,7 +200,7 @@
 
 **Severity**: MAJOR
 **Rationale**: A feature that requires the user to read external documentation, ask a colleague, or have been told about a shortcut in advance cannot deliver its value to a user encountering it for the first time. This is the canonical "user story" failure mode: the story promises "user can <do X>" but the user cannot without help. Patton (*User Story Mapping*, O'Reilly 2014) frames user stories as conversations about the journey, not just the capability.
-**Source**: Patton, *User Story Mapping* (O'Reilly 2014). ISO/IEC 25010:2023 operability sub-characteristic of Interaction Capability. Fagan 1976 (*IBM Systems Journal*) — spec-phase inspection prevents requirements defects from propagating to shipped features.
+**Source**: Patton, *User Story Mapping* (O'Reilly 2014). ISO/IEC 25010:2023 operability sub-characteristic of Interaction Capability.
 
 **The rule**: a zero-knowledge user — no prior knowledge, no documentation read, no demo seen — must be able to complete the feature's primary task successfully using only the rendered surface and any tooltips or in-context hints the surface provides.
 
@@ -223,7 +223,7 @@
 
 **Severity**: MINOR
 **Rationale**: Complex multi-step features are acceptable; the failure is when those steps are undocumented and the UI provides no prompting, progress indicator, or next-step hint. A user who gets stuck at step 2 of 4 because the UI gave no signal that step 3 exists will abandon, even if the feature works correctly.
-**Source**: HEU-NN3 (user control and freedom — backtracking without losing state). Patton, *User Story Mapping* (O'Reilly 2014) — stories must surface the entire journey, not just the happy-path activation. ISO/IEC 25010:2023 operability.
+**Source**: HEU-NN1 (visibility of system status — the user sees where they are and what comes next). Patton, *User Story Mapping* (O'Reilly 2014) — stories must surface the entire journey, not just the happy-path activation. ISO/IEC 25010:2023 operability.
 
 **The rule**: multi-step features must surface progress indication or next-step prompting at each step boundary. The user must be able to tell: (a) how many steps exist, OR (b) that there is a next action and what it is.
 
