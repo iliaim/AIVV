@@ -21,10 +21,6 @@ const KNOWN_REPO_VISIBILITIES = new Set(["PUBLIC", "PRIVATE", "INTERNAL"]);
 const MAX_REMOTE_MATCHES = 20;
 const MAX_REMOTE_COMMENTS = 20;
 const CONFLICT_DETAIL = "The GitHub issue is not what AIVV last wrote, so AIVV will not overwrite it. Change it on GitHub.";
-const GITHUB_LABEL_ALLOWLIST = new Set([
-  "incident-followup", "problem", "corrective-action", "preventive-action",
-  "detection-action", "blocked", "security-sensitive", "provider", "viewer", "runtime"
-]);
 
 function parseArgs(argv) {
   const parsed = { _: [] };
@@ -132,6 +128,10 @@ function runGh(args, input = "") {
   return { ok: true, stdout: result.stdout, stderr: result.stderr };
 }
 
+function ghFailure(reason, result) {
+  return { status: "blocked", reason, detail: publicText(String(result.stderr ?? "")).trim().slice(0, 500) };
+}
+
 function assertGhAvailable() {
   const result = runGh(["auth", "status"]);
   if (!result.ok) return { ok: false, reason: "gh-unavailable" };
@@ -221,6 +221,11 @@ function likelyDuplicateIssues(issue, issues) {
 }
 
 function findRemoteIssue(issue, repo) {
+  // Once synced, the recorded number is the issue, even if someone removed our marker from its text.
+  const { owner, repo: name, number } = issue.sync.github ?? {};
+  if (number && `${owner}/${name}`.toLowerCase() === `${repo.owner}/${repo.repo}`.toLowerCase()) {
+    return { ok: true, operation: "update", issue: { number, url: `https://github.com/${owner}/${name}/issues/${number}` } };
+  }
   const byExternalId = ghIssueList(repo, issue.external_id);
   if (!byExternalId.ok) return byExternalId;
   const marked = byExternalId.issues.filter((candidate) => String(candidate.body || "").includes(exactMarker(issue)));
@@ -337,10 +342,6 @@ function planIssue(issue, options) {
   };
 }
 
-function issueLabels(issue) {
-  return (issue.labels || []).filter((label) => GITHUB_LABEL_ALLOWLIST.has(label));
-}
-
 function tempFile(prefix, content) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), `${prefix}-`));
   fs.chmodSync(dir, 0o700);
@@ -433,7 +434,7 @@ function applyClosureRecommendation(issue, issueFile, options, repo, plan) {
     const result = runGh(["issue", "comment", String(issue.sync.github.number), "--repo", `${repo.owner}/${repo.repo}`, "--body-file", commentFile]);
     if (!result.ok) {
       persistSyncStatus(issue, issueFile, "sync-failed", options["state-dir"]);
-      return { result: { status: "blocked", reason: "gh-comment-failed", operation: "closure-recommendation" }, status: 0 };
+      return { result: { ...ghFailure("gh-comment-failed", result), operation: "closure-recommendation" }, status: 0 };
     }
   } finally {
     fs.rmSync(commentFile, { force: true });
@@ -474,7 +475,7 @@ function applyIssue(issue, issueFile, options) {
   }
   const body = renderIssueBody(issue);
   const bodyFile = tempFile("aivv-issue-body", body);
-  const labels = issueLabels(issue).flatMap((label) => ["--label", label]);
+  const labels = issue.labels.flatMap((label) => ["--label", label]); // The schema lists the ones allowed.
   let number = plan.github_issue?.number ?? issue.sync.github?.number ?? null;
 
   try {
@@ -482,7 +483,7 @@ function applyIssue(issue, issueFile, options) {
       const result = runGh(["issue", "create", "--repo", `${repo.owner}/${repo.repo}`, "--title", publicText(issue.title), "--body-file", bodyFile, ...labels]);
       if (!result.ok) {
         persistSyncStatus(issue, issueFile, "sync-failed", options["state-dir"]);
-        return { result: { status: "blocked", reason: "gh-create-failed" }, status: 0 };
+        return { result: ghFailure("gh-create-failed", result), status: 0 };
       }
       number = parseIssueNumberFromUrl(result.stdout);
       if (!number) return { result: { status: "blocked", reason: "gh-create-number-unresolved" }, status: 0 };
@@ -500,7 +501,7 @@ function applyIssue(issue, issueFile, options) {
       const result = runGh(["issue", "edit", String(number), "--repo", `${repo.owner}/${repo.repo}`, "--title", publicText(issue.title), "--body-file", bodyFile]);
       if (!result.ok) {
         persistSyncStatus(issue, issueFile, "sync-failed", options["state-dir"]);
-        return { result: { status: "blocked", reason: "gh-edit-failed" }, status: 0 };
+        return { result: ghFailure("gh-edit-failed", result), status: 0 };
       }
     }
   } finally {

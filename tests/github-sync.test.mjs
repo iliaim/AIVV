@@ -24,8 +24,13 @@ if (area === 'repo') process.stdout.write('{"visibility":"PUBLIC"}');
 else if (action === 'list') process.stdout.write(JSON.stringify(issues));
 else if (action === 'view') process.stdout.write(JSON.stringify(issues[rest[0] - 1]));
 else if (action === 'create' || action === 'edit') {
+  const labels = rest.filter((_, index) => rest[index - 1] === '--label');
+  if (labels.includes(process.env.FAKE_GH_MISSING_LABEL)) {
+    process.stderr.write("could not add label: '" + process.env.FAKE_GH_MISSING_LABEL + "' not found\\n");
+    process.exit(1);
+  }
   const issue = action === 'create' ? { number: issues.length + 1, comments: [] } : issues[rest[0] - 1];
-  Object.assign(issue, { title: option('--title'), body: fs.readFileSync(option('--body-file'), 'utf8') });
+  Object.assign(issue, { title: option('--title'), body: fs.readFileSync(option('--body-file'), 'utf8'), labels });
   issues[issue.number - 1] = issue;
   save();
   process.stdout.write('https://github.com/acme/widgets/issues/' + issue.number + '\\n');
@@ -35,13 +40,13 @@ else if (action === 'create' || action === 'edit') {
 }
 `;
 
-function project(t, record = {}) {
+function project(t, record = {}, extraEnv = {}) {
   const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'aivv-github-sync-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const at = (...names) => path.join(root, ...names);
   const env = {
     ...process.env, HOME: at('home'), USERPROFILE: at('home'), LOCALAPPDATA: at('local'), XDG_STATE_HOME: at('state'), XDG_CACHE_HOME: at('cache'),
-    AIVV_GH_BIN: at('gh'), FAKE_GH_STATE: at('github.json'),
+    AIVV_GH_BIN: at('gh'), FAKE_GH_STATE: at('github.json'), ...extraEnv,
   };
   makeCheckout(at('checkout'));
   mkdirSync(at('home', '.aivv'), { recursive: true });
@@ -80,6 +85,24 @@ test('an edit made on GitHub is never overwritten', { skip }, (t) => {
     assert.equal(result.reason, 'remote-body-conflict', `attempt ${attempt}`);
     assert.match(github()[0].body, /Note from a maintainer$/);
   }
+
+  setGithub([{ ...remote, body: 'Rewritten by a maintainer' }]);
+  assert.equal(sync('apply', '--confirm').reason, 'external-id-marker-missing');
+  assert.deepEqual(github().map(({ body }) => body), ['Rewritten by a maintainer'], 'nothing overwritten and no second issue');
+});
+
+test('only labels from the fixed list are published', { skip }, (t) => {
+  const { sync, github } = project(t, { labels: ['incident-followup', 'customer-northwind'] });
+  assert.equal(sync('apply', '--confirm').status, 'invalid-issue');
+  assert.deepEqual(github(), []);
+});
+
+test('a label that the repository does not have is named', { skip }, (t) => {
+  const { sync, github } = project(t, { labels: ['incident-followup'] }, { FAKE_GH_MISSING_LABEL: 'incident-followup' });
+  const result = sync('apply', '--confirm');
+  assert.equal(result.reason, 'gh-create-failed');
+  assert.match(result.detail, /could not add label: 'incident-followup' not found/);
+  assert.deepEqual(github(), []);
 });
 
 test('the saved setting decides whether anything goes to GitHub', { skip }, (t) => {
