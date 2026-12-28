@@ -59,7 +59,7 @@ test('leaves ordinary code and prose alone', async (t) => {
     'token: "spacing-4"', 'token: "color-primary-500"', 'API_KEY_HEADER = "X-Api-Key"', 'PASSWORD_HINT = "At least 8 characters"', 'secret: hashed,', 'password = form_password',
     'token = null', 'show_password: false', 'const token = getToken();', 'const token = await oauth2.getToken();', 'const digest = sha256(password);',
     'password: req.body.password,', 'const secret = userInput;', 'const apiKey = process.env.OPENAI_API_KEY;', 'clientSecret: config.auth0.clientSecret,', 'api_key = os.environ["API_KEY"]',
-    'export GITHUB_TOKEN=$GH_TOKEN', 'TOKEN: ${{ secrets.GITHUB_TOKEN }}', 'ANTHROPIC_API_KEY=<your-key>', 'password: "{{ vault_password }}"', 'postgres://app:${DB_PASSWORD}@db/app', 'fetch(`/verify?token=${token}`)',
+    'export GITHUB_TOKEN=$GH_TOKEN', 'TOKEN: ${{ secrets.GITHUB_TOKEN }}', 'ANTHROPIC_API_KEY=<your-key>', 'password: "{{ vault_password }}"', 'api_key = "sk_..."', 'postgres://app:${DB_PASSWORD}@db/app', 'fetch(`/verify?token=${token}`)',
     '--token: var(--color-primary)', '<div class="sk-fading-circle sk-circle12">', '<label for="password">Password: required</label>', '<input type="password" autocomplete="current-password">',
     'Bearer authentication is required', 'Basic accessibility checks', 'const TOKEN_PATTERN = /[a-z]+/;', 'tokens.map(token => token.trim())', 'http://localhost:3000/a@b', 'https://user@host/path',
     'if (pem.includes("-----BEGIN PRIVATE KEY-----")) throw new Error("no keys");',
