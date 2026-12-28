@@ -513,14 +513,14 @@ test('several answers become one saved review; who found what decides the agreem
   ]) rejected(review.parse(bad), new RegExp(`PARENT_INPUT.*${reason.source}`));
 });
 
-test('agreement in one lens, and a review that this session does itself', t => {
+test('how many reviewers reported a problem, and a review that this session does itself', t => {
   const f = fixture(t);
   const n = nativeSolo(f);
   const row = JSON.stringify(n.row);
   const answer = (name, text) => { fs.writeFileSync(f.scratch(name), text); return f.scratch(name); };
-  const agreement = (count, found) => {
-    const review = request(f, {}, { method: { reviewer_count: count } });
-    const labels = review.reviewers.map(({ label }) => label);
+  const agreement = (reviewer_count, found, { lenses = 'general', answered = reviewer_count } = {}) => {
+    const review = request(f, {}, { method: { lenses, reviewer_count } });
+    const labels = review.reviewers.slice(0, answered).map(({ label }) => label);
     const answers = Object.fromEntries(labels.map((label, index) => [label, answer(label, index < found ? n.message(row) : cleanMessage)]));
     const same = found > 1 ? [labels.slice(0, found).map(label => `${label}:F001`)] : [];
     fs.rmSync(f.source, { force: true });
@@ -532,6 +532,12 @@ test('agreement in one lens, and a review that this session does itself', t => {
   assert.deepEqual(agreement(3, 2), ['majority', 'converged']);
   assert.deepEqual(agreement(2, 1), ['solo', 'unique_findings']);
   assert.deepEqual(agreement(2, 0), [undefined, 'clean']);
+  assert.deepEqual(agreement(5, 2), ['dissent', 'converged']);
+  assert.deepEqual(agreement(3, 2, { answered: 2 }), ['majority', 'converged'], 'one of the three gave no usable answer');
+  const lenses = ['general', 'sec'];
+  assert.deepEqual(agreement(6, 3, { lenses }), ['intra-lens-convergence', 'converged']);
+  assert.deepEqual(agreement(6, 2, { lenses }), ['lens-domain-catch', 'converged'], 'two of the three general reviewers');
+  assert.deepEqual(agreement(2, 2, { lenses }), ['cross-lens-convergence', 'converged']);
   fs.rmSync(f.source, { force: true });
   const own = request(f, {}, { method: { review_mode: 'same_agent_review' } });
   assert.equal(own.announcement, 'Review: Check the conversion.\nBy: this session itself, general lens, normal depth. ' +

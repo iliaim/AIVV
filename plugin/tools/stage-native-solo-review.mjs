@@ -29,8 +29,7 @@ const sessionParts = { goals: 'Goals & Objectives', decisions: 'Decisions Made',
   approaches: 'Approaches Tried', problems: 'Problems Encountered', tradeoffs: 'Trade-offs & Risks',
   current_state: 'Current State' };
 const completionFields = ['message_sha256', 'decision_checkpoint', 'warnings', 'plan_review',
-  'reviewer_evidence_packet', 'lens_detection', 'severity_calibration', 'predecessor_review_id',
-  'predecessor_detection_method', 'review_prompt_profile'];
+  'reviewer_evidence_packet', 'lens_detection', 'predecessor_review_id', 'predecessor_detection_method', 'review_prompt_profile'];
 
 class ReviewerOutputError extends Error {}
 
@@ -42,7 +41,7 @@ function checkKeys(value, fields, label) {
 
 function checkReview(candidate, context) {
   const verdict = validateReviewLogNewWrite(candidate, { requireBoundScopeConfirmation: true, storageContext: context });
-  if (verdict.status !== 'pass') throw new Error(verdict.reason);
+  if (verdict.status !== 'pass') throw new Error([verdict.reason, verdict.detail].filter(Boolean).join(': '));
 }
 
 const native = ['native', 'agent-tool', 'subagent'];
@@ -224,7 +223,7 @@ function resolveMethod({ reviewers: named, lenses: given = 'general', ...rest },
   const reviewers = (named ?? dealt()).map(({ provider = null, lens = 'general', label = provider ?? lens, ...own }) => ({ label, lens,
     dispatch_path: provider ? 'provider' : dispatch_path, provider, model: own.model ?? (provider ? pinned(provider) : model), reasoning: own.reasoning ?? reasoning }));
   return { reviewer_count, lenses, review_mode, thoroughness, direction_enabled, severity_model,
-    replication_count: Math.floor(reviewer_count / lenses.length), reviewers };
+    replication_count: Math.max(...lenses.map(lens => reviewers.filter(reviewer => reviewer.lens === lens).length)), reviewers };
 }
 
 function prepare(intent, context) {
@@ -656,8 +655,9 @@ function combine(answers, same, reviewers, order) {
       const by = reviewers.filter(({ label }) => group.some(entry => entry.label === label));
       for (const { label } of by) reported[label].push(ref);
       const lenses = [...new Set(by.map(({ lens }) => lens))];
-      const agreement = manyLenses ? lenses.length > 1 ? 'cross-lens-convergence' : by.length > 1 ? 'intra-lens-convergence' : 'lens-domain-catch' :
-        by.length === 1 ? 'solo' : by.length === Object.keys(answers).length ? 'unanimous' : by.length * 2 >= reviewers.length ? 'majority' : 'dissent';
+      const all = by.length === reviewers.filter(({ lens }) => lenses.includes(lens)).length;
+      const agreement = manyLenses ? lenses.length > 1 ? 'cross-lens-convergence' : by.length > 1 && all ? 'intra-lens-convergence' : 'lens-domain-catch' :
+        by.length === 1 ? 'solo' : all ? 'unanimous' : by.length * 2 >= reviewers.length ? 'majority' : 'dissent';
       const evidence = new Map(group.flatMap(({ finding }) => finding.evidence).map(item => [JSON.stringify(item), item]));
       return { ...group[0].finding, ref, agreement, evidence: [...evidence.values()],
         ...(manyLenses ? { lens: lenses.length > 1 ? lenses : lenses[0] } : {}), reported_by: group.map(({ name }) => name).toSorted() };
@@ -707,10 +707,10 @@ function readResult(file, { header, workspace }, context, schema) {
 }
 
 // What a saved review says about its result, taken from the answers.
-function resultFields({ findings, clean, missing = [] }, header, completed_at) {
+function resultFields({ findings, clean, reported, missing = [] }, header, completed_at) {
   const { review_mode, lenses, reviewers } = reviewMethod(header);
   const refs = findings.map(({ ref }) => ref);
-  const agreed = findings.filter(({ agreement }) => !['solo', 'lens-domain-catch', 'dissent'].includes(agreement)).length;
+  const agreed = refs.filter(ref => Object.values(reported).filter(list => list.includes(ref)).length > 1).length;
   const severities = new Set(findings.map(({ severity }) => severity));
   const posture = ({ checked, not_checked }, is, not) => [...checked.map(item => `${is}: ${item}`), ...not_checked.map(item => `${not}: ${item}`)];
   const capability_degradations = [...new Set([...header.capability_degradations,
