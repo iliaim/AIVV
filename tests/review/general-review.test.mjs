@@ -245,7 +245,6 @@ try {
     input: 'ADVISORY MODE - Artifact-centric IV&V review (lens: general).\n',
     env: {
       ...process.env,
-      AIVV_PROVIDER_TRUST_MEMORY: path.join(TEMP_ROOT, 'provider-trust-memory.json'),
       AIVV_TEST_PROVIDER_RESPONSE: JSON.stringify(response),
     },
   });

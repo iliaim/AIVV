@@ -32,7 +32,7 @@ import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { assessProviderTrust, redactProviderDiagnostic, writeProviderTrustMemory } from './provider-trust.mjs';
+import { assessProviderTrust, redactProviderDiagnostic } from './provider-trust.mjs';
 import { assertProviderAdapterParity, providerIds, validateProviderCatalog } from './provider-registry.mjs';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
@@ -1233,12 +1233,6 @@ async function main() {
     process.exit(9);
   }
 
-  for (const warning of providerTrust.warnings) {
-    if (warning.code === 'PROVIDER_TRUST_CHANGED') {
-      process.stderr.write('[AIVV] PROVIDER_TRUST_CHANGED: provider/auth/evidence trust signature changed since last approved dispatch.\n');
-    }
-  }
-
   // One request. In test mode the answer comes from the environment, not from a provider.
   const ask = async (prompt, testVariable) => {
     if (args.authMode !== 'test') return provider.call(args.model, prompt, args.timeout);
@@ -1279,10 +1273,6 @@ async function main() {
 
   const durableResponse = normalizeProviderResponseForDurableOutput(answer.value);
   const durationMs = Date.now() - startMs;
-  // The saved record only powers a later "trust changed" warning. Losing it must not
-  // cost the findings, which the provider has already been paid for.
-  try { writeProviderTrustMemory(providerTrust); }
-  catch (err) { process.stderr.write('[AIVV] PROVIDER_TRUST_MEMORY_NOT_SAVED: ' + providerDiagnostic(err.message) + '\n'); }
   // Create log entry with hashed prompt/response (never log content verbatim)
   const logEntry = await makeLogEntry({
     timestamp: new Date().toISOString(),

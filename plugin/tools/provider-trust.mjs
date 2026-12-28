@@ -1,5 +1,4 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { redactSecrets } from './redact-secrets.mjs';
@@ -28,7 +27,6 @@ const DEFAULT_DENYLIST = [
   'token.json',
   '.aivv/runtime',
   '.aivv/state',
-  '.aivv/provider-trust',
 ];
 
 function sha256Text(text) {
@@ -119,16 +117,6 @@ function evidenceClassForPath(pathValue) {
   return 'repo-source';
 }
 
-export function providerTrustMemoryPath() {
-  if (process.env.AIVV_PROVIDER_TRUST_MEMORY) return process.env.AIVV_PROVIDER_TRUST_MEMORY;
-  // Dual-path: prefer the sibling `.aivv/provider-trust/` under ROOT (correct when this
-  // script lives at `<ship-root>/tools/`), else the legacy repo-root layout under ROOT.
-  const base = existsSync(resolve(ROOT, '.aivv'))
-    ? resolve(ROOT, '.aivv/provider-trust')
-    : resolve(ROOT, 'plugin/.aivv/provider-trust');
-  return resolve(base, 'last-approved.json');
-}
-
 export function assessProviderTrust(input = {}) {
   const root = input.root || ROOT;
   const provider = input.provider || 'unknown';
@@ -179,37 +167,5 @@ export function assessProviderTrust(input = {}) {
     warnings: [],
   };
 
-  const memoryPath = input.memoryPath || providerTrustMemoryPath();
-  if (memoryPath && existsSync(memoryPath)) {
-    try {
-      const previous = JSON.parse(readFileSync(memoryPath, 'utf8'));
-      if (previous.trust_signature && previous.trust_signature !== trustSignature) {
-        report.warnings.push({
-          code: 'PROVIDER_TRUST_CHANGED',
-          previous_trust_signature: previous.trust_signature,
-          current_trust_signature: trustSignature,
-        });
-      }
-    } catch (err) {
-      report.warnings.push({ code: 'PROVIDER_TRUST_MEMORY_UNREADABLE', message: err.message });
-    }
-  }
-
   return { report, prompt: redacted.text };
-}
-
-export function writeProviderTrustMemory(report, memoryPath = providerTrustMemoryPath()) {
-  if (!memoryPath) return;
-  mkdirSync(dirname(memoryPath), { recursive: true });
-  writeFileSync(memoryPath, JSON.stringify({
-    updated_at: new Date().toISOString(),
-    trust_signature: report.trust_signature,
-    provider: report.provider,
-    model: report.model,
-    auth_mode: report.auth_mode,
-    destination_shape: report.destination_shape,
-    evidence_classes: report.evidence_classes,
-    source_classes: report.source_classes,
-    policy_sha256: report.policy_sha256,
-  }, null, 2) + '\n');
 }

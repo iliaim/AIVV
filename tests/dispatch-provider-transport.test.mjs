@@ -2,7 +2,7 @@
 // transport is exercised without contacting a provider.
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -45,7 +45,6 @@ function sandbox(t, clis = {}) {
     PATH: `${bin}${path.delimiter}/usr/bin${path.delimiter}/bin`,
     HOME: dir,
     REQUESTS: requests,
-    AIVV_PROVIDER_TRUST_MEMORY: path.join(dir, 'trust.json'),
   };
   const args = (provider, mode, timeout = '20') => ['--require', spy, dispatch, '--provider', provider, '--model', 'fixture-model',
     '--auth-mode', mode, '--timeout', timeout, '--provider-egress-consent'];
@@ -328,19 +327,19 @@ test('an API reply cut off at the output limit says so', async (t) => {
   }
 });
 
-test('findings are delivered even when the trust record cannot be saved', (t) => {
+test('a review leaves the installation as it was, whichever provider came before', (t) => {
   const box = sandbox(t);
-  writeFileSync(path.join(box.dir, 'not-a-directory'), '');
-  const result = box.run('openai', {
-    mode: 'test',
-    extraEnv: {
-      AIVV_PROVIDER_TRUST_MEMORY: path.join(box.dir, 'not-a-directory', 'trust.json'),
-      AIVV_TEST_PROVIDER_RESPONSE: JSON.stringify({ findings: [finding('already paid for')] }),
-    },
-  });
-  assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.findings[0].summary, 'already paid for');
-  assert.match(result.stderr, /PROVIDER_TRUST_MEMORY_NOT_SAVED/);
+  const installation = path.join(box.dir, 'plugin');
+  cpSync(fileURLToPath(new URL('../plugin', import.meta.url)), installation, { recursive: true });
+  const files = () => readdirSync(installation, { recursive: true }).sort();
+  const before = files();
+  for (const provider of ['openai', 'gemini']) {
+    const result = spawnSync(process.execPath, [path.join(installation, 'tools', 'dispatch.mjs'), '--provider', provider, '--model', 'fixture-model',
+      '--auth-mode', 'test', '--provider-egress-consent'], { cwd: box.dir, env: box.env, input: 'Review this.', encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    assert.doesNotMatch(result.stderr, /CHANGED/);
+  }
+  assert.deepEqual(files(), before);
 });
 
 test('the dispatch log counts prompt size in bytes, like the disclosure beside it', (t) => {
