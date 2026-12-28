@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import process from "node:process";
 
 import { reviewFindingFingerprint } from "./aivv-review-log.mjs";
-import { withExistingStorageReadLock, readStorageContext, resolveStorage, ensureStorage, validateContainedPath, withStorageLock } from "./storage-paths.mjs";
+import { canonicalPath, withExistingStorageReadLock, readStorageContext, resolveStorage, ensureStorage, validateContainedPath, withStorageLock } from "./storage-paths.mjs";
 import { isImportPathVisible } from "./state-import.mjs";
 
 const MUTATION_FLAGS = new Set(["--apply", "--in-place", "--rewrite", "--mutate"]);
@@ -42,7 +42,7 @@ function parseArgs(argv) {
   }
   if (args.context) {
     args.storageContext = readStorageContext(args.context);
-    if (args.target && fs.realpathSync(path.resolve(args.target)) !== args.storageContext.target) throw new Error("storage-context-target-mismatch");
+    if (args.target && canonicalPath(args.target) !== args.storageContext.target) throw new Error("storage-context-target-mismatch");
     if (args.stateDir && path.resolve(args.stateDir) !== args.storageContext.state_dir) throw new Error("storage-context-state-dir-mismatch");
   }
   if (!args.stateDir) args.stateDir = (args.storageContext || resolveStorage({ target: args.target })).state_dir;

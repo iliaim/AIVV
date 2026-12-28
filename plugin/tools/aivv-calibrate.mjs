@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { spawnSync } from "node:child_process";
-import { withExistingStorageReadLock, resolveStorage, readStorageContext } from "./storage-paths.mjs";
+import { canonicalPath, withExistingStorageReadLock, resolveStorage, readStorageContext } from "./storage-paths.mjs";
 import { calibrationImportStatus, isImportPathVisible } from "./state-import.mjs";
 
 const CANONICAL_KINDS = [
@@ -442,7 +442,7 @@ function main() {
   try {
     args = parseArgs(process.argv.slice(2));
     const boundContext = args.context ? readStorageContext(args.context) : null;
-    if (args.target && boundContext && fs.realpathSync(path.resolve(args.target)) !== boundContext.target) throw new Error("storage-context-target-mismatch");
+    if (args.target && boundContext && canonicalPath(args.target) !== boundContext.target) throw new Error("storage-context-target-mismatch");
     const resolved = resolveTarget(args.target || boundContext?.target);
     if (resolved.warning) args.warnings.push(resolved.warning);
     if (args.migrate) {

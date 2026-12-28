@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /** Canonical runtime paths. Resolution and validation never create directories.
- * withStorageLock is async, non-reentrant, and fails retryably when occupied.
+ * withStorageLock is async and non-reentrant. It waits briefly for another holder, then fails retryably.
  * roots/stat/identityPlatform/nativeCommand are internal test seams, never environment configuration.
  */
 import fs from 'node:fs';
@@ -16,7 +16,9 @@ function git(cwd, args) {
   try { return execFileSync('git', ['-C', cwd, 'rev-parse', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); }
   catch { return null; }
 }
-function canonical(p) { return fs.realpathSync(path.resolve(p)); }
+/** The one spelling of an existing path: links resolved, letter case as stored on disk. */
+export function canonicalPath(p) { return fs.realpathSync.native(path.resolve(p)); }
+const instanceKeyOf = (identity) => crypto.createHash('sha256').update(JSON.stringify(identity)).digest('hex');
 export function signatureForStats(stats, platform = process.platform) {
   const value = key => String(stats[key] ?? 0);
   const birth = value('birthtimeNs');
@@ -83,6 +85,27 @@ function observeIdentity(target, gitDir, options = {}, version) {
   if (!reliable) identity.session_nonce = sessionNonce;
   return identity;
 }
+// Linux numbers many devices at mount time (btrfs, overlay, LVM, network), so a reboot can
+// change `dev` for an untouched folder. Elsewhere the volume is part of a folder's identity.
+const sameFolder = (a, b, platform) => a.ino === b.ino && a.birthtime_ns === b.birthtime_ns && BigInt(a.birthtime_ns) > 0n
+  && a.volume_uuid === b.volume_uuid && (platform === 'linux' || a.dev === b.dev);
+/** Stores made for this path or for this very folder. `current` ones belong to both. */
+function relatedStores(root, identity, platform) {
+  const dir = path.join(root, 'targets');
+  const { target, git_dir: git } = identity;
+  return (fs.existsSync(dir) ? fs.readdirSync(dir) : []).flatMap((name) => {
+    try {
+      const store = path.join(dir, name);
+      const { identity: saved } = JSON.parse(fs.readFileSync(path.join(store, 'target.json'), 'utf8'));
+      if (!validIdentity(saved) || instanceKeyOf(saved) !== name) return [];
+      const same = sameFolder(saved.target_signature, identity.target_signature, platform);
+      if (!same && saved.target !== target) return [];
+      const current = same && saved.target === target && saved.version === identity.version && saved.reliable
+        && saved.git_dir?.path === git?.path && (!git || sameFolder(saved.git_dir.signature, git.signature, platform));
+      return [{ store, identity: saved, same, current, used: fs.statSync(path.join(store, 'state')).mtimeMs }];
+    } catch { return []; } // Not a readable store.
+  });
+}
 function rootPaths(platform, home, env) {
   if (platform === 'darwin') return { root: path.join(home, 'Library', 'Application Support', 'AIVV'), cache_root: path.join(home, 'Library', 'Caches', 'AIVV') };
   if (platform === 'win32') {
@@ -105,15 +128,19 @@ function ancestors(cwd, target) {
   return [...new Set(result)];
 }
 export function resolveStorage(options = {}) {
-  const cwd = canonical(options.cwd ?? process.cwd());
-  const target = canonical(options.target ?? git(cwd, ['--show-toplevel']) ?? cwd);
+  const cwd = canonicalPath(options.cwd ?? process.cwd());
+  const target = canonicalPath(options.target ?? git(cwd, ['--show-toplevel']) ?? cwd);
   if (!fs.statSync(target).isDirectory()) fail('STORAGE_TARGET_INVALID', 'target must be an existing directory');
   const platform = options.platform ?? process.platform;
   const roots = options.roots ?? rootPaths(platform, options.home ?? os.homedir(), options.env ?? process.env);
   const gitPath = git(target, ['--absolute-git-dir']);
-  const gitDir = gitPath ? canonical(gitPath) : null;
-  const identity = observeIdentity(target, gitDir, options);
-  const instanceKey = crypto.createHash('sha256').update(JSON.stringify(identity)).digest('hex');
+  const gitDir = gitPath ? canonicalPath(gitPath) : null;
+  const observed = observeIdentity(target, gitDir, options);
+  // Linux may have numbered the device differently last time. Continue the store this folder used then.
+  const last = platform === 'linux' && observed.reliable
+    ? relatedStores(roots.root, observed, platform).filter(({ current }) => current).sort((a, b) => b.used - a.used)[0] : undefined;
+  const identity = last?.identity ?? observed;
+  const instanceKey = instanceKeyOf(identity);
   const join = platform === 'win32' ? path.win32.join : path.join;
   const targetDir = join(roots.root, 'targets', instanceKey);
   const legacy = ancestors(cwd, target);
@@ -173,8 +200,8 @@ export function ensurePrivateDirectory(dir, boundary = dir) {
   }
   return destination;
 }
-function compareObservedSignature(expected, observed) {
-  for (const key of ['dev', 'volume_uuid', 'ino', 'birthtime_ns']) {
+function compareObservedSignature(expected, observed, platform) {
+  for (const key of [...(platform === 'linux' && expected.reliable ? [] : ['dev']), 'volume_uuid', 'ino', 'birthtime_ns']) {
     if (expected[key] && expected[key] !== '0' && expected[key] !== observed[key]) fail('STORAGE_IDENTITY_MISMATCH', 'target filesystem instance changed since context resolution');
   }
   if (expected.reliable && !observed.reliable) fail('STORAGE_IDENTITY_MISMATCH', 'target instance signals are no longer trustworthy');
@@ -190,14 +217,15 @@ function validIdentity(identity) {
 }
 function validateObservedIdentity(identity, options = {}) {
   if (!validIdentity(identity)) fail('STORAGE_CONTEXT_INVALID', 'invalid invocation identity');
-  if (canonical(identity.target) !== identity.target) fail('STORAGE_IDENTITY_MISMATCH', 'target path changed since context resolution');
+  if (canonicalPath(identity.target) !== identity.target) fail('STORAGE_IDENTITY_MISMATCH', 'target path changed since context resolution');
   const observedGit = git(identity.target, ['--absolute-git-dir']);
-  const gitDir = observedGit ? canonical(observedGit) : null;
+  const gitDir = observedGit ? canonicalPath(observedGit) : null;
   if (gitDir !== (identity.git_dir?.path ?? null)) fail('STORAGE_IDENTITY_MISMATCH', 'Git directory changed since context resolution');
   const observed = observeIdentity(identity.target, gitDir, options, identity.version);
   if (identity.version === 2 && observed.version !== 2) fail('STORAGE_IDENTITY_MISMATCH', 'volume identity is no longer trustworthy');
-  compareObservedSignature(identity.target_signature, observed.target_signature);
-  if (identity.git_dir) compareObservedSignature(identity.git_dir.signature, observed.git_dir.signature);
+  const platform = options.identityPlatform ?? process.platform;
+  compareObservedSignature(identity.target_signature, observed.target_signature, platform);
+  if (identity.git_dir) compareObservedSignature(identity.git_dir.signature, observed.git_dir.signature, platform);
 }
 /** Carry one invocation's context across CLI child processes. Standard roots are
  * recomputed, never trusted from the file. Uncertain contexts require an explicit
@@ -210,17 +238,19 @@ export function readStorageContext(file, options = {}) {
   if (!identity.reliable && !/^[0-9a-f-]{36}$/.test(identity.session_nonce ?? '')) fail('STORAGE_CONTEXT_INVALID', 'uncertain context requires its invocation nonce');
   validateObservedIdentity(identity, options);
   const current = resolveStorage({ ...options, target: identity.target });
-  const instanceKey = crypto.createHash('sha256').update(JSON.stringify(identity)).digest('hex');
+  const instanceKey = instanceKeyOf(identity);
   if (instanceKey !== saved.instance_key) fail('STORAGE_CONTEXT_INVALID', 'context digest does not match its identity');
   const targetDir = path.join(current.root, 'targets', instanceKey);
   const context = { ...current, identity, instance_key: instanceKey, target_dir: targetDir,
     metadata_path: path.join(targetDir, 'target.json'), state_dir: path.join(targetDir, 'state'), calibration_dir: path.join(targetDir, 'calibration'), reports_dir: path.join(current.cache_root, 'targets', instanceKey, 'reports') };
   return validateStorage(context, options);
 }
+// Older versions could be interrupted between creating target.json and filling it.
+const hasMetadata = (file) => Boolean(fs.lstatSync(file, { throwIfNoEntry: false })?.size);
 export function validateStorage(context, options = {}) {
   validateObservedIdentity(context.identity, options);
   for (const item of [context.target_dir, context.state_dir, context.calibration_dir]) validateContainedPath(item, context.root);
-  if (fs.existsSync(context.metadata_path)) {
+  if (hasMetadata(context.metadata_path)) {
     validateContainedPath(context.metadata_path, context.root);
     let existing;
     try { existing = JSON.parse(fs.readFileSync(context.metadata_path, 'utf8')); } catch { fail('STORAGE_IDENTITY_INVALID', 'target metadata cannot be read'); }
@@ -236,9 +266,7 @@ export function ensureStorage(context) {
   validateStorage(context);
   ensurePrivateDirectory(context.state_dir, context.root);
   ensurePrivateDirectory(context.calibration_dir, context.root);
-  try {
-    fs.writeFileSync(context.metadata_path, `${JSON.stringify({ instance_key: context.instance_key, identity: context.identity }, null, 2)}\n`, { flag: 'wx', mode: 0o600 });
-  } catch (error) { if (error.code !== 'EEXIST') throw error; }
+  if (!hasMetadata(context.metadata_path)) atomicStorageWrite(context.metadata_path, `${JSON.stringify({ instance_key: context.instance_key, identity: context.identity }, null, 2)}\n`);
   validateStorage(context); return context;
 }
 function pendingImports(context) {
@@ -249,15 +277,45 @@ function pendingImports(context) {
     return fs.existsSync(path.join(item, 'pending.json')) && !fs.existsSync(path.join(item, 'manifest.json')) && !fs.existsSync(path.join(item, 'rolled-back.json'));
   });
 }
+const LOCK_WAIT_MS = 2000;
+/** Who holds the lock: { pid, running }, or null when nobody signed it. */
+function lockOwner(lock) {
+  let pid;
+  try { ({ pid } = JSON.parse(fs.readFileSync(path.join(lock, 'owner.json'), 'utf8'))); } catch { return null; }
+  if (!Number.isSafeInteger(pid) || pid <= 0) return null;
+  try { process.kill(pid, 0); return { pid, running: true }; }
+  catch (error) { return { pid, running: error.code !== 'ESRCH' }; }
+}
+function failBusy(lock) {
+  const owner = lockOwner(lock);
+  fail('STORAGE_BUSY', owner?.running
+    ? `target storage is locked by process ${owner.pid}, which is still running; retry when it has finished. If that process is not an AIVV command, remove ${lock}`
+    : `target storage was left locked by an interrupted command; run storage-paths.mjs recover-lock with the same --context or --target, then retry: ${lock}`);
+}
+/** Rename once the new name is free. Windows also refuses while another program has a file inside open. */
+function renameWhenFree(from, to) {
+  for (const deadline = Date.now() + LOCK_WAIT_MS; ;) {
+    let refused;
+    if (!fs.existsSync(to)) { // A rename replaces an empty directory, so look first.
+      try { fs.renameSync(from, to); return true; }
+      catch (error) { if (!['EEXIST', 'ENOTEMPTY', 'EPERM', 'EACCES', 'EBUSY'].includes(error.code)) throw error; refused = error; }
+    }
+    if (Date.now() >= deadline) { if (refused && !fs.existsSync(to)) throw refused; return false; }
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
+  }
+}
 function acquireStorageLock(context) {
   const lock = path.join(context.target_dir, '.storage-lock');
   validateContainedPath(lock, context.root ?? context.target_dir);
-  try { fs.mkdirSync(lock, { mode: 0o700 }); }
-  catch (error) { if (error.code === 'EEXIST') fail('STORAGE_BUSY', `target storage is locked; retry after active operation completes; if interrupted, inspect owner.json and use recover-lock after its process exits: ${lock}`); throw error; }
-  const owner = path.join(lock, 'owner.json');
-  try { fs.writeFileSync(owner, `${JSON.stringify({ pid: process.pid, created_at: new Date().toISOString() })}\n`, { flag: 'wx', mode: 0o600 }); }
-  catch (error) { fs.rmdirSync(lock); throw error; }
-  return () => { fs.unlinkSync(owner); fs.rmdirSync(lock); };
+  // One rename publishes the signed lock and one retires it, so a process killed at any point
+  // leaves either no lock or a lock that names its owner.
+  const staged = path.join(context.target_dir, `.lock-${crypto.randomUUID()}`);
+  try {
+    fs.mkdirSync(staged, { mode: 0o700 });
+    fs.writeFileSync(path.join(staged, 'owner.json'), `${JSON.stringify({ pid: process.pid, created_at: new Date().toISOString() })}\n`, { flag: 'wx', mode: 0o600 });
+    if (lockOwner(lock)?.running === false || !renameWhenFree(staged, lock)) failBusy(lock); // Nobody frees a dead owner's lock.
+  } catch (error) { fs.rmSync(staged, { recursive: true, force: true }); throw error; }
+  return () => { renameWhenFree(lock, staged); fs.unlinkSync(path.join(staged, 'owner.json')); fs.rmdirSync(staged); };
 }
 export async function withStorageLock(context, fn, { allowPendingImport = false, onReleaseError } = {}) {
   ensureStorage(context);
@@ -284,6 +342,7 @@ export function withExistingStorageReadLock(context, fn) {
   if (!fs.existsSync(context.target_dir)) return undefined;
   const metadata = path.join(context.target_dir, 'target.json');
   validateContainedPath(metadata, context.root ?? context.target_dir);
+  if (context.identity && !hasMetadata(metadata)) ensureStorage(context);
   let saved;
   try { saved = JSON.parse(fs.readFileSync(metadata, 'utf8')); }
   catch { fail('STORAGE_IDENTITY_INVALID', 'external read namespace has no valid target metadata'); }
@@ -309,6 +368,7 @@ function listStorageFiles(boundary, prefix, archive) {
     validateContainedPath(dir, boundary);
     if (!fs.existsSync(dir)) return;
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name.startsWith('.')) continue; // What an interrupted write or import left behind.
       const file = validateContainedPath(path.join(dir, entry.name), boundary);
       if (entry.isFile() && entry.name.startsWith(prefix)) names.push(path.relative(boundary, file));
       else if (recurse && entry.isDirectory()) collect(file, true);
@@ -345,7 +405,19 @@ function atomicStorageWrite(destination, bytes, { createOnly = false, onCleanupE
   }
 }
 
-const decodeJson = bytes => JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes));
+const decodeText = bytes => new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+const decodeJson = bytes => JSON.parse(decodeText(bytes));
+
+/** Refuse a record that nothing could read back, and end every JSONL record with a newline. */
+function checkedRecord(name, bytes) {
+  try {
+    if (name.endsWith('.json')) decodeJson(bytes);
+    if (!name.endsWith('.jsonl')) return bytes;
+    const records = decodeText(bytes).split('\n').filter((line) => line.trim()).map((line) => JSON.parse(line));
+    if (!records.length || records.some((record) => !record || typeof record !== 'object' || Array.isArray(record))) throw new Error('expected one JSON object per line');
+    return bytes.at(-1) === 10 ? bytes : Buffer.concat([bytes, Buffer.from('\n')]);
+  } catch (error) { fail('STORAGE_RECORD_INVALID', `${name} was not written: ${error.message}`); }
+}
 
 async function mutateReview(command, context, source, relative) {
   const bytes = fs.readFileSync(source);
@@ -411,7 +483,7 @@ async function main(argv) {
     fail('STORAGE_USAGE', `usage: storage-paths.mjs ${command} --context invocation.json --source file${command === 'backfill-review' ? ' --relative stored-review-path' : ''}`);
   }
   const context = contextFile ? readStorageContext(contextFile) : resolveStorage({ ...(target ? { target } : {}) });
-  if (target && canonical(target) !== context.target) fail('STORAGE_CONTEXT_INVALID', 'target conflicts with supplied invocation context');
+  if (target && canonicalPath(target) !== context.target) fail('STORAGE_CONTEXT_INVALID', 'target conflicts with supplied invocation context');
   if (command === 'resolve') { validateStorage(context); console.log(JSON.stringify(context)); }
   else if (command === 'ensure') { ensureStorage(context); ensureReportCache(context); console.log(JSON.stringify(context)); }
   else if (command === 'ensure-cache') { ensureReportCache(context); console.log(JSON.stringify(context)); }
@@ -424,7 +496,13 @@ async function main(argv) {
     });
     const looked = `target ${context.target}, looked in ${area === 'state' ? context.state_dir : context.calibration_dir}; storage is keyed per checkout, so another worktree or clone has its own store`;
     if (command === 'list') {
-      if (!result?.length) console.error(`STORAGE_EMPTY: no matching ${area} records (${looked})`);
+      if (!result?.length) {
+        console.error(`STORAGE_EMPTY: no matching ${area} records (${looked})`);
+        for (const { store, identity, same } of relatedStores(context.root, context.identity, process.platform)) {
+          if (store === context.target_dir || !fs.existsSync(path.join(store, area)) || !fs.readdirSync(path.join(store, area)).some((name) => !name.startsWith('.'))) continue;
+          console.error(`STORAGE_RELATED: ${store} holds ${area} records made for ${same ? 'this folder' : 'an earlier folder'} at ${identity.target}; import them to use them here (see state-maintenance.md)`);
+        }
+      }
       console.log(JSON.stringify(result ?? []));
     }
     else if (result === undefined) fail('STORAGE_NOT_FOUND', `selected target has no runtime store (${looked})`);
@@ -434,10 +512,8 @@ async function main(argv) {
     validateStorage(context);
     const lock = path.join(context.target_dir, '.storage-lock');
     validateContainedPath(lock, context.root);
-    const owner = JSON.parse(fs.readFileSync(path.join(lock, 'owner.json'), 'utf8'));
-    if (!Number.isSafeInteger(owner.pid) || owner.pid <= 0) fail('STORAGE_BUSY', 'malformed owner requires explicit filesystem inspection; lock was preserved');
-    try { process.kill(owner.pid, 0); fail('STORAGE_BUSY', 'owner process is still active'); }
-    catch (error) { if (error.code !== 'ESRCH') throw error; }
+    if (!fs.existsSync(lock)) { console.log(JSON.stringify({ preserved: null })); return; }
+    if (lockOwner(lock)?.running) failBusy(lock);
     // Preserve the whole abandoned lock rather than deleting history.
     const preserved = path.join(context.target_dir, `.abandoned-lock-${crypto.randomUUID()}`);
     fs.renameSync(lock, preserved); console.log(JSON.stringify({ preserved }));
@@ -453,16 +529,22 @@ async function main(argv) {
     await withStorageLock(context, async () => {
       const destination = validateContainedPath(resolved, boundary);
       if (destination === boundary) fail('STORAGE_PATH_ESCAPE', 'write requires a file path');
-      const bytes = fs.readFileSync(source);
+      let bytes = checkedRecord(path.basename(destination), fs.readFileSync(source));
       ensurePrivateDirectory(path.dirname(destination), boundary);
-      if (append) fs.appendFileSync(destination, bytes, { mode: 0o600 });
-      else atomicStorageWrite(destination, bytes);
+      if (append && fs.existsSync(destination)) {
+        const existing = fs.readFileSync(destination);
+        const open = existing.length > 0 && existing.at(-1) !== 10; // An interrupted append left its last line open.
+        bytes = Buffer.concat([existing, Buffer.from(open ? '\n' : ''), bytes]);
+      }
+      atomicStorageWrite(destination, bytes);
       console.log(JSON.stringify({ path: destination }));
     });
   }
   else if (command === 'lock' && child.length) {
     const code = await withStorageLock(context, () => new Promise((resolve, reject) => {
       const proc = spawn(child[0], child.slice(1), { stdio: 'inherit' });
+      // Stop the child too, and keep the lock until it has gone.
+      for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => proc.kill(signal));
       proc.once('error', reject); proc.once('exit', (status, signal) => signal ? reject(new Error(`child terminated by ${signal}`)) : resolve(status));
     })); process.exitCode = code;
   } else fail('STORAGE_USAGE', 'unknown command or missing lock child command');

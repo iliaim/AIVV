@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import crypto from "node:crypto";
-import { withExistingStorageReadLock, resolveStorage, readStorageContext, ensureStorage, withStorageLock, validateContainedPath, ensurePrivateDirectory } from "./storage-paths.mjs";
+import { canonicalPath, withExistingStorageReadLock, resolveStorage, readStorageContext, ensureStorage, withStorageLock, validateContainedPath, ensurePrivateDirectory } from "./storage-paths.mjs";
 import { isImportPathVisible } from "./state-import.mjs";
 import { redactSecrets } from "./redact-secrets.mjs";
 import fs from "node:fs";
@@ -1012,7 +1012,7 @@ async function main() {
     }
     if (command === "record-viewer-render-error") {
       const context = args.context ? readStorageContext(args.context) : resolveStorage({ target: args.target });
-      if (args.target && fs.realpathSync(path.resolve(args.target)) !== context.target) throw new Error("storage-context-target-mismatch");
+      if (args.target && canonicalPath(args.target) !== context.target) throw new Error("storage-context-target-mismatch");
       if (args["state-dir"] && path.resolve(args["state-dir"]) !== context.state_dir) throw new Error("state-dir-does-not-match-target");
       ensureStorage(context);
       args["state-dir"] = context.state_dir;

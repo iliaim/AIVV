@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import fs from "node:fs";
-import { withExistingStorageReadLock, resolveStorage, readStorageContext, ensureStorage, validateContainedPath, withStorageLock } from "./storage-paths.mjs";
+import { canonicalPath, withExistingStorageReadLock, resolveStorage, readStorageContext, ensureStorage, validateContainedPath, withStorageLock } from "./storage-paths.mjs";
 import { isImportPathVisible } from "./state-import.mjs";
 import os from "node:os";
 import path from "node:path";
@@ -541,7 +541,7 @@ async function main() {
     }
     if (command === "apply") {
       const context = args.context ? readStorageContext(args.context) : resolveStorage({ target: args.target });
-      if (args.target && fs.realpathSync(path.resolve(args.target)) !== context.target) throw new Error("storage-context-target-mismatch");
+      if (args.target && canonicalPath(args.target) !== context.target) throw new Error("storage-context-target-mismatch");
       if (args["state-dir"] && path.resolve(args["state-dir"]) !== context.state_dir) throw new Error("state-dir-does-not-match-target");
       validateContainedPath(path.resolve(args.issue), context.state_dir);
       if (!isImportPathVisible(context, path.resolve(args.issue))) throw new Error("import-pending");

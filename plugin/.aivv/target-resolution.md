@@ -61,8 +61,9 @@ backing-volume UUID, inode and trustworthy creation time for both target and Git
 administration directory. A changed device number alone does not select another
 v2 namespace. Native UUID discovery failure yields an uncertain invocation-bound
 identity; preserve its exact context across children. Linux/Windows retain v1.
-Explicit v1 contexts still require their original device/inode/creation-time checks;
-they are never silently upgraded or rebound. A checkout recreated at the same path
+Linux may renumber a device at every mount, so there the helper continues the most
+recently used store with the same path, inode and creation time. Explicit v1
+contexts are never silently upgraded or rebound. A checkout recreated at the same path
 must not automatically inherit old decisions. If identity cannot be reliably
 established, history stays browsable and fresh reviews remain available; explicit
 attachment/import is required before old mutable decisions activate. Moved
@@ -93,7 +94,9 @@ node "$AIVV_ROOT/tools/storage-paths.mjs" read --context "$storage_context_file"
 An empty result is still `[]`, with a `STORAGE_EMPTY` notice on stderr naming the
 target and the directory searched. Storage is keyed per checkout: records written
 from another worktree or clone are not in this store, so an empty list is not
-evidence that they were lost.
+evidence that they were lost. A `STORAGE_RELATED` notice names a store made for
+this folder before it moved, or for an earlier folder at the same path. Tell the
+user and offer the explicit import in [state-maintenance.md](state-maintenance.md).
 Use the returned relative path for `read` (including `archive/` when selected).
 Discovery is not proof a later read is still valid: re-read each selected object
 through `read`, which holds the shared target operation lock and rejects pending
@@ -105,6 +108,7 @@ never activate legacy decisions without import.
 
 Against an existing external namespace, `list` and `read` create a transient
 `.storage-lock/` directory and `owner.json` and remove them on normal exit.
+Every command waits up to two seconds for another one to release it.
 The lock coordinates with import publication so active reads cannot race the
 visibility of incomplete imports. `/aivv-fix --dry-run` does not make
 remediation, maintenance, or durable state writes, but it can use this lock and
@@ -139,7 +143,7 @@ reads, and archival moves remain separate routes.
 
 For non-review records, `write` validates containment, initializes private
 external directories only for this authorized mutation, holds the target operation lock, and publishes the
-candidate. For JSONL `--append`, the source contains only the new complete lines;
+candidate. It refuses JSON or JSONL that does not parse. For JSONL `--append`, the source contains only the new complete lines;
 for a staged full shard omit `--append`. Reuse it for fix logs, registry,
 decisions, lifecycle, and derived index candidates with their corresponding
 relative path. Existing schema/pre-write validation remains mandatory.
@@ -150,9 +154,10 @@ child operation under `storage-paths.mjs lock --context "$storage_context_file" 
 cached external store, and perform the filesystem action inside that child,
 not as a later host tool call after lock release. Never place repository source
 edits under this storage lock. An import-pending/lock diagnostic is retryable;
-never bypass it with direct host writes. A dead owner can be recovered with
-`storage-paths.mjs recover-lock --context "$storage_context_file"`; it preserves the
-abandoned lock and refuses a live/ambiguous owner.
+never bypass it with direct host writes. When a `STORAGE_BUSY` message says an
+interrupted command left the lock, run
+`storage-paths.mjs recover-lock --context "$storage_context_file"` and retry. It keeps
+the abandoned lock for inspection and refuses while the owning process runs.
 
 ## Pre-write banner
 

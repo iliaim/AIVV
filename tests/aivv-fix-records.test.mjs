@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import os from 'node:os';
@@ -205,8 +205,8 @@ try {
     writeFileSync(candidate, JSON.stringify(log));
     storage(['write', '--context', contextFile, '--area', 'state', '--relative', `fix-${log.id}.json`, '--source', candidate]);
   }
-  writeFileSync(candidate, '{not json');
-  storage(['write', '--context', contextFile, '--area', 'state', '--relative', 'fix-broken.json', '--source', candidate]);
+  // `write` refuses damaged JSON, so this damage arrives some other way.
+  writeFileSync(path.join(JSON.parse(readFileSync(contextFile, 'utf8')).state_dir, 'fix-broken.json'), '{not json');
   // Planned files may be relative, ./-prefixed, unnormalized, or absolute under the target.
   const plannedFiles = [path.join(repairTarget, 'src', 'a.js'), './tests//a.test.js'];
   const repeat = run({ invocation_id: current, prior_repairs: { context: contextFile, files: plannedFiles } }, storageEnv);

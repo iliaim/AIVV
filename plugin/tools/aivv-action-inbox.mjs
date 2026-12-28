@@ -9,7 +9,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { resolveStorage, readStorageContext, withExistingStorageReadLock, withStorageLock, validateContainedPath, ensurePrivateDirectory } from "./storage-paths.mjs";
+import { canonicalPath, resolveStorage, readStorageContext, withExistingStorageReadLock, withStorageLock, validateContainedPath, ensurePrivateDirectory } from "./storage-paths.mjs";
 import { isImportPathVisible, assertNoPendingImports } from "./state-import.mjs";
 
 const MAX_BODY_BYTES = 32 * 1024;
@@ -59,7 +59,7 @@ function gitValue(target, args, code) {
 
 function storageContext(args, target, storageOptions) {
   const context = args.storage_context ? readStorageContext(args.storage_context) : resolveStorage({ ...storageOptions, target });
-  if (context.target !== fs.realpathSync(target)) fail("ACTION_INBOX_CONTEXT_TARGET_MISMATCH", "storage context does not match selected target", 65);
+  if (context.target !== canonicalPath(target)) fail("ACTION_INBOX_CONTEXT_TARGET_MISMATCH", "storage context does not match selected target", 65);
   return context;
 }
 
@@ -67,7 +67,7 @@ function targetContext(review) {
   const configured = typeof review.target_project === "string" && review.target_project.trim() ? review.target_project : process.cwd();
   let targetProject;
   try {
-    targetProject = fs.realpathSync(configured);
+    targetProject = canonicalPath(configured);
   } catch {
     fail("ACTION_INBOX_TARGET_INVALID", `review target does not exist: ${configured}`, 65);
   }
@@ -357,7 +357,7 @@ async function claimRequest(args, storageOptions = {}, inspectOnly = false) {
     validateContainedPath(reviewFile, storage.state_dir);
     const currentReview = readJson(reviewFile, "ACTION_REQUEST_REVIEW_INVALID");
     if (currentReview.schema_version !== undefined && ![1, 2].includes(currentReview.schema_version)) fail("ACTION_REQUEST_REVIEW_SCHEMA_UNSUPPORTED", "current review schema is unsupported", 65);
-    if ((currentReview.id ?? currentReview.review_id) !== request.review_id || !currentReview.target_project || fs.realpathSync(currentReview.target_project) !== targetProject) fail("ACTION_REQUEST_REVIEW_TARGET_MISMATCH", "current review does not match queued review and target", 65);
+    if ((currentReview.id ?? currentReview.review_id) !== request.review_id || !currentReview.target_project || canonicalPath(currentReview.target_project) !== targetProject) fail("ACTION_REQUEST_REVIEW_TARGET_MISMATCH", "current review does not match queued review and target", 65);
     if (!Array.isArray(request.finding_ids) || request.finding_ids.some(id => !reviewFindingIds(currentReview).has(id))) fail("ACTION_REQUEST_FINDING_NOT_IN_REVIEW", "queued findings no longer belong to the current review", 65);
     const claimsDir = path.join(args.state_dir, "action-inbox", "claims");
     const claimFile = path.join(claimsDir, `${request.request_id}.json`);

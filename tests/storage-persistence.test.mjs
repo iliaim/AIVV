@@ -69,6 +69,13 @@ try {
   assert.ok(missingRead.stderr.includes('STORAGE_NOT_FOUND') && missingRead.stderr.includes(path.join(context.state_dir, 'review-absent.json')),
     'a missing file error must name the path that was read');
 
+  // Where the file system ignores letter case, every spelling of a folder names one store.
+  const shouted = path.join(temporaryRoot, 'TARGET');
+  if (existsSync(shouted)) {
+    assert.equal(JSON.parse(run(['resolve', '--target', shouted])).target_dir, context.target_dir);
+    assert.deepEqual(JSON.parse(run(['list', '--context', contextFile, '--target', shouted, '--area', 'state', '--prefix', 'fix-'])), ['fix-smoke.json']);
+  }
+
   // A volume lookup that times out on a busy host must not silently bind a
   // different (invocation-only) store; it is a retryable STORAGE_BUSY instead.
   const volumeLookup = (error) => ({ target, home, identityPlatform: 'darwin', nativeCommand: () => { throw error; } });

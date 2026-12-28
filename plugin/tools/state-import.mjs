@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { resolveStorage, readStorageContext, ensureStorage, ensurePrivateDirectory, validateContainedPath, withStorageLock } from './storage-paths.mjs';
+import { canonicalPath, resolveStorage, readStorageContext, ensureStorage, ensurePrivateDirectory, validateContainedPath, withStorageLock } from './storage-paths.mjs';
 
 const hash = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
 const digest = (file) => fs.existsSync(file) ? hash(fs.readFileSync(file)) : null;
@@ -185,7 +185,11 @@ function sourceRoots(source) {
 export function canonicalName(relative) {
   return relative.replace(/(^|[\\/])aivv-fix-/, '$1fix-').replace(/(^|[\\/])resolve-findings-/, '$1fix-');
 }
-function eligibility(bytes, relative, kind, ctx) {
+/** The folder an AIVV store was made for. Its own records name that path after the folder moved. */
+function storeTarget(root) {
+  try { return JSON.parse(fs.readFileSync(path.join(path.dirname(root), 'target.json'), 'utf8')).identity.target; } catch { return null; }
+}
+function eligibility(bytes, relative, kind, targets) {
   if (relative.split(path.sep).some((piece) => ['action-inbox', 'quarantine'].includes(piece))) return 'historical-only';
   try {
     const values = kind === 'calibration' && relative.endsWith('.jsonl')
@@ -193,7 +197,7 @@ function eligibility(bytes, relative, kind, ctx) {
       : [JSON.parse(bytes.toString('utf8'))];
     if (!values.length || values.some((value) => !value || typeof value !== 'object' || Array.isArray(value))) return 'historical-only';
     if (values.some((value) => value.schema_version !== undefined && (!Number.isInteger(value.schema_version) || value.schema_version > 2 || value.schema_version < 1))) return 'historical-only';
-    if (values.some((value) => value.target_project && path.resolve(value.target_project) !== ctx.target)) return 'target-mismatch';
+    if (values.some((value) => value.target_project && !targets.includes(path.resolve(value.target_project)))) return 'target-mismatch';
     return 'eligible'; // Existing route/schema/freshness checks still decide execution.
   } catch { return 'historical-only'; }
 }
@@ -207,6 +211,7 @@ export function previewImport({ context: ctx, source }) {
   const prior = listCompletedImports(ctx).flatMap((operation) => operation.files);
   const files = [];
   for (const { root, kind, selected } of sourceRoots(source)) {
+    const targets = [ctx.target, storeTarget(root)];
     for (const file of selected ? [selected] : walk(root)) {
       if (path.basename(root) === 'sessions' && !/^(aivv-fix-|resolve-findings-|wont-fix-registry\.json$)/.test(path.basename(file))) continue;
       const relative = path.relative(root, file);
@@ -216,7 +221,7 @@ export function previewImport({ context: ctx, source }) {
       validateContainedPath(destination, ctx.target_dir);
       const destination_sha256 = digest(destination);
       const imported = prior.some((entry) => entry.destination === destination && entry.action !== 'skipped');
-      const classification = eligibility(bytes, relative, kind, ctx);
+      const classification = eligibility(bytes, relative, kind, targets);
       const conflict = classification === 'eligible' && (destination_sha256 !== null && destination_sha256 !== sha256 || destination_sha256 === null && imported);
       const provenance = kind === 'calibration' ? calibrationProvenance(file, ctx) : null;
       files.push({ ...(provenance ? { calibration_provenance: provenance } : {}), key: `${kind}/${canonicalName(relative).split(path.sep).join('/')}`, kind, source: file, relative, destination, sha256, destination_sha256, classification, previously_imported: imported, conflict, reason: imported && destination_sha256 === null ? 'would-restore-previously-imported-state' : conflict ? 'divergent-destination' : null });
@@ -353,7 +358,7 @@ async function main(argv) {
   }
   if ((!args.target && !args.context) || !args.source || !['preview', 'import'].includes(command)) fail('STORAGE_IMPORT_USAGE', 'preview|import requires --target and --source');
   const context = args.context ? readStorageContext(args.context) : resolveStorage({ target: args.target });
-  if (args.target && fs.realpathSync(args.target) !== context.target) fail('STORAGE_IMPORT_TARGET_MISMATCH', 'explicit target differs from saved context');
+  if (args.target && canonicalPath(args.target) !== context.target) fail('STORAGE_IMPORT_TARGET_MISMATCH', 'explicit target differs from saved context');
   const result = command === 'preview' ? previewImport({ context, source: args.source }) : await importState({ context, source: args.source, preview: args.preview ? readJson(args.preview) : null, choices: args.choices ? readJson(args.choices) : {} });
   console.log(JSON.stringify(result, null, 2));
 }

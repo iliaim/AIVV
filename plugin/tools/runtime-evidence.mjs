@@ -6,7 +6,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { stripVTControlCharacters } from "node:util";
 import { isStrictRfc3339DateTime } from "./incident-state.mjs";
-import { readStorageContext, validateContainedPath, withStorageLock } from "./storage-paths.mjs";
+import { canonicalPath, readStorageContext, validateContainedPath, withStorageLock } from "./storage-paths.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUTCOME_ENUM = new Set(["confirmed", "refuted", "skipped", "error"]);
@@ -431,7 +431,7 @@ async function ingest(args) {
     if (path.basename(state) !== 'state' || !/^[a-f0-9]{64}$/.test(path.basename(target)) ||
         path.basename(path.dirname(target)) !== 'targets') continue;
     const context = readStorageContext(path.join(target, 'target.json'));
-    if (fs.realpathSync(context.state_dir) !== fs.realpathSync(state)) {
+    if (canonicalPath(context.state_dir) !== canonicalPath(state)) {
       throw new Error('review file belongs to a different storage context');
     }
     const relative = path.relative(state, reviewPath);

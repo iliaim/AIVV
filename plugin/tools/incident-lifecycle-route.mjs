@@ -5,7 +5,7 @@ import path from "node:path";
 import process from "node:process";
 import { validateIncidentRecord, validateLocalIssueRecord, validateProblemRecord } from "./incident-state.mjs";
 
-import { withExistingStorageReadLock, resolveStorage, readStorageContext } from "./storage-paths.mjs";
+import { canonicalPath, withExistingStorageReadLock, resolveStorage, readStorageContext } from "./storage-paths.mjs";
 import { isImportPathVisible, assertNoPendingImports } from "./state-import.mjs";
 
 let boundContext;
@@ -72,7 +72,7 @@ function readJsonFile(file) {
 }
 
 function stateDirForTarget(target) {
-  return boundContext && boundContext.target === fs.realpathSync(target) ? boundContext.state_dir : resolveStorage({ target }).state_dir;
+  return boundContext && boundContext.target === canonicalPath(target) ? boundContext.state_dir : resolveStorage({ target }).state_dir;
 }
 
 function resolveExplicitTarget(rawTarget, selector) {
@@ -428,7 +428,7 @@ try {
   const args = parseArgs(process.argv.slice(2));
   if (args.context) {
     boundContext = readStorageContext(args.context);
-    if (args.target && fs.realpathSync(path.resolve(args.target)) !== boundContext.target) blocked("storage-context-target-mismatch");
+    if (args.target && canonicalPath(args.target) !== boundContext.target) blocked("storage-context-target-mismatch");
     args.target = boundContext.target;
   }
   const selector = args.selectors[0];
