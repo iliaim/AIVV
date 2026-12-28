@@ -114,7 +114,7 @@ The `visual-design/` rules are L4 source-class (aesthetic / improvement) — mos
 
 The visual lens is a **static review** — JSX/HTML/CSS/component-code inspection against the standards files above. Runtime-visual.md becomes in-scope when `/aivv --runtime` is invoked and either runtime probe artifacts are emitted/ingested or an explicit host runtime adapter is available. This requires no browser, no MCP, no runtime for the static-review baseline.
 
-**Runtime evidence path:** AIVV generates probe scaffolds and a manifest under `<target>/.aivv/runtime-probes/`; the user or target project runs those specs; AIVV ingests Playwright JSON reporter output back into review-log `runtime_evidence`. Runtime upgrade is **opt-in** and **not required for the lens to function**.
+**Runtime evidence path:** AIVV generates probe scaffolds and a manifest under `<target>/.aivv/runtime-probes/<review-id>/`; the user or target project runs those specs; AIVV ingests Playwright JSON reporter output back into review-log `runtime_evidence`. Runtime upgrade is **opt-in** and **not required for the lens to function**.
 
 **Host adapter detection:** if an explicitly supported browser driver is available, the orchestrator may name it as an optional read-only evidence source. If absent, do not mark the review failed; emit/runtime-ingest workflow remains available and the static-review baseline stands on its own. The VVT-* advisory remains the hand-off mechanism for "user should run Playwright externally" when runtime artifacts are missing.
 

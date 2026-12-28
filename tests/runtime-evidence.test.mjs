@@ -25,26 +25,37 @@ function playwrightTest({ status = 'passed', message, skip, projectName = '' }) 
   };
 }
 
-function ingest(t, result, { file = 'F001-overlap.spec.ts' } = {}) {
+function project(t) {
   const target = mkdtempSync(path.join(os.tmpdir(), 'aivv-runtime-'));
   t.after(() => rmSync(target, { recursive: true, force: true }));
   const at = (name) => path.join(target, name);
   const run = (...args) => {
     const done = spawnSync(process.execPath, [tool, ...args], { cwd: target, encoding: 'utf8' });
     assert.equal(done.status, 0, done.stderr);
+    return JSON.parse(done.stdout);
   };
-  writeFileSync(at('review.json'), JSON.stringify({
-    id: '2026-11-05T20-45-00', target_project: target,
-    findings: [{ id: 'F001', fingerprint: 'a'.repeat(40), severity: 'MAJOR', category: 'code-bug', summary: 'Two boxes overlap in the viewport' }],
-  }));
-  run('emit', '--review', at('review.json'));
-  const [probe] = JSON.parse(readFileSync(at('.aivv/runtime-probes/manifest.json'), 'utf8')).probes;
+  const review = (id) => {
+    const file = at(`${id}.json`);
+    writeFileSync(file, JSON.stringify({
+      id, target_project: target,
+      findings: [{ id: 'F001', fingerprint: 'a'.repeat(40), severity: 'MAJOR', category: 'code-bug', summary: 'Two boxes overlap in the viewport' }],
+    }));
+    return file;
+  };
+  return { at, run, review };
+}
+
+function ingest(t, result, { file = 'F001-overlap.spec.ts' } = {}) {
+  const { at, run, review } = project(t);
+  const reviewFile = review('2026-11-05T20-45-00');
+  const { manifest_path: manifest } = run('emit', '--review', reviewFile);
+  const [probe] = JSON.parse(readFileSync(manifest, 'utf8')).probes;
   writeFileSync(at('results.json'), JSON.stringify({
     suites: [{ title: file, file, specs: [{ title: probe.test_title, file, tests: [playwrightTest(result)] }] }],
   }));
-  run('ingest', '--review', at('review.json'), '--results', at('results.json'));
-  const review = JSON.parse(readFileSync(at('review.json'), 'utf8'));
-  return { finding: review.findings[0], warnings: review.warnings };
+  run('ingest', '--review', reviewFile, '--results', at('results.json'));
+  const { findings, warnings } = JSON.parse(readFileSync(reviewFile, 'utf8'));
+  return { finding: findings[0], warnings };
 }
 
 test('a passing probe confirms the finding and a failed finding condition refutes it', (t) => {
@@ -86,4 +97,24 @@ test('a probe is recognized by its title after its file is renamed or run in a n
 test('recorded messages carry no terminal color codes', (t) => {
   const { finding } = ingest(t, { status: 'failed', message: REFUTED });
   assert.doesNotMatch(finding.runtime_evidence.assertion_message, /\u001b/);
+});
+
+test('a probe the user has filled in survives another review and a second run', (t) => {
+  const { at, run, review } = project(t);
+  const probe = at('.aivv/runtime-probes/2026-11-05T20-45-00/F001-overlap.spec.ts');
+  const first = review('2026-11-05T20-45-00');
+  assert.deepEqual(run('emit', '--review', first).kept, []);
+  writeFileSync(probe, '// edited by the user\n');
+
+  run('emit', '--review', review('2026-11-06T08-00-00'));
+  assert.equal(readFileSync(probe, 'utf8'), '// edited by the user\n');
+
+  assert.deepEqual(run('emit', '--review', first).kept, [probe]);
+  assert.equal(readFileSync(probe, 'utf8'), '// edited by the user\n');
+});
+
+test('emit names the folder to run, because a project test folder never contains the probes', (t) => {
+  const { run, review } = project(t);
+  const { run: command } = run('emit', '--review', review('2026-11-05T20-45-00'));
+  assert.match(command, /npx playwright test --config "?\.aivv\/runtime-probes\/2026-11-05T20-45-00"? --reporter=json/);
 });

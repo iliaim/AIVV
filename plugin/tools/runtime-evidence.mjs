@@ -8,7 +8,6 @@ import { stripVTControlCharacters } from "node:util";
 import { isStrictRfc3339DateTime } from "./incident-state.mjs";
 import { canonicalPath, readStorageContext, validateContainedPath, withStorageLock } from "./storage-paths.mjs";
 
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUTCOME_ENUM = new Set(["confirmed", "refuted", "skipped", "error"]);
 const SOURCE_ENUM = new Set(["playwright-json"]);
 const POLARITY_ENUM = new Set(["finding-condition", "healthy-invariant"]);
@@ -89,7 +88,10 @@ export function defaultOutDir(review) {
   if (!stat.isDirectory()) {
     throw new Error(`review.target_project is not a directory: ${review.target_project}`);
   }
-  return path.join(target, ".aivv/runtime-probes");
+  // Each review has its own folder: two reviews can both have a finding F001.
+  const id = sanitizeRef(review.id ?? "");
+  if (!/^[A-Za-z0-9]/.test(id)) throw new Error("review.id is required unless --out-dir is supplied");
+  return path.join(target, ".aivv", "runtime-probes", id);
 }
 
 export function findingId(finding) {
@@ -135,13 +137,10 @@ function selectorEnvFor(ref) {
   return `AIVV_PROBE_${sanitizeRef(ref).replace(/[^A-Za-z0-9]/g, "_").toUpperCase()}_SELECTOR`;
 }
 
-function relativeSpecPath(outDir, filename) {
-  const normalizedOut = path.resolve(outDir);
-  const targetRoot = normalizedOut.endsWith(path.join(".aivv", "runtime-probes"))
-    ? normalizedOut.slice(0, -path.join(".aivv", "runtime-probes").length).replace(/[\/\\]$/, "")
-    : null;
-  if (targetRoot) return path.posix.join(".aivv/runtime-probes", filename);
-  return path.relative(REPO_ROOT, path.join(normalizedOut, filename)).replaceAll(path.sep, "/");
+// Paths below the project are written relative to it, so they still work when it moves.
+function projectPath(review, file) {
+  const relative = path.relative(path.resolve(review.target_project ?? "."), file);
+  return (relative.startsWith("..") || path.isAbsolute(relative) ? file : relative).replaceAll(path.sep, "/");
 }
 
 function probeForFinding(review, finding, outDir) {
@@ -156,7 +155,7 @@ function probeForFinding(review, finding, outDir) {
     finding_fingerprint: finding.fingerprint,
     probe_type: probeType,
     assertion_polarity: assertionPolarityFor(probeType),
-    spec_path: relativeSpecPath(outDir, filename),
+    spec_path: projectPath(review, path.join(outDir, filename)),
     test_title: `AIVV finding ${ref}: ${probeType}`,
     filename,
     selector_env: selectorEnvFor(ref)
@@ -236,9 +235,16 @@ function emit(args) {
   fs.mkdirSync(outDir, { recursive: true });
   const findings = Array.isArray(review.findings) ? review.findings : [];
   const probes = findings.filter(isRuntimeEligible).map((finding) => probeForFinding(review, finding, outDir));
+  const kept = [];
   for (const probe of probes) {
     const finding = findings.find((candidate) => findingId(candidate) === probe.finding_ref);
-    fs.writeFileSync(path.join(outDir, probe.filename), specBody(review, finding, probe));
+    const file = path.join(outDir, probe.filename);
+    try {
+      fs.writeFileSync(file, specBody(review, finding, probe), { flag: "wx" });
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
+      kept.push(file); // The user may have filled it in.
+    }
   }
   const manifest = {
     schema_version: 1,
@@ -247,7 +253,15 @@ function emit(args) {
     probes: probes.map(({ filename, selector_env, ...probe }) => probe)
   };
   writeJsonAtomic(path.join(outDir, "manifest.json"), manifest);
-  console.log(JSON.stringify({ status: "emitted", manifest_path: path.join(outDir, "manifest.json"), probes: probes.length }, null, 2));
+  const folder = projectPath(review, outDir);
+  console.log(JSON.stringify({
+    status: "emitted",
+    manifest_path: path.join(outDir, "manifest.json"),
+    probes: probes.length,
+    kept,
+    // --config with the folder, because Playwright ignores files outside the project's own test folder.
+    run: `npx playwright test --config "${folder}" --reporter=json > "${folder}/results.json"`
+  }, null, 2));
 }
 
 function defaultManifestPath(review) {
