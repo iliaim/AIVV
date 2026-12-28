@@ -53,8 +53,9 @@ function sandbox(t, clis = {}) {
     dir,
     env,
     args,
-    run(provider, { mode = 'auto', timeout, extraEnv = {}, extraArgs = [], input = 'Review this disposable fixture.' } = {}) {
-      const result = spawnSync(process.execPath, [...args(provider, mode, timeout), ...extraArgs], {
+    run(provider, { mode = 'auto', timeout, consent = true, extraEnv = {}, extraArgs = [], input = 'Review this disposable fixture.' } = {}) {
+      const options = args(provider, mode, timeout).filter((arg) => consent || arg !== '--provider-egress-consent');
+      const result = spawnSync(process.execPath, [...options, ...extraArgs], {
         cwd: dir, input, encoding: 'utf8', timeout: 30000, env: { ...env, ...extraEnv },
       });
       assert.ifError(result.error);
@@ -137,7 +138,64 @@ const GEMINI = [
   'cat >/dev/null',
   ANSWER,
 ].join('\n');
-const CLAUDE = `cat >/dev/null\n${ANSWER}`;
+const CLAUDE = [
+  'tools=all session=saved',
+  'while [ $# -gt 0 ]; do',
+  '  case "$1" in',
+  '    --tools) tools=${2:-none}; shift;;',
+  '    --no-session-persistence) session=none;;',
+  '  esac',
+  '  shift',
+  'done',
+  'cat >/dev/null',
+  'echo "tools $tools, session $session" > "$HOME/limits"',
+  ANSWER,
+].join('\n');
+
+test('nothing is started or sent without consent, or when the review contains a credentials file', { skip: windows }, async (t) => {
+  for (const [provider, cli] of [['openai', 'codex'], ['gemini', 'agy'], ['anthropic', 'claude']]) {
+    await t.test(provider, (t) => {
+      const box = sandbox(t, { [cli]: 'touch "$HOME/started"' });
+      const untouched = (result, code) => {
+        assert.equal(result.status, 9, result.stderr);
+        assert.match(result.stderr, code);
+        assert.deepEqual([existsSync(path.join(box.dir, 'started')), box.requested()], [false, []]);
+      };
+      for (const mode of ['cli', 'api_key']) {
+        const extraEnv = { [API_KEY[provider]]: 'fixture-key', API_RESPONSE: JSON.stringify(API_REPLY[provider]('{"findings":[]}')) };
+        untouched(box.run(provider, { mode, extraEnv, consent: false }), /PROVIDER_EGRESS_CONSENT_REQUIRED/);
+        untouched(box.run(provider, { mode, extraEnv, consent: false, extraArgs: ['--probe'] }), /PROVIDER_EGRESS_CONSENT_REQUIRED/);
+        untouched(box.run(provider, { mode, extraEnv, extraArgs: ['--source-list', 'src/a.js,config/.env'] }), /PROVIDER_TRUST_BLOCKED/);
+      }
+    });
+  }
+});
+
+test('Claude reviews get no tools and leave no session behind', { skip: windows }, (t) => {
+  const box = sandbox(t, { claude: CLAUDE });
+  const result = box.run('anthropic', { mode: 'cli' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(box.saved('limits').trim(), 'tools none, session none');
+});
+
+test('an answer that is not a valid review is sent back once with the reason, then refused', { skip: windows }, async (t) => {
+  const answers = {
+    'an unknown severity': [{ ...finding('The upload is lost on a retry'), severity: 'HUGE' }, /severity: must be CRITICAL\/MAJOR\/MINOR\/POLISH, got: HUGE/],
+    'a current-format finding without its smallest fix': [{ ...finding('The upload is lost on a retry'), quality_profile: 'modern' }, /proportional_remediation: all four/],
+  };
+  for (const [name, [answer, reason]] of Object.entries(answers)) {
+    await t.test(name, (t) => {
+      const box = sandbox(t, { claude: `cat > "$HOME/prompt"\necho >> "$HOME/calls"\necho '${JSON.stringify({ findings: [answer] })}'` });
+      const result = box.run('anthropic', { mode: 'cli' });
+      assert.equal(result.status, 9);
+      assert.equal(result.meta.failure_class, 'parse');
+      assert.deepEqual(result.findings, []);
+      assert.equal(box.saved('calls'), '\n\n');
+      assert.match(box.saved('prompt'), reason);
+      assert.match(box.saved('prompt'), /Review this disposable fixture\./);
+    });
+  }
+});
 
 test('Codex reviews are read-only and offline whatever the user configured, and work outside a Git repository', { skip: windows }, (t) => {
   const box = sandbox(t, { codex: CODEX });

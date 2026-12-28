@@ -3,7 +3,7 @@
 // messages of Playwright's JSON reporter.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -15,13 +15,15 @@ const REFUTED = 'Error: finding condition: rendered boxes overlap\n\n\u001b[2mex
 const NO_ELEMENT = 'Error: AIVV probe selector must resolve before checking the runtime finding condition.\n\nexpect(locator).toBeVisible() failed\n\n> 20 |   await expect(subject)';
 const NO_PAGE = 'Error: page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:3000/\n\n  30 |   expect(overlap, "finding condition: rendered boxes overlap").toBeGreaterThan(0);';
 
-function playwrightTest({ status = 'passed', message, skip, projectName = '' }) {
+function playwrightTest({ status = 'passed', message, skip, projectName = '', failedFirst = false }) {
   const annotations = skip ? [{ type: 'skip', description: skip }] : [];
-  const error = message ? { message } : undefined;
+  const result = (status, retry, message) => ({
+    workerIndex: 0, status, duration: 10, error: message && { message }, errors: message ? [{ message }] : [], retry, startTime: '2026-11-05T20:45:00.000Z', annotations,
+  });
   return {
     timeout: 30000, annotations, expectedStatus: skip ? 'skipped' : 'passed', projectId: projectName, projectName,
-    results: [{ workerIndex: 0, status, duration: 10, error, errors: error ? [error] : [], retry: 0, startTime: '2026-11-05T20:45:00.000Z', annotations }],
-    status: { passed: 'expected', skipped: 'skipped', failed: 'unexpected' }[status],
+    results: failedFirst ? [result('failed', 0, REFUTED), result(status, 1, message)] : [result(status, 0, message)],
+    status: failedFirst ? 'flaky' : { passed: 'expected', skipped: 'skipped', failed: 'unexpected' }[status],
   };
 }
 
@@ -29,31 +31,35 @@ function project(t) {
   const target = mkdtempSync(path.join(os.tmpdir(), 'aivv-runtime-'));
   t.after(() => rmSync(target, { recursive: true, force: true }));
   const at = (name) => path.join(target, name);
+  const attempt = (...args) => spawnSync(process.execPath, [tool, ...args], { cwd: target, encoding: 'utf8' });
   const run = (...args) => {
-    const done = spawnSync(process.execPath, [tool, ...args], { cwd: target, encoding: 'utf8' });
+    const done = attempt(...args);
     assert.equal(done.status, 0, done.stderr);
     return JSON.parse(done.stdout);
   };
-  const review = (id) => {
+  const review = (id, finding = {}) => {
     const file = at(`${id}.json`);
     writeFileSync(file, JSON.stringify({
       id, target_project: target,
-      findings: [{ id: 'F001', fingerprint: 'a'.repeat(40), severity: 'MAJOR', category: 'code-bug', summary: 'Two boxes overlap in the viewport' }],
+      findings: [{ id: 'F001', fingerprint: 'a'.repeat(40), severity: 'MAJOR', category: 'code-bug', summary: 'Two boxes overlap in the viewport', ...finding }],
     }));
     return file;
   };
-  return { at, run, review };
+  // Writes the report of a run of this review's probe.
+  const play = (reviewFile, result, file = 'F001-overlap.spec.ts') => {
+    const [probe] = JSON.parse(readFileSync(run('emit', '--review', reviewFile).manifest_path, 'utf8')).probes;
+    writeFileSync(at('results.json'), JSON.stringify({
+      suites: [{ title: file, file, specs: [{ title: probe.test_title, file, tests: [playwrightTest(result)] }] }],
+    }));
+    return at('results.json');
+  };
+  return { at, attempt, run, review, play };
 }
 
-function ingest(t, result, { file = 'F001-overlap.spec.ts' } = {}) {
-  const { at, run, review } = project(t);
+function ingest(t, result, { file } = {}) {
+  const { run, review, play } = project(t);
   const reviewFile = review('2026-11-05T20-45-00');
-  const { manifest_path: manifest } = run('emit', '--review', reviewFile);
-  const [probe] = JSON.parse(readFileSync(manifest, 'utf8')).probes;
-  writeFileSync(at('results.json'), JSON.stringify({
-    suites: [{ title: file, file, specs: [{ title: probe.test_title, file, tests: [playwrightTest(result)] }] }],
-  }));
-  run('ingest', '--review', reviewFile, '--results', at('results.json'));
+  run('ingest', '--review', reviewFile, '--results', play(reviewFile, result, file));
   const { findings, warnings } = JSON.parse(readFileSync(reviewFile, 'utf8'));
   return { finding: findings[0], warnings };
 }
@@ -78,6 +84,32 @@ test('a probe that never reached its check neither confirms nor refutes', async 
       assert.equal(finding.epistemic_modes, undefined);
     });
   }
+});
+
+test('a probe that failed and then passed proves nothing', (t) => {
+  const { finding } = ingest(t, { status: 'passed', failedFirst: true });
+  assert.equal(finding.runtime_evidence.outcome, 'error');
+  assert.equal(finding.epistemic_modes, undefined);
+});
+
+test('a result is not recorded for a finding that changed since its probe was written', (t) => {
+  const { attempt, review, play } = project(t);
+  const id = '2026-11-05T20-45-00';
+  const results = play(review(id), { status: 'passed' });
+  const changed = review(id, { fingerprint: 'b'.repeat(40) });
+  const before = readFileSync(changed, 'utf8');
+  assert.match(attempt('ingest', '--review', changed, '--results', results).stderr, /fingerprint mismatch/);
+  assert.equal(readFileSync(changed, 'utf8'), before);
+});
+
+test('a result is not written through a link', { skip: process.platform === 'win32' }, (t) => {
+  const { at, attempt, review, play } = project(t);
+  const file = review('2026-11-05T20-45-00');
+  const results = play(file, { status: 'passed' });
+  symlinkSync(file, at('link.json'));
+  const before = readFileSync(file, 'utf8');
+  assert.match(attempt('ingest', '--review', at('link.json'), '--results', results).stderr, /symlinked review file/);
+  assert.equal(readFileSync(file, 'utf8'), before);
 });
 
 test('an unconfigured probe is recorded as skipped, with the reason it gave', (t) => {

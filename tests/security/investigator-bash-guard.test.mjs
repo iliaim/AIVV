@@ -51,6 +51,10 @@ for (const command of [
   "pwd",
   "git reset --hard",
   "git show --output=result.txt HEAD",
+  // Complete apart from the one option that writes a file.
+  "git --no-pager show --no-ext-diff --no-textconv --output=result.txt HEAD",
+  "git --no-pager log --no-ext-diff --no-textconv --output result.txt",
+  `${indexGit} diff --no-ext-diff --no-textconv --output=result.txt`,
   "git status --short",
   "git --no-pager status --short",
   "git --no-pager diff",
@@ -122,6 +126,9 @@ for (const command of [
   `${indexGit} grep -f patterns.txt`,
   `${indexGit} grep --textconv token`,
   `${indexGit} grep token -- /etc/passwd`,
+  // A path can also hide behind an option.
+  `${indexGit} ls-files -o --exclude-from=/etc/hosts`,
+  `${indexGit} ls-files -o -X/etc/hosts`,
   `${indexGit} grep -e -e /etc/passwd`,
   `${indexGit} grep token -- -e /etc/passwd`,
 ]) {

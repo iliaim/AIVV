@@ -295,9 +295,7 @@ function flattenPlaywrightResults(resultsJson) {
           file: testCase.file ?? next.file,
           results: Array.isArray(testCase.results) ? testCase.results : [],
           expectedStatus: testCase.expectedStatus,
-          annotations: Array.isArray(testCase.annotations) ? testCase.annotations : [],
-          outcome: typeof testCase.outcome === "function" ? undefined : testCase.outcome,
-          raw: testCase
+          annotations: Array.isArray(testCase.annotations) ? testCase.annotations : []
         });
       }
     }
@@ -319,7 +317,6 @@ function resultMessage(testCase, outcomeReason) {
     if (result.error?.message) messages.push(result.error.message);
     if (result.status) messages.push(`status:${result.status}`);
   }
-  if (testCase.outcome) messages.push(`outcome:${testCase.outcome}`);
   return stripVTControlCharacters([...new Set(messages)].join("; "));
 }
 
@@ -348,12 +345,6 @@ function classifyPlaywrightCase(testCase, polarity) {
   }
   if (hasExpectedFailureAnnotation(testCase)) {
     return { outcome: "error", message: resultMessage(testCase, "expected-failure annotation present") };
-  }
-  if (testCase.outcome === "flaky") {
-    return { outcome: "error", message: resultMessage(testCase, "flaky Playwright outcome") };
-  }
-  if (result.retry && result.retry !== 0) {
-    return { outcome: "error", message: resultMessage(testCase, `retry:${result.retry}`) };
   }
   const failures = [result.error, ...(result.errors ?? [])].map((error) => stripVTControlCharacters(error?.message ?? ""));
   if (result.status === "failed" && !failures.some((message) => PROBE_CHECK_RE.test(message))) {
