@@ -51,19 +51,18 @@ Part of [.aivv/standards/ui-ux/](README.md) (UX-001..007).
 ### UX-003: Forms must block a double submit while a request is in flight
 
 **Severity**: CRITICAL
-**Rationale**: Without a disabled state during submit, users double-click slow forms and create duplicate orders, payments, or records.
+**Rationale**: Users click again when a form is slow. Without a guard, that creates duplicate orders, payments or records.
 **Source**: https://www.bennadel.com/blog/4419-the-user-experience-ux-of-disabled-form-buttons.htm
 
-**The rule**: Any async-submitting form must disable its submit control (or otherwise guard against re-entry) until the request resolves.
+**The rule**: While a request is in flight, a second submit must do nothing. Disable the submit control, or give it `aria-disabled="true"` and return early in the submit handler; the second way keeps keyboard focus on the button. A server that ignores a repeated submission ID also satisfies this rule.
 
 **Code patterns to flag**:
-- `<button type="submit" onClick={submit}>` with no `disabled` coupled to a pending/loading state
-- `onSubmit={async (e) => { await api.post(...) }}` on a form with no `isSubmitting` tracked
-- A spinner appearing next to the button but the button itself is still clickable
+- An async submit handler with no pending state, no early return and no submission ID
+- A spinner next to a button that can still submit
 
 **Correct pattern**:
 ```jsx
-<button type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
+<button type="submit" disabled={isSubmitting}>
   {isSubmitting ? "Saving…" : "Save changes"}
 </button>
 ```

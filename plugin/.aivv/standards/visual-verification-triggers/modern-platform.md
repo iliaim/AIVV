@@ -220,17 +220,18 @@ Part of [.aivv/standards/visual-verification-triggers/](README.md). Modern web-p
 ### VVT-041: CSS native nesting (`& selector` inside a rule) — Baseline 2023 (Newly available since December 2023)
 
 **Pattern (diff-observable)**:
-- Content match: added CSS using native nesting syntax — selectors containing `&` (e.g., `.card { &:hover { ... } &__heading { ... } }`), nested at-rules (`@media (min-width: ...) { ... }` inside a regular rule), or `&` combinators
+- Content match: added CSS using native nesting syntax — selectors containing `&` (e.g., `.card { &:hover { ... } .heading { ... } }`), nested at-rules (`@media (min-width: ...) { ... }` inside a regular rule), or `&` combinators
 - File/path match: `**/*.css` (NOT `.scss` / `.sass` — those have preprocessor-nested for years; this trigger is for *native* CSS nesting in `.css` files). NOTE the diff-observable limit: a `.css` file may have been emitted by a build pipeline (PostCSS preset-env, esbuild, Lightning CSS) from a preprocessor source, in which case the runtime-cascade-difference concern still applies; the source-of-truth is the build config rather than the file extension alone.
 
 **Why runtime verification is needed**: Native CSS nesting compiles at runtime, not at build time. The compiled cascade may differ subtly from Sass/Less / PostCSS-nesting equivalents — specifically around specificity. The `&` parent reference takes on **the largest specificity in the parent selector list** (analogous to `:is()`): single-selector parent rules behave intuitively (`& > .child` inside `.parent { ... }` has the same specificity as `.parent > .child`), BUT multi-selector parent rules silently elevate specificity (e.g., `#a, .b { & i { ... } }` gives the nested `& i` rule specificity `1-0-1`, NOT `0-1-1`). Diffs converted from preprocessor-nested code lose the original concrete-selector form, which can change runtime computed styles in subtle ways.
 
 **What to verify externally**:
 - Computed styles match the preprocessor-compiled equivalent (if the nesting was a preprocessor → native migration)
+- `&__element` and `&-modifier` do not work in plain CSS: Sass joins them into one class name, native CSS drops the rule. Report them as a defect unless a preprocessor handles the file
 - Cascade interactions with other selectors hold (no specificity regression) — pay particular attention to nested rules under multi-selector parent rules (`.foo, .bar { & ... }`)
 - Non-supporting browsers fall back acceptably (or build pipeline auto-flattens for those targets)
 
-**Source**: https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_nesting/Nesting_and_specificity (Baseline 2023 — Newly available; `&` specificity = largest specificity in parent selector list, analogous to `:is()`)
+**Source**: https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Nesting/Using#concatenation_is_not_possible + https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_nesting/Nesting_and_specificity (Baseline 2023 — Newly available; `&` specificity = largest specificity in parent selector list, analogous to `:is()`)
 
 **See also**: **VVT-070** (`css-styling.md`) for CSS `@scope` at-rule — nesting inside `@scope` blocks is the idiomatic authoring pattern; the multi-selector parent specificity rule documented here propagates into `@scope` nested rules (verify nested-selector resolution under scope).
 

@@ -138,18 +138,17 @@ Part of [.aivv/standards/visual-design/](README.md).
 ### VD-LAYOUT-08: viewport units pitfalls (dvh / svh / lvh)
 
 **Severity**: MINOR
-**Rationale**: `100vh` on mobile includes the browser address bar in some states and not others — a "100vh" hero changes height when the user scrolls and the bar collapses. Modern units (`100dvh` = dynamic; `100svh` = small; `100lvh` = large) provide explicit behavior.
-**Source**: web.dev viewport-units — https://developer.mozilla.org/en-US/docs/Web/CSS/length#viewport-percentage_lengths
+**Rationale**: On phones, `100vh` is the height with the browser bars hidden, so the bottom of a `100vh` section is cut off while the bars show. It does not change as they move. `svh` is the height with the bars showing and `lvh` with them hidden. `dvh` follows the bars, so content resizes while the user scrolls.
+**Source**: https://web.dev/blog/viewport-units, https://drafts.csswg.org/css-values-4/#viewport-variants
 
-**The rule**: full-viewport-height surfaces use `dvh` (dynamic) for stable rendering, or `svh` (small viewport) for the conservative bound. Bare `vh` on mobile produces layout shift on bar collapse.
+**The rule**: use `svh` when a full-height section must always fit, and `dvh` only when the resize is wanted. `vh` is fine when nothing important sits at the bottom edge.
 
 **Code patterns to flag**:
-- `height: 100vh;` on hero / full-page sections (mobile bar shifts cause shift)
-- `min-height: 100vh` on full-page layout
+- `height: 100vh` on a section whose bottom edge holds a button or text
 
-**Correct pattern**: `height: 100dvh;` for full-viewport that follows the dynamic chrome.
+**Correct pattern**: `min-height: 100vh; min-height: 100svh;` (the first is for browsers without `svh`).
 
-**Quick-fix hint**: `100vh` declarations — consider `dvh` / `svh` migration.
+**Quick-fix hint**: for each `100vh`, check what sits at the bottom edge.
 
 ---
 

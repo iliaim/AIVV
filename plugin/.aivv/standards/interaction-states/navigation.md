@@ -46,13 +46,12 @@ Part of [.aivv/standards/interaction-states/](README.md) (IS-024..026).
 **Rationale**: Links that leave the application without indication surprise users — violating user-control (HEU-NN3) and Jakob's-Law convention (HEU-LUX-jakob, lives in `ux-heuristics/laws-of-ux/mental-models.md`).
 **Source**: https://www.nngroup.com/articles/external-links-new-windows/
 
-**The rule**: external links visually marked (icon, "External" label) and announced to assistive tech (`aria-label="External link"` or visually-hidden text). If opening in a new tab, communicate that.
+**The rule**: external links visually marked (icon, "External" label) and announced to assistive tech (visually hidden text). If opening in a new tab, communicate that.
 
 **Code patterns to flag**:
 - `<a href="https://other-domain.com">` with no external indicator
-- `target="_blank"` without `rel="noopener noreferrer"`
 - `target="_blank"` without indication ("opens in new tab")
 
-**Correct pattern**: `<a href={url} target="_blank" rel="noopener noreferrer" aria-label="External — opens in new tab">External link <ExternalIcon aria-hidden /></a>`.
+**Correct pattern**: `<a href={url} target="_blank">Billing docs<span className="sr-only"> (opens in new tab)</span> <ExternalIcon aria-hidden="true" /></a>`. An `aria-label` would replace the link text.
 
 **Quick-fix hint**: would the user be surprised when this link launches a new tab or leaves the app?

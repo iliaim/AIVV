@@ -101,7 +101,7 @@ Part of [.aivv/standards/ui-ux/](README.md). ARIA-APG and GOV.UK-pagination patt
 - `role="grid"` with every cell carrying `tabindex="0"` (defeats the single-tab-stop contract)
 - Arrow-key handler that updates DOM focus on Arrow keys but does NOT also move the `tabindex="0"` marker to the new cell (focus reverts on next Tab)
 - Missing Home/End handling (Arrow-only widgets fail screen-reader user expectations)
-- Arrow at the edge wraps to the opposite side (non-standard; APG specifies "focus does not move")
+- In a data grid, an arrow key at the edge wraps to the opposite side (APG: "focus does not move"; layout grids may wrap)
 - Grid container has its own `tabindex="0"` in addition to a cell (double tab stop)
 
 **Correct pattern** (roving-tabindex strategy):
@@ -110,18 +110,23 @@ function DataGrid({ rows }) {
   const numRows = rows.length;
   const numCols = rows[0]?.cells.length ?? 0;
   const [active, setActive] = useState({ row: 0, col: 0 });
+  const cells = useRef({});
+  const move = (next) => {
+    setActive(next);
+    cells.current[`${next.row}-${next.col}`]?.focus();
+  };
   const onKey = (e) => {
     const { row, col } = active;
     // Ctrl-modified branches MUST precede plain Home/End — plain branches
     // would otherwise match first and shadow the Ctrl-qualified behavior.
-    if      (e.key === "Home" && e.ctrlKey) setActive({ row: 0, col: 0 });
-    else if (e.key === "End"  && e.ctrlKey) setActive({ row: numRows - 1, col: numCols - 1 });
-    else if (e.key === "ArrowRight") setActive({ row, col: Math.min(col + 1, numCols - 1) });
-    else if (e.key === "ArrowLeft")  setActive({ row, col: Math.max(col - 1, 0) });
-    else if (e.key === "ArrowDown")  setActive({ row: Math.min(row + 1, numRows - 1), col });
-    else if (e.key === "ArrowUp")    setActive({ row: Math.max(row - 1, 0), col });
-    else if (e.key === "Home")       setActive({ row, col: 0 });
-    else if (e.key === "End")        setActive({ row, col: numCols - 1 });
+    if      (e.key === "Home" && e.ctrlKey) move({ row: 0, col: 0 });
+    else if (e.key === "End"  && e.ctrlKey) move({ row: numRows - 1, col: numCols - 1 });
+    else if (e.key === "ArrowRight") move({ row, col: Math.min(col + 1, numCols - 1) });
+    else if (e.key === "ArrowLeft")  move({ row, col: Math.max(col - 1, 0) });
+    else if (e.key === "ArrowDown")  move({ row: Math.min(row + 1, numRows - 1), col });
+    else if (e.key === "ArrowUp")    move({ row: Math.max(row - 1, 0), col });
+    else if (e.key === "Home")       move({ row, col: 0 });
+    else if (e.key === "End")        move({ row, col: numCols - 1 });
     else return;
     e.preventDefault();
   };
@@ -130,7 +135,9 @@ function DataGrid({ rows }) {
       {rows.map((r, ri) => (
         <div role="row" key={ri}>
           {r.cells.map((c, ci) => (
-            <div role="gridcell"
+            <div role="gridcell" key={ci}
+                 ref={(el) => { cells.current[`${ri}-${ci}`] = el; }}
+                 onFocus={() => setActive({ row: ri, col: ci })}
                  tabIndex={ri === active.row && ci === active.col ? 0 : -1}>
               {c}
             </div>

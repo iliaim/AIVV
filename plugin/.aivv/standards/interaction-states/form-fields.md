@@ -109,7 +109,7 @@ Part of [.aivv/standards/interaction-states/](README.md) (IS-006..012).
 - `<input type="password">` with no associated show/hide control
 - Show/hide implemented as click-only (no keyboard handler) or with no aria-label
 
-**Correct pattern**: `<button aria-pressed={showing} onClick={toggle} aria-label="Show password">👁</button>` adjacent to input.
+**Correct pattern**: `<button type="button" aria-pressed={showing} onClick={toggle} aria-label="Show password">👁</button>` adjacent to input. Without `type="button"` the toggle submits the form.
 
 **Quick-fix hint**: a user with a complex password — can they verify it before submitting?
 

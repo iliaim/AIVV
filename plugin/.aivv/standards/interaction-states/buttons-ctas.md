@@ -8,14 +8,14 @@ Part of [.aivv/standards/interaction-states/](README.md) (IS-001..005).
 **Rationale**: A button that triggers an async operation but doesn't visually change during the operation produces user repeat-clicks (multi-submit), perceived bugs, and visibility-of-system-status violations (HEU-NN1).
 **Source**: https://www.nngroup.com/articles/visibility-system-status/ + Apple HIG buttons + Material Design progress indicators
 
-**The rule**: every `onClick` handler that calls `await` (or returns a Promise) must surface that pending state visibly — spinner inline, button text swap, `aria-busy="true"`, or a sibling progress indicator.
+**The rule**: every `onClick` handler that calls `await` (or returns a Promise) must surface that pending state visibly — spinner inline, button text swap, or a sibling progress indicator.
 
 **Code patterns to flag**:
 - `<button onClick={async () => { await save(); }}>` with no `disabled={loading}` or pending visual
 - Form submission that fires async without disabling submit
 - Buttons with an `isLoading` / `pending` prop wired but no UI consuming it
 
-**Correct pattern**: `<button disabled={loading} aria-busy={loading}>{loading ? <Spinner /> : "Save"}</button>` (or framework equivalent).
+**Correct pattern**: `<button disabled={loading}>{loading && <Spinner aria-hidden="true" />} {loading ? "Saving…" : "Save"}</button>` (or framework equivalent). A button that shows only a spinner loses its accessible name.
 
 **Quick-fix hint**: from each async handler, trace forward: does any UI element render differently while the await is pending?
 

@@ -160,11 +160,12 @@ Rules in this subfile are conversion-rate-and-UX-oriented (cart abandonment, fri
 **Rationale**: Per web.dev/learn/forms/payment, `inputmode="numeric"` shows the optimized numeric on-screen keyboard on mobile devices for card-number and security-code fields. This is distinct from `type="number"` (which adds spinner controls and rejects spaces — incorrect for card numbers that users often paste with spaces). `inputmode` only affects the on-screen keyboard; the input remains a `type="text"` for spaces / paste tolerance.
 **Source**: https://web.dev/learn/forms/payment (WebFetch-verified 2026-05-11: "Use inputmode=\"numeric\" for the card number and security code fields to show an optimized on-screen keyboard for entering numbers"; "use pattern=\"[0-9 ]+\" to allow spaces" for card-number)
 
-**The rule**: Card-number, security-code (CVV), expiry, postal-code, and other numeric-only checkout inputs should carry `inputmode="numeric"` for mobile keyboard optimization. Use `type="text"` (not `type="number"`) so users can paste card numbers with spaces from password managers or card-storage apps.
+**The rule**: Card-number and security-code (CVV) inputs carry `inputmode="numeric"`. Use it on a postal code only when the form accepts nothing but an all-digit format such as a US ZIP code: UK, Canadian, Dutch and Irish postcodes contain letters, which the numeric keyboard lacks. Use `type="text"` (not `type="number"`) so users can paste card numbers with spaces from password managers or card-storage apps.
 
 **Code patterns to flag**:
 - `<input type="number">` for card number (rejects pasted "4242 4242 4242 4242" format with spaces)
-- Card-number / CVV / postal-code inputs without `inputmode="numeric"`
+- Card-number or CVV inputs without `inputmode="numeric"`
+- `inputmode="numeric"` on a postcode field that can receive an address with letters in the postcode
 - Card-number input with `pattern="[0-9]+"` (no space) — blocks valid paste from card-on-file apps that store with separator spaces
 
 **Correct pattern**:
@@ -176,7 +177,7 @@ Rules in this subfile are conversion-rate-and-UX-oriented (cart abandonment, fri
        required />
 ```
 
-**Quick-fix hint**: Replace `type="number"` with `type="text" inputmode="numeric"` on card-number/CVV/postal-code inputs; allow spaces in `pattern`.
+**Quick-fix hint**: Replace `type="number"` with `type="text" inputmode="numeric"` on card-number and CVV inputs; allow spaces in `pattern`.
 
 **See also**: UX-034 (shipping/billing mode prefix + `autocomplete="off"` anti-pattern); A11Y-061 (cc-* token enumeration authority per WCAG 1.3.5); **VVT-055** (`visual-verification-triggers/state-interaction.md`) — runtime-verification trigger for `inputmode` changes broadly; this rule defines the payment-specific policy, VVT-055 flags when code changes warrant runtime verification (real-device virtual-keyboard layout test, paste-path validation gap, type-vs-inputmode separation).
 

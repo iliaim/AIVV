@@ -15,7 +15,7 @@ For exact rule IDs per file, run `node <plugin>/tools/standards-lookup.mjs --fam
 | [responsive-touch.md](responsive-touch.md) | Responsive & touch (viewport, hit area) |
 | [ux-microcopy.md](ux-microcopy.md) | UX-lens microcopy (the full `MC-*` catalog is in [`microcopy/`](../microcopy/README.md)) |
 | [data-performance.md](data-performance.md) | Data UX & performance-UX (URL state, LCP, alt text, infinite scroll, responsive tables) |
-| [progressive-enhancement.md](progressive-enhancement.md) | Progressive enhancement (form action, forward-looking errors, silent retry) |
+| [progressive-enhancement.md](progressive-enhancement.md) | Progressive enhancement (form action, error wording, safe retry) |
 | [checkout-payment.md](checkout-payment.md) | Checkout & payment (Baymard checkout usability, web.dev forms, NN/g error messages) |
 | [tables-pagination.md](tables-pagination.md) | Data tables & pagination (ARIA APG Grid, W3C Table pattern, MDN aria-sort, GOV.UK pagination) |
 | [search-filter-status.md](search-filter-status.md) | Search inputs, filter grouping & status messages (MDN `<search>`, WCAG 4.1.3, ARIA APG checkbox-mixed, W3C WAI forms grouping) |

@@ -2542,7 +2542,7 @@
       "rule_id": "UX-036",
       "title": "Preserve entered form data on validation failure",
       "file": ".aivv/standards/ui-ux/checkout-payment.md",
-      "line": 185,
+      "line": 186,
       "family": "ui-ux"
     },
     {
@@ -2626,28 +2626,28 @@
       "rule_id": "UX-004",
       "title": "Validate on blur, show errors inline next to the field",
       "file": ".aivv/standards/ui-ux/forms.md",
-      "line": 75,
+      "line": 74,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-005",
       "title": "Error messages must be specific, plain-language, and actionable",
       "file": ".aivv/standards/ui-ux/forms.md",
-      "line": 100,
+      "line": 99,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-006",
       "title": "Use the `autocomplete` attribute on standard fields",
       "file": ".aivv/standards/ui-ux/forms.md",
-      "line": 132,
+      "line": 131,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-007",
       "title": "Mark optional fields, or all-required-by-default",
       "file": ".aivv/standards/ui-ux/forms.md",
-      "line": 157,
+      "line": 156,
       "family": "ui-ux"
     },
     {
@@ -2687,7 +2687,7 @@
     },
     {
       "rule_id": "UX-029",
-      "title": "Transient errors should attempt silent auto-retry before surfacing to the user",
+      "title": "Retry failed reads; retry a write only when repeating it is safe",
       "file": ".aivv/standards/ui-ux/progressive-enhancement.md",
       "line": 61,
       "family": "ui-ux"
@@ -2794,14 +2794,14 @@
       "rule_id": "UX-040",
       "title": "Pagination wraps in `<nav aria-label=\"Pagination\">` with `aria-current=\"page\"` on the active page",
       "file": ".aivv/standards/ui-ux/tables-pagination.md",
-      "line": 164,
+      "line": 171,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-041",
       "title": "Previous / Next pagination links use `rel=\"prev\"` / `rel=\"next\"` + visually-hidden \"page\" suffix for screen-reader clarity",
       "file": ".aivv/standards/ui-ux/tables-pagination.md",
-      "line": 194,
+      "line": 201,
       "family": "ui-ux"
     },
     {
@@ -3466,63 +3466,63 @@
       "rule_id": "VD-LAYOUT-09",
       "title": "CSS Logical Properties for i18n",
       "file": ".aivv/standards/visual-design/layout.md",
-      "line": 156,
+      "line": 155,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-LAYOUT-10",
       "title": "Sticky positioning context awareness",
       "file": ".aivv/standards/visual-design/layout.md",
-      "line": 175,
+      "line": 174,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-LAYOUT-11",
       "title": "Scrollbar gutter stability",
       "file": ".aivv/standards/visual-design/layout.md",
-      "line": 193,
+      "line": 192,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-LAYOUT-12",
       "title": "Z-index scale, not magic numbers",
       "file": ".aivv/standards/visual-design/layout.md",
-      "line": 211,
+      "line": 210,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-LAYOUT-13",
       "title": "Overflow hidden vs clip",
       "file": ".aivv/standards/visual-design/layout.md",
-      "line": 230,
+      "line": 229,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-LAYOUT-14",
       "title": "Print stylesheet basics",
       "file": ".aivv/standards/visual-design/layout.md",
-      "line": 248,
+      "line": 247,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-LAYOUT-15",
       "title": "Safe-area-inset for notched devices",
       "file": ".aivv/standards/visual-design/layout.md",
-      "line": 266,
+      "line": 265,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-LAYOUT-16",
       "title": "Grid fallback for older browsers (when applicable)",
       "file": ".aivv/standards/visual-design/layout.md",
-      "line": 284,
+      "line": 283,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-LAYOUT-17",
       "title": "Avoid fixed pixel breakpoints",
       "file": ".aivv/standards/visual-design/layout.md",
-      "line": 308,
+      "line": 307,
       "family": "visual-design"
     },
     {
@@ -4159,7 +4159,7 @@
       "rule_id": "VVT-042",
       "title": "CSS `content-visibility` property (`auto`, `hidden`, `visible`)",
       "file": ".aivv/standards/visual-verification-triggers/modern-platform.md",
-      "line": 241,
+      "line": 242,
       "family": "visual-verification-triggers"
     },
     {
