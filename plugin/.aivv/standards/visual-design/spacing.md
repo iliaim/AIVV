@@ -21,20 +21,19 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 ---
 
-### VD-SPACE-02: Vertical rhythm via line-height not margin
+### VD-SPACE-02: Vertical spacing from the parent, not from the children
 
 **Severity**: POLISH
-**Rationale**: Stacking margin between paragraphs achieves rhythm but is brittle (margin collapse, conflicts with `gap`). Line-height-based rhythm — body line-height drives implicit vertical rhythm — is more robust.
+**Rationale**: Margins on the children collapse, add up with `gap`, and go wrong when an item is added, hidden or moved. Spacing set on the parent does not.
 **Source**: Refactoring UI Ch.4 spacing — https://www.refactoringui.com/
 
 **The rule**: prefer `gap` on flex/grid parents over `margin-bottom` on children for vertical stacking. When `margin` is needed for rhythm, use it consistently (single direction, no conflicting `margin-top` + `margin-bottom` pairs).
 
 **Code patterns to flag**:
 - `<div className="space-y-4">` mixed with explicit `margin-top` on children (double-spacing)
-- `.stack > * + * { margin-top: 1rem; }` adjacent-sibling reset (works but fragile under sort/filter)
 - `<p>` children with both `margin-top` AND `margin-bottom` (collapse-dependent)
 
-**Correct pattern**: parent: `gap-4` on flex/grid, OR `space-y-4` (Tailwind); children: no individual margin.
+**Correct pattern**: parent: `gap-4` on flex/grid. Where `gap` cannot be used, `space-y-4` or `.stack > * + * { margin-top: 1rem }` (the same technique); children have no margin of their own.
 
 **Quick-fix hint**: when refactoring stack-spacing, prefer `gap` on the parent.
 

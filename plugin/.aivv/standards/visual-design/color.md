@@ -121,7 +121,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 ### VD-COLOR-07: Gradient stop choice
 
 **Severity**: POLISH
-**Rationale**: Two-stop gradients between adjacent-hue colors produce "muddy" intermediate colors (e.g., red→green muddles through brown). Stops in HCL or LCH color space, or multi-stop gradients through neutral, avoid the muddy midpoint.
+**Rationale**: Two-stop gradients between distant hues produce "muddy" intermediate colors (e.g., red→green muddles through brown). Stops in HCL or LCH color space, or multi-stop gradients through neutral, avoid the muddy midpoint.
 **Source**: web.dev color-spaces-and-functions — https://www.w3.org/TR/css-color-4/
 
 **The rule**: multi-stop gradients between distinct hues use intermediate stops or LCH/Oklch interpolation to avoid muddy midpoints.
@@ -171,7 +171,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 **Code patterns to flag**:
 - New token pair introduced without contrast-pair documentation
 - Theme override that swaps one token of a pair without re-validating
-- Custom color combinations in component code (`text-gray-400` on `bg-white` = ~3:1, fails 4.5)
+- Custom color combinations in component code (`text-gray-400` on `bg-white` = about 2.5:1, fails 4.5)
 
 **Correct pattern**: design-system docs list contrast ratios for token pairs; new pairs validated before merge.
 

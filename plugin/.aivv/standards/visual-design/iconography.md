@@ -45,19 +45,19 @@ Part of [.aivv/standards/visual-design/](README.md).
 ### VD-ICON-03: Accessible icon-only buttons (defer-to A11Y-021 + A11Y-026 + A11Y-027)
 
 **Severity**: MINOR
-**Rationale**: Icon-only buttons without an accessible name are invisible to screen readers. `aria-label` or `aria-labelledby` is required. The WCAG-compliance variants live at A11Y-021 (lives in `accessibility/images-media.md` — inline SVG accessible naming), A11Y-026 + A11Y-027 (live in `accessibility/aria/fundamentals.md` — `aria-label`/`aria-labelledby` valid target + Label-in-Name); VD-ICON-03 surfaces the aesthetic+accessibility intersection.
+**Rationale**: Icon-only buttons without an accessible name are invisible to screen readers. The name can come from `aria-label`, `aria-labelledby`, visually hidden text in the button, or the `alt` of an image in it. The WCAG-compliance variants live at A11Y-021 (lives in `accessibility/images-media.md` — inline SVG accessible naming), A11Y-026 + A11Y-027 (live in `accessibility/aria/fundamentals.md` — `aria-label`/`aria-labelledby` valid target + Label-in-Name); VD-ICON-03 surfaces the aesthetic+accessibility intersection.
 **Source**: MDN ARIA button role — https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/button_role (cross-reference: ARIA APG button pattern)
 
-**The rule**: every icon-only `<button>` has an accessible name via `aria-label`. Defer-to A11Y-021 (in `accessibility/images-media.md`) / A11Y-026 + A11Y-027 (in `accessibility/aria/fundamentals.md`) for the compliance variants (all MAJOR severity).
+**The rule**: every icon-only `<button>` has an accessible name. Defer-to A11Y-021 (in `accessibility/images-media.md`) / A11Y-026 + A11Y-027 (in `accessibility/aria/fundamentals.md`) for the compliance variants (all MAJOR severity).
 
 **Code patterns to flag**:
-- `<button><CloseIcon /></button>` without aria-label
+- `<button><CloseIcon /></button>` with no name from any of these sources
 - `<button aria-label=""><Icon /></button>` (empty)
-- `<button title="Close"><CloseIcon /></button>` (title alone isn't enough for screen readers)
+- `<button title="Close"><CloseIcon /></button>`: the title does name the button, but touch and keyboard users never see it (POLISH)
 
 **Correct pattern**: `<button aria-label="Close dialog"><CloseIcon /></button>`.
 
-**Quick-fix hint**: every icon-only button needs aria-label — quick grep.
+**Quick-fix hint**: list the icon-only buttons and find the name of each.
 
 ---
 
@@ -124,7 +124,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 **The rule**: decorative icons (icons whose meaning is fully captured by adjacent text) carry `aria-hidden="true"` to suppress duplicate screen-reader announcement.
 
 **Code patterns to flag**:
-- `<Icon>` next to label text without `aria-hidden="true"` (assistive tech announces "image" plus label)
+- An inline `<svg>` next to label text without `aria-hidden="true"`. Check the icon library first: lucide-react and Heroicons set it themselves
 - Bullet / star / arrow icons rendered as SVG without `aria-hidden`
 
 **Correct pattern**: `<Icon aria-hidden="true" />` next to descriptive text label.

@@ -42,7 +42,7 @@ These route to `visual-verification-triggers/` triggers and `runtime-visual.md` 
 | web.dev | https://web.dev/ | CSS modern features (Learn courses), performance-conscious motion, responsive |
 | MDN | https://developer.mozilla.org/ | CSS reference (Logical Properties, aspect-ratio, gap, color, font-display, etc.) |
 | Material Symbols | https://fonts.google.com/icons | Icon family guidance |
-| W3C TR | https://www.w3.org/TR/css-color-4/ | CSS Color Module Level 4 (modern color syntax — color-mix, lab, oklch) |
+| W3C TR | https://www.w3.org/TR/css-color-4/ | CSS Color Module Level 4 (`lab()`, `oklch()`; `color-mix()` is in Level 5) |
 | WebKit blog | https://webkit.org/blog/7929/designing-websites-for-iphone-x/ | Safe-area-inset / notched-device viewport (canonical introduction) |
 | Smashing Magazine | https://www.smashingmagazine.com/2015/01/designing-for-print-with-css/ | Print-stylesheet conventions |
 

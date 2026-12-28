@@ -41,7 +41,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 ### VD-LAYOUT-03: aspect-ratio over padding hacks
 
 **Severity**: POLISH
-**Rationale**: The classic 16:9 ratio achieved via `padding-bottom: 56.25%` works but is opaque. Modern `aspect-ratio` property is direct and supports `min-`/`max-` prefixes.
+**Rationale**: The classic 16:9 ratio achieved via `padding-bottom: 56.25%` works but is opaque. The `aspect-ratio` property says what it means.
 **Source**: MDN aspect-ratio — https://developer.mozilla.org/en-US/docs/Web/CSS/aspect-ratio
 
 **The rule**: aspect-locked containers (video, hero images, cards with image headers) use `aspect-ratio` property over `padding-bottom` hacks.
@@ -120,7 +120,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 ### VD-LAYOUT-07: clamp() for fluid type/space
 
 **Severity**: POLISH
-**Rationale**: Stepped breakpoints (`text-base` mobile, `text-lg` desktop) feel jumpy. `clamp(min, preferred-vw, max)` interpolates smoothly with viewport — `font-size: clamp(1rem, 1rem + 1vw, 2rem)` flows from 16px (mobile) to 32px (large desktop) without breakpoint discontinuity.
+**Rationale**: Stepped breakpoints (`text-base` mobile, `text-lg` desktop) feel jumpy. `clamp(min, preferred-vw, max)` interpolates smoothly with viewport — `font-size: clamp(1rem, 1rem + 1vw, 2rem)` gives 19.75px at a width of 375px and 32px from 1600px on, without jumps.
 **Source**: web.dev min-max-clamp — https://web.dev/articles/min-max-clamp
 
 **The rule**: heading sizes, hero typography, section padding — values that should grow continuously with viewport — use `clamp()` over stepped breakpoint declarations.
@@ -174,18 +174,18 @@ Part of [.aivv/standards/visual-design/](README.md).
 ### VD-LAYOUT-10: Sticky positioning context awareness
 
 **Severity**: POLISH
-**Rationale**: `position: sticky` only sticks within its scrolling-ancestor container. An element nested inside `overflow: hidden` won't stick visibly. Common confusion when nav-stick fails because a parent container clips it.
+**Rationale**: A sticky element sticks to its nearest ancestor with `overflow: hidden`, `auto` or `scroll`, even when that ancestor never scrolls. A wrapper with `overflow: hidden` therefore stops a header from sticking to the page.
 **Source**: MDN position sticky — https://developer.mozilla.org/en-US/docs/Web/CSS/position
 
-**The rule**: `position: sticky` elements verify their scroll-context ancestor does not have `overflow: hidden` (or any clipping property) that would obscure the sticky behavior.
+**The rule**: between a `position: sticky` element and the container that should scroll, no ancestor has `overflow: hidden`, `auto` or `scroll`. `overflow: clip` clips without this effect.
 
 **Code patterns to flag**:
-- `position: sticky; top: 0;` on element nested 3 levels inside `overflow: auto` containers (works) vs `overflow: hidden` containers (doesn't stick visibly)
-- Sticky table header inside `overflow-x: auto` (works horizontally but not vertically as expected)
+- `position: sticky; top: 0;` inside a wrapper that has `overflow: hidden` only to clip its content
+- A sticky table header inside `overflow-x: auto` that should stick to the page (it sticks to that box)
 
-**Correct pattern**: sticky elements within deliberately-scrolling containers; verify no clipping ancestor.
+**Correct pattern**: `overflow: clip` on the wrapper, or the sticky element outside it.
 
-**Quick-fix hint**: `position: sticky` — trace scroll-ancestor; check for `overflow: hidden`.
+**Quick-fix hint**: `position: sticky` — check every ancestor for `overflow`.
 
 ---
 
@@ -265,18 +265,18 @@ Part of [.aivv/standards/visual-design/](README.md).
 ### VD-LAYOUT-15: Safe-area-inset for notched devices
 
 **Severity**: MINOR
-**Rationale**: iOS-notched devices reserve viewport edges for system UI (status bar, home indicator). Content placed flush to viewport edges via `padding: 0` gets clipped or obscured. `env(safe-area-inset-*)` exposes these bounds.
+**Rationale**: With `viewport-fit=cover` the page also covers the area of the notch and the home indicator, and content at the edge is hidden behind them. `env(safe-area-inset-*)` gives their size. Without `cover`, the browser keeps the page out of that area.
 **Source**: web.dev safe-area-inset — https://webkit.org/blog/7929/designing-websites-for-iphone-x/
 
-**The rule**: full-viewport-width layouts (PWAs, mobile apps, full-bleed sections) include safe-area-inset padding on top / bottom / sides.
+**The rule**: a page with `viewport-fit=cover` adds `env(safe-area-inset-*)` to the padding of everything that touches an edge of the screen.
 
 **Code patterns to flag**:
-- PWA manifest with `display: fullscreen` and no safe-area padding
-- Mobile-web full-screen views (`100vw` width, `0` padding) on iOS
+- `viewport-fit=cover` in the viewport meta tag and no `env(safe-area-inset-*)` in the CSS
+- On such a page, a fixed bar with `bottom: 0` and no `env(safe-area-inset-bottom)`
 
 **Correct pattern**: `padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);` + meta `viewport-fit=cover`.
 
-**Quick-fix hint**: PWAs / full-bleed sections — verify safe-area-inset use.
+**Quick-fix hint**: search `viewport-fit=cover`, then `safe-area-inset`.
 
 ---
 
@@ -307,7 +307,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 ### VD-LAYOUT-17: Avoid fixed pixel breakpoints
 
 **Severity**: POLISH
-**Rationale**: Fixed breakpoints (`@media (min-width: 1024px)`) ignore user font-size preferences. A user who bumps default font from 16px → 20px should see "desktop" layout at a smaller actual viewport. Em-based breakpoints respect this.
+**Rationale**: Fixed breakpoints (`@media (min-width: 1024px)`) ignore user font-size preferences. With a larger default font, the desktop layout should start at a larger width, because its text needs more room: `64em` is 1024px at a 16px default and 1280px at 20px.
 **Source**: web.dev em-rem-vh-vw — https://developer.mozilla.org/en-US/docs/Web/CSS/length
 
 **The rule**: media-query breakpoints prefer `em` units over `px` — `@media (min-width: 64em)` over `@media (min-width: 1024px)`. The breakpoint adapts to user font-size.

@@ -3536,77 +3536,77 @@
       "rule_id": "VD-MOTION-02",
       "title": "Easing curves, not linear",
       "file": ".aivv/standards/visual-design/motion.md",
-      "line": 24,
+      "line": 23,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-MOTION-03",
       "title": "prefers-reduced-motion (defer-to A11Y-033)",
       "file": ".aivv/standards/visual-design/motion.md",
-      "line": 43,
+      "line": 41,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-MOTION-04",
       "title": "GPU-only animated properties",
       "file": ".aivv/standards/visual-design/motion.md",
-      "line": 69,
+      "line": 67,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-MOTION-05",
       "title": "will-change overuse",
       "file": ".aivv/standards/visual-design/motion.md",
-      "line": 90,
+      "line": 88,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-MOTION-06",
       "title": "Animation jank from layout-triggering CSS",
       "file": ".aivv/standards/visual-design/motion.md",
-      "line": 108,
+      "line": 106,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-MOTION-07",
       "title": "Animation fill-mode correctness",
       "file": ".aivv/standards/visual-design/motion.md",
-      "line": 128,
+      "line": 126,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-MOTION-08",
       "title": "Spring / physics-based motion",
       "file": ".aivv/standards/visual-design/motion.md",
-      "line": 147,
+      "line": 144,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-MOTION-09",
       "title": "Sequential motion choreography",
       "file": ".aivv/standards/visual-design/motion.md",
-      "line": 166,
+      "line": 163,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-MOTION-10",
       "title": "Hover transition coverage",
       "file": ".aivv/standards/visual-design/motion.md",
-      "line": 184,
+      "line": 181,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-MOTION-11",
       "title": "Loading-state motion ergonomics",
       "file": ".aivv/standards/visual-design/motion.md",
-      "line": 202,
+      "line": 199,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-MOTION-12",
       "title": "Auto-advance / carousel motion ethics",
       "file": ".aivv/standards/visual-design/motion.md",
-      "line": 221,
+      "line": 218,
       "family": "visual-design"
     },
     {
@@ -3618,7 +3618,7 @@
     },
     {
       "rule_id": "VD-SPACE-02",
-      "title": "Vertical rhythm via line-height not margin",
+      "title": "Vertical spacing from the parent, not from the children",
       "file": ".aivv/standards/visual-design/spacing.md",
       "line": 24,
       "family": "visual-design"
@@ -3627,56 +3627,56 @@
       "rule_id": "VD-SPACE-03",
       "title": "Padding inside, margin between",
       "file": ".aivv/standards/visual-design/spacing.md",
-      "line": 43,
+      "line": 42,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-SPACE-04",
       "title": "Touch target minimums",
       "file": ".aivv/standards/visual-design/spacing.md",
-      "line": 62,
+      "line": 61,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-SPACE-05",
       "title": "Whitespace as visual grouping",
       "file": ".aivv/standards/visual-design/spacing.md",
-      "line": 80,
+      "line": 79,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-SPACE-06",
       "title": "Asymmetric padding for visual weight",
       "file": ".aivv/standards/visual-design/spacing.md",
-      "line": 98,
+      "line": 97,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-SPACE-07",
       "title": "Negative space in compositions",
       "file": ".aivv/standards/visual-design/spacing.md",
-      "line": 116,
+      "line": 115,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-SPACE-08",
       "title": "Spacing-token consumption consistency",
       "file": ".aivv/standards/visual-design/spacing.md",
-      "line": 135,
+      "line": 134,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-SPACE-09",
       "title": "Optical alignment vs mathematical alignment",
       "file": ".aivv/standards/visual-design/spacing.md",
-      "line": 154,
+      "line": 153,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-SPACE-10",
       "title": "Layout breakpoint spacing scales",
       "file": ".aivv/standards/visual-design/spacing.md",
-      "line": 172,
+      "line": 171,
       "family": "visual-design"
     },
     {
@@ -3725,42 +3725,42 @@
       "rule_id": "VD-TYPE-07",
       "title": "Variable-font axes vs static-weight files",
       "file": ".aivv/standards/visual-design/typography.md",
-      "line": 122,
+      "line": 121,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-TYPE-08",
       "title": "Optical line length 45-75ch",
       "file": ".aivv/standards/visual-design/typography.md",
-      "line": 140,
+      "line": 139,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-TYPE-09",
       "title": "text-wrap balance / pretty",
       "file": ".aivv/standards/visual-design/typography.md",
-      "line": 159,
+      "line": 158,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-TYPE-10",
       "title": "Numeric and tabular figures",
       "file": ".aivv/standards/visual-design/typography.md",
-      "line": 177,
+      "line": 176,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-TYPE-11",
       "title": "Heading hierarchy weight + size",
       "file": ".aivv/standards/visual-design/typography.md",
-      "line": 196,
+      "line": 195,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-TYPE-12",
       "title": "Hyphenation control",
       "file": ".aivv/standards/visual-design/typography.md",
-      "line": 215,
+      "line": 214,
       "family": "visual-design"
     },
     {
