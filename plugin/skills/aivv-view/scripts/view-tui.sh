@@ -138,6 +138,9 @@ case "${1:-}" in
       echo "aivv-tui: finding '$finding_id' has no file reference" >&2
       exit 0
     fi
+    # The record may come from the reviewed project, and vi runs "+text" and "-ctext" as commands.
+    if [[ "$line" =~ ^[0-9]+ ]]; then line="${BASH_REMATCH[0]}"; else line=""; fi
+    case "$file" in [-+]*) file="./$file" ;; esac
     # Split $EDITOR on spaces so multi-word values like "emacsclient -nw" or "code --wait" work.
     # Then detect VS Code-class editors that use --goto file:line instead of +line file.
     read -ra ed_arr <<< "${EDITOR:-vi}"
