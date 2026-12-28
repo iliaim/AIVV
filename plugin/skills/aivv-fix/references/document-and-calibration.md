@@ -42,24 +42,10 @@ For every `FixSession.source == "review_id"` write, also persist the originating
 review id in `source_review_id` even when the incoming argument was stored as
 `review_id` or `source_argument`. `source_review_id` is the canonical viewer/join
 key; `review_id` may be preserved for backward compatibility, but it is not a
-substitute. Before the durable fix-log write, materialize the candidate fix log
-to a temp JSON file and run:
+substitute. Save every version of the fix log with `publish-fix-log`, as
+[fix-log-contract.md](fix-log-contract.md) describes.
 
-```bash
-node "$AIVV_ROOT/tools/pre-write-validator.mjs" --fix-log <candidate-fix-log.json> \
-  --context "$storage_context_file" --new
-```
-
-Use `--new` only for the initial `in-progress` fix-log write. For each later
-update, validate with `--fix-log <candidate-fix-log.json> --context
-"$storage_context_file" --update`. The validator reads the persisted
-`fix-<invocation_id>.json` itself through the storage helper. This checks that
-the invocation ID and authorized scope stay fixed and retry count and
-append-only history cannot be reset or rewritten. A legacy in-progress log
-without these fields cannot safely resume; start a new top-level invocation
-from its original selected findings.
-
-If the validator returns non-pass, repair the candidate before writing. Do not use legacy `review_id` or `source_argument` as a substitute for `source_review_id` on new review-sourced fix logs; once a change is recorded, and always before `status: "completed"`, the log must also carry nonempty `findings_addressed[]` and nonempty `changes_summary[]`, with unambiguous bidirectional normalized ID coverage: every `changes_summary[].finding_id` must join to `findings_addressed[]`, every addressed finding must have at least one matching `changes_summary[]` entry, and ambiguous normalization collisions across `findings_addressed[]` and `changes_summary[].finding_id` must halt before write.
+If the command refuses the log, correct every problem that it lists and run it again. Do not use legacy `review_id` or `source_argument` as a substitute for `source_review_id` on new review-sourced fix logs. When the run ends, every `changes_summary[].finding_id` must be in `findings_addressed[]` (a derived finding may be there through its parent), and every addressed finding needs at least one `changes_summary[]` entry, for itself or for a finding derived from it.
 
 Historical logs are not rewritten in place by compatibility tooling. Use `node "$AIVV_ROOT/tools/state-compat-index.mjs" --context "$storage_context_file" --state-dir "<state_dir>" --output "<state_dir>/compat-index.json"` to derive safe read-side proposals: missing/prefixed fix-log `source_review_id`, review-log `fix_invocation_id` when exactly one fix log joins to the review, and deterministic finding fingerprints. If multiple fix logs join to one review, the helper records the `fix_invocation_id` gap as `unsafe` instead of guessing.
 

@@ -169,13 +169,9 @@
     },
     "context": {
       "type": "object",
-      "description": "Optional structured context for calibration records. For B4 challenge_budget_exhausted records this may include write_intent_risk, detector_verdicts, batches_skipped_safe, and batches_halted_risky.",
+      "description": "Optional structured context for calibration records. For B4 challenge_budget_exhausted records this may include write_intent_risk, batches_skipped_safe, and batches_halted_risky.",
       "properties": {
         "write_intent_risk": {"type": "boolean"},
-        "detector_verdicts": {
-          "type": "array",
-          "items": {"type": "string"}
-        },
         "batches_skipped_safe": {
           "type": "array",
           "items": {"type": "string"}
@@ -190,11 +186,11 @@
     "validator_check": {
       "type": "string",
       "enum": ["jq-parses", "schema-coherence", "line-cite-valid", "shell-syntax-valid"],
-      "description": "Which Step 5.4 sub-check caught the defect. Required on `pre_write_validator_caught` records. (There is deliberately no `count-matches-enumeration` sub-check — count-vs-enumeration drift is addressed by eliminating bare-count-in-prose at authoring time, not by deterministic validation.)"
+      "description": "Which Step 5.4 sub-check caught the defect; `line-cite-valid` occurs only in older records. Required on `pre_write_validator_caught` records. (There is deliberately no `count-matches-enumeration` sub-check — count-vs-enumeration drift is addressed by eliminating bare-count-in-prose at authoring time, not by deterministic validation.)"
     },
     "would_have_been_n_class": {
       "type": "string",
-      "description": "One-line description of the defect class that would have shipped if Step 5.4 hadn't caught it (e.g., 'dotted-string property key', 'L<N> drift'). Required on `pre_write_validator_caught` records."
+      "description": "One-line description of the defect class that would have shipped if Step 5.4 hadn't caught it (e.g., 'dotted-string property key'). Required on `pre_write_validator_caught` records."
     },
     "grounded_by": {
       "type": "array",
@@ -357,7 +353,7 @@
       "required": ["lens", "kind", "ts", "finding_id", "validator_check", "false_positive_reason"]
     },
     {
-      "title": "manual_bypass_approved — host user approved a per-intent unsupported-risky-shape bypass",
+      "title": "manual_bypass_approved — only in older records: host user approved a per-intent unsupported-risky-shape bypass",
       "properties": {"kind": {"const": "manual_bypass_approved"}, "shape": {"const": "unsupported-risky-shape"}},
       "required": ["lens", "kind", "ts", "finding_id", "write_intent_id", "shape", "approval_event_id", "content_sha", "reason"]
     },

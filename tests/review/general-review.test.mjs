@@ -1,12 +1,11 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateReviewLogNewWrite } from '../../plugin/tools/pre-write-validator.mjs';
+import { reviewFindingFingerprint, validateReviewLogNewWrite } from '../../plugin/tools/pre-write-validator.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const TEMP_ROOT = mkdtempSync(path.join(os.tmpdir(), 'aivv-general-review-'));
@@ -93,7 +92,6 @@ try {
   assert.ok(lensEnum(reviewLogSchema, ['definitions', 'reviewer_roster', 'items', 'properties', 'lens', 'enum']).includes('general'));
   assert.ok(lensEnum(reviewLogSchema, ['properties', 'findings', 'items', 'properties', 'lens', 'oneOf', 0, 'enum']).includes('general'));
   assert.ok(lensEnum(reviewLogSchema, ['properties', 'findings', 'items', 'properties', 'lens', 'oneOf', 1, 'items', 'enum']).includes('general'));
-  assert.ok(lensEnum(readJson('plugin/.aivv/schemas/fix-log.json'), ['properties', 'source_review_snapshot', 'anyOf', 1, 'properties', 'lens', 'enum']).includes('general'));
   assert.ok(lensEnum(readJson('plugin/.aivv/schemas/calibration.json'), ['properties', 'lens', 'enum']).includes('general'));
 
   const defaultRequest = renderPrompt('default', {
@@ -242,7 +240,7 @@ try {
   const dispatchRecords = dispatch.stdout.trim().split('\n').map(line => JSON.parse(line));
   assert.equal(dispatchRecords[0].lens, 'general', 'dispatch must preserve a recognized general finding lens');
 
-  const persistedReview = {
+  const invocationBoundReview = {
     schema_version: 2,
     id: '2026-11-05T20-45-00-ab12',
     command: 'aivv',
@@ -255,7 +253,6 @@ try {
     capability_degradations: [],
     findings: [{
       ref: 'F001',
-      fingerprint: createHash('sha1').update('artifact:design-review|general|F001').digest('hex'),
       severity: 'MINOR',
       category: 'documentation-gap',
       description: 'The review record preserves a finding about the design artifact scope.',
@@ -286,12 +283,9 @@ try {
       { label: 'alpha', display_name: 'Reviewer alpha', dispatch_path: 'agent-tool', lens: 'general', status: 'completed' },
       { label: 'beta', display_name: 'Reviewer beta', dispatch_path: 'agent-tool', lens: 'code', status: 'completed' },
     ],
-    review_prompt_profile: { prompt_name: 'aivv-review', lens: ['general', 'code'] },
   };
-  assert.deepEqual(validateReviewLogNewWrite(persistedReview), { status: 'pass', reason: 'pass' },
-    'new review persistence validator must accept general in reviewer and nested lens arrays');
-
-  const invocationBoundReview = structuredClone(persistedReview);
+  const [finding] = invocationBoundReview.findings;
+  finding.fingerprint = reviewFindingFingerprint(finding, TEMP_ROOT);
   const method = {
     display: '2 reviewers; mode cold_multi_review; lenses general, code; balanced depth; 1 reviewer per lens; direction on; severity model default; alpha/general via agent-tool provider=unreported model=unreported reasoning=unreported; beta/code via agent-tool provider=unreported model=unreported reasoning=unreported',
     reviewer_count: 2,
@@ -331,19 +325,19 @@ try {
       resolved_method: method,
     },
   };
-  assert.deepEqual(validateReviewLogNewWrite(invocationBoundReview, { requireBoundScopeConfirmation: true }),
+  assert.deepEqual(validateReviewLogNewWrite(invocationBoundReview),
     { status: 'pass', reason: 'pass' },
     'strict review writes must bind invocation, proposal, scope, and the dispatched reviewer method');
   const staleMethodReview = structuredClone(invocationBoundReview);
   staleMethodReview.review_scope.scope_confirmation.resolved_method.display = '1 reviewer; different method';
-  assert.equal(validateReviewLogNewWrite(staleMethodReview, { requireBoundScopeConfirmation: true }).reason,
+  assert.equal(validateReviewLogNewWrite(staleMethodReview).reason,
     'review-log-bound-method-display-mismatch',
     'a confirmation cannot be persisted with a method display different from the dispatched method');
   const malformedInvocationReview = structuredClone(invocationBoundReview);
   malformedInvocationReview.id = 'not-an-invocation-id';
   malformedInvocationReview.review_scope.scope_confirmation.invocation_id = malformedInvocationReview.id;
   malformedInvocationReview.review_scope.scope_confirmation.proposal_id = `${malformedInvocationReview.id}:scope:1`;
-  assert.equal(validateReviewLogNewWrite(malformedInvocationReview, { requireBoundScopeConfirmation: true }).reason,
+  assert.equal(validateReviewLogNewWrite(malformedInvocationReview).reason,
     'review-log-id-invalid',
     'strict review writes must reject malformed invocation IDs even when all bindings repeat them');
 } finally {

@@ -373,7 +373,8 @@ Fingerprint formula: after finalizing location and description, hash
 `<normalized_file>:<lowercased_description>` for file-backed findings, or
 `<scope_ref.kind>:<scope_ref.ref>:<lowercased_description>` for scoped findings.
 Use the runtime-contract `git hash-object --stdin --no-filters` SHA-1 formula.
-Missing or malformed fingerprints are producer bugs.
+`aivv-review-log.mjs` computes it; `publish-review` refuses a review with a
+missing or different fingerprint.
 
 Homogeneous reviews omit `findings[].lens`; top-level `lens` already applies.
 Multi-lens/KxM reviews set per-finding lens as follows:
@@ -465,6 +466,8 @@ a review log. On a publication failure follow the not-saved rule above.
   "review_scope": {
     "subject_type": "session",
     "final_scope": "Session CSS changes.",
+    "target_project": "/path/to/project",
+    "state_target": "/path/to/project",
     "included_files": ["css/example.css"],
     "excluded_or_dropped_scope": ["Unrelated modules."],
     "evidence_sources": [
@@ -532,7 +535,7 @@ a review log. On a publication failure follow the not-saved rule above.
       "id": "F001",
       "ref": "F001",
       "quality_profile": "modern",
-      "fingerprint": "0123456789abcdef0123456789abcdef01234567",
+      "fingerprint": "c3fb74434af5ed973b8d9b9ccfb65140a6d0781d",
       "severity": "MINOR",
       "confidence": "HIGH",
       "category": "code-bug",
@@ -540,7 +543,7 @@ a review log. On a publication failure follow the not-saved rule above.
       "line": 10,
       "summary": "Missing CSS rule in trimmed profile.",
       "description": "Missing CSS rule in trimmed profile.",
-      "agreement": "single",
+      "agreement": "solo",
       "evidence": [
         { "kind": "internal-repo", "ref": "css/example.css:10", "excerpt": "selector omitted" }
       ],

@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import os from 'node:os';
 import path from 'node:path';
-import { editFrame, intentContent, multiEditSha, sha256, validateFixLogNewWrite } from '../plugin/tools/pre-write-validator.mjs';
+import { editFrame, multiEditSha, sha256, validateFixLogNewWrite } from '../plugin/tools/pre-write-validator.mjs';
 import { makeCheckout } from './support/checkout-fixture.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -62,6 +62,7 @@ try {
   assert.deepEqual(patch.proposed_edits.map((edit) => edit.content_sha), edits.map((edit) => sha256(editFrame(edit))));
   assert.equal(doc.content_sha, sha256(docText));
   assert.equal(patch.source_step, 'Step 4.4');
+  assert.deepEqual(patch.pre_write_assertions, []);
 
   // The skeleton is a plan-stage log the validator accepts as written.
   assert.equal(out.fix_log.id, out.invocation_id);
@@ -141,9 +142,6 @@ try {
   assert.equal(nullEdit.out.reason, 'write-intent-invalid');
   assert.match(nullEdit.out.detail, /WI-8/);
   assert.equal(run({ write_intents: [{ id: 'WI-8', proposed_edits: [{ old_string: 1, new_string: 'x' }] }] }).out.reason, 'write-intent-invalid');
-  // Helper and validator hash the same field when an intent carries both.
-  const both = { id: 'WI-7', exact_content: 'a\n', exact_content_or_patch: 'b\n' };
-  assert.equal(run({ write_intents: [both] }).out.write_intents[0].content_sha, sha256(intentContent(both)));
   // Whatever the request, the helper answers with one JSON object and never a stack trace.
   for (const [request, reason, detail] of [
     [{ fix_log: null }, 'request-invalid', /fix_log must be an object/],
@@ -200,13 +198,10 @@ try {
     { id: '2026-11-03T10-00-00-cccc', invoked_at: '2026-11-03T10:00:00.000Z', status: 'completed', files_modified: ['docs/other.md'] },
     { id: current, invoked_at: '2026-11-04T10:00:00.000Z', status: 'in-progress', files_modified: ['src/a.js'] },
   ];
-  const candidate = path.join(temp, 'fix-candidate.json');
-  for (const log of priorLogs) {
-    writeFileSync(candidate, JSON.stringify(log));
-    storage(['write', '--context', contextFile, '--area', 'state', '--relative', `fix-${log.id}.json`, '--source', candidate]);
-  }
-  // `write` refuses damaged JSON, so this damage arrives some other way.
-  writeFileSync(path.join(JSON.parse(readFileSync(contextFile, 'utf8')).state_dir, 'fix-broken.json'), '{not json');
+  // Older versions saved logs that are not complete, and a file can be damaged.
+  const stateDir = JSON.parse(readFileSync(contextFile, 'utf8')).state_dir;
+  for (const log of priorLogs) writeFileSync(path.join(stateDir, `fix-${log.id}.json`), JSON.stringify(log));
+  writeFileSync(path.join(stateDir, 'fix-broken.json'), '{not json');
   // Planned files may be relative, ./-prefixed, unnormalized, or absolute under the target.
   const plannedFiles = [path.join(repairTarget, 'src', 'a.js'), './tests//a.test.js'];
   const repeat = run({ invocation_id: current, prior_repairs: { context: contextFile, files: plannedFiles } }, storageEnv);
