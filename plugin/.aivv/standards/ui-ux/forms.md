@@ -53,7 +53,7 @@ Part of [.aivv/standards/ui-ux/](README.md) (UX-001..007).
 ### UX-003: Forms must block a double submit while a request is in flight
 
 **Severity**: CRITICAL
-**Rationale**: Users click again when a form is slow. Without a guard, that creates duplicate orders, payments or records.
+**Rationale**: Users double-click, or click again when a form is slow. Without a guard, that creates duplicate orders, payments or records.
 **Source**: https://www.bennadel.com/blog/4419-the-user-experience-ux-of-disabled-form-buttons.htm
 
 **The rule**: While a request is in flight, a second submit must do nothing. Disable the submit control, or give it `aria-disabled="true"` and return early in the submit handler; the second way keeps keyboard focus on the button. A server that ignores a repeated submission ID also satisfies this rule.

@@ -69,6 +69,7 @@ test('the shipped catalogue answers ordinary questions', () => {
   for (const [words, id] of Object.entries({
     'target size': 'A11Y-040',
     'double submit': 'UX-003',
+    'double click': 'UX-003',
     '100vh': 'VD-LAYOUT-08',
     'duplicate code': 'CQ-021',
     'too many parameters': 'CQ-011',

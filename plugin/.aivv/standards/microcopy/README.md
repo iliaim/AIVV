@@ -35,4 +35,4 @@ These rules are curated content, not author-invented. When extending:
 1. **Cite an authoritative source** — NN/g, Apple HIG, Material Design, GOV.UK, USWDS, Mailchimp, Polaris, Atlassian, web.dev, W3C. No "we think it's good" entries.
 2. **Verify the rule is code-reviewable** — if verification requires running the app or measuring copy in a real layout, route to a runtime-visual rule, not here.
 3. **Follow the numbering convention** — `MC-NNN`, sequential. Do not renumber existing rules.
-4. **Severity calibration** — most microcopy rules are MINOR or POLISH. MAJOR is reserved for rules whose violation actively misleads or harms (MC-004 blame language, MC-007 destructive button labels, MC-026 destructive confirmations).
+4. **Severity calibration** — most microcopy rules are MINOR or POLISH. MAJOR and CRITICAL are reserved for rules whose violation actively misleads or harms (MC-004 blame language, MC-007 destructive button labels, MC-026 destructive confirmations).

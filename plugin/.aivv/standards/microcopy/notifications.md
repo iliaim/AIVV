@@ -14,10 +14,10 @@ Same rule as [UX-013](../ui-ux/feedback-confirmation.md); use and cite that one.
 **Rationale**: Some users want the message gone at once; others need longer to read it. This is good practice. What WCAG requires of a timer is in UX-013.
 **Source**: https://atlassian.design/components/flag/usage
 
-**The rule**: A banner or toast has a close button with an accessible name. The timer of a toast pauses while the pointer or focus is on it.
+**The rule**: A banner or toast that the user can ignore has a close button with an accessible name. One that reports an unsolved problem may stay until the problem is solved. The timer of a toast pauses while the pointer or focus is on it.
 
 **Code patterns to flag**:
-- A banner, or a toast that does not time out, with no close button
+- A banner or toast that stays on screen and has no close button, although it asks nothing of the user
 - Toasts with no close button that hold information shown nowhere else
 - Auto-dismiss timers that don't pause on hover or focus
 

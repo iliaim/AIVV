@@ -16,7 +16,7 @@ Part of [.aivv/standards/ui-ux/](README.md). Patterns for search inputs, filter 
 - `<input type="search">` placed in body markup with no surrounding `<search>` or `role="search"` form
 - `<form>` containing search controls with no `role="search"` (and not wrapped in `<search>`)
 - Multiple search landmarks on one page with identical or missing accessible names
-- Search input with `placeholder` text as the only label and no `aria-label` (placeholder-as-label anti-pattern; defer-to UX-002 in `ui-ux/forms.md` + MC-013 in `microcopy/labels-fields.md`)
+- Search input with `placeholder` text as the only label and no `aria-label` (placeholder-as-label anti-pattern; defer-to UX-002 in `ui-ux/forms.md`)
 - `<div>`/`<section>` mimicking a search form with no landmark role
 
 **Correct pattern**:
