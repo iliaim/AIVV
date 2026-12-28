@@ -16,7 +16,7 @@
 
 **Severity (default):** POLISH
 **Source-class:** L3 (engineering convention — peer-divergent on threshold)
-**Source:** Ousterhout, J. (2018). *A Philosophy of Software Design.* CS190 lecture notes: https://web.stanford.edu/~ouster/cgi-bin/cs190-winter18/lecture.php?topic=complexity (modules should be deep but cohesive; a module accreting unrelated responsibilities increases the "amount of code a developer must hold in their head" — change-amplification + cognitive-load complexity symptoms). Martin, R. (2017). *Clean Architecture.* Single Responsibility Principle at module granularity (print) <!-- PRINT-VERIFY-PENDING for Martin Clean Architecture SRP chapter -->.
+**Source:** Ousterhout, J. (2018). *A Philosophy of Software Design.* CS190 lecture notes: https://web.stanford.edu/~ouster/cgi-bin/cs190-winter18/lecture.php?topic=complexity (cognitive load: "have to load a lot of information in your mind in order to make a change"). Martin, R. (2017). *Clean Architecture.* Single Responsibility Principle at module granularity (print) <!-- PRINT-VERIFY-PENDING for Martin Clean Architecture SRP chapter -->.
 
 **Rule:** A single file that has grown well past the surrounding files' norm AND mixes three or more separable concerns (e.g., orchestration + schema + prose + validation in one script) is a god-file flag. File size alone is not the signal — a large file with one cohesive responsibility is fine (peer-divergent: Ousterhout's "deep module" can be large). The signal is *size × responsibility-count*: a file is a candidate for splitting when a reader must understand multiple unrelated concerns to navigate it, and the concerns have independent reasons to change. Surface when a diff grows such a file further, OR when a new responsibility is added to an already-large file rather than a new module. Within-function complexity is CQ-013's job; this rule is about whole-file cohesion.
 
@@ -26,7 +26,7 @@
 - A single script orchestrating many sequential stages/sections that could be split by concern with a thin dispatcher
 - A "utils"/"helpers"/"misc" file that has become a dumping ground with no cohesive theme
 
-**grounded_by:** `{webfetch: https://web.stanford.edu/~ouster/cgi-bin/cs190-winter18/lecture.php?topic=complexity}` — Ousterhout CS190: change-amplification and high cognitive load are complexity symptoms; cohesive modules reduce the code a developer must hold in their head.
+**grounded_by:** `{webfetch: https://web.stanford.edu/~ouster/cgi-bin/cs190-winter18/lecture.php?topic=complexity}` — Ousterhout CS190: high cognitive load is a symptom of complexity; the page does not mention file size.
 
 **Deterministic anchor:** a cheap, falsifiable *trigger* for when to run this rule's cohesion check is a file crossing ~1000 lines, or growing materially while already past it. The reviewer computes it via `git diff --numstat <base>...HEAD` (`<base>` = the PR/merge base, typically `origin/main`; per-file `<added> <removed>`) plus a file read for the resulting total — not by eyeballing. The line-count crossing is NOT itself the finding (per the Rule above, size alone is not the signal); it is an attention trigger that prompts the size × responsibility-count assessment. Default threshold 1000 lines, project-overridable per CQ-005 — deliberately conservative vs ESLint `max-lines`' 300-line default, since AIVV surfaces a high-confidence structural prompt, not a style cap. Ported from the Cursor `thermo-nuclear-code-quality-review` skill's deterministic 1k-line tripwire, landed at the architecture altitude where file size belongs (rather than duplicated as a within-file CQ rule).
 
@@ -38,7 +38,7 @@
 
 **Severity (default):** POLISH
 **Source-class:** L3 (engineering convention)
-**Source:** Parnas, D. (1972). "On the Criteria To Be Used in Decomposing Systems into Modules." *Communications of the ACM* 15:12 (information hiding: each module hides a design decision; modules are decomposed around what is likely to change, not around processing steps) (print) <!-- PRINT-VERIFY-PENDING for Parnas 1972 CACM -->. Ousterhout, J. APoSD — "information leakage" anti-pattern: the same design decision reflected in two modules so a change to it requires editing both (https://web.stanford.edu/~ouster/cgi-bin/cs190-winter18/lecture.php?topic=complexity — change-amplification symptom).
+**Source:** Parnas, D. (1972). "On the Criteria To Be Used in Decomposing Systems into Modules." *Communications of the ACM* 15:12 (information hiding: each module hides a design decision; modules are decomposed around what is likely to change, not around processing steps) (print) <!-- PRINT-VERIFY-PENDING for Parnas 1972 CACM -->. Ousterhout, J. APoSD — "information leakage": the same design decision reflected in two modules, so a change to it requires editing both (print) <!-- PRINT-VERIFY-PENDING -->. CS190 lecture (https://web.stanford.edu/~ouster/cgi-bin/cs190-winter18/lecture.php?topic=complexity) — change amplification: "a simple change requires many code modifications".
 
 **Rule:** A module boundary is mis-placed when the same design decision must be changed in two files together (information leakage), or when related code that shares a single reason to change is split across distant files while unrelated code shares a file. The boundary should hide a design decision behind a narrow interface; a boundary that forces callers to know the module's internal representation (or that splits one decision across two modules) is a structural flag. Surface when a diff changes the same decision in two places in lockstep, or when a new file's interface exposes internal representation that a narrower boundary would hide.
 
@@ -46,9 +46,9 @@
 - A single design decision (a data format, a protocol detail, a magic constant's meaning) edited in two modules in the same diff — the boundary leaks it
 - A module whose public interface exposes its internal data representation, forcing callers to mirror its internals
 - Related code with one reason to change split across distant files; unrelated code with different reasons to change sharing one file
-- A "manager"/"coordinator" that reaches into the internals of the modules it coordinates rather than calling a narrow interface
+- A "manager"/"coordinator" that reaches into the internals of the modules it coordinates rather than calling a narrow interface (feature envy)
 
-**grounded_by:** `{webfetch: https://web.stanford.edu/~ouster/cgi-bin/cs190-winter18/lecture.php?topic=complexity}` — Ousterhout CS190: information leakage (a design decision reflected in multiple modules) is a change-amplification complexity cause; cohesive boundaries hide decisions. Parnas 1972 grounds the information-hiding criterion (print, pending).
+**grounded_by:** `{webfetch: https://web.stanford.edu/~ouster/cgi-bin/cs190-winter18/lecture.php?topic=complexity}` — Ousterhout CS190: change amplification is a symptom of complexity; the page does not mention information leakage. Parnas 1972 grounds the information-hiding criterion (print, pending).
 
 **See also:** AS-001 (oversized module), AS-006 (dependency direction across boundaries).
 
@@ -98,7 +98,7 @@
 **Source-class:** L3 (engineering convention)
 **Source:** Martin, R. (2017). *Clean Architecture.* Acyclic Dependencies Principle — "Allow no cycles in the component dependency graph" (print) <!-- PRINT-VERIFY-PENDING for Martin Clean Architecture ADP chapter -->. Wikipedia, "Circular dependency": https://en.wikipedia.org/wiki/Circular_dependency (circular dependencies are an anti-pattern — tight coupling that prevents separate reuse, a domino effect where a local change spreads globally, and possible initialization/build failures).
 
-**Rule:** Two modules that depend on each other (directly, or transitively through a cycle) cannot be understood, tested, reused, or built independently — a change in one ripples into the other, and the pair must be reasoned about as a unit. A new import that closes a dependency cycle between files/modules is a structural flag. Surface when a diff introduces an import that makes module A depend on B while B already depends on A (directly or transitively), or when a cycle is observable in the changed files' import graph. Re-route to the DEFECT track only when the cycle already produces a concrete failure (build error, initialization-order bug, untestable unit).
+**Rule:** Two modules that depend on each other (an import cycle, direct or transitive, not counting `import type`, which leaves no import at runtime) cannot be understood, tested, reused, or built independently — a change in one ripples into the other, and the pair must be reasoned about as a unit. A new import that closes a dependency cycle between files/modules is a structural flag. Surface when a diff introduces an import that makes module A depend on B while B already depends on A (directly or transitively), or when a cycle is observable in the changed files' import graph. Re-route to the DEFECT track only when the cycle already produces a concrete failure (build error, initialization-order bug, untestable unit).
 
 **Code patterns to flag (when Improvement-articulation passes):**
 - A new `import`/`require` that closes an A→B→A cycle between two files or modules

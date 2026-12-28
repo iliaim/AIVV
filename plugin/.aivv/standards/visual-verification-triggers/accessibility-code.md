@@ -82,7 +82,7 @@ Part of [.aivv/standards/visual-verification-triggers/](README.md). `forced-colo
 
 ---
 
-### VVT-062: CSS `forced-colors` media-query handling — Baseline Widely available since September 2022
+### VVT-062: CSS `forced-colors` media-query handling
 
 **Pattern (diff-observable)**:
 - Content match: added or modified `@media (forced-colors: active)` / `@media (forced-colors: none)` blocks; added `forced-color-adjust: none` / `forced-color-adjust: preserve-parent-color` / `forced-color-adjust: auto` declarations; new uses of CSS system-color keywords (`Canvas`, `CanvasText`, `LinkText`, `ButtonText`, `ButtonFace`, `ButtonBorder`, `Field`, `FieldText`, `Highlight`, `HighlightText`, etc.)
@@ -95,11 +95,11 @@ Part of [.aivv/standards/visual-verification-triggers/](README.md). `forced-colo
 - Components relying on `box-shadow` for elevation or focus visibility have an alternative under forced-colors (typically `border: 2px ButtonText solid;` or `outline: 2px solid Highlight;`)
 - Components relying on `background-image` for non-URL values (e.g., CSS-gradient-based icons / patterns) degrade acceptably (the gradient becomes `none`; verify the underlying `background-color` or fallback affordance is visible)
 - Any `forced-color-adjust: none` deployment has a documented reason and the opted-out element still meets the forced-colors user's accessibility need
-- `prefers-color-scheme` derived value when forced-colors is active matches design intent (typically dark in dark-themed High Contrast modes; light in white-on-black modes)
+- `prefers-color-scheme` derived value when forced-colors is active matches design intent (dark for a palette with a dark background, light for one with a light background)
 - System-color keywords used (e.g., `ButtonText`, `Canvas`, `LinkText`) render correctly across Windows High Contrast themes (multiple preset themes exist; verify at least Aquatic / Desert / Dusk / Night Sky)
 
 **Source**: https://developer.mozilla.org/en-US/docs/Web/CSS/@media/forced-colors (per-feature page; Baseline banner verbatim: "Baseline Widely available — This feature is well established and works across many devices and browser versions. It's been available across browsers since September 2022"; 2 values — `none`, `active`; MDN verbatim on `active`: "Indicates that forced colors mode is active. The browser provides the color palette to authors through the CSS system color keywords and, if appropriate, triggers the appropriate value of `prefers-color-scheme` so that authors can adapt the page"; MDN verbatim on `forced-color-adjust: none`: "When `forced-color-adjust` is set to `none` on an element, none of the forced color values will apply, and author styles will be applied as normal")
 
-**See also**: **VVT-008** (`css-styling.md`) for the broader color / contrast / theme-token-change trigger — pair when adding `forced-colors` overrides to a design-token system. **VVT-061** (`css-styling.md`) for `prefers-contrast` — closely paired: `prefers-contrast: custom` matches when `forced-colors: active`; verify both media-query paths render coherently. **VVT-057** (`css-styling.md`) for `color-scheme` — `forced-colors: active` triggers the appropriate value of `prefers-color-scheme` based on the lightness of the `Canvas` system color; the two interact at runtime. **VVT-026** for ARIA attribute changes — forced-colors interacts with focus-indicator rendering (which often relies on ARIA-driven styling); pair when adding `:focus-visible` styles.
+**See also**: **VVT-008** (`css-styling.md`) for the broader color / contrast / theme-token-change trigger — pair when adding `forced-colors` overrides to a design-token system. **VVT-061** (`css-styling.md`) for `prefers-contrast` — forced colors also set it to `more`, `less` or `custom`; verify that both media queries together give a coherent result. **VVT-057** (`css-styling.md`) for `color-scheme` — `forced-colors: active` triggers the appropriate value of `prefers-color-scheme` based on the lightness of the `Canvas` system color; the two interact at runtime. **VVT-026** for ARIA attribute changes — forced-colors interacts with focus-indicator rendering (which often relies on ARIA-driven styling); pair when adding `:focus-visible` styles.
 
 **Suggested tooling**: Manual Windows High Contrast Mode toggle (Settings > Accessibility > Contrast themes) | Playwright-class browser automation with `page.emulateMedia({ forcedColors: 'active' })` + per-element computed-style assertions | Chrome DevTools-class Rendering panel (emulate CSS forced-colors)

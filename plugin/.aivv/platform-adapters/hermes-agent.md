@@ -1,9 +1,8 @@
 # Platform Adapter: Hermes Agent
 
 **Host:** Hermes Agent
-**Status:** Experimental, skills-only integration; discovery is not full AIVV workflow support.
-**Distribution:** Clone the public AIVV `main` branch and add one local Hermes `skills.external_dirs` entry pointing at its canonical `plugin/skills/` tree. No machine-specific paths, native Hermes plugin, duplicate skill copies, provider implementation, or installer script.
-**Initial runtime scope:** Local terminal backend only. The Hermes process and terminal must be able to read the same AIVV checkout and run Node.js. `/aivv-view` also requires Bash and `jq` >= 1.6.
+**Status:** Experimental. Hermes finds AIVV's skills. No review or fix has been tested.
+**Runtime:** Local terminal only; Docker, SSH and other remote terminals are not supported. Hermes and its terminal must be able to read the same AIVV clone and run Node.js 22 or later. `/aivv-view` also needs Bash and `jq` 1.6 or later.
 
 ## Discovery and invocation
 
@@ -70,3 +69,42 @@ The only initial capability claim is conditional asset resolution: the selected 
 | `can_receive_remediation_request` | `unverified` | Do not claim Action Inbox handoff support. |
 
 Complete host-specific probes before promoting any status. Keep shared methodology, state formats, schemas, and provider adapters in their existing AIVV locations; add Hermes-specific behavior here rather than forking shared workflows.
+
+## Setup
+
+Hermes reads the skills directly from a clone of AIVV. These commands use the Hermes profile `default`; `hermes profile list` shows the others.
+
+1. Clone AIVV and look up the skill folders that Hermes already uses:
+
+   ```bash
+   git clone --branch main https://github.com/iliaim/AIVV.git
+   hermes -p default config get skills.external_dirs
+   ```
+
+2. Add the full path of `plugin/skills` in the clone. The second command replaces the whole list, so include the folders from step 1:
+
+   ```bash
+   hermes -p default config set skills.template_vars true
+   hermes -p default config set skills.external_dirs '["/absolute/path/to/AIVV/plugin/skills"]'
+   ```
+
+3. Check that each command finds its files:
+
+   ```bash
+   AIVV_PLUGIN="/absolute/path/to/AIVV/plugin"
+   for skill in aivv aivv-fix aivv-view aivv-calibrate; do
+     node "$AIVV_PLUGIN/.aivv/runtime-root.mjs" --preflight "$skill" "$AIVV_PLUGIN/skills/$skill" || break
+   done
+   ```
+
+4. Start a new Hermes session or run `/reload-skills`. This command should then list five AIVV skills as external and enabled:
+
+   ```bash
+   hermes -p default skills list --source local --enabled-only
+   ```
+
+If an older AIVV plugin for Hermes is still active, disable it now: `hermes -p default plugins disable aivv`.
+
+To update, run `git pull` in the clone and start a new session. To remove AIVV, take its path out of `skills.external_dirs`.
+
+Hermes uses the clone itself, not a copy, so it can change AIVV's files if it may write there. `skills.write_approval` covers only Hermes's own skill editor. Make the clone read-only for Hermes if you need protection.

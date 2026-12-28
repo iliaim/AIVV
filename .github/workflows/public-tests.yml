@@ -34,5 +34,10 @@ jobs:
           node-version: 22
       - name: Verify Codex installer preflight and upgrade backup
         run: node tests/codex-installer.test.mjs
+      - name: Verify the Codex installer in Windows PowerShell 5.1
+        if: runner.os == 'Windows'
+        # Started from PowerShell 7, Windows PowerShell inherits module paths that it cannot use.
+        shell: powershell
+        run: node tests/codex-installer.test.mjs powershell.exe
       - name: Verify external state persistence
         run: node tests/storage-persistence.test.mjs

@@ -22,7 +22,7 @@ One row per family. Each family README (or single file) holds its own index; for
 | [`ui-ux/`](ui-ux/README.md) | UI/UX patterns — forms, state handling, navigation, checkout, tables, search |
 | [`visual-verification-triggers/`](visual-verification-triggers/README.md) | When the reviewer emits "⚠ Visual verification required" |
 | [`microcopy/`](microcopy/README.md) | UX-writing patterns — buttons, labels, errors, empty states, confirmations |
-| [`ux-heuristics/`](ux-heuristics/README.md) | Operationalized heuristics — Nielsen, Schneiderman, Laws of UX, cognitive biases |
+| [`ux-heuristics/`](ux-heuristics/README.md) | Operationalized heuristics — Nielsen, Shneiderman, Laws of UX, cognitive biases |
 | [`interaction-states/`](interaction-states/README.md) | Per-primitive state inventories — buttons, forms, async lists, dialogs, navigation, toasts |
 | [`visual-design/`](visual-design/README.md) | Code-reviewable aesthetic baselines — typography, spacing, color, iconography, motion, layout |
 | [`dark-patterns/`](dark-patterns/README.md) | Manipulative-UX detection, including the L1 `DP-LEGAL-*` subset |
@@ -83,6 +83,7 @@ These standards are curated content, not author-invented. When adding a rule:
 2. **Verify the rule is code-reviewable** — if verification requires rendered output, put it in the Out-of-code-review-scope section, not the main checklist.
 3. **Follow the numbering convention** — `A11Y-NNN`, `UX-NNN`, `VVT-NNN`; sequential per file.
 4. **Add each rule as a `### PREFIX-ID: title` heading** in the family's subfile, then regenerate the index as described in Generated Rule Index above.
+5. **Keep one rule per defect.** If another family already has the rule, the new heading only points to it ("Same rule as …; use and cite that one."). Change such a rule only where it is written out.
 
 ## Relationship to Tier 2
 

@@ -24,7 +24,7 @@ For exact rule IDs per file, run `node <plugin>/tools/standards-lookup.mjs --fam
 
 ## Cross-references and lens routing
 
-These rules are loaded by the `ux` lens (operationalized heuristic walkthrough — see `.aivv/lenses/ux.md`) and the `polish` lens (improvement-articulation — see `.aivv/lenses/polish.md`). Many rules also surface under the `visual` lens when they intersect with WCAG (MC-019, MC-034, MC-035 in particular). The `code` lens does NOT consult this file unless the change set touches user-facing copy.
+These rules are loaded by the `ux` lens (operationalized heuristic walkthrough — see `.aivv/lenses/ux.md`) and the `polish` lens (improvement-articulation — see `.aivv/lenses/polish.md`). Two rules also surface under the `visual` lens when they intersect with WCAG (MC-019 and MC-035). The `code` lens does NOT consult this file unless the change set touches user-facing copy.
 
 When a finding cites a rule from this file, use the format: `MC-NNN — <one-line summary> [grounded_by: <source URL>]` in the prose review. Emit the finding's `rule_id` field with the full ID (`MC-007`) in the machine-readable sidecar.
 
@@ -35,4 +35,4 @@ These rules are curated content, not author-invented. When extending:
 1. **Cite an authoritative source** — NN/g, Apple HIG, Material Design, GOV.UK, USWDS, Mailchimp, Polaris, Atlassian, web.dev, W3C. No "we think it's good" entries.
 2. **Verify the rule is code-reviewable** — if verification requires running the app or measuring copy in a real layout, route to a runtime-visual rule, not here.
 3. **Follow the numbering convention** — `MC-NNN`, sequential. Do not renumber existing rules.
-4. **Severity calibration** — most microcopy rules are MINOR or POLISH. MAJOR is reserved for rules whose violation actively misleads or harms (MC-004 blame language, MC-007 destructive button labels, MC-026 destructive confirmations).
+4. **Severity calibration** — most microcopy rules are MINOR or POLISH. MAJOR and CRITICAL are reserved for rules whose violation actively misleads or harms (MC-004 blame language, MC-007 destructive button labels, MC-026 destructive confirmations).

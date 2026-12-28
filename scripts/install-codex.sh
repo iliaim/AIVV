@@ -58,6 +58,7 @@ agents/aivv-investigator.toml (for native Codex plugin users).
 Use --keep-backups N (integer >= 1) to prune older verified AIVV backup
 directories under the selected Codex root after replacement succeeds.
 Default scope is user, using CODEX_HOME when set and ~/.codex otherwise.
+--scope project installs into .codex in the folder you run this from.
 Existing AIVV destinations are never replaced without --force. With --force,
 the current destinations are backed up under the selected Codex root first.
 EOF
@@ -129,15 +130,21 @@ done
 
 node "$runtime_root_helper" --preflight-install "$plugin_source_root" >/dev/null
 
-if [ "$scope" = "user" ] && [ -n "${CODEX_HOME:-}" ]; then
-  codex_root="$CODEX_HOME"
-elif [ "$scope" = "user" ]; then
-  codex_root="${HOME}/.codex"
-else
-  codex_root="${repo_root}/.codex"
-fi
 if [ -n "${AIVV_CODEX_ROOT_OVERRIDE:-}" ]; then
   codex_root="$AIVV_CODEX_ROOT_OVERRIDE"
+elif [ "$scope" = "user" ]; then
+  codex_root="${CODEX_HOME:-${HOME}/.codex}"
+else
+  project_root="$(pwd -P)"
+  folder="$project_root"
+  while [ -n "$folder" ]; do
+    if [ -e "${folder}/plugin/.aivv/runtime-root.mjs" ]; then
+      echo "This is an AIVV checkout. Run --scope project from the top folder of your own project." >&2
+      exit 1
+    fi
+    folder="${folder%/*}"
+  done
+  codex_root="${project_root}/.codex"
 fi
 
 skills_dest="${codex_root}/skills"
@@ -209,23 +216,14 @@ fi
 copy_skill() {
   local source_name="$1"
   local dest_name="$2"
-  local description="$3"
-  local rename_frontmatter="$4"
-  shift 4
-  local deps=("$@")
-
-  local source="${staged_runtime}/skills/${source_name}"
   local dest="${staging_root}/skills/${dest_name}"
 
-  cp -R "$source" "$dest"
-  cp -R "${staged_runtime}/.aivv" "${dest}/.aivv"
+  cp -R "${staged_runtime}/skills/${source_name}" "$dest"
+  # With these two files a skill finds aivv-runtime. It reads everything else there.
+  mkdir "${dest}/.aivv"
+  cp "${staged_runtime}/.aivv/runtime-root.md" "${staged_runtime}/.aivv/runtime-root.mjs" "${dest}/.aivv/"
 
-  if [ ! -f "${dest}/SKILL.md" ] || [ ! -f "${dest}/.aivv/runtime-root.mjs" ]; then
-    echo "Incomplete staged Codex skill: $dest" >&2
-    exit 1
-  fi
-
-  if [ "$rename_frontmatter" = "true" ]; then
+  if [ "$source_name" != "$dest_name" ]; then
     awk '
       BEGIN { done = 0 }
       /^name:[[:space:]]+methodology[[:space:]]*$/ && done == 0 {
@@ -236,32 +234,6 @@ copy_skill() {
       { print }
     ' "${dest}/SKILL.md" > "${dest}/SKILL.md.tmp"
     mv "${dest}/SKILL.md.tmp" "${dest}/SKILL.md"
-  fi
-
-  mkdir -p "${dest}/agents"
-  {
-    printf 'name: %s\n' "$dest_name"
-    printf 'description: %s\n' "$description"
-    printf 'invocation_policy: explicit\n'
-    printf 'tool_dependencies:\n'
-    for dep in "${deps[@]}"; do
-      printf '  - %s\n' "$dep"
-    done
-  } > "${dest}/agents/openai.yaml"
-}
-
-remove_legacy_support_dir() {
-  local dest="$1"
-  local marker="$2"
-
-  if [ ! -e "$dest" ]; then
-    return
-  fi
-
-  if [ -e "${dest}/${marker}" ]; then
-    rm -rf "$dest"
-  else
-    echo "Skipping non-AIVV-looking legacy support path: $dest" >&2
   fi
 }
 
@@ -279,6 +251,7 @@ write_agent_toml() {
   {
     printf 'name = "%s"\n' "$name"
     printf 'description = "%s"\n' "$description"
+    # Codex before 0.149 applies this. Newer versions keep the sandbox of the session.
     printf 'sandbox_mode = "read-only"\n'
     printf "developer_instructions = '''\n"
     cat <<'EOF'
@@ -349,26 +322,45 @@ mkdir -p "$codex_root"
 staging_root="$(mktemp -d "${codex_root}/.aivv-install-stage.XXXXXX")"
 backup_root=""
 swap_in_progress="false"
-replaced_paths=()
+placed_paths=()
 
+# Runs on every exit. An unfinished swap is undone: new files go back to staging, old ones to their place.
 cleanup() {
-  local status=$?
-  if [ "$status" -ne 0 ] && [ "$swap_in_progress" = "true" ] && [ "${#replaced_paths[@]}" -gt 0 ]; then
-    echo "Install failed during replacement; attempting rollback" >&2
-    for rel_path in "${replaced_paths[@]}"; do
-      local dst="${codex_root}/${rel_path}"
-      if [ -n "$backup_root" ] && path_exists "${backup_root}/previous/${rel_path}"; then
-        rm -rf -- "$dst" 2>/dev/null || true
-        mkdir -p "$(dirname "$dst")" 2>/dev/null || true
-        cp -R -- "${backup_root}/previous/${rel_path}" "$dst" 2>/dev/null || echo "Failed to restore $dst from ${backup_root}/previous/${rel_path}" >&2
-      elif path_exists "$dst"; then
-        rm -rf -- "$dst" 2>/dev/null || true
+  local rel_path destination previous
+  local restored="true"
+  set +e
+  trap '' HUP INT TERM
+  if [ "$swap_in_progress" = "true" ]; then
+    echo "The install did not finish. Putting everything back as it was." >&2
+    if [ "${#placed_paths[@]}" -gt 0 ]; then
+      for rel_path in "${placed_paths[@]}"; do
+        destination="${codex_root}/${rel_path}"
+        if path_exists "$destination"; then
+          mv -- "$destination" "${staging_root}/${rel_path}"
+        fi
+      done
+    fi
+    if [ -n "$backup_root" ]; then
+      for rel_path in "${backup_paths[@]}"; do
+        destination="${codex_root}/${rel_path}"
+        previous="${backup_root}/previous/${rel_path}"
+        if path_exists "$previous" && { path_exists "$destination" || ! mv -- "$previous" "$destination"; }; then
+          echo "Could not restore $destination; compare it with $previous" >&2
+          restored="false"
+        fi
+      done
+      if [ "$restored" = "true" ]; then
+        rm -f -- "${backup_root}/README.txt"
+        find "$backup_root" -depth -type d -exec rmdir {} +
       fi
-    done
+    fi
   fi
   rm -rf -- "$staging_root"
 }
 trap cleanup EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 staged_runtime="${staging_root}/aivv-runtime"
 mkdir -p "${staging_root}/agents" "$staged_runtime"
@@ -382,16 +374,11 @@ done
 node "$runtime_root_helper" --preflight-install "$staged_runtime" >/dev/null
 
 if [ "$agents_only" != "true" ]; then
-  copy_skill "aivv" "aivv" "AIVV IV&V review orchestration skill" false \
-    apply_patch shell_command spawn_agent
-  copy_skill "aivv-fix" "aivv-fix" "AIVV finding investigation and remediation skill" false \
-    apply_patch shell_command spawn_agent
-  copy_skill "aivv-calibrate" "aivv-calibrate" "AIVV calibration corpus visualization skill (read-only)" false \
-    shell_command
-  copy_skill "aivv-view" "aivv-view" "AIVV read-only findings viewer skill" false \
-    shell_command
-  copy_skill "methodology" "aivv-methodology" "AIVV methodology support skill" true \
-    shell_command
+  copy_skill "aivv" "aivv"
+  copy_skill "aivv-fix" "aivv-fix"
+  copy_skill "aivv-calibrate" "aivv-calibrate"
+  copy_skill "aivv-view" "aivv-view"
+  copy_skill "methodology" "aivv-methodology"
 fi
 
 write_agent_toml \
@@ -406,25 +393,6 @@ write_agent_toml \
   "${staged_runtime}/.aivv/prompts/investigator-role.md" \
   "${staging_root}/agents/aivv-investigator.toml"
 
-if [ "${#backup_paths[@]}" -gt 0 ]; then
-  backup_ts="$(date -u +%Y%m%dT%H%M%SZ)"
-  backup_root="$(mktemp -d "${codex_root}/.aivv-install-backup.${backup_ts}-XXXXXX")"
-  for rel_path in "${backup_paths[@]}"; do
-    source="${codex_root}/${rel_path}"
-    backup_destination="${backup_root}/previous/${rel_path}"
-    mkdir -p "$(dirname "$backup_destination")"
-    cp -R "$source" "$backup_destination"
-  done
-  {
-    printf 'Original Codex root: %s\n' "$codex_root"
-    cat <<'EOF'
-Each entry under previous/ mirrors its original relative path under the Codex root.
-To restore an entry, copy it back to that same relative path.
-EOF
-  } > "${backup_root}/README.txt"
-  echo "Backed up existing AIVV destinations to $backup_root"
-fi
-
 if [ "$agents_only" = "true" ]; then
   mkdir -p "$agents_dest"
 else
@@ -432,32 +400,35 @@ else
 fi
 
 swap_in_progress="true"
+if [ "${#backup_paths[@]}" -gt 0 ]; then
+  backup_ts="$(date -u +%Y%m%dT%H%M%SZ)"
+  backup_root="$(mktemp -d "${codex_root}/.aivv-install-backup.${backup_ts}-XXXXXX")"
+  mkdir "${backup_root}/previous"
+  {
+    printf 'Original Codex root: %s\n' "$codex_root"
+    cat <<'EOF'
+Each entry under previous/ mirrors its original relative path under the Codex root.
+To restore an entry, copy it back to that same relative path.
+EOF
+  } > "${backup_root}/README.txt"
+  for rel_path in "${backup_paths[@]}"; do
+    previous="${backup_root}/previous/${rel_path}"
+    mkdir -p "$(dirname "$previous")"
+    mv -- "${codex_root}/${rel_path}" "$previous"
+  done
+fi
 for rel_path in "${replacement_paths[@]}"; do
   destination="${codex_root}/${rel_path}"
   if path_exists "$destination"; then
-    if [ "$force" != "true" ]; then
-      echo "Destination exists: $destination (rerun with --force to replace)" >&2
-      exit 1
-    fi
-    replaced_paths+=("${rel_path}")
-    rm -rf -- "$destination"
-  else
-    replaced_paths+=("${rel_path}")
+    echo "Destination exists: $destination (rerun with --force to replace)" >&2
+    exit 1
   fi
+  placed_paths+=("$rel_path")
   mv -- "${staging_root}/${rel_path}" "$destination"
 done
 swap_in_progress="false"
-
-if [ "$agents_only" != "true" ]; then
-  if [ "$force" = "true" ]; then
-    remove_legacy_support_dir "${skills_dest}/.aivv" "methodology.md"
-    remove_legacy_support_dir "${skills_dest}/skills" "aivv/SKILL.md"
-    remove_legacy_support_dir "${skills_dest}/tools" "dispatch.mjs"
-  fi
-
-  if [ "$remove_legacy_methodology" = "true" ] && path_exists "${skills_dest}/methodology"; then
-    rm -rf "${skills_dest}/methodology"
-  fi
+if [ -n "$backup_root" ]; then
+  echo "Backed up existing AIVV destinations to $backup_root"
 fi
 
 if [ "$keep_backups_set" = "true" ]; then

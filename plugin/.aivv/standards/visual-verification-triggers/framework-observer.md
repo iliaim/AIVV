@@ -2,14 +2,14 @@
 
 Part of [.aivv/standards/visual-verification-triggers/](README.md). JavaScript-framework boundary triggers (React Suspense), Web Components encapsulation, and DOM-observer-driven UI (IntersectionObserver, ResizeObserver). Each trigger carries an inline `Source:` line.
 
-**Last MDN/React-checked**: 2026-05-12. Framework-version-anchored claims drift fast; re-verify before citing past 2026-12.
+Framework behavior changes between versions: read the page in the rule's Source line for the version the project uses.
 
 ### VVT-043: React Suspense boundary additions / changes (explicit + implicit)
 
 **Pattern (diff-observable)**:
 - **Explicit boundaries**: added or modified `<Suspense fallback={...}>` boundary, lazy-loaded component import via `React.lazy()` or framework equivalents (Next.js dynamic import, Vue `defineAsyncComponent`, Solid `lazy`)
-- **Implicit framework boundaries**: Next.js App Router `loading.tsx` or `error.tsx` route-convention file creations / modifications (file-system routing creates implicit Suspense boundaries that contain no literal `<Suspense>` keyword)
-- **Server / Client Component boundary directives**: `'use client'` or `'use server'` directive additions or removals (React 19+ / Next.js 14+ — RSC boundaries that interact with Suspense and streaming SSR)
+- **Implicit framework boundaries**: Next.js App Router `loading.tsx` files (an implicit Suspense boundary) and `error.tsx` files (an implicit error boundary)
+- **Client Component boundaries**: `'use client'` directive additions or removals (they interact with Suspense and streaming SSR). `'use server'` marks functions the client can call, not a component boundary
 - File/path match: any JSX/TSX/Vue/Svelte/JS/TS, plus `app/**/{loading,error}.{tsx,jsx}` (Next.js App Router conventions)
 
 **Why runtime verification is needed**: A Suspense boundary changes the rendering sequence — children that "suspend" (throw a promise during render) trigger the boundary to render `fallback` instead. Diffs show the boundary placement but cannot reveal: (a) which children actually suspend at runtime (depends on data-fetching, lazy-import resolution); (b) which boundary catches the suspension (the *nearest* parent Suspense boundary wins); (c) whether the `fallback` itself suspends (which would activate the next-parent boundary); (d) streaming-SSR selective-hydration races when RSC boundaries interleave with Suspense (the server may emit fragments in a different order than expected, causing visible reflow as client hydration catches up). The rendered fallback can also flash briefly during transitions even when the network is fast, causing perceptible loading shimmer that diff review doesn't capture.
@@ -54,7 +54,7 @@ Part of [.aivv/standards/visual-verification-triggers/](README.md). JavaScript-f
 
 ---
 
-### VVT-045: `IntersectionObserver`-driven UI changes — Baseline widely available since March 2019
+### VVT-045: `IntersectionObserver`-driven UI changes
 
 **Pattern (diff-observable)**:
 - Content match: `new IntersectionObserver(...)` instantiation, `IntersectionObserver`-using library calls (`react-intersection-observer`, `@vueuse/core` `useIntersectionObserver`), or `observe(...)` calls against observed targets
@@ -67,7 +67,7 @@ Part of [.aivv/standards/visual-verification-triggers/](README.md). JavaScript-f
 - No double-firing of `loadItems` / similar handlers on rapid scroll (debounce / `once: true` semantics correct)
 - Root + rootMargin correctly point at the actual scroll container (not the default viewport when a nested scroll exists)
 - Observer disconnects on component unmount (no leak across SPA navigation)
-- `rootMargin` uses correct sign and unit: negative values defer firing (e.g., `"-100px 0px 0px 0px"` fires after element passes 100px past the root's top edge); percentage values compute against the *root's bounding box*, not the viewport — common off-by-one in nested-scroll-container cases
+- `rootMargin` uses the right side, sign and unit: a negative value shrinks the root on that side. `"0px 0px -100px 0px"` reports an element that scrolls in from below 100px later; `"-100px 0px 0px 0px"` does not. Percentages are relative to the root, not to the viewport
 - Fallback path renders content for users who reach the deep-page-link without triggering the observer (anchor-link from another page; back-nav from detail page) — observer-gated lazy-content should pre-render or render-on-first-paint if AT-reachable
 
 **Source**: https://developer.mozilla.org/en-US/docs/Web/API/IntersectionObserver (Baseline Widely available since March 2019; async callbacks fire when thresholds cross; common patterns: lazy-load, infinite-scroll) + https://developer.mozilla.org/en-US/docs/Web/API/IntersectionObserver/rootMargin (rootMargin sign + unit semantics)
@@ -78,7 +78,7 @@ Part of [.aivv/standards/visual-verification-triggers/](README.md). JavaScript-f
 
 ---
 
-### VVT-046: `ResizeObserver`-driven UI changes — Baseline widely available since July 2020
+### VVT-046: `ResizeObserver`-driven UI changes
 
 **Pattern (diff-observable)**:
 - Content match: `new ResizeObserver(...)` instantiation, `ResizeObserver`-using library calls (`react-use-measure`, `@vueuse/core` `useResizeObserver`), or `observe(...)` calls against observed elements
@@ -90,10 +90,10 @@ Part of [.aivv/standards/visual-verification-triggers/](README.md). JavaScript-f
 - No "ResizeObserver loop completed with undelivered notifications" warnings in the browser console under continuous resize / drag interactions
 - Callback throttles or defers expensive work (recalculating-layout in callback can cause jank at high frequency)
 - Observer disconnects on component unmount
-- **SVG element observation**: observing inline SVG elements (`<g>`, `<rect>`, `<path>`, `<svg>` containers) has historically been engine-specific — reliable in Chromium since ~2022, Firefox since ~2023. Common pattern in responsive D3 / chart libraries and dynamic SVG diagram layout. Verify in all target browsers.
+- **SVG shapes**: `<g>`, `<rect>` and `<path>` have no CSS box, so the observer reports their bounding box. Verify in all target browsers when a chart or diagram depends on it.
 - Consider replacing imperative ResizeObserver use with `@container` queries if the use case is purely styling-responsive (the declarative alternative — see "See also" below).
 
-**Source**: https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver (Baseline Widely available since July 2020; "resize events ... before paint"; loop-warning + deferred-invocation behavior; container queries as alternative)
+**Source**: https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver (Baseline Widely available since July 2020; "resize events ... before paint"; loop-warning + deferred-invocation behavior; container queries as alternative) + https://drafts.csswg.org/resize-observer/#content-rect-h (bounding box for SVG shapes)
 
 **See also**: **VVT-031** (`modern-platform.md`) for `@container` queries — the declarative alternative to imperative ResizeObserver use for purely-styling-responsive design.
 

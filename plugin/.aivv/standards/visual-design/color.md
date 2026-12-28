@@ -43,7 +43,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 ### VD-COLOR-03: Opacity as state signal
 
 **Severity**: MINOR
-**Rationale**: Disabled state communicated only via opacity (`opacity: 0.5`) hurts contrast (compound with low-contrast text → fails WCAG; contrast compliance is runtime-deferred, see `visual-verification-triggers/`). Opacity also breaks colors-against-non-default-backgrounds. Prefer state-token color swap.
+**Rationale**: A disabled state shown only by opacity is hard to read and picks up whatever is behind it. WCAG sets no contrast minimum for disabled controls, so this is readability, not compliance.
 **Source**: Material Design 3 color-system — https://m3.material.io/styles/color/system/overview
 
 **The rule**: disabled / inactive / loading state uses dedicated state tokens (`color-disabled`, `bg-disabled`) — not `opacity` reduction on the active state.
@@ -96,7 +96,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 **Quick-fix hint**: grep `bg-white`, `bg-black`, `text-white`, `text-black` in components.
 
-**See also**: **VVT-057** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger when code adds or changes the `color-scheme` CSS property or `<meta name="color-scheme">` tag; this rule defines the *design-token coverage policy*, VVT-057 flags when UA-chrome (form controls, scrollbars, spellcheck) coverage needs runtime check. **VVT-058** (same file) — runtime-verification trigger when code uses the `light-dark()` CSS color function (Baseline 2024 Newly available); `light-dark()` is one of the canonical implementation paths for the dark-mode token-coverage policy defined here.
+**See also**: **VVT-057** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger when code adds or changes the `color-scheme` CSS property or `<meta name="color-scheme">` tag; this rule defines the *design-token coverage policy*, VVT-057 flags when UA-chrome (form controls, scrollbars, spellcheck) coverage needs runtime check. **VVT-058** (same file) — runtime-verification trigger when code uses the `light-dark()` CSS color function; `light-dark()` is one of the canonical implementation paths for the dark-mode token-coverage policy defined here.
 
 ---
 
@@ -121,7 +121,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 ### VD-COLOR-07: Gradient stop choice
 
 **Severity**: POLISH
-**Rationale**: Two-stop gradients between adjacent-hue colors produce "muddy" intermediate colors (e.g., red→green muddles through brown). Stops in HCL or LCH color space, or multi-stop gradients through neutral, avoid the muddy midpoint.
+**Rationale**: Two-stop gradients between distant hues produce "muddy" intermediate colors (e.g., red→green muddles through brown). Stops in HCL or LCH color space, or multi-stop gradients through neutral, avoid the muddy midpoint.
 **Source**: web.dev color-spaces-and-functions — https://www.w3.org/TR/css-color-4/
 
 **The rule**: multi-stop gradients between distinct hues use intermediate stops or LCH/Oklch interpolation to avoid muddy midpoints.
@@ -156,7 +156,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 **Quick-fix hint**: alpha-overlay patterns and lighten/darken manual math.
 
-**See also**: **VVT-068** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger when code adds or modifies `oklch()` / `oklab()` declarations or `color-mix(in oklch, ...)` calls; this rule defines the design-system policy preferring modern color syntax, VVT-068 flags the runtime verification of rendered output (gamut mapping on sRGB displays, hue-angle differences from HSL, fallback declaration order on pre-Baseline browsers).
+**See also**: **VVT-068** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger when code adds or modifies `oklch()` / `oklab()` declarations or `color-mix(in oklch, ...)` calls; this rule defines the design-system policy preferring modern color syntax, VVT-068 flags the runtime verification of rendered output (gamut mapping on sRGB displays, hue-angle differences from HSL, fallback declaration order in older browsers).
 
 ---
 
@@ -171,7 +171,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 **Code patterns to flag**:
 - New token pair introduced without contrast-pair documentation
 - Theme override that swaps one token of a pair without re-validating
-- Custom color combinations in component code (`text-gray-400` on `bg-white` = ~3:1, fails 4.5)
+- Custom color combinations in component code (`text-gray-400` on `bg-white` = about 2.5:1, fails 4.5)
 
 **Correct pattern**: design-system docs list contrast ratios for token pairs; new pairs validated before merge.
 
