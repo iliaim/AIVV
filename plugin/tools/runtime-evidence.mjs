@@ -5,7 +5,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { stripVTControlCharacters } from "node:util";
-import { isStrictRfc3339DateTime } from "./incident-state.mjs";
+import { isStrictRfc3339DateTime } from "./schema-check.mjs";
 import { canonicalPath, readStorageContext, validateContainedPath, withStorageLock } from "./storage-paths.mjs";
 
 const OUTCOME_ENUM = new Set(["confirmed", "refuted", "skipped", "error"]);
