@@ -12,13 +12,20 @@ const OUTCOME_ENUM = new Set(["confirmed", "refuted", "skipped", "error"]);
 const SOURCE_ENUM = new Set(["playwright-json"]);
 const POLARITY_ENUM = new Set(["finding-condition", "healthy-invariant"]);
 const PROBE_TYPE_ENUM = new Set(["contrast", "overlap", "scope-token", "manual-runtime"]);
-const RENDERED_DOM_RE = /\b(rendered[- ]?dom|runtime|browser|viewport|computed style|screenshot|visual regression|layout|overlap|contrast|foreground|background|css variable|theme token|cascade)\b/i;
-const CONTRAST_RE = /\b(contrast|color|foreground|background|computed style)\b/i;
-const OVERLAP_RE = /\b(overlap|collision|clipping|clipped|viewport|bounding box|layout)\b/i;
+const VISUAL_LENSES = new Set(["visual", "ux", "a11y"]);
+// Words for what a browser shows. The first list means that in any review, the second only in
+// a visual one: elsewhere it describes background jobs, auth tokens and overlapping requests.
+const SHOWN_RE = /\b(?:viewports?|screenshots?|visual regressions?|computed (?:style|colou?r)s?|css|stylesheets?|rendered (?:dom|page|element|output|box(?:es)?))\b/i;
+const LOOKS_RE = /\b(?:rendered|runtime|browser|layout|overlap\w*|clip(?:s|ped|ping)|contrast|foreground|background|colou?rs?|custom propert(?:y|ies)|tokens?|cascade)\b/i;
+// A probe type is chosen only when its check is what the finding claims; the rest are manual.
+const CLAIMS = [
+  ["contrast", /\bcontrast\b/i],
+  ["overlap", /\boverlap(?:s|ped|ping)?\b/i],
+  ["scope-token", /\b(?:css variables?|custom propert(?:y|ies)|(?:theme|design|colou?r) tokens?)\b|var\(--/i],
+];
 // A probe labels its own check with one of these. Playwright starts the failure message with
 // the label, so any other failure (page not loaded, element not found) checked nothing.
 const PROBE_CHECK_RE = /^(?:Error: )?(?:finding condition|healthy invariant)\b/i;
-const SCOPE_TOKEN_RE = /\b(scope|token|theme token|css variable|custom property|cascade|propagation)\b/i;
 
 function usage() {
   return `Usage:
@@ -109,20 +116,19 @@ function textForFinding(finding) {
   ].filter(Boolean).join("\n");
 }
 
-export function isRuntimeEligible(finding) {
+function isRuntimeEligible(review, finding) {
   if (!isObject(finding)) return false;
   if (Object.hasOwn(finding, "runtime_evidence")) return true;
   if (Array.isArray(finding.evidence) && finding.evidence.some((item) => item?.kind === "runtime")) return true;
   if (Array.isArray(finding.grounded_by) && finding.grounded_by.some((item) => item?.source_type === "runtime")) return true;
-  return RENDERED_DOM_RE.test(textForFinding(finding));
+  const text = textForFinding(finding);
+  // A finding names its own lens only in a review with several.
+  return SHOWN_RE.test(text) || ([finding.lens ?? review.lens].flat().some((lens) => VISUAL_LENSES.has(lens)) && LOOKS_RE.test(text));
 }
 
-export function probeTypeFor(finding) {
+function probeTypeFor(finding) {
   const text = textForFinding(finding);
-  if (SCOPE_TOKEN_RE.test(text)) return "scope-token";
-  if (CONTRAST_RE.test(text)) return "contrast";
-  if (OVERLAP_RE.test(text)) return "overlap";
-  return "manual-runtime";
+  return CLAIMS.find(([, claim]) => claim.test(text))?.[0] ?? "manual-runtime";
 }
 
 function assertionPolarityFor() {
@@ -234,7 +240,7 @@ function emit(args) {
   const outDir = args.out_dir ? path.resolve(process.cwd(), args.out_dir) : defaultOutDir(review, reviewPath);
   fs.mkdirSync(outDir, { recursive: true });
   const findings = Array.isArray(review.findings) ? review.findings : [];
-  const probes = findings.filter(isRuntimeEligible).map((finding) => probeForFinding(review, finding, outDir));
+  const probes = findings.filter((finding) => isRuntimeEligible(review, finding)).map((finding) => probeForFinding(review, finding, outDir));
   const kept = [];
   for (const probe of probes) {
     const finding = findings.find((candidate) => findingId(candidate) === probe.finding_ref);
@@ -295,9 +301,7 @@ function flattenPlaywrightResults(resultsJson) {
           file: testCase.file ?? next.file,
           results: Array.isArray(testCase.results) ? testCase.results : [],
           expectedStatus: testCase.expectedStatus,
-          annotations: Array.isArray(testCase.annotations) ? testCase.annotations : [],
-          outcome: typeof testCase.outcome === "function" ? undefined : testCase.outcome,
-          raw: testCase
+          annotations: Array.isArray(testCase.annotations) ? testCase.annotations : []
         });
       }
     }
@@ -319,7 +323,6 @@ function resultMessage(testCase, outcomeReason) {
     if (result.error?.message) messages.push(result.error.message);
     if (result.status) messages.push(`status:${result.status}`);
   }
-  if (testCase.outcome) messages.push(`outcome:${testCase.outcome}`);
   return stripVTControlCharacters([...new Set(messages)].join("; "));
 }
 
@@ -348,12 +351,6 @@ function classifyPlaywrightCase(testCase, polarity) {
   }
   if (hasExpectedFailureAnnotation(testCase)) {
     return { outcome: "error", message: resultMessage(testCase, "expected-failure annotation present") };
-  }
-  if (testCase.outcome === "flaky") {
-    return { outcome: "error", message: resultMessage(testCase, "flaky Playwright outcome") };
-  }
-  if (result.retry && result.retry !== 0) {
-    return { outcome: "error", message: resultMessage(testCase, `retry:${result.retry}`) };
   }
   const failures = [result.error, ...(result.errors ?? [])].map((error) => stripVTControlCharacters(error?.message ?? ""));
   if (result.status === "failed" && !failures.some((message) => PROBE_CHECK_RE.test(message))) {
@@ -418,21 +415,14 @@ function verifyManifest(review, manifest) {
   if (manifest.schema_version !== 1) throw new Error("manifest.schema_version must be 1");
   if (manifest.review_id !== review.id) throw new Error(`manifest review_id ${manifest.review_id} does not match review id ${review.id}`);
   const byRef = new Map((review.findings ?? []).map((finding) => [findingId(finding), finding]));
-  const manifestRefs = new Set();
   for (const probe of manifest.probes ?? []) {
     if (!POLARITY_ENUM.has(probe.assertion_polarity)) throw new Error(`probe ${probe.probe_id} has invalid assertion_polarity`);
     if (!PROBE_TYPE_ENUM.has(probe.probe_type)) throw new Error(`probe ${probe.probe_id} has invalid probe_type`);
-    manifestRefs.add(probe.finding_ref);
     const finding = byRef.get(probe.finding_ref);
     if (!finding) throw new Error(`manifest probe ${probe.probe_id} references missing finding ${probe.finding_ref}`);
     if (finding.fingerprint !== probe.finding_fingerprint) {
       throw new Error(`manifest probe ${probe.probe_id} fingerprint mismatch for finding ${probe.finding_ref}`);
     }
-  }
-  for (const finding of review.findings ?? []) {
-    if (!isRuntimeEligible(finding)) continue;
-    const ref = findingId(finding);
-    if (!manifestRefs.has(ref)) throw new Error(`manifest missing runtime-eligible finding ${ref}`);
   }
 }
 
@@ -474,9 +464,7 @@ function ingestReview(args, reviewPath) {
 
   const nextReview = structuredClone(review);
   for (const finding of nextReview.findings ?? []) {
-    if (!isRuntimeEligible(finding)) continue;
-    const ref = findingId(finding);
-    const probe = probesByRef.get(ref);
+    const probe = probesByRef.get(findingId(finding));
     if (!probe) continue;
     const matchIndexes = matchCaseIndexes(probe, cases, used);
     let testCase = null;

@@ -59,6 +59,17 @@ test('rejected findings are measured against everything the reviews reported', (
   assert.doesNotMatch(output, /100%/);
 });
 
+test('no rate is given from fewer than five judged findings', (t) => {
+  const { report } = project(t, { 'code.jsonl': [...many(3, { kind: 'true_positive' }), { kind: 'false_positive' }] });
+  assert.match(report(), /FP rate .*: insufficient_data \(N=4, threshold=5\)/);
+});
+
+test('a review that was recorded twice counts once', (t) => {
+  const review = { kind: 'review_meta', review_id: 'r1', findings_produced: 4 };
+  const { report } = project(t, { 'code.jsonl': [review], 'code/r1.jsonl': [review] });
+  assert.match(report(), /Findings per review: 4\.00 \(S=4, R=1\)/);
+});
+
 test('only rejected review findings count as false positives', (t) => {
   const { report } = project(t, { 'code.jsonl': [
     ...many(5, { kind: 'true_positive' }), { kind: 'dual_false_positive_on_style' }, { kind: 'n_way_true_positive_agreement_on_auth' },

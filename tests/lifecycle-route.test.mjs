@@ -2,7 +2,7 @@
 // Issue #26 item 8: a lifecycle selector used from a checkout with no AIVV state
 // (a fresh worktree or clone) must say what is missing and where it looked.
 import assert from 'node:assert/strict';
-import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -99,6 +99,27 @@ try {
       assert.equal(result.remote_allowed, false);
     }
   }
+
+  // A GitHub issue leads back to the finding it came from.
+  const issues = path.join(stateDir, 'issues');
+  mkdirSync(issues, { mode: 0o700 });
+  const mirrored = {
+    ...JSON.parse(readFileSync(sensitiveIssue, 'utf8')), evidence: [], acceptance_criteria: ['It works'],
+    sync: { mode: 'github-preferred', status: 'synced', github: { host: 'github.com', owner: 'acme', repo: 'widgets', number: 7 }, last_synced_at: null, last_checked_at: null, stale_after: 'P1D', sync_hash: zero },
+    links: [{ type: 'review_log', id: 'r1', role: 'created-from' }, { type: 'finding', id: 'r1#F003', role: 'created-from' }],
+  };
+  const save = (name, record) => writeFileSync(path.join(issues, name), JSON.stringify(record), { mode: 0o600 });
+  const routeIssue = (selector) => route(['--target', checkout, '--github-issue', selector]);
+  save('ISS-1.json', mirrored);
+  const { status, json: found } = routeIssue('acme/widgets#7');
+  assert.deepEqual([status, found.status, found.record_id, found.filter_finding_id], [0, 'routed', 'ISS-1', 'F003'], JSON.stringify(found));
+  assert.deepEqual(found.recommended_fix_args, [`--target=${checkout}`, '--review-id=r1']);
+  assert.equal(routeIssue('other/widgets#7').json.reason, 'github-issue-mirror-missing', 'the same number elsewhere is another issue');
+  save('copy.json', mirrored);
+  assert.equal(route(['--target', checkout, '--issue', 'ISS-1']).json.reason, 'lifecycle-target-ambiguous');
+  rmSync(path.join(issues, 'copy.json'));
+  save('ISS-1.json', { ...mirrored, status: 'closed' });
+  assert.equal(routeIssue('acme/widgets#7').json.reason, 'lifecycle-record-invalid', 'an issue closed with open gates is not acted on');
 } finally {
   rmSync(temporaryRoot, { recursive: true, force: true });
 }

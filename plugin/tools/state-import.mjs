@@ -285,7 +285,7 @@ export function recoverIncompleteImports(ctx) {
     writeJson(path.join(operation.directory, 'rolled-back.json'), { recovered_at: new Date().toISOString() });
   }
 }
-export async function importState({ context: ctx, source, preview, choices = {}, hooks = {} }) {
+export async function importState({ context: ctx, source, preview, choices = {} }) {
   ensureStorage(ctx);
   return withStorageLock(ctx, async () => {
     recoverIncompleteImports(ctx);
@@ -340,7 +340,6 @@ export async function importState({ context: ctx, source, preview, choices = {},
     checkProvenance();
     const writes = files.filter((entry) => entry.action === 'copied').map((entry) => ({ ...entry, before_sha256: entry.destination_sha256 }));
     writeJson(path.join(operation, 'pending.json'), { version: 1, writes });
-    await hooks.afterStage?.({ operation, files });
     checkProvenance();
     for (const entry of files) {
       if (digest(entry.source) !== entry.sha256 || digest(entry.destination) !== entry.destination_sha256) fail('STORAGE_IMPORT_STALE_PREVIEW', `bytes changed while staging ${entry.key}; retry explicit import to recover`);
@@ -348,7 +347,6 @@ export async function importState({ context: ctx, source, preview, choices = {},
     for (const entry of writes) {
       atomicCopy(path.join(operation, 'source', entry.key), entry.destination, ctx);
       if (digest(entry.destination) !== entry.sha256) fail('STORAGE_IMPORT_VERIFY', `copy verification failed: ${entry.destination}`);
-      await hooks.afterPublish?.({ operation, entry });
     }
     // Check every source again, even after publication; pending remains invisible on failure.
     for (const entry of files) if (digest(entry.source) !== entry.sha256) fail('STORAGE_IMPORT_SOURCE_CHANGED', `source changed: ${entry.source}; retry import to recover`);
