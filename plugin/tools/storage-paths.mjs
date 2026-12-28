@@ -10,7 +10,6 @@ import crypto from 'node:crypto';
 import { execFileSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const sessionNonce = crypto.randomUUID();
 function fail(code, message) { throw Object.assign(new Error(`${code}: ${message}`), { code }); }
 function git(cwd, args) {
   try { return execFileSync('git', ['-C', cwd, 'rev-parse', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); }
@@ -19,14 +18,23 @@ function git(cwd, args) {
 /** The one spelling of an existing path: links resolved, letter case as stored on disk. */
 export function canonicalPath(p) { return fs.realpathSync.native(path.resolve(p)); }
 const instanceKeyOf = (identity) => crypto.createHash('sha256').update(JSON.stringify(identity)).digest('hex');
-export function signatureForStats(stats, platform = process.platform) {
+// Some Linux hosts report the change time as the creation time of everything. One folder on the
+// same device where the two differ shows that this host does not.
+function reportsCreationTimes(folder, stat) {
+  const { dev } = stat(folder);
+  for (let dir = folder; ; dir = path.dirname(dir)) {
+    const stats = stat(dir);
+    if (stats.dev !== dev) return false;
+    if (stats.birthtimeNs > 0n && stats.birthtimeNs !== stats.ctimeNs) return true;
+    if (dir === path.dirname(dir)) return false;
+  }
+}
+function signatureOf(folder, stat, platform) {
+  const stats = stat(folder);
   const value = key => String(stats[key] ?? 0);
   const birth = value('birthtimeNs');
-  // Some hosts synthesize birthtime from ctime/epoch. Darwin/Windows expose
-  // creation time natively; elsewhere equality cannot establish provenance.
   const reliable = value('dev') !== '0' && value('ino') !== '0' && BigInt(birth) > 0n
-    && (['darwin', 'win32', 'linux'].includes(platform))
-    && (['darwin', 'win32'].includes(platform) || birth !== value('ctimeNs'));
+    && (['darwin', 'win32'].includes(platform) || (platform === 'linux' && reportsCreationTimes(folder, stat)));
   return { dev: value('dev'), ino: value('ino'), birthtime_ns: reliable ? birth : '0', reliable };
 }
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -37,7 +45,7 @@ function observeIdentity(target, gitDir, options = {}, version) {
   const platform = options.identityPlatform ?? process.platform;
   const stat = options.stat ?? (p => fs.statSync(p, { bigint: true }));
   const paths = [...new Set([target, ...(gitDir ? [gitDir] : [])])];
-  const before = new Map(paths.map(p => [p, signatureForStats(stat(p), platform)]));
+  const before = new Map(paths.map(p => [p, signatureOf(p, stat, platform)]));
   const signatures = new Map(before);
   let reliable = [...before.values()].every(value => value.reliable);
   const useVolumes = version === 2 || (version === undefined && platform === 'darwin');
@@ -64,31 +72,33 @@ function observeIdentity(target, gitDir, options = {}, version) {
       }
     } catch (error) {
       // A slow lookup says the host is busy, not that the volume is untrustworthy.
-      // Downgrading here would silently bind a different, invocation-only store
-      // (or report a reliable context as no longer trustworthy), so ask for a retry.
+      // Downgrading here would silently bind a different store (or report a
+      // reliable context as no longer trustworthy), so ask for a retry.
       if (error?.code === 'ETIMEDOUT') fail('STORAGE_BUSY', 'volume identity lookup timed out; retry when the host is less busy');
       reliable = false;
     }
     // A volume lookup is not an atomic filesystem observation. Refuse replacement
     // during discovery rather than binding the UUID to a stale inode signature.
     for (const p of paths) {
-      if (JSON.stringify(before.get(p)) !== JSON.stringify(signatureForStats(stat(p), platform))) fail('STORAGE_IDENTITY_MISMATCH', 'filesystem instance changed during volume discovery');
+      if (JSON.stringify(before.get(p)) !== JSON.stringify(signatureOf(p, stat, platform))) fail('STORAGE_IDENTITY_MISMATCH', 'filesystem instance changed during volume discovery');
     }
   }
   // Discovery failure must not silently attach the former reliable v1 store.
   const selected = useVolumes && reliable ? signatures : before;
-  const identity = {
+  return {
     version: useVolumes && reliable ? 2 : 1, target, target_signature: selected.get(target),
     git_dir: gitDir ? { path: gitDir, signature: selected.get(gitDir) } : null,
     reliable,
   };
-  if (!reliable) identity.session_nonce = sessionNonce;
-  return identity;
 }
 // Linux numbers many devices at mount time (btrfs, overlay, LVM, network), so a reboot can
 // change `dev` for an untouched folder. Elsewhere the volume is part of a folder's identity.
-const sameFolder = (a, b, platform) => a.ino === b.ino && a.birthtime_ns === b.birthtime_ns && BigInt(a.birthtime_ns) > 0n
-  && a.volume_uuid === b.volume_uuid && (platform === 'linux' || a.dev === b.dev);
+const sameInode = (a, b, platform) => a.ino === b.ino && a.volume_uuid === b.volume_uuid && (platform === 'linux' || a.dev === b.dev);
+const sameFolder = (a, b, platform) => sameInode(a, b, platform) && a.birthtime_ns === b.birthtime_ns && BigInt(a.birthtime_ns) > 0n;
+/** Whether a path still leads to the folder a store was made for. Where no creation time was known then,
+ * the inode number has to do, and a folder younger than the store is another one. */
+const stillFolder = (saved, now, platform, storeMade) => sameFolder(saved, now, platform)
+  || (sameInode(saved, now, platform) && saved.birthtime_ns === '0' && BigInt(now.birthtime_ns) <= storeMade);
 /** Stores made for this path or for this very folder. `current` ones belong to both. */
 function relatedStores(root, identity, platform) {
   const dir = path.join(root, 'targets');
@@ -96,12 +106,17 @@ function relatedStores(root, identity, platform) {
   return (fs.existsSync(dir) ? fs.readdirSync(dir) : []).flatMap((name) => {
     try {
       const store = path.join(dir, name);
-      const { identity: saved } = JSON.parse(fs.readFileSync(path.join(store, 'target.json'), 'utf8'));
+      const metadata = path.join(store, 'target.json');
+      const { identity: saved } = JSON.parse(fs.readFileSync(metadata, 'utf8'));
       if (!validIdentity(saved) || instanceKeyOf(saved) !== name) return [];
-      const same = sameFolder(saved.target_signature, identity.target_signature, platform);
-      if (!same && saved.target !== target) return [];
-      const current = same && saved.target === target && saved.version === identity.version && saved.reliable
-        && saved.git_dir?.path === git?.path && (!git || sameFolder(saved.git_dir.signature, git.signature, platform));
+      const here = saved.target === target;
+      const made = fs.statSync(metadata, { bigint: true }).mtimeNs;
+      const same = here ? stillFolder(saved.target_signature, identity.target_signature, platform, made)
+        : sameFolder(saved.target_signature, identity.target_signature, platform);
+      if (!same && !here) return [];
+      // A folder keeps its store when it gets a Git folder, and where Git cannot run.
+      const current = same && here && saved.version === identity.version
+        && (!git || !saved.git_dir || (saved.git_dir.path === git.path && stillFolder(saved.git_dir.signature, git.signature, platform, made)));
       return [{ store, identity: saved, same, current, used: fs.statSync(path.join(store, 'state')).mtimeMs }];
     } catch { return []; } // Not a readable store.
   });
@@ -136,9 +151,8 @@ export function resolveStorage(options = {}) {
   const gitPath = git(target, ['--absolute-git-dir']);
   const gitDir = gitPath ? canonicalPath(gitPath) : null;
   const observed = observeIdentity(target, gitDir, options);
-  // Linux may have numbered the device differently last time. Continue the store this folder used then.
-  const last = platform === 'linux' && observed.reliable
-    ? relatedStores(roots.root, observed, platform).filter(({ current }) => current).sort((a, b) => b.used - a.used)[0] : undefined;
+  // This folder may have looked different last time: another device number, no Git folder yet. Continue the store it used then.
+  const last = relatedStores(roots.root, observed, platform).filter(({ current }) => current).sort((a, b) => b.used - a.used)[0];
   const identity = last?.identity ?? observed;
   const instanceKey = instanceKeyOf(identity);
   const join = platform === 'win32' ? path.win32.join : path.join;
@@ -201,7 +215,7 @@ export function ensurePrivateDirectory(dir, boundary = dir) {
   return destination;
 }
 function compareObservedSignature(expected, observed, platform) {
-  for (const key of [...(platform === 'linux' && expected.reliable ? [] : ['dev']), 'volume_uuid', 'ino', 'birthtime_ns']) {
+  for (const key of [...(platform === 'linux' ? [] : ['dev']), 'volume_uuid', 'ino', 'birthtime_ns']) {
     if (expected[key] && expected[key] !== '0' && expected[key] !== observed[key]) fail('STORAGE_IDENTITY_MISMATCH', 'target filesystem instance changed since context resolution');
   }
   if (expected.reliable && !observed.reliable) fail('STORAGE_IDENTITY_MISMATCH', 'target instance signals are no longer trustworthy');
@@ -220,22 +234,20 @@ function validateObservedIdentity(identity, options = {}) {
   if (canonicalPath(identity.target) !== identity.target) fail('STORAGE_IDENTITY_MISMATCH', 'target path changed since context resolution');
   const observedGit = git(identity.target, ['--absolute-git-dir']);
   const gitDir = observedGit ? canonicalPath(observedGit) : null;
-  if (gitDir !== (identity.git_dir?.path ?? null)) fail('STORAGE_IDENTITY_MISMATCH', 'Git directory changed since context resolution');
+  if (gitDir && identity.git_dir && gitDir !== identity.git_dir.path) fail('STORAGE_IDENTITY_MISMATCH', 'Git directory changed since context resolution');
   const observed = observeIdentity(identity.target, gitDir, options, identity.version);
   if (identity.version === 2 && observed.version !== 2) fail('STORAGE_IDENTITY_MISMATCH', 'volume identity is no longer trustworthy');
   const platform = options.identityPlatform ?? process.platform;
   compareObservedSignature(identity.target_signature, observed.target_signature, platform);
-  if (identity.git_dir) compareObservedSignature(identity.git_dir.signature, observed.git_dir.signature, platform);
+  if (identity.git_dir && observed.git_dir) compareObservedSignature(identity.git_dir.signature, observed.git_dir.signature, platform);
 }
 /** Carry one invocation's context across CLI child processes. Standard roots are
- * recomputed, never trusted from the file. Uncertain contexts require an explicit
- * supplied handle and are never discovered automatically from a target path. */
+ * recomputed, never trusted from the file. */
 export function readStorageContext(file, options = {}) {
   if (fs.lstatSync(file).isSymbolicLink()) fail('STORAGE_SYMLINK', 'context file must not be a symlink');
   const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
   const identity = saved.identity;
   if (!validIdentity(identity)) fail('STORAGE_CONTEXT_INVALID', 'invalid invocation context');
-  if (!identity.reliable && !/^[0-9a-f-]{36}$/.test(identity.session_nonce ?? '')) fail('STORAGE_CONTEXT_INVALID', 'uncertain context requires its invocation nonce');
   validateObservedIdentity(identity, options);
   const current = resolveStorage({ ...options, target: identity.target });
   const instanceKey = instanceKeyOf(identity);

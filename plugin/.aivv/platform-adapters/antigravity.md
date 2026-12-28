@@ -42,10 +42,8 @@ lookup provenance; never carry over write approval.
 A saved review, matching target path, or successful read using the original
 context in the current session is not that evidence.
 
-If the bound context has `identity.reliable` other than `true`, is only usable
-in the current invocation, or any required proof is missing, withhold the
-command. Report the saved review ID and the blocker; an already generated
-report path can still be shown. Do not offer an internal context handle or
+If any required proof is missing, withhold the command. Report the saved review
+ID and the blocker; an already generated report path can still be shown. Do not offer an internal context handle or
 `target.json` as a supported portable handoff. Report storage denials as
 blockers; do not switch stores, escalate, or claim the handoff completed.
 Reverse chaining on this host uses manual resume.
