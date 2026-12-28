@@ -1,8 +1,8 @@
-# Visual Verification Triggers — Modern web-platform features (2022+ baseline)
+# Visual Verification Triggers — Modern web-platform features
 
-Part of [.aivv/standards/visual-verification-triggers/](README.md). Modern web-platform feature triggers covering CSS layout / cascade / selector / animation primitives and HTML interaction primitives that reached Baseline status since 2022. Each trigger names MDN's Baseline-status string where present and carries an inline `Source:` line linking to the canonical MDN / WHATWG page.
+Part of [.aivv/standards/visual-verification-triggers/](README.md). CSS layout, cascade, selector and animation features and HTML interaction features that browsers added since 2022.
 
-**Last MDN/WHATWG-checked**: 2026-05-12. Baseline-status strings drift as features age; re-verify before citing in calibration corpus past 2026-12.
+**Browser support changes.** Before you write that a browser lacks a feature or that a fallback is missing, read the Baseline banner on the MDN page in the rule's Source line and the browsers the project supports.
 
 ### VVT-031: CSS container queries (`@container`, `container-type`, `container-name`)
 
@@ -32,14 +32,14 @@ Part of [.aivv/standards/visual-verification-triggers/](README.md). Modern web-p
 - Content match: added or modified selectors containing `:has(...)` (e.g., `.card:has(img)`, `form:has(input:invalid)`)
 - File/path match: any stylesheet, CSS-in-JS, design-system token files
 
-**Why runtime verification is needed**: `:has()` performs parent / previous-sibling selection — a new `:has()` rule can re-style elements far from the diff hunk, anywhere the descendant condition matches. Specificity inherits from the most-specific argument; cascade interactions with non-`:has()` rules may shift unexpectedly. Performance: a `:has()` rule with broad anchor (`body:has(...)`, `*:has(...)`) can trigger style invalidation across the document on every DOM mutation. MDN explicitly warns against this (Baseline 2023 — Newly available; "make sure your A does not have too many children").
+**Why runtime verification is needed**: `:has()` performs parent / previous-sibling selection — a new `:has()` rule can re-style elements far from the diff hunk, anywhere the descendant condition matches. Specificity inherits from the most-specific argument; cascade interactions with non-`:has()` rules may shift unexpectedly. Performance: a `:has()` rule with broad anchor (`body:has(...)`, `*:has(...)`) can trigger style invalidation across the document on every DOM mutation. MDN explicitly warns against this ("make sure your A does not have too many children").
 
 **What to verify externally**:
 - Targeted elements receive the intended styles; no over-matching cascade hits
 - Page-level interaction performance does not regress (especially on DOM-mutation-heavy surfaces — form input, infinite scroll, drag-drop)
 - Fallback styles render for browsers without `:has()` support (if targeting pre-Dec-2023 browsers)
 
-**Source**: https://developer.mozilla.org/en-US/docs/Web/CSS/:has (Baseline 2023 — Newly available; specificity rules; broad-anchor performance caveat)
+**Source**: https://developer.mozilla.org/en-US/docs/Web/CSS/:has (specificity rules; broad-anchor performance caveat)
 
 **See also**: **VVT-070** (`css-styling.md`) for CSS `@scope` at-rule — `:has()` is a parent / relational selector (per MDN: "presents a way of selecting a parent element or a previous sibling element with respect to a reference element by taking a relative selector list as an argument") and `@scope` is a subtree-bounded selector reach + new scoping-proximity cascade tier; both are DOM-structure-aware CSS-native patterns. Pair when an author is choosing between component-state-driven class hooks (BEM-style compound classes, framework-injected scope IDs) and CSS-native primitives — the typical `:has()` migration is from BEM `--has-child` modifier classes; the typical `@scope` migration is from CSS Modules / Vue scoped styles / JS-injected scope IDs.
 
@@ -47,7 +47,7 @@ Part of [.aivv/standards/visual-verification-triggers/](README.md). Modern web-p
 
 ---
 
-### VVT-033: CSS cascade layers (`@layer`) — Baseline widely available since March 2022
+### VVT-033: CSS cascade layers (`@layer`)
 
 **Pattern (diff-observable)**:
 - Content match: added `@layer <name>;` ordering declaration, `@layer <name> { ... }` content block, or layered import (`@import url(...) layer(<name>);`)
@@ -90,23 +90,9 @@ Part of [.aivv/standards/visual-verification-triggers/](README.md). Modern web-p
 
 ---
 
-### VVT-035: CSS anchor positioning (`anchor-name`, `position-anchor`, `position-area`)
+### VVT-035: CSS anchor positioning (see VVT-073)
 
-**Pattern (diff-observable)**:
-- Content match: added `anchor-name: --<ident>`, `position-anchor: --<ident>`, `position-area:`, `position-try-fallbacks:`, or `position-try` declarations
-- File/path match: any stylesheet, popover/tooltip/dropdown component files
-
-**Why runtime verification is needed**: Anchor positioning tethers an anchored element to a separately-positioned anchor element. Diffs show the declaration but not the runtime spatial relationship at every viewport / scroll / container-width combination. Fallback positions (`position-try`) silently rearrange when the default position overflows the containing block — verifying which fallback fires requires live rendering. Browser support varies (current status on the MDN page in Source) — treat as a progressive enhancement only, with explicit fallback rendering verified.
-
-**What to verify externally**:
-- Anchored element renders adjacent to its anchor at every supported viewport
-- Fallback positions trigger correctly when the default overflows
-- Unsupported-browser fallback (CSS @supports) renders an acceptable shape (check current browser support on the MDN page in Source)
-- Anchored element follows the anchor on scroll / layout shift
-
-**Source**: https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_anchor_positioning (current property names: `anchor-name`, `position-anchor`, `position-area`, `position-try-fallbacks`, `position-try` — NOT the older `inset-area` from earlier drafts)
-
-**Suggested tooling**: Playwright-class browser automation across viewports + scroll positions | manual test in non-supporting browser via CSS @supports query
+Same trigger as [VVT-073](css-styling.md); use and cite that one.
 
 ---
 
@@ -132,19 +118,19 @@ Part of [.aivv/standards/visual-verification-triggers/](README.md). Modern web-p
 ### VVT-037: CSS / JS view transitions (`document.startViewTransition`, `view-transition-name`, `@view-transition`, framework wrappers)
 
 **Pattern (diff-observable)**:
-- Content match: added `document.startViewTransition(...)` calls, `view-transition-name: <ident>` declarations, `::view-transition-*` pseudo-element styles, `@view-transition` rule, OR framework-config flags (Next.js 15+ experimental `viewTransition` config, Astro `<ViewTransitions />` directive, React 19+ `<ViewTransition>` primitive)
+- Content match: added `document.startViewTransition(...)` calls, `view-transition-name: <ident>` declarations, `::view-transition-*` pseudo-element styles, `@view-transition` rule, OR framework-config flags (Next.js 15+ experimental `viewTransition` config, Astro `<ClientRouter />` component, React 19+ `<ViewTransition>` primitive)
 - File/path match: any JS/TS, any stylesheet, route-component files (SPA navigation transitions), MPA navigation handlers, framework config files
 
-**Why runtime verification is needed**: View transitions snapshot the old + new DOM states and animate between them. The visual result depends on (a) which elements carry `view-transition-name`, (b) computed styles of those elements before + after, (c) the animation curve (CSS-default vs custom), and (d) browser engine support. As of 2026-05, Chrome 111+, Safari 18.0+ (desktop + iOS), and Firefox 144+ all ship same-document view transitions; cross-document support is rolling out and may diverge by engine — re-check current compat tables before assuming parity. Diff review cannot predict the animated motion. Reduced-motion preference (`prefers-reduced-motion`) interactions matter — view transitions should degrade gracefully.
+**Why runtime verification is needed**: View transitions snapshot the old + new DOM states and animate between them. The visual result depends on (a) which elements carry `view-transition-name`, (b) computed styles of those elements before + after, (c) the animation curve (CSS-default vs custom), and (d) browser engine support. Transitions within one document need Chrome 111, Safari 18 or Firefox 144; transitions between documents need Chrome 126, Safari 18.2 or Firefox 162. Diff review cannot predict the animated motion. Reduced-motion preference (`prefers-reduced-motion`) interactions matter — view transitions should degrade gracefully.
 
 **What to verify externally**:
 - Transitions render as intended in Chrome, Safari, and Firefox (each engine paints the snapshot pseudo-elements slightly differently)
-- Non-supporting browser versions (pre-Chrome-111, pre-Safari-18, pre-Firefox-144) fall back to instant transition without breaking the parent navigation
+- Browser versions without support fall back to an instant change without breaking the parent navigation
 - `prefers-reduced-motion: reduce` user setting disables or shortens the transition appropriately
 - No layout shift / flicker on navigation start or end
-- Snapshot-pair symmetry: if an element on the old page carries `view-transition-name: hero`, the new page should also have an element with the same name — orphaned name on one side produces a glitchy crossfade
+- `view-transition-name` values: two rendered elements with the same name at the same time make the browser skip the whole transition. A name that exists on one side only is fine; that element fades in or out by itself
 
-**Source**: https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API + https://caniuse.com/view-transitions (current cross-browser support: Chrome 111+, Safari 18.0+, Firefox 144+ for same-document; cross-document still rolling out)
+**Source**: https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API + https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/view-transition-name (names must be unique)
 
 **See also**: **VVT-054** (`css-styling.md`) for the dedicated `prefers-reduced-motion` trigger — view transitions are a vestibular-trigger-prone animation surface and must degrade per user preference; pair these triggers whenever a view transition is added.
 
@@ -171,7 +157,7 @@ Part of [.aivv/standards/visual-verification-triggers/](README.md). Modern web-p
 
 ---
 
-### VVT-039: HTML `popover` attribute / Popover API usage — Baseline 2024 (Newly available since April 2024)
+### VVT-039: HTML `popover` attribute / Popover API usage
 
 **Pattern (diff-observable)**:
 - Content match: added `popover` attribute on any element (`popover`, `popover="auto"`, `popover="manual"`, `popover="hint"`), or `popovertarget` / `popovertargetaction` attributes on a `<button>` / `<input type="button">`, or `HTMLElement.showPopover()` / `hidePopover()` / `togglePopover()` JS calls
@@ -183,11 +169,11 @@ Part of [.aivv/standards/visual-verification-triggers/](README.md). Modern web-p
 - Popover renders in the correct screen location relative to its invoker
 - Light-dismiss (Esc, outside-click) closes the popover as expected
 - Focus behavior on open/close matches design intent: focus moves INTO the popover only when `autofocus` is set on the popover or a descendant (per WHATWG popover focusing steps) — bare `<div popover>` does NOT auto-focus on open. Verify the markup matches the design's focus expectation.
-- Top-layer stacking interaction with concurrent `<dialog open>` / toast / fixed-position chrome is correct (most-recently-promoted-to-top-layer wins; concurrent dialog + popover open can produce surprising stack ordering)
+- Top-layer stacking interaction with a concurrent `showModal()` dialog / toast / fixed-position chrome is correct (most-recently-promoted-to-top-layer wins; concurrent dialog + popover open can produce surprising stack ordering)
 - AT exposure: popover content is reachable and labeled (popover ≠ dialog; screen readers may not announce open/close — pairs with VVT-019, A11Y dialog rules)
 - Non-supporting browsers fall back gracefully (or polyfill renders identically)
 
-**Source**: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/popover (Baseline 2024 — Newly available since April 2024) + https://html.spec.whatwg.org/multipage/popover.html (WHATWG popover focusing steps: focus moves only if popover OR descendant has `autofocus`)
+**Source**: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/popover + https://html.spec.whatwg.org/multipage/popover.html (WHATWG popover focusing steps: focus moves only if popover OR descendant has `autofocus`)
 
 **See also**: **VVT-067** (`component-composition.md`) for HTML `<dialog>` + `.showModal()` — the sibling Top Layer primitive; both render to Top Layer but differ on modal semantics (popover is non-modal by default, `<dialog>.showModal()` is modal with native inert backdrop + native Escape handling). Pair these triggers whenever both top-layer surface types coexist in the same component / page (concurrent open produces surprising stack ordering per the "most-recently-promoted-to-top-layer wins" rule). **VVT-019** (`state-interaction.md`) for the broader dialog/modal/popover/tooltip behavior-change trigger. **VVT-048** (`css-styling.md`) for `@starting-style` — the canonical entry-animation primitive for popovers (popover open/close in the top layer is the MDN-named primary use case for `@starting-style`). **VVT-054** (`css-styling.md`) for `prefers-reduced-motion` — popover entry/exit animations need a reduced-motion override to avoid vestibular-trigger motion when the user preference is set.
 
@@ -217,7 +203,7 @@ Part of [.aivv/standards/visual-verification-triggers/](README.md). Modern web-p
 
 ---
 
-### VVT-041: CSS native nesting (`& selector` inside a rule) — Baseline 2023 (Newly available since December 2023)
+### VVT-041: CSS native nesting (`& selector` inside a rule)
 
 **Pattern (diff-observable)**:
 - Content match: added CSS using native nesting syntax — selectors containing `&` (e.g., `.card { &:hover { ... } .heading { ... } }`), nested at-rules (`@media (min-width: ...) { ... }` inside a regular rule), or `&` combinators
@@ -231,7 +217,7 @@ Part of [.aivv/standards/visual-verification-triggers/](README.md). Modern web-p
 - Cascade interactions with other selectors hold (no specificity regression) — pay particular attention to nested rules under multi-selector parent rules (`.foo, .bar { & ... }`)
 - Non-supporting browsers fall back acceptably (or build pipeline auto-flattens for those targets)
 
-**Source**: https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Nesting/Using#concatenation_is_not_possible + https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_nesting/Nesting_and_specificity (Baseline 2023 — Newly available; `&` specificity = largest specificity in parent selector list, analogous to `:is()`)
+**Source**: https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Nesting/Using#concatenation_is_not_possible + https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_nesting/Nesting_and_specificity (`&` specificity = largest specificity in parent selector list, analogous to `:is()`)
 
 **See also**: **VVT-070** (`css-styling.md`) for CSS `@scope` at-rule — nesting inside `@scope` blocks is the idiomatic authoring pattern; the multi-selector parent specificity rule documented here propagates into `@scope` nested rules (verify nested-selector resolution under scope).
 

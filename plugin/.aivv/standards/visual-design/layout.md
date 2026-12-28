@@ -283,7 +283,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 ### VD-LAYOUT-16: Grid fallback for older browsers (when applicable)
 
 **Severity**: POLISH
-**Rationale**: Modern CSS Grid is universally supported (97%+ as of 2024). Subgrid (CSS Grid Level 2) is newer — Safari 16+, Chrome 117+, Firefox 71+. Projects with older-browser support requirements need `@supports` fallback for subgrid.
+**Rationale**: Every current browser supports CSS Grid. Subgrid is newer: Safari 16, Chrome 117, Firefox 71. Projects with older-browser support requirements need `@supports` fallback for subgrid.
 **Source**: MDN subgrid — https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_grid_layout/Subgrid
 
 **The rule**: layouts using subgrid include `@supports (grid-template-rows: subgrid)` fallback if the project's browser support matrix includes pre-subgrid versions.

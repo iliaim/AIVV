@@ -49,7 +49,7 @@ Part of [.aivv/standards/visual-verification-triggers/](README.md).
 
 ---
 
-### VVT-065: CSS scroll-snap (`scroll-snap-type`, `scroll-snap-align`) additions or changes — Baseline Widely available since April 2022
+### VVT-065: CSS scroll-snap (`scroll-snap-type`, `scroll-snap-align`) additions or changes
 
 **Pattern (diff-observable)**:
 - Content match: added or modified `scroll-snap-type: <axis> <strictness>` declarations on scroll containers (values: `x`/`y`/`block`/`inline`/`both` axis + `mandatory`/`proximity` strictness); added `scroll-snap-align: start | center | end | none` declarations on snap children; new `scroll-margin` / `scroll-padding` declarations interacting with snap points

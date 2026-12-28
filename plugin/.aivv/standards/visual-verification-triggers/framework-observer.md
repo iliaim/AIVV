@@ -2,14 +2,14 @@
 
 Part of [.aivv/standards/visual-verification-triggers/](README.md). JavaScript-framework boundary triggers (React Suspense), Web Components encapsulation, and DOM-observer-driven UI (IntersectionObserver, ResizeObserver). Each trigger carries an inline `Source:` line.
 
-**Last MDN/React-checked**: 2026-05-12. Framework-version-anchored claims drift fast; re-verify before citing past 2026-12.
+Framework behavior changes between versions: read the page in the rule's Source line for the version the project uses.
 
 ### VVT-043: React Suspense boundary additions / changes (explicit + implicit)
 
 **Pattern (diff-observable)**:
 - **Explicit boundaries**: added or modified `<Suspense fallback={...}>` boundary, lazy-loaded component import via `React.lazy()` or framework equivalents (Next.js dynamic import, Vue `defineAsyncComponent`, Solid `lazy`)
-- **Implicit framework boundaries**: Next.js App Router `loading.tsx` or `error.tsx` route-convention file creations / modifications (file-system routing creates implicit Suspense boundaries that contain no literal `<Suspense>` keyword)
-- **Server / Client Component boundary directives**: `'use client'` or `'use server'` directive additions or removals (React 19+ / Next.js 14+ — RSC boundaries that interact with Suspense and streaming SSR)
+- **Implicit framework boundaries**: Next.js App Router `loading.tsx` files (an implicit Suspense boundary) and `error.tsx` files (an implicit error boundary)
+- **Client Component boundaries**: `'use client'` directive additions or removals (they interact with Suspense and streaming SSR). `'use server'` marks functions the client can call, not a component boundary
 - File/path match: any JSX/TSX/Vue/Svelte/JS/TS, plus `app/**/{loading,error}.{tsx,jsx}` (Next.js App Router conventions)
 
 **Why runtime verification is needed**: A Suspense boundary changes the rendering sequence — children that "suspend" (throw a promise during render) trigger the boundary to render `fallback` instead. Diffs show the boundary placement but cannot reveal: (a) which children actually suspend at runtime (depends on data-fetching, lazy-import resolution); (b) which boundary catches the suspension (the *nearest* parent Suspense boundary wins); (c) whether the `fallback` itself suspends (which would activate the next-parent boundary); (d) streaming-SSR selective-hydration races when RSC boundaries interleave with Suspense (the server may emit fragments in a different order than expected, causing visible reflow as client hydration catches up). The rendered fallback can also flash briefly during transitions even when the network is fast, causing perceptible loading shimmer that diff review doesn't capture.
@@ -54,7 +54,7 @@ Part of [.aivv/standards/visual-verification-triggers/](README.md). JavaScript-f
 
 ---
 
-### VVT-045: `IntersectionObserver`-driven UI changes — Baseline widely available since March 2019
+### VVT-045: `IntersectionObserver`-driven UI changes
 
 **Pattern (diff-observable)**:
 - Content match: `new IntersectionObserver(...)` instantiation, `IntersectionObserver`-using library calls (`react-intersection-observer`, `@vueuse/core` `useIntersectionObserver`), or `observe(...)` calls against observed targets
@@ -78,7 +78,7 @@ Part of [.aivv/standards/visual-verification-triggers/](README.md). JavaScript-f
 
 ---
 
-### VVT-046: `ResizeObserver`-driven UI changes — Baseline widely available since July 2020
+### VVT-046: `ResizeObserver`-driven UI changes
 
 **Pattern (diff-observable)**:
 - Content match: `new ResizeObserver(...)` instantiation, `ResizeObserver`-using library calls (`react-use-measure`, `@vueuse/core` `useResizeObserver`), or `observe(...)` calls against observed elements

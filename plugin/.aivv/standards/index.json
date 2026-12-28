@@ -3800,7 +3800,7 @@
     },
     {
       "rule_id": "VVT-062",
-      "title": "CSS `forced-colors` media-query handling — Baseline Widely available since September 2022",
+      "title": "CSS `forced-colors` media-query handling",
       "file": ".aivv/standards/visual-verification-triggers/accessibility-code.md",
       "line": 85,
       "family": "visual-verification-triggers"
@@ -3828,14 +3828,14 @@
     },
     {
       "rule_id": "VVT-051",
-      "title": "HTML `loading=\"lazy\"` attribute on `<img>` / `<iframe>` — Baseline Widely available since March 2022",
+      "title": "HTML `loading=\"lazy\"` attribute on `<img>` / `<iframe>`",
       "file": ".aivv/standards/visual-verification-triggers/assets.md",
       "line": 60,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-052",
-      "title": "HTML `<img>` `decoding` + `fetchpriority` attribute additions — `decoding` Baseline Widely available since January 2020; `fetchpriority` Baseline 2024 Newly available since October 2024 (progressive enhancement framing)",
+      "title": "HTML `<img>` `decoding` + `fetchpriority` attribute additions",
       "file": ".aivv/standards/visual-verification-triggers/assets.md",
       "line": 83,
       "family": "visual-verification-triggers"
@@ -3870,7 +3870,7 @@
     },
     {
       "rule_id": "VVT-067",
-      "title": "HTML `<dialog>` element + `.showModal()` / `.show()` API — Baseline Widely available since March 2022",
+      "title": "HTML `<dialog>` element + `.showModal()` / `.show()` API",
       "file": ".aivv/standards/visual-verification-triggers/component-composition.md",
       "line": 66,
       "family": "visual-verification-triggers"
@@ -3879,175 +3879,175 @@
       "rule_id": "VVT-001",
       "title": "New or modified positioning rules",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 5,
+      "line": 7,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-002",
       "title": "z-index changes",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 22,
+      "line": 24,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-003",
       "title": "Transform, filter, or opacity added to a layout ancestor",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 39,
+      "line": 41,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-004",
       "title": "Breakpoint additions or media-query edits",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 54,
+      "line": 56,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-005",
       "title": "Flex or grid structural changes",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 71,
+      "line": 73,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-006",
       "title": "New or modified animations / transitions",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 88,
+      "line": 90,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-007",
       "title": "Font, font-family, or font-loading changes",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 106,
+      "line": 108,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-008",
       "title": "Color, contrast, or theme-token changes",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 124,
+      "line": 126,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-009",
       "title": "Overflow, clip-path, or mask changes",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 141,
+      "line": 143,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-048",
-      "title": "CSS `@starting-style` rule additions — Baseline 2024",
+      "title": "CSS `@starting-style` rule additions",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 157,
+      "line": 159,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-049",
-      "title": "CSS `field-sizing: content` declarations — progressive enhancement only",
+      "title": "CSS `field-sizing: content` declarations",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 181,
+      "line": 183,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-050",
-      "title": "CSS `text-wrap: balance` / `text-wrap: pretty` declarations — Baseline 2024",
+      "title": "CSS `text-wrap: balance` / `text-wrap: pretty` declarations",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 203,
+      "line": 205,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-053",
-      "title": "CSS `font-display` descriptor additions or modifications — Baseline 2020",
+      "title": "CSS `font-display` descriptor additions or modifications",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 224,
+      "line": 226,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-054",
-      "title": "CSS `prefers-reduced-motion` media-query handling — Baseline 2020",
+      "title": "CSS `prefers-reduced-motion` media-query handling",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 247,
+      "line": 249,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-057",
-      "title": "CSS `color-scheme` property + `<meta name=\"color-scheme\">` additions or changes — Baseline Widely available since January 2022",
+      "title": "CSS `color-scheme` property + `<meta name=\"color-scheme\">` additions or changes",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 271,
+      "line": 273,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-058",
-      "title": "CSS `light-dark()` color function — Baseline 2024 Newly available since May 2024",
+      "title": "CSS `light-dark()` color function",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 294,
+      "line": 296,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-060",
-      "title": "CSS `accent-color` property additions or changes — progressive enhancement only",
+      "title": "CSS `accent-color` property additions or changes",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 317,
+      "line": 319,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-061",
-      "title": "CSS `prefers-contrast` media-query handling — Baseline Widely available since May 2022",
+      "title": "CSS `prefers-contrast` media-query handling",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 340,
+      "line": 342,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-066",
-      "title": "CSS `appearance` property additions or changes — Baseline Widely available since March 2022",
+      "title": "CSS `appearance` property additions or changes",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 363,
+      "line": 365,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-068",
-      "title": "CSS `oklch()` / `oklab()` perceptually-uniform color functions — Baseline Widely available since May 2023",
+      "title": "CSS `oklch()` / `oklab()` perceptually-uniform color functions",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 387,
+      "line": 389,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-069",
-      "title": "CSS scroll-driven animations (`animation-timeline`, `scroll-timeline-name`, `view-timeline-name`) — progressive enhancement only",
+      "title": "CSS scroll-driven animations (`animation-timeline`, `scroll-timeline-name`, `view-timeline-name`)",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 412,
+      "line": 414,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-070",
-      "title": "CSS `@scope` at-rule — Baseline 2025 Newly available since December 2025",
+      "title": "CSS `@scope` at-rule",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 436,
+      "line": 438,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-071",
-      "title": "CSS `interpolate-size` property — progressive enhancement only",
+      "title": "CSS `interpolate-size` property",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 459,
+      "line": 461,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-072",
-      "title": "CSS `text-spacing-trim` property — progressive enhancement only",
+      "title": "CSS `text-spacing-trim` property",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 482,
+      "line": 484,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-073",
-      "title": "CSS Anchor Positioning (`anchor-name`, `position-anchor`, `anchor()`, `position-area`) — split Baseline 2-vs-2 (`anchor-name` + `position-area` Newly Jan 2026; `position-anchor` + `anchor()` Limited)",
+      "title": "CSS anchor positioning (`anchor-name`, `position-anchor`, `anchor()`, `position-area`)",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 505,
+      "line": 507,
       "family": "visual-verification-triggers"
     },
     {
@@ -4066,14 +4066,14 @@
     },
     {
       "rule_id": "VVT-045",
-      "title": "`IntersectionObserver`-driven UI changes — Baseline widely available since March 2019",
+      "title": "`IntersectionObserver`-driven UI changes",
       "file": ".aivv/standards/visual-verification-triggers/framework-observer.md",
       "line": 57,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-046",
-      "title": "`ResizeObserver`-driven UI changes — Baseline widely available since July 2020",
+      "title": "`ResizeObserver`-driven UI changes",
       "file": ".aivv/standards/visual-verification-triggers/framework-observer.md",
       "line": 81,
       "family": "visual-verification-triggers"
@@ -4094,7 +4094,7 @@
     },
     {
       "rule_id": "VVT-033",
-      "title": "CSS cascade layers (`@layer`) — Baseline widely available since March 2022",
+      "title": "CSS cascade layers (`@layer`)",
       "file": ".aivv/standards/visual-verification-triggers/modern-platform.md",
       "line": 50,
       "family": "visual-verification-triggers"
@@ -4108,7 +4108,7 @@
     },
     {
       "rule_id": "VVT-035",
-      "title": "CSS anchor positioning (`anchor-name`, `position-anchor`, `position-area`)",
+      "title": "CSS anchor positioning (see VVT-073)",
       "file": ".aivv/standards/visual-verification-triggers/modern-platform.md",
       "line": 93,
       "family": "visual-verification-triggers"
@@ -4117,49 +4117,49 @@
       "rule_id": "VVT-036",
       "title": "CSS subgrid (`grid-template-columns: subgrid`, `grid-template-rows: subgrid`)",
       "file": ".aivv/standards/visual-verification-triggers/modern-platform.md",
-      "line": 113,
+      "line": 99,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-037",
       "title": "CSS / JS view transitions (`document.startViewTransition`, `view-transition-name`, `@view-transition`, framework wrappers)",
       "file": ".aivv/standards/visual-verification-triggers/modern-platform.md",
-      "line": 132,
+      "line": 118,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-038",
       "title": "CSS `aspect-ratio` property additions or changes",
       "file": ".aivv/standards/visual-verification-triggers/modern-platform.md",
-      "line": 155,
+      "line": 141,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-039",
-      "title": "HTML `popover` attribute / Popover API usage — Baseline 2024 (Newly available since April 2024)",
+      "title": "HTML `popover` attribute / Popover API usage",
       "file": ".aivv/standards/visual-verification-triggers/modern-platform.md",
-      "line": 174,
+      "line": 160,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-040",
       "title": "HTML `inert` attribute additions",
       "file": ".aivv/standards/visual-verification-triggers/modern-platform.md",
-      "line": 198,
+      "line": 184,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-041",
-      "title": "CSS native nesting (`& selector` inside a rule) — Baseline 2023 (Newly available since December 2023)",
+      "title": "CSS native nesting (`& selector` inside a rule)",
       "file": ".aivv/standards/visual-verification-triggers/modern-platform.md",
-      "line": 220,
+      "line": 206,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-042",
       "title": "CSS `content-visibility` property (`auto`, `hidden`, `visible`)",
       "file": ".aivv/standards/visual-verification-triggers/modern-platform.md",
-      "line": 242,
+      "line": 228,
       "family": "visual-verification-triggers"
     },
     {
@@ -4185,7 +4185,7 @@
     },
     {
       "rule_id": "VVT-065",
-      "title": "CSS scroll-snap (`scroll-snap-type`, `scroll-snap-align`) additions or changes — Baseline Widely available since April 2022",
+      "title": "CSS scroll-snap (`scroll-snap-type`, `scroll-snap-align`) additions or changes",
       "file": ".aivv/standards/visual-verification-triggers/responsive.md",
       "line": 52,
       "family": "visual-verification-triggers"
@@ -4234,42 +4234,42 @@
     },
     {
       "rule_id": "VVT-047",
-      "title": "CSS `:user-valid` / `:user-invalid` pseudo-class additions — Baseline 2023",
+      "title": "CSS `:user-valid` / `:user-invalid` pseudo-class additions",
       "file": ".aivv/standards/visual-verification-triggers/state-interaction.md",
       "line": 111,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-055",
-      "title": "HTML `inputmode` attribute additions or changes — Baseline Widely available since December 2021",
+      "title": "HTML `inputmode` attribute additions or changes",
       "file": ".aivv/standards/visual-verification-triggers/state-interaction.md",
       "line": 134,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-056",
-      "title": "HTML `enterkeyhint` attribute additions or changes — Baseline Widely available since November 2021",
+      "title": "HTML `enterkeyhint` attribute additions or changes",
       "file": ".aivv/standards/visual-verification-triggers/state-interaction.md",
       "line": 157,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-059",
-      "title": "HTML `autocomplete` token-list attribute additions or changes — Baseline Widely available since July 2015 (per IDL property page)",
+      "title": "HTML `autocomplete` token-list attribute additions or changes",
       "file": ".aivv/standards/visual-verification-triggers/state-interaction.md",
       "line": 180,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-063",
-      "title": "CSS `:focus-visible` pseudo-class additions or changes — Baseline Widely available since March 2022",
+      "title": "CSS `:focus-visible` pseudo-class additions or changes",
       "file": ".aivv/standards/visual-verification-triggers/state-interaction.md",
       "line": 203,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-064",
-      "title": "HTML `<details>` / `<summary>` element additions or changes — Baseline Widely available since January 2020",
+      "title": "HTML `<details>` / `<summary>` element additions or changes",
       "file": ".aivv/standards/visual-verification-triggers/state-interaction.md",
       "line": 227,
       "family": "visual-verification-triggers"
