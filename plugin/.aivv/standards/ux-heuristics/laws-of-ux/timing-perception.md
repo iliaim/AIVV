@@ -24,17 +24,14 @@ Part of [.aivv/standards/ux-heuristics/laws-of-ux/](README.md). 3 rules covering
 ### HEU-LUX-fitts: Fitts's Law
 
 **Severity**: MINOR
-**Rationale**: Time-to-target is a function of distance and target size. Small or distant targets cost the user time and produce mis-clicks (especially under motor stress, mobile context, accessibility needs). Empirically validated; underpins WCAG SC 2.5.5 and 2.5.8.
+**Rationale**: The time to reach a target depends on its distance and size. Small or distant targets cost time and cause mis-clicks, most of all on phones and for people with motor impairments.
 **Source**: https://lawsofux.com/fittss-law/
 
-**The rule**: interactive targets are at least 24×24 CSS px (WCAG L1 floor); 44×44 on touch surfaces (Apple HIG); placed near where the user's attention/cursor already is.
+**The rule**: targets meet A11Y-040, primary touch controls aim for 44×44 (VD-SPACE-04), and controls sit near where the user's attention or cursor already is.
 
 **Code patterns to flag**:
-- `<button>` / `<a>` with explicit `width`/`height` declarations <24px in CSS (or Tailwind `w-5 h-5` / equivalent ≤24-px utility classes)
+- `<button>` / `<a>` with explicit `width`/`height` below 24px in CSS (Tailwind `w-5 h-5` or smaller)
 - Click targets in dense tables with `padding: 0` and small font (effective hit area ≤ font height)
-- Primary CTAs placed at the top of long pages where the user's reading position is mid-page
-
-**Correct pattern**: minimum 24×24 (web) or 44×44 (touch); CTAs near the active reading region; large touch targets on mobile.
 
 **Quick-fix hint**: a user with shaky hands, a small phone, or a trackpad — can they hit this target reliably?
 

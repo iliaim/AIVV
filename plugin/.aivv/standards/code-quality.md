@@ -215,14 +215,14 @@
 **Source-class:** L3 (engineering convention)
 **Source:** Beck, K. (2023). *Tidy First?* Tidy 2 "Dead Code" <!-- PRINT-VERIFY-PENDING --> ; Refactoring.Guru (Shvets) summary of Fowler's Dead Code smell (https://refactoring.guru/smells/dead-code — confirmed: "a variable, parameter, field, method or class is no longer used (usually because it's obsolete)"; Fowler *Refactoring 2nd ed.* <!-- PRINT-VERIFY-PENDING -->); Ousterhout, J. APoSD (https://web.stanford.edu/~ouster/cgi-bin/cs190-winter18/lecture.php?topic=complexity — obscurity is a root cause of complexity per CS190 lecture; commented-out code contributes to obscurity by leaving readers uncertain whether retained code represents intended behavior or deferred deletion — implementer's extension of the obscurity principle, not a direct Ousterhout claim).
 
-**Rule:** Commented-out code blocks, unreachable branches, unused imports, and unused functions/variables are dead code. Dead code is not archived for posterity by commenting out — version control serves that purpose. Commented-out code adds visual noise, leaves reviewers uncertain whether it will be restored, and accumulates as permanent clutter. Surface when a diff adds or retains commented-out code blocks, imports that no IDE/linter would mark as unused, or functions with no call sites.
+**Rule:** Commented-out code blocks, unreachable branches, unused imports, and unused functions/variables are dead code. Dead code is not archived for posterity by commenting out — version control serves that purpose. Commented-out code adds visual noise, leaves reviewers uncertain whether it will be restored, and accumulates as permanent clutter. Surface when a diff adds or retains commented-out code blocks, imports that an IDE or linter marks as unused, or functions with no call sites.
 
 **Code patterns to flag:**
 - `// const oldFn = () => { ... }` — commented-out function bodies (delete; recover from git history if needed)
 - Unreachable branches after a `return` or `throw` statement
 - Import statements for modules not referenced in the file body
 - `if (false) { ... }` or equivalent always-false guards around disabled logic
-- Functions or class methods with no call sites in the project (verify with IDE "find usages" before flagging)
+- Functions or class methods with no call sites in the project (verify with IDE "find usages" before flagging) that are not exported from a published package, called by a framework (route handlers, hooks, tests), looked up by name, or injected
 
 **grounded_by:** `{webfetch: https://refactoring.guru/smells/dead-code}` — Refactoring.Guru (Shvets) summary of Fowler's Dead Code smell (Fowler *Refactoring 2nd ed.* <!-- PRINT-VERIFY-PENDING -->): "a variable, parameter, field, method or class is no longer used (usually because it's obsolete)"; treatment is deletion via IDE detection.
 

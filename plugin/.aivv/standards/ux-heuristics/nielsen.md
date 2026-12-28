@@ -109,7 +109,7 @@ Part of [.aivv/standards/ux-heuristics/](README.md).
 ### HEU-NN6: Recognition rather than recall
 
 **Severity**: MINOR
-**Rationale**: Working memory is limited (Miller's Law, ~7 items). Surfaces that require users to remember information from a previous step (memorize a code, retain a context, re-derive a state) impose cognitive load. Showing the information in-context (recognition) is far cheaper than asking the user to retrieve it (recall).
+**Rationale**: Working memory is limited. Surfaces that require users to remember information from a previous step (memorize a code, retain a context, re-derive a state) impose cognitive load. Showing the information in-context (recognition) is far cheaper than asking the user to retrieve it (recall).
 **Source**: https://www.nngroup.com/articles/recognition-and-recall/
 
 **The rule**: relevant information is visible or easily retrievable at the moment of decision. Don't make the user remember things across screens.
@@ -158,7 +158,7 @@ Part of [.aivv/standards/ux-heuristics/](README.md).
 **The rule**: surfaces include only the elements needed at this decision point. Secondary information lives behind progressive disclosure (tooltip, expandable section, secondary screen).
 
 **Code patterns to flag**:
-- Dashboards rendering >7 distinct widgets at the top of the viewport (Miller's Law violation)
+- Dashboards whose first screen mixes primary information with rarely needed widgets
 - Marketing copy on transactional screens (e.g., promotional banners on checkout)
 - Decorative imagery in form-completion flows
 

@@ -200,15 +200,15 @@ Part of [.aivv/standards/](README.md). RTV-* rule namespace. Opt-in via `/aivv -
 ### RTV-CONTRAST-02: Focus-indicator contrast against adjacent colors
 
 **Severity**: MAJOR
-**Authority**: WCAG 2.1 SC 1.4.11 (Non-text Contrast) + WCAG 2.2 SC 2.4.13 (Focus Appearance)
-**Source**: https://www.w3.org/WAI/WCAG21/Understanding/non-text-contrast.html + https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance.html
+**Authority**: WCAG 2.2 SC 1.4.11 (Non-text Contrast); 2.4.13 (Focus Appearance) when AAA is a goal
+**Source**: https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html + https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance.html
 
-**The rule**: Focus indicators (the `:focus` / `:focus-visible` outline ring) MUST achieve 3:1 contrast against ALL adjacent colors — both the focused element's background AND the outside-element background. axe-core's static analysis covers single-color cases; runtime measurement is required for: element-on-button-on-card composites (3-layer color stack), gradient borders, focus rings that visually-cross color boundaries.
+**The rule**: A focus indicator needs 3:1. For a ring outside the control, measure against the background around the control. For a ring that overlaps the control's edge, contrast with either side is enough. axe-core has no check for this, so measure it in each theme and on each background the control appears on.
 
 **Code patterns to flag**:
-- Custom focus styles with `outline-color` set against only one background context
-- `outline: none` replaced by box-shadow without contrast verification against adjacent layers
-- Theme-switched focus styles where each theme's outline was tested in isolation, not against in-context backgrounds
+- Custom focus styles with `outline-color` checked against only one of the backgrounds it appears on
+- `outline: none` replaced by a box-shadow whose contrast was not measured
+- Theme-switched focus styles checked in one theme only
 
 **See also**: A11Y-037 (Focused element must be fully visible — Enhanced); A11Y-038 (Focus indicator must meet thickness and contrast minimums).
 
@@ -220,11 +220,11 @@ Part of [.aivv/standards/](README.md). RTV-* rule namespace. Opt-in via `/aivv -
 **Authority**: WCAG 2.1 SC 1.4.11 (Non-text Contrast 3:1 for UI components)
 **Source**: https://www.w3.org/WAI/WCAG21/Understanding/non-text-contrast.html
 
-**The rule**: Icon-only buttons, form-control borders, toggle switches, and checkbox/radio indicators MUST achieve 3:1 contrast against their adjacent background. Runtime measurement extracts the actual rendered SVG fill colors / border colors against the actual component background. Static review cannot verify because SVG fill may inherit from theme variables resolved at runtime.
+**The rule**: Icons, borders and indicators need 3:1 against what is next to them only when users need them to identify the control or its state. A border is not required if text or fill identifies the control. Inactive controls are exempt. Runtime measurement extracts the actual rendered SVG fill colors / border colors against the actual component background. Static review cannot verify because SVG fill may inherit from theme variables resolved at runtime.
 
 **Code patterns to flag**:
 - SVG icons with `fill="currentColor"` where parent color resolves to insufficient contrast
-- Form-control borders with `border-color` from CSS variable that resolves below 3:1 in dark theme
+- A field identified only by its border, where the `border-color` variable resolves below 3:1 in dark theme
 - Toggle switches where the "off" state indicator falls below 3:1 against off-background
 
 **See also**: VD-COLOR-04 (color-only signal anti-pattern). Note: no static A11Y rule exists for non-text contrast per accessibility/README.md L40 runtime-deferred scope boundary.
@@ -247,19 +247,18 @@ Part of [.aivv/standards/](README.md). RTV-* rule namespace. Opt-in via `/aivv -
 
 ---
 
-### RTV-CONTRAST-05: State-color contrast (hover, active, disabled)
+### RTV-CONTRAST-05: State-color contrast (hover, active, focus)
 
 **Severity**: MINOR
-**Authority**: WCAG 2.1 SC 1.4.11 (UI components include state changes per Understanding doc)
-**Source**: https://www.w3.org/WAI/WCAG21/Understanding/non-text-contrast.html
+**Authority**: WCAG 2.2 SC 1.4.3 (Contrast Minimum)
+**Source**: https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html + https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html
 
-**The rule**: Component state visualizations (`:hover`, `:active`, `:focus`, `:disabled`) MUST each independently meet contrast requirements. Common defect: `:disabled` state styled with low-contrast gray that fails 3:1 against background, masking the perceptual indication of disabled state from low-vision users. Runtime measurement should walk each state class through generated probes, user-run Playwright results, or an explicitly supported host adapter.
+**The rule**: Text in a hovered, pressed or focused control still needs 4.5:1 (3:1 for large text). The hover or pressed effect itself does not need 3:1. Disabled controls have no contrast requirement (RTV-CONTRAST-07). Measure each state through generated probes, user-run Playwright results, or an explicitly supported host adapter.
 
 **Code patterns to flag**:
-- Disabled buttons styled `opacity: 0.5` or `color: #ccc` without contrast verification
-- Hover-state color changes that produce LOWER contrast (counter-intuitive but common pattern)
+- A hover, pressed or focus color that takes text below its minimum
 
-**See also**: IS-* interaction-state inventory. Note: state-color contrast is runtime-deferred per accessibility/README.md L40; no static A11Y rule covers this surface.
+**See also**: IS-* interaction-state inventory. Note: state-color contrast is runtime-deferred per accessibility/README.md; no static A11Y rule covers this surface.
 
 ---
 
@@ -281,17 +280,16 @@ Part of [.aivv/standards/](README.md). RTV-* rule namespace. Opt-in via `/aivv -
 
 ### RTV-CONTRAST-07: Disabled form-control + button contrast
 
-**Severity**: MINOR (state semantics partially exempt under WCAG 1.4.3 §incidental) / MAJOR (when the disabled state is the only visual cue for unavailability)
-**Authority**: WCAG 2.1 SC 1.4.3 incidental exception; SC 3.3.2 (Labels or Instructions)
-**Source**: https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum.html — §incidental
+**Severity**: POLISH
+**Authority**: WCAG 2.2 SC 1.4.3 and 1.4.11, which both exempt inactive controls
+**Source**: https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html + https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html
 
-**The rule**: Disabled form controls are partially exempt from 1.4.3 under the "incidental" exception, but when the disabled state is the user's only indication that an action is unavailable (no text explanation, no inline error message), the contrast must remain perceivable. Runtime measurement + cross-check with surrounding inline text presence.
+**The rule**: WCAG sets no contrast minimum for disabled controls. Report a hard-to-read one as a usability improvement, not a WCAG failure. The better fix is often to say why the control is disabled (IS-003).
 
 **Code patterns to flag**:
-- Disabled submit button styled `opacity: 0.4` without inline explanation of why disabled
-- Disabled checkboxes that fade below 1.4:1 — perceptually indistinguishable from missing element
+- A disabled control so faint that it can be missed
 
-**See also**: UX-004 (form-error messaging); IS-* interaction-states.
+**See also**: IS-003 (disabled buttons must communicate why).
 
 ---
 

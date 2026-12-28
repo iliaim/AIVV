@@ -26,13 +26,13 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-006..010).
 ### MC-007: Destructive action buttons name the consequence, not just the verb
 
 **Severity**: MAJOR
-**Rationale**: "Delete" alone doesn't tell the user what will be deleted. When the deletion is irreversible, the button label is the user's last guard against accidental loss. Apple HIG and Material Design both require the deletion target be named.
-**Source**: https://developer.apple.com/design/human-interface-guidelines/writing#Buttons
+**Rationale**: "Delete" alone does not say what will be deleted, and many users read only the button. NN/g recommends labels that say what will happen ("Delete file", "Keep file"). Apple accepts "Delete" or "Erase" when the alert text says what is affected.
+**Source**: https://www.nngroup.com/articles/confirmation-dialog/, https://developer.apple.com/design/human-interface-guidelines/alerts
 
 **The rule**: Buttons that delete, archive, cancel-with-loss, or otherwise destroy data name the specific object affected: "Delete project", "Cancel subscription", "Archive 12 messages", not bare "Delete" / "Cancel" / "Archive".
 
 **Code patterns to flag**:
-- `<button>Delete</button>` in a destructive-confirmation modal (the modal title may name the object, but the button itself is what users click; many users skim past the title)
+- `<button>Delete</button>` in a dialog whose title and text do not name the object either (at most MINOR when they do)
 - `<button>Cancel</button>` used as the destructive action (also conflicts with the conventional "cancel = abort this dialog, no harm done" meaning of `Cancel`)
 - Confirmation buttons that say "Yes" / "Confirm" without restating the action
 

@@ -160,16 +160,16 @@
 ### UJ-ACT-02: Activation feedback appears outside common viewport boundaries
 
 **Severity**: MAJOR
-**Rationale**: Feedback that requires scrolling to see fails the same way as no feedback — the user looking at the primary action point cannot tell whether it worked. This is particularly common when a UI-distant element changes (e.g., the user clicks a button at page center and the feedback appears in a fixed status bar at the bottom of an 800px viewport).
-**Source**: HEU-NN1 (visibility of system status). Nielsen 1993, *Usability Engineering*, response-time thresholds — the system must respond *visibly* within the user's attention window.
+**Rationale**: Feedback that requires scrolling to see fails the same way as no feedback: the user cannot tell whether the action worked. Feedback that is on screen but far from the control is easily missed.
+**Source**: HEU-NN1 (visibility of system status)
 
-**The rule**: activation feedback must appear within the user's current viewport without scrolling. Elements more than ~800px below the viewport top (common minimum laptop-screen height) should not be the sole feedback mechanism for an action triggered elsewhere on the page.
+**The rule**: activation feedback must be inside the user's current viewport without scrolling, and close to the control where possible.
 
 **Code patterns to flag**:
-- Toast notification at `position: fixed; bottom: 0` as the sole indicator for an action triggered from a modal or header at the top of the page
-- Status bar update at `position: fixed; bottom: 0` as the sole feedback for a sidebar action at top-left
+- Feedback in normal flow, or `position: absolute`, below the fold
+- Feedback far from the control, with no change at the control itself (MINOR)
 
-**Correct pattern**: inline feedback near the activation point (button state change, inline status text); OR global feedback (toast/snackbar) near the viewport center or near the action's visual position (top-right is web convention for global feedback close to common action positions).
+**Correct pattern**: a change at the control (button state, inline status text), alone or together with a toast that is on screen.
 
 **See also**: UJ-ACT-01 (no feedback at all), UJ-ACT-03 (feedback present but visually indistinguishable).
 

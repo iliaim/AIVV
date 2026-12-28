@@ -43,7 +43,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 ### VD-COLOR-03: Opacity as state signal
 
 **Severity**: MINOR
-**Rationale**: Disabled state communicated only via opacity (`opacity: 0.5`) hurts contrast (compound with low-contrast text → fails WCAG; contrast compliance is runtime-deferred, see `visual-verification-triggers/`). Opacity also breaks colors-against-non-default-backgrounds. Prefer state-token color swap.
+**Rationale**: A disabled state shown only by opacity is hard to read and picks up whatever is behind it. WCAG sets no contrast minimum for disabled controls, so this is readability, not compliance.
 **Source**: Material Design 3 color-system — https://m3.material.io/styles/color/system/overview
 
 **The rule**: disabled / inactive / loading state uses dedicated state tokens (`color-disabled`, `bg-disabled`) — not `opacity` reduction on the active state.

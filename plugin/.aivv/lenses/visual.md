@@ -20,7 +20,7 @@ Apply these concerns **in addition to** the universal Phase 2 VERIFY rules. The 
 - Controlled vs. uncontrolled inputs — mixed state management breaks forms
 - Event handlers bound correctly (no stale closures; dependency arrays complete in `useEffect`/`useCallback`/`useMemo`)
 - Key prop on list items — unique, stable, not index-based when list can reorder
-- Ref forwarding where needed (custom inputs wrapped by design-system components)
+- Ref forwarding where needed (custom inputs wrapped by design-system components); in React 19 `ref` is a normal prop
 
 ### Form UX (see `.aivv/standards/ui-ux/forms.md`)
 
@@ -40,20 +40,21 @@ Apply these concerns **in addition to** the universal Phase 2 VERIFY rules. The 
 - Focus management: no `tabindex > 0`, focus trap in modals, focus returned on close
 - Color is not the only carrier of information (error = text + color, not just color)
 - ARIA: prefer native semantics; `role=` and `aria-*` used correctly if at all (broken ARIA is worse than no ARIA)
-- `prefers-reduced-motion` honored for animations > 5s or > subtle transitions
+- `prefers-reduced-motion` honored for every large movement, however short; anything that moves by itself for more than 5 seconds can be paused (WCAG 2.2.2)
 
 ### Visual verification triggers (see `.aivv/standards/visual-verification-triggers/README.md`)
 
 When a diff matches a VVT-* pattern, emit `⚠ Visual verification required` as part of the finding. This advisory tells the user that runtime rendered-output verification (Playwright, Chrome DevTools, manual screenshot comparison) is needed in addition to this static review. Code-level review stands on its own; the advisory is a heads-up, not a finding.
 
 Common triggers:
-- New/modified positioning (`position:`, `top/left/right/bottom`, `transform:`) — VVT-001
-- New/modified layout primitives (flex/grid, float) — VVT-002
-- Breakpoint or media-query changes — VVT-003
-- Z-index stacking changes — VVT-004
-- Component library upgrades or swaps — VVT-005+
+- Positioning (`position`, `top/right/bottom/left`) — VVT-001
+- `z-index` — VVT-002
+- `transform`, `filter`, `perspective`, `will-change` or `opacity` on a layout ancestor — VVT-003
+- Breakpoints and media queries — VVT-004
+- Flex and grid structure — VVT-005
+- Swapped layout or wrapper component — VVT-010
 
-Enumerate matched VVT-IDs in the advisory body.
+List the matched VVT-IDs in the advisory. For any other change, find the ID in the README named above; do not guess.
 
 ## Severity anchors
 
@@ -88,13 +89,13 @@ Runtime axe-core evidence remains deterministic when available: preserve RTV-AXE
 - `<img>` without `alt` attribute (even `alt=""` is fine; missing entirely is not)
 - `placeholder="..."` used as the only label for an input
 - `<a href="#">` or `<a href="javascript:">` used as an action trigger
-- Fixed pixel font-sizes on body text (`font-size: 12px`) — breaks browser zoom
+- Body text sized in `px` — zoom works, but it ignores the reader's browser font-size setting; prefer `rem`
 - `outline: none` / `outline: 0` on focusable elements without a visible replacement focus ring
 - Color-only distinction in form errors (red border without text label)
 - `dangerouslySetInnerHTML` without sanitization *also* fires for the `sec` lens
-- `useEffect` dependency array missing a dependency the body references
+- `useEffect` dependency array missing a dependency the body references (not refs, state setters or `useEffectEvent` functions)
 - `key={index}` in a `.map()` rendering a list that can reorder or have items removed
-- Modal / dialog without `role="dialog"` + `aria-modal="true"` + focus trap
+- Modal that is neither a native `<dialog>` opened with `showModal()` nor an element with `role="dialog"`, `aria-modal="true"` and a focus trap
 - Autoplay video/audio without mute + user-controllable stop
 
 ## Standards to consult

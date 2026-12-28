@@ -62,17 +62,16 @@ Part of [.aivv/standards/visual-design/](README.md).
 ### VD-SPACE-04: Touch target minimums
 
 **Severity**: MINOR
-**Rationale**: Touch targets < 44×44 CSS pixels (iOS) / < 48×48 (Material) are mis-tappable, especially on mobile. Tap-loss is a measurable conversion cost. Targets include hit areas, not just visible pixel boxes — invisible `padding` counts.
-**Source**: Apple HIG layout-and-organization — https://developer.apple.com/design/human-interface-guidelines/layout
+**Rationale**: Small targets are harder to hit on a touch screen. The hit area counts, not the visible icon: invisible padding is part of it.
+**Source**: Apple HIG — https://developer.apple.com/design/human-interface-guidelines/buttons ("a button needs a hit region of at least 44x44 pt")
 
-**The rule**: interactive elements (`<button>`, `<a>`, form controls, icon-buttons) have computed bounding box ≥ 44×44 (web/iOS) or ≥ 48×48 (Material/Android).
+**The rule**: primary touch controls aim for 44×44 CSS px (48×48 on Material). Links in text are exempt. Below 24×24, see A11Y-040.
 
 **Code patterns to flag**:
 - Icon-only buttons with `w-6 h-6` (24px) hit area
-- Inline links in densely-packed lists without padding
 - `<button>` with `padding: 0.25rem` on small text (compact total height)
 
-**Correct pattern**: icon-only buttons: `<button className="p-2 -m-2">` (visible 24px icon, 40-44px hit area via padding); inline links: vertical padding or list-item padding.
+**Correct pattern**: icon-only button: `<button className="p-2.5 -m-2.5">` (visible 24px icon, 44px hit area).
 
 **Quick-fix hint**: icon-only buttons / interactive icons — measure rendered hit area.
 

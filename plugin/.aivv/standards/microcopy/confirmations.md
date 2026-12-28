@@ -5,8 +5,8 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-026..029).
 ### MC-026: Destructive-confirmation prose names the object and the consequence
 
 **Severity**: CRITICAL
-**Rationale**: Confirmation dialogs are the user's last guard before irreversible action. Generic "Are you sure?" prose is a leading cause of accidental data loss in productivity apps. CRITICAL severity here is set by the orchestrator's 4-pass severity inference Pass 1 (Blast-radius — data-integrity / data-loss override tone and L4-source default), NOT by the cited L4 sources alone — Apple HIG and Material Design both document the object+consequence naming requirement, but the CRITICAL floor comes from the data-loss blast-radius category, not from those sources' authority class.
-**Source**: https://developer.apple.com/design/human-interface-guidelines/alerts
+**Rationale**: A confirmation is the last guard before data is lost for good, which is why this is CRITICAL. "Are you sure?" gives the user nothing to check.
+**Source**: https://www.nngroup.com/articles/confirmation-dialog/ ("A confirmation dialog must restate the user's request and explain what the computer is about to do"), https://developer.apple.com/design/human-interface-guidelines/alerts
 
 **The rule**: Destructive confirmations include (a) the specific object affected (named, not "this"), (b) the consequence (irreversible? affects others?), (c) a button labeled with the destructive verb + object (per MC-007).
 

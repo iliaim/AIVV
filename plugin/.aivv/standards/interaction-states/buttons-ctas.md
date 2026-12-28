@@ -48,14 +48,14 @@ Part of [.aivv/standards/interaction-states/](README.md) (IS-001..005).
 **Rationale**: A button that's disabled with no explanation forces the user to guess the precondition. Disabled-state alone violates recognition-over-recall (HEU-NN6).
 **Source**: https://www.nngroup.com/articles/disabled-buttons-usability/
 
-**The rule**: when a button is disabled, surface why — inline help text, tooltip on hover/focus, or pre-condition checklist nearby.
+**The rule**: when a button is disabled, say why nearby: inline help text or a list of what is missing.
 
 **Code patterns to flag**:
 - `<button disabled={!isValid}>Save</button>` with no inline text explaining what's invalid
 - Submit buttons disabled when form has empty required fields with no per-field error
 - Action buttons disabled by permissions check with no "you need X to do this" message
 
-**Correct pattern**: `<Tooltip when={disabled} content={reason}><button disabled>...</button></Tooltip>` or inline disabled-reason prose.
+**Correct pattern**: inline text next to the button, or `<button aria-disabled="true" aria-describedby="why">` whose handler does nothing. A `disabled` button cannot receive focus, so keyboard users never see a tooltip on it.
 
 **Quick-fix hint**: a disabled button without explanation is a riddle. Solve it for the user.
 
@@ -86,12 +86,12 @@ Part of [.aivv/standards/interaction-states/](README.md) (IS-001..005).
 **Rationale**: Removing or suppressing the focus ring breaks keyboard navigation entirely for keyboard / screen-reader users — violating WCAG SC 2.4.7 (L1 legal/safety floor).
 **Source**: https://www.w3.org/WAI/WCAG21/Understanding/focus-visible.html
 
-**The rule**: never use `outline: none` or `:focus { outline: 0 }` without providing an equivalent `:focus-visible` ring. Custom focus styles must be visible against any background the control renders against.
+**The rule**: never remove the outline unless `:focus` or `:focus-visible` shows another visible indicator. Custom focus styles must be visible against any background the control renders against.
 
 **Code patterns to flag**:
-- `outline: none` or `outline: 0` in any rule for `:focus` without a sibling `:focus-visible` with a visible ring
+- `outline: none` where neither `:focus` nor `:focus-visible` shows any visible indicator
 - `:focus { box-shadow: none }` overriding a default focus shadow
-- `tabindex="-1"` on interactive controls (removes from keyboard nav entirely)
+- `tabindex="-1"` on a control that is not in a roving-tabindex group and has no other way to receive focus
 
 **Correct pattern**: `:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px }`.
 

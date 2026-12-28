@@ -2421,7 +2421,7 @@
     },
     {
       "rule_id": "RTV-CONTRAST-05",
-      "title": "State-color contrast (hover, active, disabled)",
+      "title": "State-color contrast (hover, active, focus)",
       "file": ".aivv/standards/runtime-visual.md",
       "line": 250,
       "family": "runtime-visual"
@@ -2430,70 +2430,70 @@
       "rule_id": "RTV-CONTRAST-06",
       "title": "Placeholder text contrast (the canonical low-contrast antipattern)",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 266,
+      "line": 265,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-CONTRAST-07",
       "title": "Disabled form-control + button contrast",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 282,
+      "line": 281,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-01",
       "title": "Baseline screenshot capture at canonical viewport (1280×800)",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 300,
+      "line": 298,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-02",
       "title": "Multi-viewport baseline batch (desktop + tablet + mobile)",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 316,
+      "line": 314,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-03",
       "title": "Animation-frozen screenshots via `prefers-reduced-motion`",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 332,
+      "line": 330,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-04",
       "title": "Font-loading wait via `page.waitForLoadState('networkidle')`",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 348,
+      "line": 346,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-05",
       "title": "Pixel-diff threshold + tolerance per visual-element type",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 364,
+      "line": 362,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-06",
       "title": "Baseline-blessing requires explicit user confirmation",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 380,
+      "line": 378,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-07",
       "title": "Theme-switched baseline pairs (light + dark)",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 396,
+      "line": 394,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-08",
       "title": "Cross-browser baseline (Chromium + Firefox + WebKit)",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 412,
+      "line": 410,
       "family": "runtime-visual"
     },
     {
@@ -2941,21 +2941,21 @@
       "rule_id": "HEU-LUX-occams-razor",
       "title": "Occam's Razor",
       "file": ".aivv/standards/ux-heuristics/laws-of-ux/decision-choice.md",
-      "line": 25,
+      "line": 24,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-LUX-pareto",
       "title": "Pareto Principle (80/20)",
       "file": ".aivv/standards/ux-heuristics/laws-of-ux/decision-choice.md",
-      "line": 44,
+      "line": 43,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-LUX-tesler",
       "title": "Tesler's Law (Law of Conservation of Complexity)",
       "file": ".aivv/standards/ux-heuristics/laws-of-ux/decision-choice.md",
-      "line": 63,
+      "line": 62,
       "family": "ux-heuristics"
     },
     {
@@ -3123,7 +3123,7 @@
       "rule_id": "HEU-LUX-parkinson",
       "title": "Parkinson's Law",
       "file": ".aivv/standards/ux-heuristics/laws-of-ux/timing-perception.md",
-      "line": 43,
+      "line": 40,
       "family": "ux-heuristics"
     },
     {
@@ -3641,42 +3641,42 @@
       "rule_id": "VD-SPACE-05",
       "title": "Whitespace as visual grouping",
       "file": ".aivv/standards/visual-design/spacing.md",
-      "line": 81,
+      "line": 80,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-SPACE-06",
       "title": "Asymmetric padding for visual weight",
       "file": ".aivv/standards/visual-design/spacing.md",
-      "line": 99,
+      "line": 98,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-SPACE-07",
       "title": "Negative space in compositions",
       "file": ".aivv/standards/visual-design/spacing.md",
-      "line": 117,
+      "line": 116,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-SPACE-08",
       "title": "Spacing-token consumption consistency",
       "file": ".aivv/standards/visual-design/spacing.md",
-      "line": 136,
+      "line": 135,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-SPACE-09",
       "title": "Optical alignment vs mathematical alignment",
       "file": ".aivv/standards/visual-design/spacing.md",
-      "line": 155,
+      "line": 154,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-SPACE-10",
       "title": "Layout breakpoint spacing scales",
       "file": ".aivv/standards/visual-design/spacing.md",
-      "line": 173,
+      "line": 172,
       "family": "visual-design"
     },
     {
