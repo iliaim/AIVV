@@ -25,9 +25,9 @@ assert.equal(claudeMarketplace.plugins[0].name, claudePlugin.name);
 assert.equal(claudeMarketplace.plugins[0].source, './plugin');
 assert.equal(claudePlugin.version, undefined, 'relative Claude plugins take their version from the marketplace');
 assert.equal(claudeMarketplace.plugins[0].version, codexPlugin.version);
+assert.equal(codexPlugin.extensions['com.openai'].hooks, undefined, 'the command check knows only Claude Code agents; Codex users would be asked to trust a hook that does nothing');
 
 for (const relativePath of [
-  codexPlugin.extensions['com.openai'].hooks,
   codexPlugin.extensions['com.openai'].interface.composerIcon,
   codexPlugin.extensions['com.openai'].interface.logo,
   claudePlugin.icon,

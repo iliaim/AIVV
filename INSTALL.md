@@ -6,7 +6,7 @@
 | --- | --- |
 | [Claude Code](#claude-code) | Native plugin and bundled reviewer agents. |
 | [Antigravity CLI](#antigravity-agy) | Native review dispatch verified on `agy` 1.5.22. The review was viewable; strict publication and a sandboxed fix handoff are separate checks. |
-| [Codex](#codex-plugin) | Native plugin plus separately installed reviewer profiles. The parent session determines effective reviewer permissions; the extra hook is unverified. |
+| [Codex](#codex-plugin) | Native plugin plus separately installed reviewer profiles. The parent session determines effective reviewer permissions. |
 | [Hermes Agent](plugin/.aivv/platform-adapters/hermes-agent.md) | Experimental skill discovery only, not operational review or remediation. |
 
 ## Claude Code
@@ -83,7 +83,7 @@ The native plugin packages AIVV's skills and support files. AIVV's custom review
 
 The native plugin and agent-profile installer have separate update paths. When updating, rerun the `--agents-only` (`-AgentsOnly`) command from the matching AIVV checkout with `--force` (`-Force`).
 
-Codex skips bundled plugin hooks until the user trusts the exact definition. AIVV's extra command allowlist has not been verified on Codex; don't rely on it as a sandbox. Review agents inherit the parent session's effective permissions. Use a read-only parent session when the review needs enforced read-only access.
+Review agents inherit the parent session's effective permissions. Use a read-only parent session when the review needs enforced read-only access.
 
 ## Standalone Codex install and agent profiles
 
