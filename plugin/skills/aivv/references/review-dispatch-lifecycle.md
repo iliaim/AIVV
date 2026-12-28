@@ -136,20 +136,15 @@ Dispatch one cold `aivv:reviewer`. Track immediately:
 ```
 
 Use only the raw result from that recorded handle. On Antigravity, accept the
-owned conversation's `send_message` body in one message: findings use prose
-and the top-level trailing `jsonl` block; a clean result is only a fenced
-`jsonl` block containing `(no findings)`, with no heading or prose. Ignore unowned
+owned conversation's `send_message` body in one message. Ignore unowned
 messages and completion notices as result sources. Store the body unchanged
 in private scratch using a host file tool, not a shell heredoc or generated
-command. The parent parses it before rendering the Trust Card and uses the
-same bytes for staging. Only a `REVIEWER_OUTPUT` error warrants one targeted
-correction: send the indicated field and expected contract to the same handle,
-asking for one complete replacement message based on the same scoped evidence.
-Do not ask unrelated reviewers or retry a second time. After the correction,
-re-run `parse` (which rechecks workspace drift) before staging the replacement.
-Do not patch JSON or invent missing values. A `PARENT_INPUT` error is not a
-reviewer correction. If the attempt fails, close only the owned handle and
-skip calibration, view, and chain. Set `output_consumed:true` when the result is integrated
+command. A `REVIEWER_OUTPUT` error warrants one correction: send the listed
+problems to the same handle and ask for one complete replacement answer. Do not
+ask another reviewer, retry a second time, patch the answer or fill in missing
+values. If the replacement cannot be saved either, show the user the reviewer's
+answer as it is and say that it was not saved. If the attempt fails, close only
+the owned handle and skip calibration, view, and chain. Set `output_consumed:true` when the result is integrated
 and staged successfully; close the handle after the publication attempt, including on halt.
 
 <!-- CLAUDE-CODE-SPECIFIC --> Claude Code dispatch uses one `Agent` call with

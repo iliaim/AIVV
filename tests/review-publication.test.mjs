@@ -119,10 +119,10 @@ function rejected(result, reason) {
   assert.match(result.stderr, reason);
 }
 
-const cleanMessage = '```jsonl\n(no findings)\n```';
+const cleanMessage = '```jsonl\n{"clean":true,"checked":["src/fixture.js"],"not_checked":[]}\n```';
 
-function nativeSolo(f, clean = false) {
-  const { id, invoked_at, review_scope, capability_degradations, trust_summary, decision_checkpoint } = review(f.context);
+function nativeSolo(f) {
+  const { id, invoked_at, review_scope, capability_degradations } = review(f.context);
   const intent = { id, invoked_at, review_scope, capability_degradations };
   const { scope_confirmation: confirmation } = review_scope;
   delete confirmation.resolved_method.display;
@@ -130,9 +130,7 @@ function nativeSolo(f, clean = false) {
   confirmation.resolved_method.reviewers[0].dispatch_path = 'native';
   const { ref, description, fingerprint, agreement, ...fields } = review(f.context, 1, 2).findings[0];
   const row = { ...fields, id: ref, summary: `${description} É`, file: './src/fixture.js', confidence: 'HIGH', category: 'code-bug' };
-  const completion = { completed_at: '2026-11-05T20:45:01Z', decision_checkpoint,
-    trust_summary: { ...trust_summary, reviewers: { count: 1, labels: ['solo'] }, agreement: clean ? 'clean' : 'single' },
-    ...(clean ? {} : { assurance_plan: review(f.context, 1, 2).assurance_plan }), warnings: [] };
+  const completion = {};
   const write = (name, value) => {
     fs.writeFileSync(f.scratch(name), typeof value === 'string' ? value : JSON.stringify(value));
     return f.scratch(name);
@@ -147,14 +145,14 @@ function nativeSolo(f, clean = false) {
       return result;
     },
     parse: (raw, context = f.contextFile, sha = preparedSha) => f.solo('parse', context, prepared, sha, write('message.txt', raw)),
-    stage: (raw, context = f.contextFile) => f.solo('stage', context, prepared, preparedSha,
-      write('message.txt', raw), write('completion.json', completion), f.source) };
+    stage: (raw, context = f.contextFile) => f.solo('stage', context, prepared, preparedSha, write('message.txt', raw),
+      ...(Object.keys(completion).length ? [write('completion.json', completion)] : []), f.source) };
 }
 
 test('prepared native dispatch and raw AGY message publish with exact readback', async t => {
   for (const clean of [false, true]) await t.test(clean ? 'explicit clean' : 'modern finding', t => {
     const f = fixture(t, { gitRepo: true });
-    const n = nativeSolo(f, clean);
+    const n = nativeSolo(f);
     const { announcement, dispatch_suffix } = f.ok(n.prepare());
     const { header } = JSON.parse(fs.readFileSync(n.prepared, 'utf8'));
     assert.equal(header.status, 'in-progress');
@@ -173,19 +171,18 @@ test('prepared native dispatch and raw AGY message publish with exact readback',
       assert.ok(dispatch_suffix.includes(absolute), relative);
       assert.ok(fs.statSync(absolute).isFile());
     }
-    assert.match(dispatch_suffix, /send_message[\s\S]*\(no findings\)/);
+    assert.match(dispatch_suffix, /send_message[\s\S]*"clean":true/);
     assert.match(dispatch_suffix, /"evidence":\[\{"kind":"internal-repo"/);
     const example = dispatch_suffix.match(/```jsonl\n(\{[^\n]+\})\n```/)[1];
     assert.equal(f.ok(n.parse(n.message(example))).findings[0].severity, 'MAJOR');
     if (!clean) rejected(n.parse(n.message(JSON.stringify({ ...n.row, evidence: 'wrong shape' }))), /REVIEWER_OUTPUT.*evidence/);
-    const raw = clean ? dispatch_suffix.match(/```jsonl\n\(no findings\)\n```/)[0] : n.message(JSON.stringify(n.row));
-    const { findings, message_sha256, prose } = f.ok(n.parse(raw));
-    n.completion.message_sha256 = message_sha256;
+    const raw = clean ? cleanMessage : n.message(JSON.stringify(n.row));
+    const parsed = f.ok(n.parse(raw));
+    const { findings, prose } = parsed;
     assert.equal(findings.length, clean ? 0 : 1);
     assert.equal(prose, clean ? '' : 'The scoped review is complete.');
     assert.equal(fs.existsSync(f.source), false, 'parse does not create a candidate');
-    const staged = n.stage(raw);
-    assert.equal(staged.status, 0, staged.stderr);
+    assert.deepEqual(f.ok(n.stage(raw)), parsed, 'staging returns the result to show');
     const receipt = f.ok(f.run('publish-review'));
     assert.deepEqual(receipt, { id: n.id, relative: reviewName(n.id) });
     const readback = f.cli('read', '--context', f.contextFile, '--area', 'state', '--relative', receipt.relative);
@@ -193,8 +190,14 @@ test('prepared native dispatch and raw AGY message publish with exact readback',
     assert.equal(readback.stdout, fs.readFileSync(f.source, 'utf8'));
     assert.deepEqual(saved.findings, findings);
     assert.deepEqual(saved.review_scope, header.review_scope);
-    assert.deepEqual(saved.trust_summary, { ...n.completion.trust_summary, capability_degradations: [] });
-    assert.deepEqual(saved.decision_checkpoint, n.completion.decision_checkpoint);
+    assert.deepEqual(saved.trust_summary, {
+      review_mode: 'cold_single_review', reviewers: { count: 1, labels: ['solo'] }, lenses: { applied: ['code'], detected: [] },
+      agreement: clean ? 'clean' : 'single', filtering: { hidden_count: 0, forced_show_count: 0 },
+      evidence_posture: clean ? ['Checked: src/fixture.js'] : [], capability_degradations: [],
+    });
+    assert.ok(Math.abs(new Date(saved.completed_at) - Date.now()) < 60_000, saved.completed_at);
+    assert.deepEqual(saved.decision_checkpoint,
+      { required: false, interactive: false, reason_codes: [], recorded_at: saved.completed_at });
     assert.deepEqual(saved.reviewer_roster[0].finding_refs, findings.map(({ ref }) => ref));
     if (clean) return;
     const git = spawnSync('git', ['hash-object', '--stdin', '--no-filters'], {
@@ -208,16 +211,13 @@ test('prepared native dispatch and raw AGY message publish with exact readback',
 
 test('native solo uses the confirmed Codex subagent label and dispatch path', t => {
   const f = fixture(t);
-  const n = nativeSolo(f, true);
+  const n = nativeSolo(f);
   const method = n.intent.review_scope.scope_confirmation.resolved_method;
   method.reviewers[0].label = 'reviewer-1';
   method.reviewers[0].dispatch_path = 'subagent';
-  n.completion.trust_summary.reviewers.labels = ['reviewer-1'];
   const prepared = f.ok(n.prepare());
   assert.match(prepared.announcement.method, /reviewer-1\/code via subagent/);
-  const raw = cleanMessage;
-  n.completion.message_sha256 = f.ok(n.parse(raw)).message_sha256;
-  assert.equal(n.stage(raw).status, 0);
+  f.ok(n.stage(cleanMessage));
   assert.equal(f.ok(f.run('publish-review')).id, n.id);
   assert.equal(JSON.parse(fs.readFileSync(f.source)).reviewer_roster[0].label, 'reviewer-1');
 });
@@ -229,7 +229,7 @@ test('only owned raw result fields are reviewer-correctable; invalid inputs neve
   const row = JSON.stringify(n.row);
   for (const [raw, field] of [
     ['Looks clean.', 'sidecar'], [n.message(''), 'sidecar'], [n.message(row) + n.message(row), 'sidecar'],
-    [n.message('(no findings)', row), 'sidecar'], [n.message(row) + 'trailing text', 'sidecar'],
+    [n.message('(no findings)', row), 'sidecar'],
     [n.message('{bad JSON}'), 'sidecar'], [n.message(row, row), 'id'],
     [n.message(row.replace('"severity":"MAJOR"', '"severity":"high","severity":"MAJOR"')), 'severity'],
     ...Object.entries({ id: 'F-001', severity: 'high', evidence: 'unstructured', line: 0,
@@ -241,7 +241,6 @@ test('only owned raw result fields are reviewer-correctable; invalid inputs neve
     assert.equal(fs.existsSync(f.source), false);
   }
   const raw = n.message(row);
-  n.completion.message_sha256 = f.ok(n.parse(raw)).message_sha256;
   const original = JSON.parse(fs.readFileSync(n.prepared, 'utf8'));
   for (const corrupt of [
     h => { h.review_scope.final_scope = 'new scope'; },
@@ -270,8 +269,9 @@ test('only owned raw result fields are reviewer-correctable; invalid inputs neve
   n.completion.review_prompt_profile = { lens: 'ux' };
   rejected(n.stage(raw), /PARENT_INPUT.*review_prompt_profile\.lens/);
   delete n.completion.review_prompt_profile;
+  n.completion.message_sha256 = f.ok(n.parse(raw)).message_sha256;
   rejected(n.stage(`Changed prose.\n\n${raw}`), /PARENT_INPUT.*match the parsed reviewer message/);
-  n.completion.trust_summary.agreement = 'clean';
+  n.completion.trust_summary = { agreement: 'clean' };
   rejected(n.stage(raw), /PARENT_INPUT.*trust_summary/);
   assert.equal(fs.existsSync(f.source), false);
   rejected(f.run('publish-review'), /ENOENT|NOT_FOUND/);
@@ -280,7 +280,7 @@ test('only owned raw result fields are reviewer-correctable; invalid inputs neve
 
 test('native clean result accepts only the clean block, regardless of how prose describes findings', t => {
   const f = fixture(t);
-  const n = nativeSolo(f, true);
+  const n = nativeSolo(f);
   f.ok(n.prepare());
   for (const raw of [
     `~~~~markdown\n${cleanMessage}\n~~~~`,
@@ -288,7 +288,6 @@ test('native clean result accepts only the clean block, regardless of how prose 
     ...['    ', '\t'].map(indent => `\n${cleanMessage.split('\n').map(line => indent + line).join('\n')}`),
     cleanMessage.replace(/\n```$/, '\n    ```'),
     n.message('(no findings)'),
-    `## Findings (machine-readable)\n\n${cleanMessage}`,
     `${cleanMessage}\n\nA prose problem after the block.`,
     ...['### MAJOR — F001: wrong conversion', '- **F001**: wrong conversion',
       'The conversion divides before subtracting and returns an incorrect temperature.',
@@ -302,6 +301,7 @@ test('native clean result accepts only the clean block, regardless of how prose 
   const quotedExamples = '~~~~markdown\n## Findings (machine-readable)\n### F001: example\n```jsonl\nexample\n```\n~~~~\n';
   const findings = f.ok(n.parse(`${quotedExamples}\n${n.message(JSON.stringify(n.row))}`)).findings;
   assert.equal(findings[0].ref, n.row.id, 'nonempty prose and its trailing block still parse');
+  assert.deepEqual(f.ok(n.parse(`## Findings (machine-readable)\n\n${cleanMessage}`)).findings, []);
   const padded = ` \n\t\r\n${cleanMessage.replaceAll('\n', '\r\n')} \t\n\t \n`;
   const parsed = f.ok(n.parse(padded));
   assert.deepEqual(parsed.findings, []);
@@ -312,12 +312,140 @@ test('native clean result accepts only the clean block, regardless of how prose 
   assert.equal(fs.existsSync(f.storePath(reviewName(n.id))), false);
 });
 
+test('every problem in an answer is reported at once, with the finding, the field and what is needed', t => {
+  const f = fixture(t);
+  const n = nativeSolo(f);
+  f.ok(n.prepare());
+  const { evidence, verification_path, ...short } = n.row;
+  const result = n.parse(n.message(
+    JSON.stringify({ ...n.row, severity: 'high', impact: 'Bad.', evidence: [{ kind: 'code', ref: '' }] }),
+    JSON.stringify({ ...short, id: 'F002', line: 0, scope_ref: { kind: 'project', ref: 'all' } }),
+    JSON.stringify({ ...n.row, id: 'three', severity: 'POLISH' }),
+    '{"id":"F004",',
+  ));
+  rejected(result, /REVIEWER_OUTPUT/);
+  const problems = result.stderr.trim().replace(/^Native solo REVIEWER_OUTPUT: /, '').split('\n');
+  for (const expected of [
+    /^F001 severity: .*CRITICAL, MAJOR, MINOR, POLISH.*"high"/,
+    /^F001 impact: .*at least 12 characters.*has 4/,
+    /^F001 evidence\[0\]\.kind: .*internal-repo/,
+    /^F001 evidence\[0\]\.ref: /,
+    /^F002 evidence: missing/,
+    /^F002 verification_path: missing.*at least 8 characters/,
+    /^F002 line: .*1 or more/,
+    /^F002 file\/scope_ref: /,
+    /^finding 3 id: .*F001/,
+    /^finding 3 effort: missing.*trivial, moderate, invasive/,
+    /^sidecar: finding 4 is not valid JSON/,
+  ]) assert.equal(problems.filter(problem => expected.test(problem)).length, 1, `${expected} in\n${result.stderr}`);
+  assert.equal(problems.length, 11, result.stderr);
+});
+
+test('formatting that hides nothing does not cost a finished review', t => {
+  const f = fixture(t);
+  const n = nativeSolo(f);
+  f.ok(n.prepare());
+  const row = JSON.stringify(n.row);
+  const { findings } = f.ok(n.parse(n.message(row)));
+  const heading = '## Findings (machine-readable)';
+  for (const [name, raw, closing = ''] of [
+    ['json fence', `Review.\n\n${heading}\n\n\`\`\`json\n${row}\n\`\`\``],
+    ['no blank line after the heading', `Review.\n\n${heading}\n\`\`\`jsonl\n${row}\n\`\`\``],
+    ['blank lines in the block', `Review.\n\n${heading}\n\n\n\`\`\`jsonl\n\n${row}\n\n\`\`\``],
+    ['indented JSON in a list', `Review.\n\n${heading}\n\n\`\`\`json\n${JSON.stringify([n.row], null, 2)}\n\`\`\``],
+    ['no heading', `Review.\n\n\`\`\`jsonl\n${row}\n\`\`\``],
+    ['no fence', `Review.\n\n${heading}\n\n${row}`],
+    ['closing sentence', `Review.\n\n${heading}\n\n\`\`\`jsonl\n${row}\n\`\`\`\n\nHappy to look again.`, 'Happy to look again.'],
+    ['nulls and known labels', `Review.\n\n${heading}\n\n\`\`\`jsonl\n${JSON.stringify({ ...n.row, scope_ref: null, rule_id: null, reviewer: 'reviewer', lens: 'sec' })}\n\`\`\``],
+  ]) {
+    const parsed = f.ok(n.parse(raw));
+    assert.deepEqual(parsed.findings, findings, name);
+    assert.equal(parsed.prose, closing ? `Review.\n\n${closing}` : 'Review.', name);
+  }
+  const extra = f.ok(n.parse(n.message(JSON.stringify({ ...n.row, title: 'Not a field' }))));
+  assert.deepEqual(extra.findings, findings);
+  assert.ok(extra.notes.some(note => /^F001: .*title/.test(note)), extra.notes.join());
+});
+
+test('a clean answer says what was checked and what was not, and leaving that out is reported', t => {
+  const f = fixture(t);
+  const n = nativeSolo(f);
+  f.ok(n.prepare());
+  const block = value => `\`\`\`jsonl\n${JSON.stringify(value)}\n\`\`\``;
+  const answer = { clean: true, summary: 'The conversion is right.', checked: ['temperature.js'], not_checked: ['negative kelvin'] };
+  const parsed = f.ok(n.parse(block(answer)));
+  assert.deepEqual(parsed.findings, []);
+  assert.deepEqual(parsed.clean, { summary: 'The conversion is right.', checked: ['temperature.js'], not_checked: ['negative kelvin'] });
+  assert.deepEqual(parsed.notes, []);
+  assert.equal(f.ok(n.parse(block({ ...answer, not_checked: [] }))).notes.length, 0, 'nothing left unchecked is an answer');
+  for (const raw of ['```jsonl\n(no findings)\n```', block({ clean: true }), block({ clean: true, checked: [] })]) {
+    const { notes } = f.ok(n.parse(raw));
+    assert.equal(notes.length, 1, raw);
+    assert.match(notes[0], /did not say what it checked/);
+  }
+  assert.match(f.ok(n.parse(block({ clean: true, checked: ['temperature.js'] }))).notes[0], /did not say what it could not check/);
+  rejected(n.parse(`The rounding is wrong.\n\n${block(answer)}`), /REVIEWER_OUTPUT.*sidecar.*other text/);
+  rejected(n.parse(`\`\`\`jsonl\n${JSON.stringify(answer)}\n${JSON.stringify(n.row)}\n\`\`\``), /REVIEWER_OUTPUT.*sidecar/);
+  rejected(n.parse(block({ ...answer, checked: 'temperature.js' })), /REVIEWER_OUTPUT.*checked/);
+});
+
+test('what was not checked and what does not match is saved with the review', t => {
+  const f = fixture(t);
+  const n = nativeSolo(f);
+  f.ok(n.prepare());
+  f.ok(n.stage('```json\n{"clean":true,"checked":["the conversion"],"not_checked":["live traffic"]}\n```'));
+  const clean = JSON.parse(fs.readFileSync(f.source, 'utf8'));
+  assert.deepEqual(clean.trust_summary.evidence_posture, ['Checked: the conversion', 'Not checked: live traffic']);
+  assert.deepEqual([clean.warnings, clean.assurance_plan], [undefined, undefined]);
+  fs.unlinkSync(f.source);
+  n.completion.warnings = ['The host reported no model.'];
+  const { notes } = f.ok(n.stage(n.message(JSON.stringify({ ...n.row, file: 'gone.js' }),
+    JSON.stringify({ ...n.row, id: 'F002', severity: 'CRITICAL', file: 'gone.js' }))));
+  const saved = JSON.parse(fs.readFileSync(f.source, 'utf8'));
+  assert.equal(notes.length, 2);
+  assert.deepEqual(saved.warnings, ['The host reported no model.', ...notes]);
+  assert.deepEqual(saved.assurance_plan, { scope: 'Inspect the fixture source for correctness.', criticality: 'high',
+    required_evidence: [{ id: 'E001', kind: 'verifier-result', required: true, applies_to_finding_refs: ['F001', 'F002'] }],
+    acceptance_criteria: [{ id: 'C001', statement: 'Add an invalid-input case.', applies_to_finding_refs: ['F001'] },
+      { id: 'C002', statement: 'Add an invalid-input case.', applies_to_finding_refs: ['F002'] }] });
+  f.ok(f.run('publish-review'));
+});
+
+test('a quote or line that does not match the project is a note on the finding, not a refusal', t => {
+  const f = fixture(t, { gitRepo: true });
+  const file = path.join(f.context.target, 'temperature.js');
+  fs.writeFileSync(file, 'export function toC(f) {\n  return f - 32 / 1.8;\n}\n');
+  assert.equal(f.git('add', '--', 'temperature.js').status, 0);
+  assert.equal(f.git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '--quiet', '-m', 'c').status, 0);
+  fs.writeFileSync(file, 'export function toC(f) {\n  return (f - 32) / 1.8;\n}\n');
+  const n = nativeSolo(f);
+  f.ok(n.prepare());
+  const notes = ({ line, ref = 'temperature.js:2', excerpt, kind = 'internal-repo', name = 'temperature.js' }) => {
+    const parsed = f.ok(n.parse(n.message(JSON.stringify({ ...n.row, file: name, line, evidence: [{ kind, ref, excerpt }] }))));
+    assert.equal(parsed.findings.length, 1);
+    return parsed.notes;
+  };
+  for (const [name, evidence] of Object.entries({
+    exact: { line: 2, excerpt: 'return (f - 32) / 1.8;' },
+    'other spacing': { line: 3, excerpt: 'export function toC(f) { return (f - 32)' },
+    'shortened with dots': { line: 1, excerpt: 'export function … / 1.8;' },
+    'from a diff': { line: 2, excerpt: '+  return (f - 32) / 1.8;' },
+    'removed line': { line: 2, excerpt: 'return f - 32 / 1.8;' },
+    'not a quote from the project': { line: 2, kind: 'command', ref: 'npm test', excerpt: '1 failing' },
+    'ref is not a file': { line: 2, ref: 'the conversion', excerpt: '(f - 32) / 1.8' },
+  })) assert.deepEqual(notes(evidence), [], name);
+  assert.match(notes({ line: 2, excerpt: 'return f * 1.8 + 32;' }).join('|'), /^F001: the quote "return f \* 1\.8 \+ 32;" is not in temperature\.js$/);
+  assert.match(notes({ line: 40, excerpt: 'return (f - 32)' }).join('|'), /^F001: line 40 is past the end of temperature\.js, which has 3 lines$/);
+  assert.match(notes({ name: 'gone.js', ref: 'gone.js', excerpt: 'x' }).join('|'), /^F001: gone\.js is not a file in this project$/);
+  fs.unlinkSync(file);
+  assert.deepEqual(notes({ line: 2, excerpt: 'return f - 32 / 1.8;' }), [], 'a deleted file still has its earlier version');
+});
+
 test('native parse and stage reject a coherently replaced scope and the wrong cached context', t => {
   const f = fixture(t);
-  const n = nativeSolo(f, true);
+  const n = nativeSolo(f);
   f.ok(n.prepare());
   const raw = cleanMessage;
-  n.completion.message_sha256 = f.ok(n.parse(raw)).message_sha256;
   rejected(n.parse(raw, f.contextFile, ''), /PARENT_INPUT.*prepared/);
   const prepared = fs.readFileSync(n.prepared, 'utf8');
   const replacement = JSON.parse(prepared);
@@ -342,10 +470,9 @@ test('a file of an unborn repository that changes during the review is named and
   const file = path.join(f.context.target, 'temperature.js');
   fs.writeFileSync(file, 'const temperature = 1;\n');
   assert.equal(f.git('add', '--', 'temperature.js').status, 0);
-  const n = nativeSolo(f, true);
+  const n = nativeSolo(f);
   const raw = cleanMessage;
   assert.equal(f.ok(n.prepare()).workspace_guard.kind, 'git');
-  n.completion.message_sha256 = f.ok(n.parse(raw)).message_sha256;
   fs.writeFileSync(file, 'const temperature = 2;\n');
   assert.deepEqual(f.ok(n.parse(raw)).workspace_guard, drift(['temperature.js']));
   assert.equal(f.git('add', '--', 'temperature.js').status, 0);
@@ -361,7 +488,7 @@ test('a file of an unborn repository that changes during the review is named and
 test('native non-Git scope checks explicit files or records a visible degradation', async t => {
   for (const scoped of [true, false]) await t.test(scoped ? 'explicit files' : 'unavailable', t => {
     const f = fixture(t);
-    const n = nativeSolo(f, true);
+    const n = nativeSolo(f);
     const file = path.join(f.context.target, 'temperature.js');
     fs.writeFileSync(file, 'first');
     if (scoped) n.intent.review_scope.included_files = ['temperature.js'];
@@ -396,7 +523,7 @@ test('native non-Git scope checks explicit files or records a visible degradatio
 test('native drift policy uses the bound subtree, not the enclosing HEAD', async t => {
   for (const policy of ['warn', 'investigate', 'void']) await t.test(policy, t => {
     const f = fixture(t, { gitRepo: true, nested: true });
-    const n = nativeSolo(f, true);
+    const n = nativeSolo(f);
     n.intent.workspace_drift_policy = policy;
     n.intent.review_scope.included_files = ['src/in[scope].js'];
     const reviewed = 'bound/src/in[scope].js';
@@ -447,7 +574,7 @@ test('native drift policy uses the bound subtree, not the enclosing HEAD', async
 
 test('a long list of changed files is cut short', t => {
   const f = fixture(t, { gitRepo: true });
-  const n = nativeSolo(f, true);
+  const n = nativeSolo(f);
   f.ok(n.prepare());
   for (let index = 100; index < 125; index += 1) fs.writeFileSync(path.join(f.context.target, `built-${index}.js`), '');
   const { workspace_guard } = f.ok(n.parse(cleanMessage));
@@ -458,7 +585,7 @@ test('a long list of changed files is cut short', t => {
 
 test('committing reviewed work during the review is not a change', t => {
   const f = fixture(t, { gitRepo: true });
-  const n = nativeSolo(f, true);
+  const n = nativeSolo(f);
   fs.writeFileSync(path.join(f.context.target, 'temperature.js'), 'finished work\n');
   f.ok(n.prepare());
   assert.equal(f.git('add', '--', 'temperature.js').status, 0);
@@ -469,7 +596,7 @@ test('committing reviewed work during the review is not a change', t => {
 
 test('a reviewed link is measured by the file it points to, and must stay inside the project', t => {
   const f = fixture(t);
-  const n = nativeSolo(f, true);
+  const n = nativeSolo(f);
   const link = path.join(f.context.target, 'alias.js');
   const target = path.join(f.context.target, 'actual.js');
   const external = n.write('external.js', 'before');
@@ -493,7 +620,7 @@ test('native explicit file disappearance is drift under the prepared policy', as
   for (const gitRepo of [false, true]) {
     for (const policy of ['warn', 'investigate', 'void']) await t.test(`${gitRepo ? 'git' : 'scoped-files'} ${policy}`, t => {
       const f = fixture(t, { gitRepo });
-      const n = nativeSolo(f, true);
+      const n = nativeSolo(f);
       const name = 'src/temperature.js';
       const file = path.join(f.context.target, name);
       n.intent.review_scope.included_files = [name];
@@ -503,7 +630,6 @@ test('native explicit file disappearance is drift under the prepared policy', as
       fs.writeFileSync(file, 'initial\n');
       if (gitRepo) assert.equal(f.git('add', '--', name).status, 0);
       f.ok(n.prepare());
-      n.completion.message_sha256 = f.ok(n.parse(cleanMessage)).message_sha256;
       fs.unlinkSync(file);
       fs.rmdirSync(path.dirname(file));
       if (policy === 'void') {
@@ -524,7 +650,7 @@ test('native explicit file disappearance is drift under the prepared policy', as
 
 test('a reviewed file that cannot be read again keeps the review and is named', t => {
   const f = fixture(t);
-  const n = nativeSolo(f, true);
+  const n = nativeSolo(f);
   const file = path.join(f.context.target, 'temperature.js');
   fs.writeFileSync(file, 'initial');
   n.intent.review_scope.included_files = ['temperature.js'];
@@ -553,7 +679,7 @@ require('node:module').syncBuiltinESMExports();`);
     const deniedSolo = (...args) => spawnSync(process.execPath, ['--require', preload, stager, ...args],
       { encoding: 'utf8', env: f.env });
     if (phase !== 'stage') f.solo = deniedSolo;
-    const n = nativeSolo(f, true);
+    const n = nativeSolo(f);
     n.intent.workspace_drift_policy = 'warn';
     const file = path.join(f.context.target, 'temperature.js');
     fs.writeFileSync(file, 'initial');
@@ -561,7 +687,6 @@ require('node:module').syncBuiltinESMExports();`);
     const { workspace_guard } = f.ok(n.prepare());
     if (phase === 'stage') {
       assert.equal(workspace_guard.kind, 'git');
-      n.completion.message_sha256 = f.ok(n.parse(cleanMessage)).message_sha256;
       f.solo = deniedSolo;
       const failed = n.stage(cleanMessage);
       rejected(failed, /PARENT_INPUT.*spawnSync git EPERM/);
@@ -593,12 +718,11 @@ assert.throws(() => execFileSync('git', ['--version']), { code: 'EPERM' });
 assert.equal(spawnSync('git', ['--version']).error?.code, 'EPERM');`);
     if (probe.stderr.includes('sandbox_apply: Operation not permitted')) return t.skip('host does not allow an additional sandbox');
     assert.equal(probe.status, 0, probe.stderr);
-    const n = nativeSolo(f, true);
+    const n = nativeSolo(f);
     n.intent.review_scope.included_files = ['temperature.js'];
     n.intent.workspace_drift_policy = 'warn';
     fs.writeFileSync(path.join(f.context.target, 'temperature.js'), 'initial');
     assert.equal(f.ok(n.prepare()).workspace_guard.kind, 'git');
-    n.completion.message_sha256 = f.ok(n.parse(cleanMessage)).message_sha256;
     const prepared = fs.readFileSync(n.prepared);
     const context = fs.readFileSync(f.contextFile);
     f.solo = (...args) => denied(stager, ...args);
@@ -618,7 +742,6 @@ assert.equal(spawnSync('git', ['--version']).error?.code, 'EPERM');`);
     fs.unlinkSync(n.prepared);
     const result = f.ok(n.prepare());
     assert.deepEqual(result.workspace_guard, { kind: 'scoped-files', reason: 'Git spawn unavailable (EPERM)' });
-    n.completion.message_sha256 = f.ok(n.parse(cleanMessage)).message_sha256;
     assert.deepEqual(f.ok(n.stage(cleanMessage)).workspace_guard, { status: 'unchanged' });
     const receipt = f.ok(denied(helper, 'publish-review', '--context', f.contextFile, '--source', f.source));
     assert.equal(receipt.id, n.id);
@@ -629,14 +752,14 @@ test('documented native file-review JSON and shell blocks publish verbatim with 
   const f = fixture(t);
   const doc = fs.readFileSync(new URL('review-log-schema.md', refUrl), 'utf8');
   const section = doc.split('### Native solo review (Case A)\n')[1].split('### Other review modes')[0];
-  const [prepare, parse, stage] = [...section.matchAll(/```bash\n([\s\S]*?)\n```/g)].map(m => m[1]);
-  const [intent, completion] = [...section.matchAll(/```json\n([\s\S]*?)\n```/g)].map(m => m[1]);
-  const [clean] = section.match(/```jsonl\n\(no findings\)\n```/);
+  const [prepare, stage] = [...section.matchAll(/```bash\n([\s\S]*?)\n```/g)].map(m => m[1]);
+  const [intent] = [...section.matchAll(/```json\n([\s\S]*?)\n```/g)].map(m => m[1]);
+  const [clean] = section.match(/```jsonl\n[\s\S]*?\n```/);
   const [publish] = /node "\$AIVV_ROOT\/tools\/storage-paths\.mjs" publish-review[^`]+/.exec(doc);
   const vars = {
     AIVV_ROOT: fileURLToPath(new URL('../plugin', import.meta.url)), storage_context_file: f.contextFile,
     intent: f.scratch('intent.json'), prepared: f.scratch('prepared.json'), reviewer_message: f.scratch('message.txt'),
-    completion: f.scratch('completion.json'), candidate: f.source,
+    candidate: f.source,
   };
   fs.writeFileSync(path.join(f.context.target, 'temperature.js'), 'export const toC = f => f - 32 / 1.8;\n');
   fs.writeFileSync(vars.intent, intent);
@@ -645,7 +768,9 @@ test('documented native file-review JSON and shell blocks publish verbatim with 
   assert.equal(prepared.workspace_guard.kind, 'scoped-files');
   vars.prepared_sha256 = prepared.prepared_sha256;
   fs.writeFileSync(vars.reviewer_message, clean);
-  assert.deepEqual(f.ok(f.shell(parse, vars)).findings, []);
+  const { findings, notes } = f.ok(f.shell(stage, vars));
+  assert.deepEqual([findings, notes], [[], []]);
+  fs.unlinkSync(f.source);
   const n = nativeSolo(f);
   const raw = n.message(JSON.stringify({ ...n.row, file: 'temperature.js', line: 1,
     summary: 'Division precedes subtraction in the conversion expression.',
@@ -657,10 +782,7 @@ test('documented native file-review JSON and shell blocks publish verbatim with 
     },
   }));
   fs.writeFileSync(vars.reviewer_message, raw);
-  const parsed = f.ok(f.shell(parse, vars));
-  fs.writeFileSync(vars.completion, completion.replace('<parse.message_sha256>', parsed.message_sha256));
-  const staged = f.shell(stage, vars);
-  assert.equal(staged.status, 0, staged.stderr);
+  const parsed = f.ok(f.shell(stage, vars));
   const receipt = f.ok(f.shell(publish, vars));
   const readback = f.cli('read', '--context', f.contextFile, '--area', 'state', '--relative', receipt.relative);
   const saved = f.ok(readback);

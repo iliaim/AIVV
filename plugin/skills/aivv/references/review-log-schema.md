@@ -191,7 +191,7 @@ their original absolute referents.
 
 **Prepare before announcement and dispatch.** Use the exact cached
 `storage_context_file` and private invocation scratch paths `intent`,
-`prepared`, `reviewer_message`, `completion`, and `candidate`. Write JSON with
+`prepared`, `reviewer_message`, and `candidate`. Write JSON with
 a host file tool or serializer, not by interpolating it into shell source.
 
 Complete intent example for Antigravity `/aivv temperature.js --lens=code
@@ -263,79 +263,44 @@ name the reviewed files that changed (`changed_files`) and any others
 with uncommitted changes when none are listed. `stage` records the warning in the
 candidate. Ignored files are not compared unless they are listed.
 
-**Parse the raw result, then finalize.** Write only the owned reviewer's exact
-message body to `reviewer_message`. A clean message is only this block (plus
-optional whitespace); prose and the findings heading are not allowed:
-
-```jsonl
-(no findings)
-```
-
-Use the same file for both commands below. Do not extract or reconstruct JSONL
-by hand. If the parser reports `REVIEWER_OUTPUT`, apply the single corrective
-follow-up in [Case A](review-dispatch-lifecycle.md#case-a-n--1); `PARENT_INPUT`
-means stop without asking the reviewer to correct anything.
-
-```bash
-node "$AIVV_ROOT/tools/stage-native-solo-review.mjs" parse \
-  "$storage_context_file" "$prepared" "$prepared_sha256" "$reviewer_message"
-```
-
-Use the parsed prose and findings to render the Trust Card and record the
-decision checkpoint. Write `completion` with the parser's `message_sha256`,
-the actual UTC `completed_at`, `trust_summary`, `decision_checkpoint`,
-`assurance_plan` for findings, and applicable audit blocks (`warnings`, `plan_review`,
-`reviewer_evidence_packet`, `lens_detection`, `severity_calibration`,
-predecessor linkage, or prompt audit metadata). Include any drift warning from
-`parse` in `warnings` even if later staging sees the workspace restored. Join assurance and decision
-refs to the parsed IDs. The Trust Card uses the actual `solo` label and lens,
-with `agreement: "single"` for findings or `"clean"` only for the explicit
-clean result. Do not supply a second scope, method, target, status, or findings
-array in `completion`.
-
-Complete completion example for that review with one finding `F001`. Replace
-the `message_sha256` placeholder with the exact `parse` stdout field and use
-the actual UTC times, Trust Card values, checkpoint decision and assurance
-evidence/criteria; do not copy example facts into a live review. For a genuinely
-clean result, set agreement to `clean` and omit `assurance_plan`.
-
-```json
-{
-  "message_sha256": "<parse.message_sha256>",
-  "completed_at": "2026-11-05T20:45:01Z",
-  "trust_summary": {
-    "review_mode": "cold_single_review",
-    "reviewers": {"count":1,"labels":["solo"]},
-    "lenses": {"applied":["code"],"detected":[]},
-    "agreement": "single",
-    "filtering": {"hidden_count":0,"forced_show_count":0},
-    "evidence_posture": ["Inspected the conversion expression; did not run it."],
-    "high_risk_not_applied": [],
-    "capability_degradations": []
-  },
-  "decision_checkpoint": {"required":false,"interactive":false,"reason_codes":[],"recorded_at":"2026-11-05T20:45:01Z"},
-  "assurance_plan": {
-    "scope": "Review temperature.js for conversion correctness.",
-    "criticality": "medium",
-    "required_evidence": [{"id":"E001","kind":"test-output","required":true,"applies_to_finding_refs":["F001"]}],
-    "acceptance_criteria": [{"id":"C001","statement":"32°F converts to 0°C and 212°F converts to 100°C.","applies_to_finding_refs":["F001"]}]
-  }
-}
-```
+**Save the answer.** Write the owned reviewer's exact message to
+`reviewer_message` with a file tool, unchanged. `stage` reads it, prints the
+findings to show and writes the record to `candidate`:
 
 ```bash
 node "$AIVV_ROOT/tools/stage-native-solo-review.mjs" stage \
-  "$storage_context_file" "$prepared" "$prepared_sha256" "$reviewer_message" "$completion" "$candidate"
+  "$storage_context_file" "$prepared" "$prepared_sha256" "$reviewer_message" "$candidate"
 ```
 
-The helper revalidates the cached context and unchanged proposal, re-parses
-the same message, checks the snapshots and completion, and stages only a
-strictly valid candidate. It derives the roster, prompt settings, finding
-IDs, and Git-compatible fingerprints without inventing evidence. A successful
-stage is not a save: use `publish-review` above with that same cached context.
-On stage or publish failure, report not saved, close the owned handle, and
-skip calibration, viewer, and auto-chain. Defer Case A calibration until
-publication succeeds.
+The output holds `findings`, `prose` (the reviewer's text around them), `clean`
+(what a reviewer without findings checked and could not check) and `notes`: a
+quote that is not in the cited file, a line past its end, a field that was
+ignored, or a clean answer that does not say what was checked. Show every note
+next to its finding. A review without findings is one block:
+
+```jsonl
+{"clean":true,"summary":"The conversion is right.","checked":["temperature.js"],"not_checked":["negative kelvin"]}
+```
+
+`REVIEWER_OUTPUT` lists everything wrong with the answer, one problem per line.
+Apply the one correction in [Case A](review-dispatch-lifecycle.md#case-a-n--1).
+`PARENT_INPUT` is not the reviewer's fault: stop.
+
+The record says who reviewed what, when it finished and what each finding needs
+to be confirmed; `stage` fills all of that. To add a warning, a linked earlier
+review or a decision the user made before saving, write a JSON object to
+`completion` and pass it before `"$candidate"`. Its fields are `warnings`,
+`plan_review`, `reviewer_evidence_packet`, `lens_detection`,
+`severity_calibration`, `predecessor_review_id`, `predecessor_detection_method`,
+`review_prompt_profile`, `decision_checkpoint` and `message_sha256`. To show the
+findings before that decision, run `parse` with the first four arguments of
+`stage` and pass its `message_sha256` on, so that the saved answer is the one
+the user saw.
+
+A successful stage is not a save: use `publish-review` above with that same
+cached context. On stage or publish failure, report not saved, close the owned
+handle, and skip calibration, viewer, and auto-chain. Defer Case A calibration
+until publication succeeds.
 
 ### Other review modes
 

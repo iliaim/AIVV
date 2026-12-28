@@ -19,12 +19,11 @@ const schemaPath = path.join(root, '.aivv/schemas/finding.json');
 const sidecarHeading = '## Findings (machine-readable)';
 const intentFields = ['id', 'invoked_at', 'review_scope', 'capability_degradations', 'target_project', 'policy_target',
   'workspace_drift_policy'];
-const completionFields = ['completed_at', 'message_sha256', 'trust_summary', 'decision_checkpoint', 'assurance_plan',
-  'warnings', 'plan_review', 'reviewer_evidence_packet', 'lens_detection', 'severity_calibration',
-  'predecessor_review_id', 'predecessor_detection_method', 'review_prompt_profile'];
+const completionFields = ['message_sha256', 'decision_checkpoint', 'warnings', 'plan_review',
+  'reviewer_evidence_packet', 'lens_detection', 'severity_calibration', 'predecessor_review_id',
+  'predecessor_detection_method', 'review_prompt_profile'];
 
 class ReviewerOutputError extends Error {}
-const reviewerError = (field, reason) => { throw new ReviewerOutputError(`${field}: ${reason}`); };
 
 function checkKeys(value, fields, label) {
   if (!object(value)) throw new Error(`${label} must be an object`);
@@ -214,7 +213,7 @@ function prepare(intent, context) {
 
 const example = {
   id: 'F001', severity: 'MAJOR', confidence: 'HIGH', category: 'code-bug', file: 'src/totals.js', line: 12,
-  summary: 'The total excludes the final item', quality_profile: 'modern',
+  summary: 'The total excludes the final item',
   evidence: [{ kind: 'internal-repo', ref: 'src/totals.js:12', excerpt: 'i < items.length - 1' }],
   impact: 'Totals omit the final item in nonempty lists.', severity_rationale: 'Ordinary inputs yield incorrect totals.',
   recommended_next_step: 'fix-now', verification_path: 'Check the total for a one-item list.',
@@ -222,7 +221,7 @@ const example = {
     simplest_viable_correction: 'Iterate through items.length.', net_complexity: 'One bound change.',
     why_current_shape_insufficient: 'A one-item list always totals zero.' },
 };
-const modernFields = Object.keys(example).filter(field => field !== 'file' && field !== 'line');
+const requiredFields = Object.keys(example).filter(field => !['file', 'line', 'quality_profile'].includes(field));
 
 function dispatchSuffix(header, schema) {
   const pinned = [schemaPath, path.join(root, '.aivv/prompts/reviewer-role.md'),
@@ -239,7 +238,7 @@ function dispatchSuffix(header, schema) {
     ...pinned.map(file => `- ${file}`),
     'If reporting findings, return the complete prose review followed by exactly one trailing sidecar. On Antigravity send the entire result to the parent in one send_message. Do not write a file, split the result, or put any text after the closing fence.',
     'Put the sidecar at the Markdown top level, never inside a fence, quote, list, or indentation. Keep prose finding labels consistent with the sidecar.',
-    `Every JSONL line is a single finding object. Required fields: ${modernFields.join(', ')}. Set quality_profile to "modern". Unique id must match ^F[0-9]{3,}$ (F001, not F-001). Summary is one line.`,
+    `Every JSONL line is a single finding object. Required fields: ${requiredFields.join(', ')}. Unique id must match ^F[0-9]{3,}$ (F001, not F-001). Summary is one line.`,
     ...['severity', 'confidence', 'category', 'recommended_next_step', 'effort', 'impact_tier', 'likelihood', 'value'].map(field => enums(field)),
     `For POLISH or improvement, effort is required. Use one real repo-relative file (optional positive integer line) OR scope_ref:{kind,ref} with no file or line. ${enums('scope_ref.kind', props.scope_ref.properties.kind)}.`,
     `evidence is a nonempty array of objects {kind,ref,excerpt?}, never a string. ${enums('evidence[].kind', props.evidence.items.properties.kind)}. Use concrete evidence and a nonblank ref; do not guess evidence, location or severity.`,
@@ -247,42 +246,22 @@ function dispatchSuffix(header, schema) {
     'proportional_remediation requires present_problem, simplest_viable_correction, net_complexity, why_current_shape_insufficient (concrete strings, minimum eight characters each).',
     'Literal sidecar example (format only; replace it with your own grounded findings):',
     sidecarHeading, '', '```jsonl', JSON.stringify(example), '```',
-    'If and only if the review is clean, the following fenced block is the entire message: no heading, prose, or other blocks.',
-    '```jsonl', '(no findings)', '```',
+    'If you found nothing to report, the whole message is this one block. Name what you checked and what you could not check:',
+    '```jsonl', '{"clean":true,"summary":"…","checked":["…"],"not_checked":["…"]}', '```',
   ].join('\n');
 }
 
-function projectFindings(header, sidecar) {
-  const refs = new Set();
-  return sidecar.map(row => {
-    if (!row || typeof row !== 'object' || typeof row.id !== 'string' ||
-        !/^F[0-9]{3,}$/.test(row.id) || refs.has(row.id)) reviewerError('id', 'finding ID invalid or duplicated');
-    refs.add(row.id);
-    if (typeof row.summary !== 'string' || !row.summary.trim() || /[\r\n]/.test(row.summary)) {
-      reviewerError('summary', `${row.id}: expected a one-line summary`);
-    }
-    const { id, summary, file, line, scope_ref, ...fields } = row;
-    if (file !== undefined && (scope_ref !== undefined || typeof file !== 'string')) {
-      reviewerError('file', `${id}: expected one file or scope location`);
-    }
-    if (file === undefined && (line !== undefined || typeof scope_ref?.kind !== 'string' ||
-        typeof scope_ref?.ref !== 'string')) reviewerError('scope_ref', `${id}: expected a scope location`);
-    const normalized = file?.replaceAll('\\', '/');
-    const relative = normalized === undefined ? undefined : (
-      path.isAbsolute(normalized) ? path.relative(header.target_project, normalized) : normalized
-    ).replaceAll('\\', '/').replace(/^\.\//, '');
-    if (relative !== undefined && (!relative || relative === '.' || relative.split('/').includes('..') ||
-        path.win32.isAbsolute(relative))) reviewerError('file', `${id}: expected a file inside the bound target`);
-    const finding = { ref: id, description: summary, agreement: 'solo',
-      ...(relative === undefined ? { scope_ref } : { file: relative, ...(line === undefined ? {} : { line }) }) };
-    finding.fingerprint = reviewFindingFingerprint(finding, header.target_project);
-    for (const field of ['severity', 'category', 'confidence', 'quality_profile', 'evidence', 'impact',
-      'severity_rationale', 'recommended_next_step', 'verification_path', 'proportional_remediation',
-      'impact_tier', 'likelihood', 'value', 'effort', 'grounded_by', 'runtime_evidence_refs', 'rule_id', 'devils_advocate']) {
-      if (Object.hasOwn(fields, field)) finding[field] = fields[field];
-    }
-    return finding;
-  });
+const storedFields = ['severity', 'category', 'confidence', 'evidence', 'impact', 'severity_rationale',
+  'recommended_next_step', 'verification_path', 'proportional_remediation', 'impact_tier', 'likelihood', 'value', 'effort',
+  'grounded_by', 'rule_id', 'devils_advocate'];
+
+function storedFinding(row, target) {
+  const { id, summary, file, line, scope_ref } = row;
+  const finding = { ref: id, description: summary, agreement: 'solo', quality_profile: 'modern',
+    ...(file === undefined ? { scope_ref } : { file, ...(line === undefined ? {} : { line }) }) };
+  finding.fingerprint = reviewFindingFingerprint(finding, target);
+  for (const field of storedFields) if (Object.hasOwn(row, field)) finding[field] = row[field];
+  return finding;
 }
 
 function project(header, findings, status) {
@@ -300,116 +279,242 @@ function project(header, findings, status) {
   };
 }
 
-// Only the field vocabulary used by the shipped envelope; scope/file XOR and
-// modern-only requirements are explicit below. No generic schema dependency.
-function checkField(value, schema, field) {
-  const actual = Array.isArray(value) ? 'array' : value === null ? 'null' : Number.isInteger(value) ? 'integer' : typeof value;
-  if (![schema.type].flat().includes(actual) || (schema.enum && !schema.enum.includes(value))) {
-    reviewerError(field, schema.enum ? `use one of ${schema.enum.join(', ')}` : `expected ${schema.type}`);
-  }
-  if ((actual === 'string' && ((schema.minLength && value.trim().length < schema.minLength) ||
-      (schema.pattern && !new RegExp(schema.pattern).test(value)))) ||
-      (actual === 'integer' && schema.minimum !== undefined && value < schema.minimum) ||
-      (actual === 'array' && schema.minItems && value.length < schema.minItems)) reviewerError(field, 'invalid value');
-  if (actual === 'array') value.forEach((item, index) => checkField(item, schema.items, `${field}[${index}]`));
-  if (actual === 'object') {
-    for (const key of schema.required ?? []) if (!Object.hasOwn(value, key)) reviewerError(`${field}.${key}`, 'required');
-    for (const [key, entry] of Object.entries(value)) {
-      if (!Object.hasOwn(schema.properties, key)) reviewerError(field, 'unexpected field');
-      checkField(entry, schema.properties[key], `${field}.${key}`);
-    }
-  }
+// What a field of finding.json must hold, in words a reviewer can act on.
+function needs(schema, field) {
+  if (field === 'id') return 'F and at least three digits, such as F001';
+  if (schema.enum) return `one of ${schema.enum.join(', ')}`;
+  const [type] = [schema.type].flat();
+  if (type === 'integer') return 'a whole number, 1 or more';
+  if (type === 'array') return schema.items.required ? `a list of objects with ${schema.items.required.join(' and ')}` : 'a list of short texts';
+  if (type === 'object') return `an object with ${schema.required.join(', ')}`;
+  if (type === 'boolean') return 'true or false';
+  if (schema.minLength > 1) return `text of at least ${schema.minLength} characters`;
+  return schema.pattern && schema.pattern !== '\\S' ? `text that matches ${schema.pattern}` : 'text';
 }
 
-function parseRow(line, index, schema, header) {
-  let row;
-  try { row = JSON.parse(line); } catch { reviewerError('sidecar', `line ${index + 1} is not a JSON object`); }
-  if (!object(row)) reviewerError('sidecar', `line ${index + 1} is not a JSON object`);
-  // JSON.parse accepts duplicate member names (last wins). Detect them in the
-  // already syntax-checked row, including escaped names and nested objects.
-  const members = [];
-  for (const [token, colon] of line.matchAll(/"(?:[^"\\]|\\.)*"([ \t]*:)?|[{}]/g)) {
+// Checks a value against its part of finding.json. Returns it without nulls and unknown fields.
+function checkValue(value, schema, field, report) {
+  const type = Array.isArray(value) ? 'array' : Number.isInteger(value) ? 'integer' : typeof value;
+  const wrong = seen => report.problem(field, `needs ${needs(schema, field)}, ${seen}`);
+  if (![schema.type].flat().includes(type) || (schema.enum && !schema.enum.includes(value))) {
+    wrong(`not ${type === 'object' || type === 'array' ? `an ${type}` : JSON.stringify(value)}`);
+  } else if (type === 'string') {
+    if (value.trim().length < (schema.minLength ?? 0)) wrong(`has ${value.trim().length}`);
+    else if (schema.pattern && !new RegExp(schema.pattern).test(value)) wrong(`not ${JSON.stringify(value)}`);
+  } else if (type === 'integer') {
+    if (value < (schema.minimum ?? value)) wrong(`not ${value}`);
+  } else if (type === 'array') {
+    if (value.length < (schema.minItems ?? 0)) wrong('is empty');
+    return value.map((item, index) => checkValue(item, schema.items, `${field}[${index}]`, report));
+  } else if (type === 'object') {
+    const at = key => field ? `${field}.${key}` : key;
+    const kept = Object.entries(value).filter(([key, entry]) => entry !== null &&
+      (Object.hasOwn(schema.properties, key) || report.note(`ignored the unknown field ${at(key)}`)));
+    for (const key of schema.required ?? []) if ((value[key] ?? null) === null) {
+      report.problem(at(key), `missing, needs ${needs(schema.properties[key], at(key))}`);
+    }
+    return Object.fromEntries(kept.map(([key, entry]) => [key, checkValue(entry, schema.properties[key], at(key), report)]));
+  }
+  return value;
+}
+
+// JSON.parse keeps the last of two members with one name. Find the names given twice.
+function repeatedMembers(json) {
+  const members = [], repeated = [];
+  for (const [token, colon] of json.matchAll(/"(?:[^"\\]|\\.)*"(\s*:)?|[{}]/g)) {
     if (token === '{') members.push(new Set());
     else if (token === '}') members.pop();
     else if (colon) {
       const key = JSON.parse(token.slice(0, -colon.length));
-      if (members.at(-1).has(key)) reviewerError(/^[a-z_]+$/.test(key) ? key : 'sidecar', `duplicate member on sidecar line ${index + 1}`);
+      if (members.at(-1).has(key)) repeated.push(key);
       members.at(-1).add(key);
     }
   }
-  for (const field of modernFields) if (!Object.hasOwn(row, field)) reviewerError(field, `required on sidecar line ${index + 1}`);
-  for (const [field, value] of Object.entries(row)) {
-    if (!Object.hasOwn(schema.properties, field)) reviewerError('sidecar', `unexpected field on line ${index + 1}`);
-    checkField(value, schema.properties[field], field);
-  }
-  if ((row.severity === 'POLISH' || row.category === 'improvement') && !row.effort) reviewerError('effort', 'required for POLISH/improvement');
-  if (Object.hasOwn(row, 'file') === Object.hasOwn(row, 'scope_ref')) reviewerError('file/scope_ref', 'use exactly one location');
-  if (Object.hasOwn(row, 'file') && (!text(row.file) || /[\r\n\0]/.test(row.file))) reviewerError('file', 'expected a real path');
-  if (Object.hasOwn(row, 'line') && (!row.file || !Number.isSafeInteger(row.line))) reviewerError('line', 'use a positive integer with a file');
-  if (row.reviewer !== undefined && row.reviewer !== nativeMethod(header).reviewers[0].label) reviewerError('reviewer', 'must match the dispatched solo label');
-  if (row.lens !== undefined && row.lens !== nativeMethod(header).lenses[0]) reviewerError('lens', 'must match the assigned lens');
-  return row;
+  return repeated;
 }
 
-function parseMessage(file, header, context, schema) {
+const headingLine = /^ {0,3}#{1,6}[ \t]+findings \(machine-readable\)[ \t#]*$/i;
+
+// Splits an answer into its text and its findings block. A block quoted inside another fence is text.
+function splitAnswer(raw, problem) {
+  const lines = raw.replaceAll('\r\n', '\n').split('\n');
+  const text = (from, to) => lines.slice(from, to).join('\n');
+  const headings = [], blocks = [];
+  let open;
+  for (const [index, line] of [...lines.entries()]) {
+    const [, fence, info] = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line) ?? [];
+    if (open) {
+      if (fence?.[0] !== open.fence[0] || fence.length < open.fence.length || info.trim()) continue;
+      blocks.push({ ...open, end: index });
+      open = undefined;
+    } else if (fence && (fence[0] === '~' || !info.includes('`'))) open = { fence, info: info.trim().toLowerCase(), start: index };
+    else if (headingLine.test(line)) headings.push(index);
+  }
+  if (open) blocks.push({ ...open, end: lines.length });
+  const [heading] = headings;
+  const found = heading !== undefined ? blocks.filter(({ start }) => start > heading).slice(0, 1) :
+    blocks.filter(({ info, start, end }) => ['', 'json', 'jsonl'].includes(info) &&
+      /"(?:severity|clean)"\s*:|^\s*\(no findings\)\s*$/.test(text(start + 1, end)));
+  if (Math.max(headings.length, found.length) > 1) problem('sidecar', `expected one findings block, found ${Math.max(headings.length, found.length)}`);
+  if (heading === undefined && !found.length) problem('sidecar', 'the answer has no findings block');
+  const [block] = found;
+  if (!block) return { before: text(0, heading), body: text((heading ?? lines.length) + 1), after: '', fenced: false };
+  return { before: `${text(0, heading ?? block.start)}\n${heading === undefined ? '' : text(heading + 1, block.start)}`,
+    body: text(block.start + 1, block.end), after: text(block.end + 1), fenced: true };
+}
+
+// One object per line, indented objects and a list all hold the same findings.
+function jsonObjects(body) {
+  const lines = body.split('\n').map(line => line.trim().replace(/,$/, '')).filter(Boolean);
+  if (lines.every(line => line.startsWith('{"'))) return { objects: lines, rest: '' };
+  const objects = [];
+  let rest = '', depth = 0, quoted = false, start;
+  for (let index = 0; index < body.length; index += 1) {
+    const char = body[index];
+    if (quoted) {
+      if (char === '\\') index += 1;
+      else if (char === '"') quoted = false;
+    } else if (depth && char === '"') quoted = true;
+    else if (char === '{') { if (!depth) start = index; depth += 1; }
+    else if (depth && char === '}') { depth -= 1; if (!depth) objects.push(body.slice(start, index + 1)); }
+    else if (!depth) rest += char;
+  }
+  if (depth) objects.push(body.slice(start));
+  return { objects, rest: rest.replace(/^[\s[\],]+|[\s[\],]+$/g, '') };
+}
+
+const stringList = { type: 'array', items: { type: 'string' } };
+const cleanSchema = { type: 'object', properties: { clean: { type: 'boolean' }, summary: { type: 'string' },
+  checked: stringList, not_checked: stringList } };
+
+// Reads the whole answer in one pass, so that one correction can fix everything.
+function parseAnswer(raw, header, schema) {
+  const target = header.target_project;
+  const problems = [], notes = [];
+  const problem = (field, reason) => { problems.push(`${field}: ${reason}`); };
+  const { before, body, after, fenced } = splitAnswer(raw, problem);
+  const { objects, rest } = body.trim() === '(no findings)' ? { objects: ['{"clean":true}'], rest: '' } : jsonObjects(body);
+  if (fenced && rest) problem('sidecar', `the findings block has text that is not a finding: ${JSON.stringify(rest.slice(0, 60))}`);
+  if (!objects.length && !problems.length) problem('sidecar', 'the findings block is empty');
+  const prose = [before, after, fenced ? '' : rest].map(part => part.trim()).filter(Boolean).join('\n\n');
+  const rows = [], ids = new Set();
+  let clean;
+  for (const [index, json] of objects.entries()) {
+    let value;
+    try { value = JSON.parse(json); }
+    catch (error) { problem('sidecar', `finding ${index + 1} is not valid JSON: ${error.message}`); continue; }
+    if (value.clean === true) {
+      clean = checkValue(value, cleanSchema, '', { problem, note: () => false });
+      continue;
+    }
+    const name = /^F[0-9]{3,}$/.test(value.id) ? value.id : `finding ${index + 1}`;
+    const report = { problem: (field, reason) => problem(`${name} ${field}`, reason),
+      note: text => { notes.push(`${name}: ${text}`); } };
+    for (const key of repeatedMembers(json)) report.problem(key, 'given twice');
+    const row = checkValue(value, { type: 'object', required: requiredFields, properties: schema.properties }, '', report);
+    if ((row.severity === 'POLISH' || row.category === 'improvement') && !row.effort) {
+      report.problem('effort', `missing, needs ${needs(schema.properties.effort)} for POLISH and improvement`);
+    }
+    if ((row.file === undefined) === (row.scope_ref === undefined)) report.problem('file/scope_ref', 'needs exactly one of the two');
+    if (row.line !== undefined && row.file === undefined) report.problem('line', 'needs a file');
+    if (typeof row.file === 'string') {
+      const file = projectPath(target, path.resolve(target, row.file.replaceAll('\\', '/')));
+      if (!file || /[\r\n\0]/.test(file) || path.win32.isAbsolute(file)) report.problem('file', 'needs the path of a file in the project');
+      row.file = file;
+    }
+    if (typeof row.summary === 'string') row.summary = row.summary.replace(/\s*[\r\n]+\s*/g, ' ');
+    if (ids.has(row.id)) report.problem('id', 'used for two findings');
+    ids.add(row.id);
+    rows.push(row);
+  }
+  if (clean && objects.length > 1) problem('sidecar', 'the block says there are no findings, but it has more entries');
+  else if (clean && prose) problem('sidecar', 'the block says there are no findings, but the answer has other text. ' +
+    'Report a problem it describes as a finding, or send only the block and put remarks in its summary');
+  if (problems.length) throw new ReviewerOutputError(problems.join('\n'));
+  if (!clean) return { prose, findings: rows.map(row => storedFinding(row, target)), notes };
+  const { summary = '', checked = [], not_checked } = clean;
+  if (!checked.length) notes.push('The reviewer found nothing, but did not say what it checked.');
+  else if (!not_checked) notes.push('The reviewer did not say what it could not check.');
+  return { prose, findings: [], clean: { summary, checked, not_checked: not_checked ?? [] }, notes };
+}
+
+// A quote or line that does not match the project is shown with the finding. The reviewer may have
+// quoted the version before the change, shortened the text with dots or copied a diff line.
+function quoteNotes({ ref, file, line, evidence }, target, base) {
+  const now = name => {
+    const real = fs.realpathSync(path.resolve(target, name));
+    return projectPath(target, real) && fs.statSync(real).isFile() ? fs.readFileSync(real, 'utf8') : null;
+  };
+  const before = name => {
+    const { status, stdout } = base ? runGit(target, 'show', '--no-textconv', `${base}:./${name}`) : {};
+    return status === 0 ? stdout : null;
+  };
+  const versions = name => [now, before].map(read => { try { return read(name); } catch { return null; } })
+    .filter(version => version !== null);
+  const plain = value => value.replace(/^[ \t]*[+-](?=\s)/gm, ' ').replace(/\s+/g, ' ').trim();
+  const notes = [];
+  if (file !== undefined) {
+    const [content] = versions(file);
+    if (content === undefined) return [`${ref}: ${file} is not a file in this project`];
+    const lines = content.replace(/\n$/, '').split('\n').length;
+    if (line > lines) notes.push(`${ref}: line ${line} is past the end of ${file}, which has ${lines} lines`);
+  }
+  for (const { kind, ref: source, excerpt } of evidence) {
+    if (kind !== 'internal-repo' || !excerpt) continue;
+    const cited = source.replace(/(?::\d+(?:[-:]\d+)*|#L\d+(?:-L?\d+)?)$/, '');
+    const name = versions(cited).length ? cited : file;
+    const parts = plain(excerpt).split(/\s*(?:…|\.{3})\s*/);
+    if (name !== undefined && !versions(name).some(version => parts.every(part => plain(version).includes(part)))) {
+      notes.push(`${ref}: the quote ${JSON.stringify(excerpt.slice(0, 80))} is not in ${name}`);
+    }
+  }
+  return notes;
+}
+
+function parseMessage(file, { header, workspace }, context, schema) {
   // An unreadable parent scratch path is not a reviewer format error.
   const bytes = fs.readFileSync(file);
   let raw;
   try { raw = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes); }
-  catch { reviewerError('sidecar', 'message is not valid UTF-8'); }
-  const normalized = raw.replaceAll('\r\n', '\n');
-  if (/^(?:[ \t]*\n)* {0,3}```jsonl[ \t]*\n(?:[ \t]*\n)*[ \t]*\(no findings\)[ \t]*\n(?:[ \t]*\n)* {0,3}```[ \t]*(?:\n[ \t]*)*$/.test(normalized)) {
-    return { message_sha256: digest(bytes), prose: '', findings: [] };
-  }
-  const lines = normalized.split('\n');
-  while (lines.length && !lines.at(-1).trim()) lines.pop();
-  // Recognize the nonempty envelope, not arbitrary prose claims.
-  const headingPattern = /^ {0,3}##[ \t]+Findings \(machine-readable\)(?:[ \t]+#+)?[ \t]*$/;
-  const headings = [];
-  let fence;
-  for (const [index, line] of lines.entries()) {
-    const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
-    if (fence) {
-      if (marker && marker[1][0] === fence[0] && marker[1].length >= fence.length && /^[ \t]*$/.test(marker[2])) fence = undefined;
-      continue;
-    }
-    if (marker && (marker[1][0] === '~' || !marker[2].includes('`'))) { fence = marker[1]; continue; }
-    if (headingPattern.test(line)) headings.push(index);
-  }
-  const [heading] = headings;
-  if (headings.length !== 1 || heading < 1 || lines[heading] !== sidecarHeading ||
-      !lines.slice(0, heading).some(text) || lines[heading + 1] !== '' || lines[heading + 2] !== '```jsonl' ||
-      lines.at(-1) !== '```' || lines.length < heading + 5) reviewerError('sidecar', 'expected prose and exactly one trailing Findings JSONL block');
-  const payload = lines.slice(heading + 3, -1);
-  if (payload.some(line => !text(line))) reviewerError('sidecar', 'blank or empty JSONL payload');
-  if (payload.includes('(no findings)')) reviewerError('sidecar', 'a clean result must be only the clean JSONL block, with no heading or prose');
-  const rows = payload.map((line, index) => parseRow(line, index, schema, header));
-  const findings = projectFindings(header, rows);
-  const verdict = validateReviewLogNewWrite(project(header, findings, 'unfilled'),
+  catch { throw new ReviewerOutputError('sidecar: the answer is not valid UTF-8'); }
+  const { notes, ...answer } = parseAnswer(raw, header, schema);
+  const verdict = validateReviewLogNewWrite(project(header, answer.findings, 'unfilled'),
     { requireBoundScopeConfirmation: true, storageContext: context });
-  if (verdict.status !== 'pass') reviewerError('findings', verdict.reason);
-  return { message_sha256: digest(bytes), prose: lines.slice(0, heading).join('\n').trimEnd(), findings };
+  if (verdict.status !== 'pass') throw new ReviewerOutputError(`findings: ${verdict.reason}`);
+  return { message_sha256: digest(bytes), ...answer,
+    notes: [...notes, ...answer.findings.flatMap(finding => quoteNotes(finding, context.target, workspace.base))] };
+}
+
+// What a saved review says about its result, taken from the answer itself.
+function resultFields({ findings, clean }, header, completed_at) {
+  const { review_mode, lenses, reviewers } = nativeMethod(header);
+  const refs = findings.map(({ ref }) => ref);
+  const severities = new Set(findings.map(({ severity }) => severity));
+  return { completed_at,
+    trust_summary: { review_mode, reviewers: { count: reviewers.length, labels: reviewers.map(({ label }) => label) },
+      lenses: { applied: lenses, detected: [] }, agreement: refs.length ? 'single' : 'clean',
+      filtering: { hidden_count: 0, forced_show_count: 0 },
+      evidence_posture: [...(clean?.checked ?? []).map(item => `Checked: ${item}`),
+        ...(clean?.not_checked ?? []).map(item => `Not checked: ${item}`)],
+      capability_degradations: [...new Set(header.capability_degradations)] },
+    decision_checkpoint: { required: false, interactive: false, reason_codes: [], recorded_at: completed_at },
+    ...(refs.length ? { assurance_plan: { scope: header.review_scope.final_scope,
+      criticality: severities.has('CRITICAL') ? 'high' : severities.has('MAJOR') ? 'medium' : 'low',
+      required_evidence: [{ id: 'E001', kind: 'verifier-result', required: true, applies_to_finding_refs: refs }],
+      acceptance_criteria: findings.map(({ ref, verification_path }) => (
+        { id: ref.replace('F', 'C'), statement: verification_path, applies_to_finding_refs: [ref] })) } } : {}),
+  };
 }
 
 function finalize(header, parsed, completion, context, workspace_sha_end, guard) {
-  const { message_sha256, ...audit } = completion;
+  const { message_sha256 = parsed.message_sha256, warnings = [], ...audit } = completion;
   if (message_sha256 !== parsed.message_sha256) throw new Error('completion does not match the parsed reviewer message');
-  const trust = audit.trust_summary;
-  if (trust?.agreement !== (parsed.findings.length ? 'single' : 'clean') ||
-      !Array.isArray(trust.reviewers?.labels) || trust.reviewers.labels.length !== 1 || trust.reviewers.labels[0] !== nativeMethod(header).reviewers[0].label) {
-    throw new Error('trust_summary disagrees with the actual solo result');
-  }
-  if (trust.capability_degradations !== undefined && !Array.isArray(trust.capability_degradations)) {
-    throw new Error('trust_summary.capability_degradations must be an array');
-  }
-  if (guard.warning && audit.warnings !== undefined && !Array.isArray(audit.warnings)) throw new Error('warnings must be an array');
-  const candidate = project({ ...header, ...audit, status: 'completed',
+  if (!Array.isArray(warnings)) throw new Error('warnings must be an array');
+  const allWarnings = [...warnings, ...(guard.warning ? [`${guard.warning}: ${
+    (guard.changed_files.length ? guard.changed_files : guard.other_changed_files).join(', ')}`] : []), ...parsed.notes];
+  const candidate = project({ ...header, ...resultFields(parsed, header, new Date().toISOString()), ...audit, status: 'completed',
     ...(workspace_sha_end ? { workspace_sha_end } : {}),
-    ...(guard.warning ? { warnings: [...(audit.warnings ?? []), `${guard.warning}: ${
-      (guard.changed_files.length ? guard.changed_files : guard.other_changed_files).join(', ')}`] } : {}),
-    trust_summary: { ...trust, capability_degradations: [...new Set([
-      ...(trust.capability_degradations ?? []), ...header.capability_degradations,
-    ])] },
+    ...(allWarnings.length ? { warnings: allWarnings } : {}),
   }, parsed.findings, 'completed');
   if (audit.review_prompt_profile !== undefined) {
     if (!object(audit.review_prompt_profile)) throw new Error('review_prompt_profile must be an object');
@@ -446,8 +551,8 @@ function main([command, ...args]) {
       workspace_guard: { kind: workspace.kind, reason: workspace.reason }, dispatch_suffix }));
     return;
   }
-  if ((command === 'parse' && args.length === 4) || (command === 'stage' && args.length === 6)) {
-    const [contextFile, preparedFile, expectedDigest, messageFile, completionFile, candidateFile] = args;
+  if ((command === 'parse' && args.length === 4) || (command === 'stage' && [5, 6].includes(args.length))) {
+    const [contextFile, preparedFile, expectedDigest, messageFile] = args;
     const { context, context_path, context_sha256 } = readBinding(contextFile);
     const prepared = readJson(preparedFile);
     if (prepared?.context_path !== context_path || prepared.context_sha256 !== context_sha256) throw new Error('prepared context mismatch');
@@ -455,25 +560,14 @@ function main([command, ...args]) {
     const { header, workspace, workspace_drift_policy } = prepared;
     checkPrepared(header, context);
     const { sha256, guard: workspace_guard } = compareWorkspace(workspace, context.target, workspace_drift_policy);
-    let completion;
-    if (command === 'stage') {
-      completion = readJson(completionFile);
-      checkKeys(completion, completionFields, 'completion');
-      const at = new Date(completion.completed_at);
-      if (typeof completion.completed_at !== 'string' || !Number.isFinite(+at) ||
-          at < new Date(header.invoked_at) || ![at.toISOString(), at.toISOString().replace('.000Z', 'Z')].includes(completion.completed_at)) {
-        throw new Error('expected actual UTC completed_at at or after invoked_at');
-      }
-    }
-    const parsed = parseMessage(messageFile, header, context, readJson(schemaPath));
-    if (command === 'parse') console.log(JSON.stringify({ ...parsed, workspace_guard }));
-    else {
-      writeJson(candidateFile, finalize(header, parsed, completion, context, sha256, workspace_guard));
-      console.log(JSON.stringify({ workspace_guard }));
-    }
+    const completion = args.length === 6 ? readJson(args[4]) : {};
+    checkKeys(completion, completionFields, 'completion');
+    const parsed = parseMessage(messageFile, prepared, context, readJson(schemaPath));
+    if (command === 'stage') writeJson(args.at(-1), finalize(header, parsed, completion, context, sha256, workspace_guard));
+    console.log(JSON.stringify({ ...parsed, workspace_guard }));
     return;
   }
-  throw new Error('usage: stage-native-solo-review.mjs prepare CONTEXT INTENT PREPARED | parse CONTEXT PREPARED PREPARED_SHA256 MESSAGE | stage CONTEXT PREPARED PREPARED_SHA256 MESSAGE COMPLETION CANDIDATE');
+  throw new Error('usage: stage-native-solo-review.mjs prepare CONTEXT INTENT PREPARED | parse CONTEXT PREPARED PREPARED_SHA256 MESSAGE | stage CONTEXT PREPARED PREPARED_SHA256 MESSAGE [COMPLETION] CANDIDATE');
 }
 
 try {

@@ -219,10 +219,9 @@ For Case D, read `multi-model-dispatch.md`; provider prompts use
 Read `result-rendering-policy.md`. Load `setup-hint.md` or
 `consensus-output-templates.md` only when that policy points to them. For Case D
 synthesis, reopen the synthesis section of `multi-model-dispatch.md`.
-For native solo (Case A), parse the exact owned result (the helper checks drift)
-with the helper in `review-log-schema.md` before rendering the Trust Card or
-findings. Follow Case A's one-correction rule; never treat a malformed or
-missing sidecar as clean. Defer setup/walkthrough marker writes until saved.
+For native solo (Case A), read the exact owned result with the helper in
+`review-log-schema.md` before rendering the Trust Card or findings. Follow Case
+A's one-correction rule; never treat a missing findings block as clean. Defer setup/walkthrough marker writes until saved.
 
 ## Step 7: Self-Calibration
 
