@@ -17,6 +17,11 @@ aivv_view_runtime_root() {
   # skills folder, so a symlinked skill would miss its own installation.
   skill_dir="$(cd -P "$skill_dir" 2>/dev/null && pwd)" || return 1
 
+  # Other tools set these names too. A folder without this resolver is not AIVV's, and the resolver
+  # must not read its name either.
+  [ -f "${CLAUDE_PLUGIN_ROOT:-}/.aivv/runtime-root.mjs" ] || unset CLAUDE_PLUGIN_ROOT
+  [ -f "${PLUGIN_ROOT:-}/.aivv/runtime-root.mjs" ] || unset PLUGIN_ROOT
+
   local codex_home="${CODEX_HOME:-${HOME:-}/.codex}"
   if [ -n "${AIVV_ROOT:-}" ]; then
     runtime_root_helper="$AIVV_ROOT/.aivv/runtime-root.mjs"

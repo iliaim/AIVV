@@ -396,6 +396,12 @@ describe('saved reviews', { skip }, () => {
     assert.equal(render('--action-endpoint', 'https://example.com/v1/remediation-requests', '--action-token', token).status, 64);
   });
 
+  test('another tool\'s plugin folder does not stop the viewer', () => {
+    const foreign = path.join(root, 'other-plugin');
+    mkdirSync(path.join(foreign, '.aivv'), { recursive: true });
+    view(['--list', '--state-dir', store], { PLUGIN_ROOT: foreign, CLAUDE_PLUGIN_ROOT: foreign });
+  });
+
   test('a flag that would have no effect is an error', () => {
     for (const args of [
       [OPEN, '-o', 'report.html'], [OPEN, '--html', '-o'], [OPEN, '--summary', '--open'], [OPEN, '--browser'], [OPEN, '--list'],
