@@ -2015,7 +2015,7 @@
     },
     {
       "rule_id": "IS-025",
-      "title": "Back-nav must preserve form / filter state",
+      "title": "Back-nav must not lose a half-finished form",
       "file": ".aivv/standards/interaction-states/navigation.md",
       "line": 11,
       "family": "interaction-states"
@@ -2024,7 +2024,7 @@
       "rule_id": "IS-026",
       "title": "External links must be marked",
       "file": ".aivv/standards/interaction-states/navigation.md",
-      "line": 30,
+      "line": 29,
       "family": "interaction-states"
     },
     {
@@ -2204,7 +2204,7 @@
     },
     {
       "rule_id": "MC-013",
-      "title": "Don't use placeholder text as the only label",
+      "title": "Don't use placeholder text as the only label (see UX-002)",
       "file": ".aivv/standards/microcopy/labels-fields.md",
       "line": 29,
       "family": "microcopy"
@@ -2213,14 +2213,14 @@
       "rule_id": "MC-014",
       "title": "Help text describes format / constraints / examples — not field purpose",
       "file": ".aivv/standards/microcopy/labels-fields.md",
-      "line": 45,
+      "line": 35,
       "family": "microcopy"
     },
     {
       "rule_id": "MC-015",
       "title": "Don't capitalize random words in labels",
       "file": ".aivv/standards/microcopy/labels-fields.md",
-      "line": 63,
+      "line": 53,
       "family": "microcopy"
     },
     {
@@ -2619,35 +2619,35 @@
       "rule_id": "UX-003",
       "title": "Forms must block a double submit while a request is in flight",
       "file": ".aivv/standards/ui-ux/forms.md",
-      "line": 51,
+      "line": 53,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-004",
       "title": "Show a field error on blur or on submit, next to the field",
       "file": ".aivv/standards/ui-ux/forms.md",
-      "line": 74,
+      "line": 76,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-005",
       "title": "Error messages must say what went wrong and how to fix it",
       "file": ".aivv/standards/ui-ux/forms.md",
-      "line": 99,
+      "line": 101,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-006",
       "title": "Use the `autocomplete` attribute on standard fields",
       "file": ".aivv/standards/ui-ux/forms.md",
-      "line": 122,
+      "line": 124,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-007",
       "title": "Mark required or optional fields the same way in the whole form",
       "file": ".aivv/standards/ui-ux/forms.md",
-      "line": 147,
+      "line": 149,
       "family": "ui-ux"
     },
     {
@@ -3199,57 +3199,57 @@
     {
       "rule_id": "HEU-SCH1",
       "title": "Strive for consistency",
-      "file": ".aivv/standards/ux-heuristics/schneiderman.md",
+      "file": ".aivv/standards/ux-heuristics/shneiderman.md",
       "line": 5,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-SCH2",
       "title": "Seek universal usability",
-      "file": ".aivv/standards/ux-heuristics/schneiderman.md",
+      "file": ".aivv/standards/ux-heuristics/shneiderman.md",
       "line": 24,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-SCH3",
       "title": "Offer informative feedback",
-      "file": ".aivv/standards/ux-heuristics/schneiderman.md",
-      "line": 43,
+      "file": ".aivv/standards/ux-heuristics/shneiderman.md",
+      "line": 42,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-SCH4",
       "title": "Design dialogs to yield closure",
-      "file": ".aivv/standards/ux-heuristics/schneiderman.md",
-      "line": 62,
+      "file": ".aivv/standards/ux-heuristics/shneiderman.md",
+      "line": 61,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-SCH5",
       "title": "Prevent errors",
-      "file": ".aivv/standards/ux-heuristics/schneiderman.md",
-      "line": 81,
+      "file": ".aivv/standards/ux-heuristics/shneiderman.md",
+      "line": 80,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-SCH6",
       "title": "Permit easy reversal of actions (see UX-012)",
-      "file": ".aivv/standards/ux-heuristics/schneiderman.md",
-      "line": 98,
+      "file": ".aivv/standards/ux-heuristics/shneiderman.md",
+      "line": 97,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-SCH7",
       "title": "Keep users in control (internal locus of control)",
-      "file": ".aivv/standards/ux-heuristics/schneiderman.md",
-      "line": 104,
+      "file": ".aivv/standards/ux-heuristics/shneiderman.md",
+      "line": 103,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-SCH8",
       "title": "Reduce short-term memory load",
-      "file": ".aivv/standards/ux-heuristics/schneiderman.md",
-      "line": 124,
+      "file": ".aivv/standards/ux-heuristics/shneiderman.md",
+      "line": 122,
       "family": "ux-heuristics"
     },
     {

@@ -244,8 +244,8 @@ function DataGrid({ rows }) {
 
 - **A11Y-008** (`accessibility/semantic-structure.md`) — static table semantics (`<table>` + `<caption>` + `<th scope="col"/"row">`); the WCAG-baseline foundation that UX-037..039 build on.
 - **A11Y-067** (`accessibility/semantic-structure.md`) — `<nav aria-label="breadcrumb">` + `aria-current="page"`; sister pattern to UX-040 for breadcrumb navigation.
-- **UX-022** (`ui-ux/data-performance.md`) — filter / sort / pagination state persists in URL; required pairing for any UX-040 pagination control (page number lives in URL, not local state).
+- **UX-022** (`ui-ux/data-performance.md`) — when filter, sort and page state belongs in the URL.
 - **UX-025** (`ui-ux/data-performance.md`) — "Load more" over pure infinite scroll for task-oriented lists; complementary pagination pattern for cases where numbered pagination is not the right fit.
 - **UX-026** (`ui-ux/data-performance.md`) — responsive tables use overflow container / card layout / priority columns; pairs with UX-037..039 for mobile table rendering.
-- **IS-018** (`interaction-states/async-lists.md`) — pagination must preserve scroll position on back-nav; runtime-state companion to URL-state rule UX-022.
+- **IS-018** (`interaction-states/async-lists.md`) — pagination must preserve scroll position on back-nav; the scroll half of UX-022.
 - **HEU-LUX-millers** + **HEU-LUX-chunking** (`ux-heuristics/laws-of-ux/memory-cognition.md`) — Miller's Law (7±2 working-memory chunks) and chunking; rationale for paginating long lists.

@@ -37,7 +37,7 @@ Part of [.aivv/standards/ui-ux/](README.md) (UX-015..017).
 **Code patterns to flag**:
 - No `<a href="#main">` before the header
 - Skip link hidden with `display: none` (removes from tab order)
-- Target anchor (`id="main"`) absent or on a non-focusable element
+- Target (`id="main"`) absent
 
 **Correct pattern**:
 ```jsx

@@ -1,6 +1,6 @@
 # Laws of UX (HEU-LUX-*) — by psychological domain
 
-Operationalized rules from Jon Yablonski's *Laws of UX* (lawsofux.com), split into by-domain subfiles. Source-class layer: **L2 cognitive-psychology** — empirically validated by HCI research and decades of usability testing. L2 findings default to MINOR or MAJOR depending on user impact; several are POLISH-tier value-add suggestions.
+Operationalized rules from Jon Yablonski's *Laws of UX* (lawsofux.com), split into by-domain subfiles. Source-class layer: **L2 cognitive-psychology**: some of these laws were measured in experiments, others are rules of thumb. L2 findings default to MINOR or MAJOR depending on user impact; several are POLISH-tier value-add suggestions.
 
 Parent directory: [.aivv/standards/ux-heuristics/](../README.md).
 

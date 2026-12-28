@@ -4,16 +4,16 @@ Part of [.aivv/standards/ui-ux/](README.md) (UX-022..026).
 
 ### UX-022: Filter / sort / pagination state persists in the URL
 
-**Severity**: MAJOR
-**Rationale**: If state lives only in memory, users lose their view on reload, can't share it, and the back button skips over state changes.
+**Severity**: MINOR
+**Rationale**: If the state lives only in memory, users lose their view on reload, cannot share it, and the back button skips over their changes.
 **Source**: https://blog.logrocket.com/url-state-usesearchparams/
 
-**The rule**: For list pages with filters, sort, pagination, or tabs, the state is reflected in query params (or route segments) and drives rendering on load.
+**The rule**: On a page that people share, bookmark or come back to (search results, reports, main lists), filters, sort order, page and tabs are in query params or route segments, and the page reads them on load. A small filter inside a dialog or a widget does not need this.
 
 **Code patterns to flag**:
-- `const [filter, setFilter] = useState()` driving a list, with no URL sync
-- Tab UI that uses local state and resets on reload
-- A "Share this view" feature that can't reconstruct the view from the URL
+- `const [filter, setFilter] = useState()` driving such a list, with no URL sync
+- A list that opens a detail page and has lost its filter when the user comes back
+- A "Share this view" feature that can't reconstruct the view from the URL (MAJOR)
 
 **Correct pattern**:
 ```jsx

@@ -101,7 +101,7 @@ When the user activates a mixed-state master, behavior MUST be deterministic and
 **Correct pattern**:
 ```jsx
 function SelectAllCheckbox({ rows, selected, setSelected }) {
-  const allSelected = rows.every(r => selected.has(r.id));
+  const allSelected = rows.length > 0 && rows.every(r => selected.has(r.id));
   const someSelected = !allSelected && rows.some(r => selected.has(r.id));
   const ref = useRef(null);
 
@@ -173,14 +173,13 @@ function SelectAllCheckbox({ rows, selected, setSelected }) {
 ### UX-046: Search inputs use `<input type="search">` rather than `type="text"` for native clear-button + browser search semantics
 
 **Severity**: MINOR
-**Rationale**: `type="search"` is functionally identical to `type="text"` but unlocks user-agent affordances most users expect from a search field: the visible clear ("×") button to wipe the query in one click (also Esc in Chromium), opt-in `<datalist>`-driven suggestions, and the on-screen-keyboard search-action key on mobile. Shipping search functionality as `type="text"` is a small consistent-affordance loss across all users; MINOR severity because the behavior is otherwise functional and the keyboard / AT experience is intact.
-**Source**: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input/search (WebFetch-verified 2026-05-12: "`<input>` elements of type `search` are text fields designed for the user to enter search queries into. These are functionally identical to `text` inputs, but may be styled differently by the user agent"; clear-button: "some browsers show a cross icon that can be clicked on to remove the search term instantly if desired, in Chrome this action is also triggered when pressing escape"; datalist support: "the `list` attribute… provides a list of predefined values to suggest to the user")
+**Rationale**: `type="search"` works like `type="text"` and adds what people expect from a search field: some browsers show a clear button (in Chrome, Esc clears it too), and phone keyboards can show a search key.
+**Source**: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input/search (WebFetch-verified 2026-05-12: "`<input>` elements of type `search` are text fields designed for the user to enter search queries into. These are functionally identical to `text` inputs, but may be styled differently by the user agent"; clear-button: "some browsers show a cross icon that can be clicked on to remove the search term instantly if desired, in Chrome this action is also triggered when pressing escape")
 
 **The rule**: The input that captures a search query should be `<input type="search">`. The surrounding form should also be a `<search>` landmark per UX-042 (the two rules are independent — landmark gives AT semantics; input type gives UX affordances).
 
 **Code patterns to flag**:
 - `<input type="text" name="q" placeholder="Search…">` for the site / table / list search input
-- Custom clear-button (`×`) reimplemented over `<input type="text">` when the native `type="search"` clear-button would render automatically
 - Multiple search forms on one page where some use `type="search"` and others `type="text"` (inconsistency)
 
 **Correct pattern**:
@@ -208,7 +207,7 @@ function SelectAllCheckbox({ rows, selected, setSelected }) {
 - **UX-002** (`ui-ux/forms.md`) — Do not use placeholder text as the only label. UX-042's flag-item 4 (placeholder-as-only-label on search input) defers to UX-002.
 - **HEU-LUX-doherty** (`ux-heuristics/laws-of-ux/timing-perception.md`) — Doherty Threshold + debounced server calls (300–500 ms); pairs with UX-042 / UX-043 for search-as-you-type implementations.
 - **HEU-LUX-millers** (`ux-heuristics/laws-of-ux/memory-cognition.md`) — Miller's Law + chunking; rationale for limiting facet count and grouping filters into named fieldsets per UX-045.
-- **UX-022** (`ui-ux/data-performance.md`) — Filter / sort / pagination state persists in the URL; required pairing for the filter / search controls that UX-042..046 add semantics to.
+- **UX-022** (`ui-ux/data-performance.md`) — when filter, sort and page state belongs in the URL.
 - **UX-025** (`ui-ux/data-performance.md`) — "Load more" over pure infinite scroll for task-oriented lists; complementary pagination pattern for filtered result lists.
 - **UX-040** (`ui-ux/tables-pagination.md`) — `<nav aria-label="Pagination">` + `aria-current="page"`; sister landmark pattern to UX-042's `<search>`.
 - **MC-023** (`microcopy/empty-states.md`) — Empty filter / search results microcopy; UX-043's no-results case ("No results for X") should follow MC-023's prose conventions ("show me how to recover, not just that nothing matched").

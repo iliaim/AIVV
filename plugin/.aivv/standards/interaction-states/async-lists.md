@@ -64,12 +64,10 @@ Same rule as [UX-011](../ui-ux/state-handling.md); use and cite that one.
 **Rationale**: Users who navigate from list page N to a detail and back expect to land on page N at the scroll position they left — common UX expectation broken by SPAs that reset state.
 **Source**: GOV.UK Design System pagination + general SPA back-nav best practice
 
-**The rule**: pagination state is preserved in URL (querystring); list-scroll position restored on back-navigation.
+**The rule**: after going back from a detail page, the list is at the scroll position the user left. Page and filters come from the URL (UX-022 in `ui-ux/data-performance.md`).
 
 **Code patterns to flag**:
-- Paginated lists where page number is component state only (lost on navigation)
 - List components that scroll to top on every render
-- Detail-back-list flows that lose filter state
 
 **Correct pattern**: page in URL (`?page=3`); scroll restoration via history API or framework support.
 

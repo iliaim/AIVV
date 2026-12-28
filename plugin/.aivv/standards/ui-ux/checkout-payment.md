@@ -193,7 +193,6 @@ Rules in this subfile are conversion-rate-and-UX-oriented (cart abandonment, fri
 
 **Code patterns to flag**:
 - Server-error response rendered as a redirect to a fresh form (loses entered data)
-- Form-state stored only in component state without persistence across validation-error renders
 - Error-render path that calls `form.reset()` or sets all fields to empty
 - React form using uncontrolled inputs that re-mount on error (losing the DOM-stored values)
 

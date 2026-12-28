@@ -26,7 +26,7 @@ This is especially important when the session context claims something "passes" 
 **Topic-based triggers** (apply when session context matches, even if the diff is backend-only or absent):
 - Session topic involves **error handling, error messages, or user-facing error UX** — consult UX-005, UX-013, UX-028, UX-029, UX-036, A11Y-035 at minimum
 - Session topic involves **notifications, toasts, snackbars, or alert systems** — consult UX-013, A11Y-028, A11Y-035
-- Session topic involves **form validation or input error states** — consult UX-004, UX-005, UX-028, UX-036, A11Y-011, A11Y-042
+- Session topic involves **form validation or input error states** — consult UX-004, UX-005, UX-028, UX-036, A11Y-012, A11Y-013
 - Session topic involves **e-commerce checkout, payment forms, or cart abandonment** — consult UX-030 through UX-036 + A11Y-061 (cc-* token enumeration authority)
 - Session topic involves **data tables, sortable lists, ARIA grid widgets, or pagination controls** — consult UX-037 through UX-041 + A11Y-008 (`<table>` + `<caption>` + `<th scope>` baseline)
 - Session topic involves **search inputs, filter panels, faceted-navigation checkboxes, tri-state select-all, or result-count announcements** — consult UX-042 through UX-046 + A11Y-048 (combobox) + HEU-LUX-doherty (debounce timing) + MC-023 (empty filter-result microcopy)

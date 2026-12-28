@@ -28,23 +28,25 @@ Part of [.aivv/standards/ui-ux/](README.md) (UX-001..007).
 ### UX-002: Do not use placeholder text as the only label
 
 **Severity**: MAJOR
-**Rationale**: Placeholders vanish on focus, are low-contrast by default, aren't translated, and are frequently mistaken for pre-filled values — users skip required fields.
-**Source**: https://www.nngroup.com/articles/form-design-placeholders/
+**Rationale**: A placeholder vanishes as soon as the user types, is often low-contrast, and is easily mistaken for a value that is already there, so users skip the field.
+**Source**: https://www.nngroup.com/articles/form-design-placeholders/, https://design-system.service.gov.uk/components/text-input/#avoid-placeholder-text
 
-**The rule**: `placeholder` is for example/format hints only. It is never a substitute for a visible `<label>`.
+**The rule**: A placeholder is at most an extra example. It never replaces a visible `<label>`, and a format that the user must follow belongs in help text that stays visible.
 
 **Code patterns to flag**:
 - `<input placeholder="Email">` with no visible label element
 - `<input placeholder="Name *">` using placeholder to convey required state
+- A required format that is only in the placeholder (`placeholder="DD.MM.YYYY"`) (MINOR)
 - CSS that hides the `<label>` with `display: none` while retaining the placeholder
 
 **Correct pattern**:
 ```jsx
 <label htmlFor="phone">Phone number</label>
-<input id="phone" type="tel" placeholder="e.g. 555-0123" autoComplete="tel" />
+<p id="phone-hint">With country code, for example +1 555 0123</p>
+<input id="phone" type="tel" autoComplete="tel" aria-describedby="phone-hint" />
 ```
 
-**Quick-fix hint**: Use `placeholder` for format examples only; keep the label outside the input.
+**Quick-fix hint**: Keep the label and the format outside the input.
 
 ---
 

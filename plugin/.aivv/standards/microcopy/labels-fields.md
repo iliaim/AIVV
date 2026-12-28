@@ -4,17 +4,17 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-011..015).
 
 ### MC-011: Field labels are nouns describing what the field captures
 
-**Severity**: MAJOR
-**Rationale**: Labels like "Enter your email" or "Type your name" mix instruction with identification, increasing the read-time per field. Short nouns ("Email", "Full name", "Phone") are quicker to scan.
-**Source**: https://www.nngroup.com/articles/form-design-white-space/
+**Severity**: MINOR
+**Rationale**: "Enter your email" or "Type your name" adds a word to every label and says nothing new. Short names ("Email", "Full name", "Phone") are quicker to scan.
+**Source**: https://design-system.service.gov.uk/components/text-input/ (labels are "short, direct and written in sentence case")
 
-**The rule**: Field labels are nouns or noun phrases. Verbs and instructions ("Enter…", "Type…", "Please provide…") move to placeholder hints or help text below the field, not into the label itself.
+**The rule**: A field label is a short name for what the field holds, or a question when the page asks only one thing. Instructions and formats go into help text next to the field, not into the label or the placeholder (UX-002).
 
 **Code patterns to flag**:
 - `<label>Enter your email</label>`, `<label>Type your full name</label>`, `<label>Please provide a phone number</label>`
-- Labels that include the format instruction inline ("Phone number (10 digits, no dashes)") — split format hint into placeholder or help text
+- Labels that include the format instruction inline ("Phone number (10 digits, no dashes)")
 
-**Correct pattern**: `<label>Email</label>` with `placeholder="you@example.com"` for format hint when needed.
+**Correct pattern**: `<label>Phone number</label>` with the help text "10 digits, no dashes".
 
 **Quick-fix hint**: If the label starts with a verb, the verb is in the wrong place.
 
@@ -26,19 +26,9 @@ Same rule as [UX-007](../ui-ux/forms.md); use and cite that one.
 
 ---
 
-### MC-013: Don't use placeholder text as the only label
+### MC-013: Don't use placeholder text as the only label (see UX-002)
 
-**Severity**: MAJOR
-**Rationale**: Cross-references UX-002 (lives in `ui-ux/forms.md`). Placeholder-as-label is a top-tier UX defect: placeholders disappear on focus, are low-contrast by default, often interpreted as pre-filled values, and are not announced consistently by screen readers.
-**Source**: https://www.smashingmagazine.com/2018/06/placeholder-attribute/
-
-**The rule**: Every input has a visible `<label>`. Placeholder text is reserved for format examples ("e.g., 555-0123") or affordance hints, never for the field's identifying name.
-
-**Code patterns to flag**: Same as UX-002 — the rule is restated here so reviewers applying the `ux`/`polish` lens find it without cross-file lookup.
-
-**Correct pattern**: `<label htmlFor="phone">Phone</label><input id="phone" placeholder="e.g., 555-0123" />`
-
-**Quick-fix hint**: If a placeholder vanishes when the user starts typing, the user no longer knows what the field is for.
+Same rule as [UX-002](../ui-ux/forms.md); use and cite that one.
 
 ---
 

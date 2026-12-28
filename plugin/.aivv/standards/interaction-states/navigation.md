@@ -8,20 +8,19 @@ Same rule as [UX-015](../ui-ux/navigation.md); use and cite that one.
 
 ---
 
-### IS-025: Back-nav must preserve form / filter state
+### IS-025: Back-nav must not lose a half-finished form
 
 **Severity**: MAJOR
-**Rationale**: Users who navigate away from a partially-completed form and return expect their work intact. SPA back-nav that resets form state produces data loss.
-**Source**: https://developer.mozilla.org/en-US/docs/Web/API/Window/beforeunload_event (warning about unsaved changes)
+**Rationale**: Users who leave a half-finished form and come back expect their work intact.
+**Source**: https://developer.mozilla.org/en-US/docs/Web/API/Window/beforeunload_event ("listen for `beforeunload` only when users have unsaved changes")
 
-**The rule**: form state and filter state survive back-navigation. URL-driven where possible (`?filter=active`); session-storage backed for in-progress forms; warning prompt on dirty-form navigation.
+**The rule**: In a long or multi-step form, what the user has typed survives going back and forward, or a warning comes before it is lost. A short form needs neither; a warning there only annoys. For filters see UX-022 (`ui-ux/data-performance.md`).
 
 **Code patterns to flag**:
-- Forms backed only by component state with no persistence
-- Filters in component state (lost on route change)
-- Navigation away from dirty forms with no `beforeunload` / framework-equivalent confirm
+- A long or multi-step form kept only in component state, with no saved draft and no warning
+- A `beforeunload` handler that is always active, also when nothing has changed (MINOR)
 
-**Correct pattern**: filters in URL; draft state in session-storage; route-change confirm on dirty forms.
+**Correct pattern**: a draft in session storage (not passwords or card data), or `beforeunload` and the router's equivalent while there are unsaved changes.
 
 **Quick-fix hint**: fill out half the form, navigate away, come back. Is the work intact?
 
