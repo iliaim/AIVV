@@ -616,7 +616,7 @@
         "void"
       ],
       "default": "investigate",
-      "description": "Behavior when workspace SHA drift is detected during reviewer dispatch. 'void' = original behavior (void the review immediately). 'warn' = continue with a warning banner. 'investigate' = orchestrator checks whether drifted files are in session scope AND whether any reviewer declared write tools; voids only when both checks indicate out-of-scope external write. Default 'investigate' reduces false-void noise from concurrent orchestrator state writes."
+      "description": "What happens when project files change while a review runs. 'investigate' (default) and 'warn' keep the finished review and name the reviewed files that changed, because findings on them may be out of date; other changes are only a note. 'void' discards the review."
     },
     "max_challenges_per_invocation": {
       "type": "integer",

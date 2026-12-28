@@ -147,7 +147,7 @@ Required fields:
 
 `capability_degradations` records every missing capability that changed review semantics.
 
-`workspace_sha_*` fields gate same-agent contamination: when read-only is not technically enforceable, the orchestrator captures workspace state hashes at review start and end. If they differ, the review is voided with `WORKSPACE_DRIFT_VOIDED_REVIEW` because the reviewer may have written during review (contaminating both the review and any downstream `/aivv-fix` handoff).
+The `workspace_sha_*` fields identify the project files before and after the review. If they differ, the review is kept and the reviewed files that changed are named, because findings on them may be out of date. With `workspace_drift_policy: void` the review is discarded instead (`WORKSPACE_DRIFT_VOIDED_REVIEW`).
 
 Every persisted `ReviewResult.findings[]` entry must carry canonical identity fields before the review log is written: `ref`, `fingerprint`, `description`, and exactly one durable location shape. Use canonical `file` for file-backed findings. Use `scope_ref` for process, session, artifact, user-journey, or project-scope findings that do not have a real file. Producer-side aliases such as `summary`, `title`, `file_path`, and reviewer-local ids may be preserved as extensions, but they do not replace the canonical fields. New schema-version-2 review logs missing `fingerprint`, missing both `file` and `scope_ref`, or carrying both `file` and `scope_ref` are malformed because downstream wont-fix, recurrence, and fix-resolution joins depend on one deterministic location identifier.
 

@@ -10,9 +10,9 @@ coverage, calibration notes, and `/aivv-fix` recommendation behavior.
 Use the resolved `workspace_drift_policy` from Step 1.5. An invalid capture or
 loss of a previously selected comparison stops the review without a reviewer
 correction; it is not observed drift. If `prepare` reported `unavailable`,
-show its explicit degradation, not a verified drift check. Surface any
-allowed observed drift returned by `parse` or `stage`; for `warn` use the
-banner below, and for `investigate` note that the observed drift was in scope.
+show its explicit degradation, not a verified drift check. When `parse` or
+`stage` returns `drift`, keep the review and name `changed_files`: findings on
+them may be out of date. Mention `other_changed_files` only as a note.
 
 For other cases with `partial` or `unsupported` read-only enforcement, run
 the private workspace snapshot command in `review-dispatch-lifecycle.md`
@@ -29,9 +29,9 @@ Compare raw strings. Equal means proceed. Different means:
   not render findings, do not write review log, do not auto-chain.
 - `warn`: continue with `[workspace-drift-detected-proceeding-warn-mode]` and
   record `workspace_drift_detected_warn_mode`.
-- `investigate` (default): compute drifted files excluding `.aivv/state/`.
-  Continue only when all drifted files are already in session scope; otherwise
-  void with `WORKSPACE_DRIFT_VOIDED_REVIEW`.
+- `investigate` (default): keep the review. Name the reviewed files that changed,
+  because findings on them may be out of date, and mention other changes only as
+  a note.
 
 For non-Case-A paths, skip the drift check and omit workspace SHA fields if
 technical read-only enforcement is available.

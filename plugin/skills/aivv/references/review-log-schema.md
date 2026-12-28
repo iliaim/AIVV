@@ -200,10 +200,7 @@ authorized scope, and resolved settings. Omit derived fields (`display`,
 `proposal_id`, `invocation_id`, `confirmed_scope` and the bound target paths).
 Set `policy_target` only if the original policy lookup target differs. Include
 the actual in-target files for a direct file or plan review.
-Pass the Step 1.5 resolved `workspace_drift_policy` (`investigate` by default)
-and the known session-scope file paths in `session_scope_files`, as literal
-target-relative paths, from session/scope resolution before dispatch. Do not
-infer paths from the subsequent drift or from the reviewer's result.
+Pass the Step 1.5 resolved `workspace_drift_policy` (`investigate` by default).
 
 ```json
 {
@@ -211,7 +208,6 @@ infer paths from the subsequent drift or from the reviewer's result.
   "invoked_at": "2026-11-05T20:45:00Z",
   "capability_degradations": [],
   "workspace_drift_policy": "investigate",
-  "session_scope_files": ["temperature.js"],
   "review_scope": {
     "subject_type": "file",
     "final_scope": "Review temperature.js for conversion correctness.",
@@ -260,11 +256,12 @@ referents), or `unavailable` (no verified comparison). Non-Git targets and
 initial Git spawn denial use the latter two modes. Surface scoped coverage
 or the unavailable reason before dispatch and in the Trust Card; the helper
 records these limits in the log. Failed required capture or loss of an existing
-comparison halts; observed changes follow the configured Step 6.0 policy.
-`parse` and `stage` return `workspace_guard.status` (`unchanged`, `drift`, or
-`unverified`); surface allowed drift as directed in Step 6.0. `stage` records
-its drift warning in the candidate. Git checks cannot see all ignored/untracked
-content changes; explicitly included files are checked by content.
+comparison halts; changed files follow Step 6.0. `parse` and `stage` return
+`workspace_guard.status` (`unchanged`, `drift`, or `unverified`). For `drift` they
+name the reviewed files that changed (`changed_files`) and any others
+(`other_changed_files`). The reviewed files are `included_files`, or the files
+with uncommitted changes when none are listed. `stage` records the warning in the
+candidate. Ignored files are not compared unless they are listed.
 
 **Parse the raw result, then finalize.** Write only the owned reviewer's exact
 message body to `reviewer_message`. A clean message is only this block (plus

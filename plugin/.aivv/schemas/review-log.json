@@ -430,7 +430,7 @@
       "anyOf": [{"type": "string"}, {"type": "null"}]
     },
     "workspace_sha_end": {
-      "description": "Workspace state capture after reviewer dispatch. Same format as workspace_sha_start. If different, the review is voided with WORKSPACE_DRIFT_VOIDED_REVIEW.",
+      "description": "Workspace state capture after reviewer dispatch. Same format as workspace_sha_start. If they differ, project files changed while the review ran; warnings says which kind of change.",
       "anyOf": [{"type": "string"}, {"type": "null"}]
     },
     "predecessor_review_id": {

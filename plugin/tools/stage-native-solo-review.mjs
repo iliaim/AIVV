@@ -18,7 +18,7 @@ const root = path.resolve(path.dirname(process.argv[1]), '..');
 const schemaPath = path.join(root, '.aivv/schemas/finding.json');
 const sidecarHeading = '## Findings (machine-readable)';
 const intentFields = ['id', 'invoked_at', 'review_scope', 'capability_degradations', 'target_project', 'policy_target',
-  'workspace_drift_policy', 'session_scope_files'];
+  'workspace_drift_policy'];
 const completionFields = ['completed_at', 'message_sha256', 'trust_summary', 'decision_checkpoint', 'assurance_plan',
   'warnings', 'plan_review', 'reviewer_evidence_packet', 'lens_detection', 'severity_calibration',
   'predecessor_review_id', 'predecessor_detection_method', 'review_prompt_profile'];
@@ -74,112 +74,106 @@ function readBinding(file) {
   return { context, context_path: contextPath, context_sha256: before };
 }
 
-const outside = relative => !relative || relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative);
-const matchesScope = (file, scope) => file === scope || (scope === '.aivv/state' && file.startsWith(`${scope}/`));
-const outsideScope = (files, scope) => files.filter(([named, actual]) =>
-  ![named, actual].every(file => scope.some(entry => matchesScope(file, entry))));
-
-function captureFiles(header, allowMissing) {
-  const target = header.target_project;
-  return (header.review_scope.included_files ?? []).map(file => {
-    const absolute = path.resolve(target, file);
-    const requested = path.relative(target, absolute);
-    if (outside(requested)) throw new Error('workspace snapshot requires included_files inside the bound target');
-    const named = requested.split(path.sep).join('/');
-    const boundRelative = actual => {
-      const relative = path.relative(target, actual);
-      if (outside(relative)) throw new Error('workspace snapshot requires included_files inside the bound target');
-      return relative.split(path.sep).join('/');
-    };
-    try {
-      const actual = fs.realpathSync(absolute);
-      const relative = boundRelative(actual);
-      const stat = fs.lstatSync(actual);
-      if (!stat.isFile()) throw new Error('workspace snapshot requires regular included_files');
-      return [named, relative, stat.mode, digest(fs.readFileSync(actual))];
-    } catch (error) {
-      if (!allowMissing || error.code !== 'ENOENT' || fs.lstatSync(absolute, { throwIfNoEntry: false })) throw error;
-      // Verify the missing name is still inside the target. A dangling link
-      // or a parent redirected outside it is not evidence of an in-target deletion.
-      let parent = path.dirname(absolute);
-      while (parent !== target && !fs.lstatSync(parent, { throwIfNoEntry: false })) parent = path.dirname(parent);
-      const actual = path.join(fs.realpathSync(parent), path.relative(parent, absolute));
-      return [named, boundRelative(actual), null];
-    }
-  });
+// What a reviewed file holds. The name may be a link, but it must lead to a file of this project.
+function fileState(target, name) {
+  const file = fs.realpathSync(path.resolve(target, name));
+  if (!projectPath(target, file)) throw new Error('workspace snapshot requires included_files inside the bound target');
+  const stat = fs.statSync(file);
+  if (!stat.isFile()) throw new Error('workspace snapshot requires regular included_files');
+  return stat.size > 50 * 1024 * 1024 ? `${stat.size} bytes, modified ${stat.mtimeMs}` : digest(fs.readFileSync(file));
 }
 
-function captureGit(target, files, excluded) {
+const readableState = (target, name) => { try { return fileState(target, name); } catch { return null; } };
+
+function projectPath(target, file) {
+  const relative = path.relative(target, file);
+  return relative && relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative) &&
+    relative.split(path.sep).join('/');
+}
+
+function runGit(target, ...args) {
   const env = { ...process.env, LC_ALL: 'C' };
   for (const key of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR']) delete env[key];
-  const git = (...args) => spawnSync('git', ['-C', target, '--no-optional-locks', '-c', 'core.fsmonitor=false', ...args],
-    { env, maxBuffer: 16 * 1024 * 1024 });
-  const requireGit = result => {
-    if (result.status !== 0) throw Object.assign(new Error('workspace snapshot Git command failed: ' +
-      (result.error?.message || result.stderr?.toString().trim() || `exit ${result.status}`)), { code: result.error?.code });
-    return result.stdout;
-  };
-  const probe = git('rev-parse', '--is-inside-work-tree');
-  if (/^fatal: not a git repository\b/.test(probe.stderr?.toString() ?? '')) return { reason: 'non-Git target' };
-  if (requireGit(probe).toString().trim() !== 'true') return { reason: 'target has no Git worktree' };
-  const head = git('rev-parse', '--verify', '--quiet', 'HEAD');
-  // A quiet exit 1 without output is normal before the first commit.
-  const revision = head.status === 1 && !head.stdout.length && !head.stderr.length ? null : requireGit(head).toString().trim();
-  // Hash the committed entries *under the target*, not the containing commit.
-  // latin1 preserves arbitrary Git filename bytes through NUL splitting.
-  const entries = revision ? requireGit(git('ls-tree', '-r', '-z', revision, '--', '.')).toString('latin1') : '';
-  const diff = ['--no-color', '--no-ext-diff', '--no-textconv', '--no-renames', '--binary'];
-  const snapshot = omit => {
-    // Force a glob match even for plain filenames so Git does not also
-    // exclude the descendants of a directory that takes the file's place.
-    const glob = file => file.replace(/[\\*?\[]|.$/gsu, '\\$&');
-    const paths = ['--', '.', ...omit.map(file => file === '.aivv/state' ? `:(exclude,literal)${file}` :
-      `:(exclude,glob)${glob(file)}`)];
-    const omitted = omit.map(file => Buffer.from(file).toString('latin1'));
-    const committed = omit.length ? entries.split('\0').filter(entry => {
-      const file = entry.slice(entry.indexOf('\t') + 1);
-      return !omitted.some(skip => matchesScope(file, skip));
-    }).join('\0') : entries;
-    const snapshots = [
-      git('status', '--porcelain=v1', '-z', '--no-renames', '--untracked-files=all', ...paths),
-      git('diff', ...diff, '--cached', ...(revision ? [revision] : []), ...paths),
-      git('diff', ...diff, ...paths),
-    ].map(result => digest(requireGit(result)));
-    return digest(JSON.stringify([committed, snapshots, outsideScope(files, omit)]));
-  };
-  return { kind: 'git', sha256: snapshot([]), ...(excluded.length ? { outside_scope: snapshot(excluded) } : {}) };
+  return spawnSync('git', ['-C', target, '--no-optional-locks', '-c', 'core.fsmonitor=false', ...args],
+    { env, encoding: 'utf8', input: '', maxBuffer: Infinity });
 }
 
-function captureWorkspace(header, policy, sessionFiles, baseline) {
-  // Pin the measurement selected at prepare; never upgrade or silently lose it.
-  if (baseline?.kind === 'unavailable') return baseline;
-  const files = captureFiles(header, Boolean(baseline));
-  const excluded = policy === 'investigate' ? ['.aivv/state', ...sessionFiles] : [];
-  if (!baseline || baseline.kind === 'git') {
-    let git;
-    try { git = captureGit(header.target_project, files, excluded); }
-    catch (error) {
-      if (baseline || !gitSpawnUnavailable(error.code)) throw error;
-      git = { reason: `Git spawn unavailable (${error.code})` };
-    }
-    if (git.kind) return git;
-    if (baseline) throw new Error(`workspace snapshot Git comparison unavailable: ${git.reason}`);
-    if (!files.length) return { kind: 'unavailable', reason: `${git.reason}; no explicit files to compare` };
-    baseline = git;
-  }
-  const snapshot = records => digest(JSON.stringify(records));
-  return { kind: 'scoped-files', reason: baseline.reason, sha256: snapshot(files),
-    ...(excluded.length ? { outside_scope: snapshot(outsideScope(files, excluded)) } : {}) };
+function gitOutput(result) {
+  if (result.status !== 0) throw Object.assign(new Error('workspace snapshot Git command failed: ' +
+    (result.error?.message || result.stderr?.trim() || `exit ${result.status}`)), { code: result.error?.code });
+  return result.stdout;
 }
 
-function compareWorkspace(start, current, policy) {
-  if (current.kind === 'unavailable') return { status: 'unverified', reason: current.reason };
-  if (current.sha256 === start.sha256) return { status: 'unchanged' };
-  if (policy === 'warn') return { status: 'drift', warning: 'workspace_drift_detected_warn_mode' };
-  if (policy === 'investigate' && current.outside_scope && current.outside_scope === start.outside_scope) {
-    return { status: 'drift', warning: 'workspace_drift_detected_in_scope' };
+const git = (...args) => gitOutput(runGit(...args));
+const changedNames = (target, ...args) => git(target, 'diff', '--name-only', '-z', '--no-ext-diff', '--no-textconv',
+  '--no-renames', ...args).split('\0').filter(Boolean);
+
+// The committed content under the target, and the names of the files that differ from `base`.
+// A commit elsewhere in the repository changes neither.
+function captureGit(target, base) {
+  const probe = runGit(target, 'rev-parse', '--is-inside-work-tree');
+  if (/^fatal: not a git repository\b/.test(probe.stderr ?? '')) return { reason: 'non-Git target' };
+  if (gitOutput(probe).trim() !== 'true') return { reason: 'target has no Git worktree' };
+  const resolve = revision => {
+    const result = runGit(target, 'rev-parse', '--verify', '--quiet', revision);
+    // Quiet exit 1: no commit yet, or none that has this folder. Compare with an empty tree.
+    return (result.status === 1 && !result.stdout && !result.stderr ? git(target, 'hash-object', '-t', 'tree', '--stdin') :
+      gitOutput(result)).trim();
+  };
+  const start = base ?? resolve('HEAD');
+  return { kind: 'git', base: start, tree: resolve('HEAD:./'), names: [
+    ...changedNames(target, '--relative', start, '--', '.'),
+    ...git(target, 'ls-files', '--others', '--exclude-standard', '-z').split('\0').filter(Boolean)] };
+}
+
+const shorten = list => list.length > 20 ? [...list.slice(0, 20), `and ${list.length - 20} more`] : list;
+
+function captureWorkspace(header) {
+  const target = header.target_project;
+  const included = (header.review_scope.included_files ?? []).map(name => {
+    const file = projectPath(target, path.resolve(target, name));
+    if (!file) throw new Error('workspace snapshot requires included_files inside the bound target');
+    return [file, fileState(target, file)];
+  });
+  let found;
+  try { found = captureGit(target); }
+  catch (error) {
+    if (!gitSpawnUnavailable(error.code)) throw error;
+    found = { reason: `Git spawn unavailable (${error.code})` };
   }
-  throw new Error('WORKSPACE_DRIFT_VOIDED_REVIEW: prepared workspace and current snapshot differ');
+  if (!found.kind && !included.length) return { kind: 'unavailable', reason: `${found.reason}; no explicit files to compare` };
+  const { names = [], ...source } = found;
+  const files = new Map([...names.map(name => [name, readableState(target, name)]), ...included]);
+  const workspace = { kind: 'scoped-files', ...source, files: [...files],
+    reviewed: included.length ? included.map(([name]) => name) : names };
+  return { ...workspace, sha256: workspaceDigest(workspace) };
+}
+
+const workspaceDigest = ({ tree, files }) => digest(JSON.stringify([tree, files]));
+
+// Compare what the reviewer could read before and after, file by file. A finished review is kept:
+// findings on a reviewed file that changed may be stale, and every other change is only a note.
+function compareWorkspace(start, target, policy) {
+  if (start.kind === 'unavailable') return { guard: { status: 'unverified', reason: start.reason } };
+  const before = new Map(start.files);
+  const names = new Set(before.keys());
+  let tree;
+  if (start.kind === 'git') {
+    const now = captureGit(target, start.base);
+    if (!now.kind) throw new Error(`workspace snapshot Git comparison unavailable: ${now.reason}`);
+    tree = now.tree;
+    for (const name of now.names) names.add(name);
+    if (tree !== start.tree) for (const name of changedNames(target, '--no-relative', start.tree, tree)) names.add(name);
+  }
+  const files = [...names].map(name => [name, readableState(target, name)]);
+  const changed = files.filter(([name, state]) => state !== before.get(name)).map(([name]) => name).sort();
+  if (!changed.length) return { sha256: start.sha256, guard: { status: 'unchanged' } };
+  if (policy === 'void') throw new Error('WORKSPACE_DRIFT_VOIDED_REVIEW: files changed while the review ran, and workspace_drift_policy is void');
+  const changed_files = changed.filter(name => start.reviewed.includes(name));
+  return { sha256: workspaceDigest({ tree, files }), guard: { status: 'drift', changed_files: shorten(changed_files),
+    other_changed_files: shorten(changed.filter(name => !changed_files.includes(name))),
+    warning: policy === 'warn' ? 'workspace_drift_detected_warn_mode' :
+      `workspace_drift_detected_${changed_files.length ? 'in' : 'out_of'}_scope` } };
 }
 
 function checkPrepared(header, context) {
@@ -259,7 +253,6 @@ function dispatchSuffix(header, schema) {
 }
 
 function projectFindings(header, sidecar) {
-  if (!Array.isArray(sidecar)) throw new Error('expected an explicit findings array');
   const refs = new Set();
   return sidecar.map(row => {
     if (!row || typeof row !== 'object' || typeof row.id !== 'string' ||
@@ -398,7 +391,7 @@ function parseMessage(file, header, context, schema) {
   return { message_sha256: digest(bytes), prose: lines.slice(0, heading).join('\n').trimEnd(), findings };
 }
 
-function finalize(header, parsed, completion, context, workspace, guard) {
+function finalize(header, parsed, completion, context, workspace_sha_end, guard) {
   const { message_sha256, ...audit } = completion;
   if (message_sha256 !== parsed.message_sha256) throw new Error('completion does not match the parsed reviewer message');
   const trust = audit.trust_summary;
@@ -411,8 +404,9 @@ function finalize(header, parsed, completion, context, workspace, guard) {
   }
   if (guard.warning && audit.warnings !== undefined && !Array.isArray(audit.warnings)) throw new Error('warnings must be an array');
   const candidate = project({ ...header, ...audit, status: 'completed',
-    ...(workspace.sha256 ? { workspace_sha_end: workspace.sha256 } : {}),
-    ...(guard.warning ? { warnings: [...new Set([...(audit.warnings ?? []), guard.warning])] } : {}),
+    ...(workspace_sha_end ? { workspace_sha_end } : {}),
+    ...(guard.warning ? { warnings: [...(audit.warnings ?? []), `${guard.warning}: ${
+      (guard.changed_files.length ? guard.changed_files : guard.other_changed_files).join(', ')}`] } : {}),
     trust_summary: { ...trust, capability_degradations: [...new Set([
       ...(trust.capability_degradations ?? []), ...header.capability_degradations,
     ])] },
@@ -435,20 +429,16 @@ function main([command, ...args]) {
     const { context, ...binding } = readBinding(contextFile);
     const intent = readJson(intentFile);
     checkKeys(intent, intentFields, 'intent');
-    const { workspace_drift_policy = 'investigate', session_scope_files = [], ...reviewIntent } = intent;
+    const { workspace_drift_policy = 'investigate', ...reviewIntent } = intent;
     if (!['void', 'warn', 'investigate'].includes(workspace_drift_policy)) throw new Error('invalid workspace_drift_policy');
-    if (!Array.isArray(session_scope_files) || session_scope_files.some(file => !text(file) || file.includes('\0') ||
-      path.win32.isAbsolute(file) || file.split('/').some(part => ['', '.', '..'].includes(part)))) {
-      throw new Error('session_scope_files must contain literal target-relative file paths');
-    }
     const header = prepare(reviewIntent, context);
-    const workspace = captureWorkspace(header, workspace_drift_policy, session_scope_files);
+    const workspace = captureWorkspace(header);
     if (workspace.sha256) header.workspace_sha_start = workspace.sha256;
     if (workspace.kind === 'scoped-files') header.capability_degradations.push(`WORKSPACE_DRIFT_SCOPED: compared included_files only (${workspace.reason})`);
     if (workspace.kind === 'unavailable') header.capability_degradations.push(`WORKSPACE_DRIFT_UNVERIFIED: ${workspace.reason}`);
     const dispatch_suffix = dispatchSuffix(header, readJson(schemaPath));
     const { final_scope, scope_confirmation } = header.review_scope;
-    const prepared = { ...binding, workspace, workspace_drift_policy, session_scope_files, header };
+    const prepared = { ...binding, workspace, workspace_drift_policy, header };
     const prepared_sha256 = digest(JSON.stringify(prepared));
     writeJson(preparedFile, prepared);
     console.log(JSON.stringify({ announcement: { final_scope, proposal_id: scope_confirmation.proposal_id,
@@ -462,10 +452,9 @@ function main([command, ...args]) {
     const prepared = readJson(preparedFile);
     if (prepared?.context_path !== context_path || prepared.context_sha256 !== context_sha256) throw new Error('prepared context mismatch');
     if (expectedDigest !== digest(JSON.stringify(prepared))) throw new Error('prepared proposal does not match the original prepare digest');
-    const { header, workspace, workspace_drift_policy, session_scope_files } = prepared;
+    const { header, workspace, workspace_drift_policy } = prepared;
     checkPrepared(header, context);
-    const current = captureWorkspace(header, workspace_drift_policy, session_scope_files, workspace);
-    const workspace_guard = compareWorkspace(workspace, current, workspace_drift_policy);
+    const { sha256, guard: workspace_guard } = compareWorkspace(workspace, context.target, workspace_drift_policy);
     let completion;
     if (command === 'stage') {
       completion = readJson(completionFile);
@@ -479,23 +468,9 @@ function main([command, ...args]) {
     const parsed = parseMessage(messageFile, header, context, readJson(schemaPath));
     if (command === 'parse') console.log(JSON.stringify({ ...parsed, workspace_guard }));
     else {
-      writeJson(candidateFile, finalize(header, parsed, completion, context, current, workspace_guard));
+      writeJson(candidateFile, finalize(header, parsed, completion, context, sha256, workspace_guard));
       console.log(JSON.stringify({ workspace_guard }));
     }
-    return;
-  }
-  // Earlier local array callers retain the old staging interface. Case A must
-  // use the context-bound raw-message route above.
-  if (!['prepare', 'parse', 'stage'].includes(command) && command && args.length === 2) {
-    const header = readJson(command);
-    const method = header.review_scope?.scope_confirmation?.resolved_method;
-    if (method?.review_mode !== 'cold_single_review' || method.reviewer_count !== 1 ||
-        method.reviewers?.length !== 1 || method.lenses?.length !== 1 || header.status !== 'completed') {
-      throw new Error('expected a completed review with the announced native solo method');
-    }
-    const candidate = project(header, projectFindings(header, readJson(args[0])));
-    checkReview(candidate);
-    writeJson(args[1], candidate);
     return;
   }
   throw new Error('usage: stage-native-solo-review.mjs prepare CONTEXT INTENT PREPARED | parse CONTEXT PREPARED PREPARED_SHA256 MESSAGE | stage CONTEXT PREPARED PREPARED_SHA256 MESSAGE COMPLETION CANDIDATE');

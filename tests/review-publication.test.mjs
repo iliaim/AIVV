@@ -52,18 +52,11 @@ function fixture(t, { gitRepo = false, nested = false } = {}) {
     fs.writeFileSync(file, `${JSON.stringify(value)}\n`, { flag: 'wx', mode: 0o600 });
     return fs.readFileSync(file, 'utf8');
   };
-  const stageSolo = (header, findings) => {
-    const headerFile = path.join(root, 'header.json');
-    const findingsFile = path.join(root, 'findings.json');
-    fs.writeFileSync(headerFile, JSON.stringify(header));
-    fs.writeFileSync(findingsFile, JSON.stringify(findings));
-    return spawnSync(process.execPath, [stager, headerFile, findingsFile, source], { encoding: 'utf8', env });
-  };
   const scratch = name => path.join(root, name);
   const solo = (...args) => spawnSync(process.execPath, [stager, ...args], { encoding: 'utf8', env });
   const shell = (block, vars) => spawnSync('/bin/bash', ['-c', block], { encoding: 'utf8',
     env: { ...env, ...vars, PATH: `${path.dirname(process.execPath)}${path.delimiter}${env.PATH}` } });
-  return { context, contextFile, cli, ok, run, runWithCleanupFault, stage, stageSolo, storePath, seed, scratch, git, solo, shell, source, env, repo };
+  return { context, contextFile, cli, ok, run, runWithCleanupFault, stage, storePath, seed, scratch, git, solo, shell, source, env, repo };
 }
 
 const idFor = (index) => `2026-11-05T20-45-00-ab0${index}`;
@@ -125,58 +118,6 @@ function rejected(result, reason) {
   assert.equal(result.stdout, '', 'a halted operation must not print success');
   assert.match(result.stderr, reason);
 }
-
-test('native solo staging round-trips a finding and an explicitly clean review', async t => {
-  for (const clean of [false, true]) await t.test(clean ? 'clean' : 'finding', t => {
-    const f = fixture(t);
-    const { ref, description, ...fields } = review(f.context, 1, 2).findings[0];
-    const header = review(f.context);
-    if (!clean) {
-      header.trust_summary.agreement = 'single';
-      header.assurance_plan = review(f.context, 1, 2).assurance_plan;
-    }
-    const row = { ...fields, id: ref, summary: `${description} É`, file: './src/fixture.js' };
-    const result = f.stageSolo(header, clean ? [] : [row]);
-    assert.equal(result.status, 0, result.stderr);
-    const receipt = f.ok(f.run('publish-review'));
-    assert.equal(receipt.id, header.id);
-    const saved = f.ok(f.cli('read', '--context', f.contextFile, '--area', 'state', '--relative', reviewName(receipt.id)));
-    assert.deepEqual(saved.reviewer_roster[0].finding_refs, clean ? [] : [ref]);
-    if (clean) return assert.deepEqual(saved.findings, []);
-    const git = spawnSync('git', ['hash-object', '--stdin', '--no-filters'], {
-      input: `src/fixture.js:${row.summary.toLowerCase()}\n`, encoding: 'utf8',
-    });
-    assert.equal(git.status, 0, git.stderr);
-    assert.equal(saved.findings[0].ref, ref);
-    assert.equal(saved.findings[0].fingerprint, git.stdout.trim());
-    assert.deepEqual(saved.findings[0].evidence, row.evidence);
-  });
-});
-
-test('native solo staging rejects malformed findings and scope or method drift', t => {
-  const f = fixture(t);
-  const { ref, description, ...fields } = review(f.context, 1, 2).findings[0];
-  const row = { ...fields, id: ref, summary: description };
-  const header = review(f.context);
-  header.assurance_plan = review(f.context, 1, 2).assurance_plan;
-  const badScope = structuredClone(header);
-  badScope.review_scope.final_scope = 'Different scope';
-  const badMethod = structuredClone(header);
-  badMethod.review_scope.scope_confirmation.resolved_method.display = 'Different method';
-  for (const [h, rows, reason] of [
-    [header, [{ ...row, id: 'F-1' }], /finding ID invalid/],
-    [header, [row, row], /finding ID invalid/],
-    [header, [{ ...row, severity: 'LOW' }], /finding-severity-invalid/],
-    [header, [{ ...row, evidence: [] }], /finding-modern-evidence-invalid/],
-    [header, null, /explicit findings array/],
-    [badScope, [row], /review-scope-invalid/],
-    [badMethod, [row], /method/],
-  ]) {
-    rejected(f.stageSolo(h, rows), reason);
-    assert.equal(fs.existsSync(f.storePath(reviewName(header.id))), false);
-  }
-  rejected(f.run('publish-review'), /ENOENT|NOT_FOUND/);
-});
 
 const cleanMessage = '```jsonl\n(no findings)\n```';
 
@@ -393,7 +334,10 @@ test('native parse and stage reject a coherently replaced scope and the wrong ca
   assert.equal(fs.existsSync(f.source), false);
 });
 
-test('native Case A detects actual drift in an unborn repository without parent snapshot claims', t => {
+const drift = (changed_files, other_changed_files = [], warning = 'workspace_drift_detected_in_scope') =>
+  ({ status: 'drift', changed_files, other_changed_files, warning });
+
+test('a file of an unborn repository that changes during the review is named and the review is kept', t => {
   const f = fixture(t, { gitRepo: true });
   const file = path.join(f.context.target, 'temperature.js');
   fs.writeFileSync(file, 'const temperature = 1;\n');
@@ -403,13 +347,12 @@ test('native Case A detects actual drift in an unborn repository without parent 
   assert.equal(f.ok(n.prepare()).workspace_guard.kind, 'git');
   n.completion.message_sha256 = f.ok(n.parse(raw)).message_sha256;
   fs.writeFileSync(file, 'const temperature = 2;\n');
-  rejected(n.parse(raw), /PARENT_INPUT.*WORKSPACE_DRIFT_VOIDED_REVIEW/);
-  rejected(n.stage(raw), /PARENT_INPUT.*WORKSPACE_DRIFT_VOIDED_REVIEW/);
+  assert.deepEqual(f.ok(n.parse(raw)).workspace_guard, drift(['temperature.js']));
   assert.equal(f.git('add', '--', 'temperature.js').status, 0);
-  rejected(n.stage(raw), /PARENT_INPUT.*WORKSPACE_DRIFT_VOIDED_REVIEW/);
+  assert.deepEqual(f.ok(n.parse(raw)).workspace_guard, drift(['temperature.js']), 'staging the change does not hide it');
   fs.writeFileSync(file, 'const temperature = 1;\n');
   assert.equal(f.git('add', '--', 'temperature.js').status, 0);
-  assert.equal(n.stage(raw).status, 0);
+  assert.deepEqual(f.ok(n.stage(raw)).workspace_guard, { status: 'unchanged' });
   const saved = JSON.parse(fs.readFileSync(f.source, 'utf8'));
   assert.match(saved.workspace_sha_start, /^[a-f0-9]{64}$/);
   assert.equal(saved.workspace_sha_start, saved.workspace_sha_end);
@@ -430,7 +373,7 @@ test('native non-Git scope checks explicit files or records a visible degradatio
     n.completion.message_sha256 = parsed.message_sha256;
     if (scoped) {
       fs.writeFileSync(file, 'changed');
-      rejected(n.stage(raw), /WORKSPACE_DRIFT_VOIDED_REVIEW/);
+      assert.deepEqual(f.ok(n.parse(raw)).workspace_guard, drift(['temperature.js']));
       fs.writeFileSync(file, 'first');
     }
     assert.equal(n.stage(raw).status, 0);
@@ -455,12 +398,12 @@ test('native drift policy uses the bound subtree, not the enclosing HEAD', async
     const f = fixture(t, { gitRepo: true, nested: true });
     const n = nativeSolo(f, true);
     n.intent.workspace_drift_policy = policy;
-    n.intent.session_scope_files = ['src/in[scope].js'];
-    const inScope = 'bound/src/in[scope].js';
-    const outOfScope = 'bound/src/inx.js';
+    n.intent.review_scope.included_files = ['src/in[scope].js'];
+    const reviewed = 'bound/src/in[scope].js';
+    const other = 'bound/src/inx.js';
     const put = (file, value) => fs.writeFileSync(path.join(f.repo, file), value);
     fs.mkdirSync(path.join(f.repo, 'bound/src'), { recursive: true });
-    for (const file of ['sibling.js', inScope, outOfScope]) put(file, 'original\n');
+    for (const file of ['sibling.js', reviewed, other]) put(file, 'original\n');
     const commit = (...files) => {
       const added = f.git('add', '--', ...files);
       assert.equal(added.status, 0, added.stderr);
@@ -468,7 +411,7 @@ test('native drift policy uses the bound subtree, not the enclosing HEAD', async
         'commit', '--quiet', '-m', 'fixture commit');
       assert.equal(result.status, 0, result.stderr);
     };
-    commit('sibling.js', inScope, outOfScope);
+    commit('sibling.js', reviewed, other);
     assert.equal(f.context.target, path.join(f.repo, 'bound'));
     f.ok(n.prepare());
     put('sibling.js', 'sibling change\n');
@@ -476,56 +419,74 @@ test('native drift policy uses the bound subtree, not the enclosing HEAD', async
     const baseline = f.ok(n.parse(cleanMessage));
     assert.equal(baseline.workspace_guard.status, 'unchanged');
     n.completion.message_sha256 = baseline.message_sha256;
-    put(inScope, 'in scope\n');
-    const warning = policy === 'warn' ? 'workspace_drift_detected_warn_mode' : 'workspace_drift_detected_in_scope';
-    const checkDrift = () => {
-      if (policy === 'void') rejected(n.parse(cleanMessage), /WORKSPACE_DRIFT_VOIDED_REVIEW/);
-      else assert.deepEqual(f.ok(n.parse(cleanMessage)).workspace_guard, { status: 'drift', warning });
+    const checkDrift = (files, others, warning) => {
+      if (policy === 'void') return rejected(n.parse(cleanMessage), /WORKSPACE_DRIFT_VOIDED_REVIEW/);
+      assert.deepEqual(f.ok(n.parse(cleanMessage)).workspace_guard,
+        drift(files, others, policy === 'warn' ? 'workspace_drift_detected_warn_mode' : warning));
     };
-    checkDrift(); // unstaged target change
-    commit(inScope);
-    checkDrift(); // the target is clean again, but its committed content changed
-    put(outOfScope, 'out of scope\n');
-    if (policy !== 'warn') {
+    put(other, 'other change\n');
+    put('bound/new.js', 'new file\n');
+    checkDrift([], ['new.js', 'src/inx.js'], 'workspace_drift_detected_out_of_scope');
+    put(reviewed, 'reviewed change\n');
+    checkDrift(['src/in[scope].js'], ['new.js', 'src/inx.js'], 'workspace_drift_detected_in_scope'); // not committed
+    commit(reviewed, other);
+    checkDrift(['src/in[scope].js'], ['new.js', 'src/inx.js'], 'workspace_drift_detected_in_scope'); // committed
+    if (policy === 'void') {
       rejected(n.stage(cleanMessage), /WORKSPACE_DRIFT_VOIDED_REVIEW/);
       assert.equal(fs.existsSync(f.source), false);
-      if (policy === 'void') return;
-      put(outOfScope, 'original\n');
-      // Scope authorizes the named file, not an unrelated new descendant.
-      fs.unlinkSync(path.join(f.repo, inScope));
-      fs.mkdirSync(path.join(f.repo, inScope));
-      put(`${inScope}/new.js`, 'out of scope\n');
-      rejected(n.parse(cleanMessage), /WORKSPACE_DRIFT_VOIDED_REVIEW/);
-      fs.unlinkSync(path.join(f.repo, inScope, 'new.js'));
-      fs.rmdirSync(path.join(f.repo, inScope));
-      put(inScope, 'in scope\n');
+      return;
     }
-    const staged = f.ok(n.stage(cleanMessage));
-    assert.equal(staged.workspace_guard.warning, warning);
+    const warning = policy === 'warn' ? 'workspace_drift_detected_warn_mode' : 'workspace_drift_detected_in_scope';
+    assert.equal(f.ok(n.stage(cleanMessage)).workspace_guard.warning, warning);
     const receipt = f.ok(f.run('publish-review'));
     const saved = f.ok(f.cli('read', '--context', f.contextFile, '--area', 'state', '--relative', receipt.relative));
-    assert.deepEqual(saved.warnings, [warning]);
+    assert.deepEqual(saved.warnings, [`${warning}: src/in[scope].js`]);
     assert.notEqual(saved.workspace_sha_start, saved.workspace_sha_end);
   });
 });
 
-test('native fallback measures an in-target symlink referent and rejects outside referents', t => {
+test('a long list of changed files is cut short', t => {
+  const f = fixture(t, { gitRepo: true });
+  const n = nativeSolo(f, true);
+  f.ok(n.prepare());
+  for (let index = 100; index < 125; index += 1) fs.writeFileSync(path.join(f.context.target, `built-${index}.js`), '');
+  const { workspace_guard } = f.ok(n.parse(cleanMessage));
+  assert.equal(workspace_guard.other_changed_files.length, 21);
+  assert.equal(workspace_guard.other_changed_files[0], 'built-100.js');
+  assert.equal(workspace_guard.other_changed_files[20], 'and 5 more');
+});
+
+test('committing reviewed work during the review is not a change', t => {
+  const f = fixture(t, { gitRepo: true });
+  const n = nativeSolo(f, true);
+  fs.writeFileSync(path.join(f.context.target, 'temperature.js'), 'finished work\n');
+  f.ok(n.prepare());
+  assert.equal(f.git('add', '--', 'temperature.js').status, 0);
+  assert.equal(f.git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+    'commit', '--quiet', '-m', 'fixture commit').status, 0);
+  assert.deepEqual(f.ok(n.parse(cleanMessage)).workspace_guard, { status: 'unchanged' });
+});
+
+test('a reviewed link is measured by the file it points to, and must stay inside the project', t => {
   const f = fixture(t);
   const n = nativeSolo(f, true);
   const link = path.join(f.context.target, 'alias.js');
   const target = path.join(f.context.target, 'actual.js');
-  const external = n.write('external.js', 'external');
+  const external = n.write('external.js', 'before');
   fs.writeFileSync(target, 'before');
-  fs.symlinkSync('actual.js', link, 'file');
+  fs.symlinkSync(external, link, 'file');
   n.intent.review_scope.included_files = ['alias.js'];
+  rejected(n.prepare(), /PARENT_INPUT.*inside the bound target/);
+  fs.unlinkSync(link);
+  fs.symlinkSync('actual.js', link, 'file');
   assert.equal(f.ok(n.prepare()).workspace_guard.kind, 'scoped-files');
-  n.completion.message_sha256 = f.ok(n.parse(cleanMessage)).message_sha256;
+  assert.deepEqual(f.ok(n.parse(cleanMessage)).workspace_guard, { status: 'unchanged' });
   fs.writeFileSync(target, 'after');
-  rejected(n.stage(cleanMessage), /WORKSPACE_DRIFT_VOIDED_REVIEW/);
+  assert.deepEqual(f.ok(n.parse(cleanMessage)).workspace_guard, drift(['alias.js']));
+  fs.writeFileSync(target, 'before');
   fs.unlinkSync(link);
   fs.symlinkSync(external, link, 'file');
-  rejected(n.parse(cleanMessage), /PARENT_INPUT.*inside the bound target/);
-  assert.equal(fs.existsSync(f.source), false);
+  assert.deepEqual(f.ok(n.parse(cleanMessage)).workspace_guard, drift(['alias.js']), 'the same bytes from outside the project');
 });
 
 test('native explicit file disappearance is drift under the prepared policy', async t => {
@@ -535,19 +496,12 @@ test('native explicit file disappearance is drift under the prepared policy', as
       const n = nativeSolo(f, true);
       const name = 'src/temperature.js';
       const file = path.join(f.context.target, name);
+      n.intent.review_scope.included_files = [name];
+      n.intent.workspace_drift_policy = policy;
+      rejected(n.prepare(), /PARENT_INPUT.*ENOENT/);
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, 'initial\n');
       if (gitRepo) assert.equal(f.git('add', '--', name).status, 0);
-      n.intent.review_scope.included_files = [name];
-      n.intent.workspace_drift_policy = policy;
-      if (policy === 'investigate') {
-        f.ok(n.prepare());
-        fs.unlinkSync(file);
-        rejected(n.parse(cleanMessage), /WORKSPACE_DRIFT_VOIDED_REVIEW/);
-        fs.writeFileSync(file, 'initial\n');
-        fs.unlinkSync(n.prepared);
-        n.intent.session_scope_files = [name];
-      }
       f.ok(n.prepare());
       n.completion.message_sha256 = f.ok(n.parse(cleanMessage)).message_sha256;
       fs.unlinkSync(file);
@@ -559,42 +513,30 @@ test('native explicit file disappearance is drift under the prepared policy', as
         return;
       }
       const warning = policy === 'warn' ? 'workspace_drift_detected_warn_mode' : 'workspace_drift_detected_in_scope';
-      assert.deepEqual(f.ok(n.parse(cleanMessage)).workspace_guard, { status: 'drift', warning });
-      assert.deepEqual(f.ok(n.stage(cleanMessage)).workspace_guard, { status: 'drift', warning });
+      assert.deepEqual(f.ok(n.parse(cleanMessage)).workspace_guard, drift([name], [], warning));
+      assert.deepEqual(f.ok(n.stage(cleanMessage)).workspace_guard, drift([name], [], warning));
       const saved = JSON.parse(fs.readFileSync(f.source, 'utf8'));
-      assert.deepEqual(saved.warnings, [warning]);
+      assert.deepEqual(saved.warnings, [`${warning}: ${name}`]);
       assert.notEqual(saved.workspace_sha_start, saved.workspace_sha_end);
     });
   }
 });
 
-test('native warn does not treat unverified file disappearance as drift', t => {
+test('a reviewed file that cannot be read again keeps the review and is named', t => {
   const f = fixture(t);
   const n = nativeSolo(f, true);
   const file = path.join(f.context.target, 'temperature.js');
-  n.intent.review_scope.included_files = ['temperature.js'];
-  n.intent.workspace_drift_policy = 'warn';
-  rejected(n.prepare(), /PARENT_INPUT.*ENOENT/);
   fs.writeFileSync(file, 'initial');
+  n.intent.review_scope.included_files = ['temperature.js'];
   f.ok(n.prepare());
-  n.completion.message_sha256 = f.ok(n.parse(cleanMessage)).message_sha256;
-  const originalSolo = f.solo;
-  for (const code of ['EACCES', 'EPERM', 'EIO', 'ENOENT']) {
-    const preload = n.write('fs-fault.cjs', `const fs = require('node:fs');
+  const preload = n.write('fs-fault.cjs', `const fs = require('node:fs');
 const realpath = fs.realpathSync;
 fs.realpathSync = Object.assign((file, ...args) => {
-  if (file === ${JSON.stringify(file)}) throw Object.assign(new Error('fixture realpath ${code}'), { code: '${code}' });
+  if (file === ${JSON.stringify(file)}) throw Object.assign(new Error('fixture realpath EACCES'), { code: 'EACCES' });
   return realpath(file, ...args);
 }, { native: realpath.native });`);
-    f.solo = (...args) => spawnSync(process.execPath, ['--require', preload, stager, ...args], { encoding: 'utf8', env: f.env });
-    rejected(n.stage(cleanMessage), new RegExp(`PARENT_INPUT.*fixture realpath ${code}`));
-    assert.equal(fs.existsSync(f.source), false);
-  }
-  f.solo = originalSolo;
-  fs.unlinkSync(file);
-  fs.symlinkSync(f.scratch('missing-outside.js'), file);
-  rejected(n.stage(cleanMessage), /PARENT_INPUT.*ENOENT/);
-  assert.equal(fs.existsSync(f.source), false);
+  f.solo = (...args) => spawnSync(process.execPath, ['--require', preload, stager, ...args], { encoding: 'utf8', env: f.env });
+  assert.deepEqual(f.ok(n.parse(cleanMessage)).workspace_guard, drift(['temperature.js']));
 });
 
 test('native Git EPERM at prepare degrades explicitly; EPERM after prepare stops', async t => {
