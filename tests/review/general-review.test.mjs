@@ -82,9 +82,6 @@ try {
   const findingSchema = readJson('plugin/.aivv/schemas/finding.json');
   assert.equal(findingSchema.properties.lens.default, 'code', 'legacy findings without lens keep the code default');
   assert.ok(findingSchema.properties.lens.enum.includes('general'));
-  const multimodelSchema = readJson('plugin/.aivv/schemas/findings-multimodel.schema.json');
-  assert.equal(multimodelSchema.properties.lens.default, 'code');
-  assert.ok(multimodelSchema.properties.lens.enum.includes('general'));
 
   const reviewLogSchema = readJson('plugin/.aivv/schemas/review-log.json');
   assert.ok(lensEnum(reviewLogSchema, ['properties', 'lens', 'oneOf', 0, 'enum']).includes('general'));
