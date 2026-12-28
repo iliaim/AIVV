@@ -1,0 +1,15 @@
+{
+  "updated_at": "2026-12-28T22:50:30.943Z",
+  "trust_signature": "d0f5c1158bbebccca258d61e7867775f2605a045894807efece3b83a9818bf58",
+  "provider": "gemini",
+  "model": "catalog-name",
+  "auth_mode": "auto",
+  "destination_shape": "provider-cli-or-api-auto",
+  "evidence_classes": [
+    "role-methodology"
+  ],
+  "source_classes": [
+    "role-methodology"
+  ],
+  "policy_sha256": "f9a1e129b40f2a076a7af3009f1b6270cb6cd694b0d1989c7a5fac388ff657d1"
+}

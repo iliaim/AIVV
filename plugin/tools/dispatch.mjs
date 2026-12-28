@@ -477,11 +477,32 @@ async function makeLogEntry(fields) {
 }
 
 // ── Provider CLI subprocess ───────────────────────────────────────────────
+// Whether the CLI starts at all. Sign-in, quota and model access only show on dispatch.
+function isCLIAvailable(command) {
+  return new Promise(resolve => {
+    const child = spawn(command, ['--version'], { stdio: 'ignore', timeout: 15000, killSignal: 'SIGKILL' });
+    child.on('error', () => resolve(false));
+    child.on('close', code => resolve(code === 0));
+  });
+}
+
 // Sends input on stdin and resolves with what the CLI printed. Every provider CLI
 // goes through here, so timeouts, early exits and signals behave the same for all.
-function runProviderCLI(label, command, cliArgs, input, timeoutSecs, options = {}) {
+//
+// These CLIs are agents: they load instructions, and some start tools, from the project they
+// are started in, and may act on what the reviewed text tells them. So each run gets a new,
+// empty folder as its project and as its temp folder, which agy may write to without asking.
+function runProviderCLI(label, command, cliArgs, input, timeoutSecs, env = process.env) {
+  const folder = mkdtempSync(join(tmpdir(), 'aivv-provider-'));
+  process.on('exit', () => {
+    try { rmSync(folder, { recursive: true, force: true }); } catch (_) { /* still open elsewhere; it is only a temp folder */ }
+  });
   return new Promise((resolve, reject) => {
-    const child = spawn(command, cliArgs, { stdio: ['pipe', 'pipe', 'pipe'], ...options });
+    const child = spawn(command, cliArgs, {
+      stdio: ['pipe', 'pipe', 'pipe'],
+      cwd: folder,
+      env: { ...env, TMPDIR: folder, TMP: folder, TEMP: folder },
+    });
     activeChildren.add(child);
     const timer = setTimeout(() => {
       child.kill('SIGTERM');
@@ -502,9 +523,16 @@ function runProviderCLI(label, command, cliArgs, input, timeoutSecs, options = {
       activeChildren.delete(child);
       if (code !== 0) reject(new Error(label + ' exited ' + code + ': ' + stderr.slice(0, 200)));
       else if (stdinError) reject(new Error(label + ' input failed: ' + stdinError.message));
-      else resolve({ stdout, stderr });
+      else resolve({ stdout, stderr, folder });
     });
   });
+}
+
+// The model to ask codex, agy or gemini for. The catalog holds API model names, which these
+// CLIs may refuse (agy exits, for one), so only a model the user chose is passed on. With
+// null the CLI uses the default set in it, and the result says so.
+function modelForCLI(model) {
+  return args.modelSource === 'model-catalog' ? null : model;
 }
 
 // Reads the findings object out of a CLI's text, with enough of the text to diagnose a miss.
@@ -578,20 +606,6 @@ export function extractJSONFromOutput(output) {
   throw new Error('No complete JSON object found in provider output');
 }
 
-// ── Claude CLI availability check ────────────────────────────────────────
-// NOTE: returns true if `claude --version` exits 0, but this does NOT guarantee
-// that `claude --print` dispatch will work. In particular, spawning `claude --print`
-// from within an active Claude Code session (CLAUDECODE=1) is unreliable — the
-// subprocess inherits the parent session's environment and can hang or return
-// wrong-schema output. Use isInsideClaudeCodeSession() to guard against this.
-async function isClaudeCLIAvailable() {
-  return new Promise(resolve => {
-    const child = spawn('claude', ['--version'], { stdio: 'ignore', timeout: 5000, killSignal: 'SIGKILL' });
-    child.on('error', () => resolve(false));
-    child.on('close', code => resolve(code === 0));
-  });
-}
-
 // Detects whether this dispatch.mjs process is running inside an active Claude Code
 // session. When true, spawning `claude --print` is unreliable (session conflict).
 // The correct Anthropic dispatch path inside Claude Code is the Agent tool.
@@ -616,10 +630,6 @@ function isInsideClaudeCodeSession() {
 // ~285s hang or wrong-schema output due to parent-session interaction. When
 // CLAUDECODE=1, callAnthropic() refuses the CLI path and returns an error that
 // tells the caller to use the Agent tool (subagent_type: aivv:reviewer) instead.
-//
-// cwd is set to $HOME (not inherited project dir) to prevent maintainer guidance from being
-// auto-discovered by the spawned subprocess — avoids the project context leaking
-// into the cold reviewer role and overriding the --system-prompt schema instruction.
 const MODERN_FINDING_FILE_EXAMPLE = '{"id":"F001","severity":"CRITICAL|MAJOR|MINOR|POLISH","confidence":"HIGH|MEDIUM|LOW","category":"code-bug|design-flaw|process-violation|documentation-gap|clarification-needed|improvement","summary":"description","value":null,"effort":null,"quality_profile":"modern","file":"path/to/file","evidence":[{"kind":"internal-repo|websearch|webfetch|runtime|command|state-log|thread|unverified|unverifiable","ref":"source reference","excerpt":"short excerpt or null"}],"impact":"user or maintenance impact","severity_rationale":"why this severity is justified","recommended_next_step":"fix-now|investigate-first|document|defer-with-rationale|accept-risk","verification_path":"deterministic way to verify the fix","proportional_remediation":{"present_problem":"current evidenced problem","simplest_viable_correction":"minimum sufficient change","net_complexity":"moving pieces added or removed","why_current_shape_insufficient":"why no change or a smaller correction is insufficient"}}';
 const MODERN_FINDING_SCOPED_EXAMPLE = '{"id":"F002","severity":"CRITICAL|MAJOR|MINOR|POLISH","confidence":"HIGH|MEDIUM|LOW","category":"code-bug|design-flaw|process-violation|documentation-gap|clarification-needed|improvement","summary":"description","value":null,"effort":null,"quality_profile":"modern","scope_ref":{"kind":"process|session|artifact|user-journey|project","ref":"stable scope reference"},"evidence":[{"kind":"internal-repo|websearch|webfetch|runtime|command|state-log|thread|unverified|unverifiable","ref":"source reference","excerpt":"short excerpt or null"}],"impact":"user or maintenance impact","severity_rationale":"why this severity is justified","recommended_next_step":"fix-now|investigate-first|document|defer-with-rationale|accept-risk","verification_path":"deterministic way to verify the fix","proportional_remediation":{"present_problem":"current evidenced problem","simplest_viable_correction":"minimum sufficient change","net_complexity":"moving pieces added or removed","why_current_shape_insufficient":"why no change or a smaller correction is insufficient"}}';
 const MODERN_FINDING_FORMAT = '{"findings":[' + MODERN_FINDING_FILE_EXAMPLE + ']} or {"findings":[' + MODERN_FINDING_SCOPED_EXAMPLE + ']}';
@@ -630,28 +640,17 @@ async function callAnthropicCLI(model, prompt, timeoutSecs) {
   const cliArgs = [
     '--print',
     '--output-format', 'text',
-    // Override maintainer guidance project context (AIVV dev instructions must not interfere
-    // with the cold reviewer role). --json-schema is intentionally omitted: it
+    // Replaces the coding-agent instructions. --json-schema is intentionally omitted: it
     // suppresses stdout when combined with --print + --output-format text.
     '--system-prompt', ANTHROPIC_CLI_SYSTEM_PROMPT,
     '--tools', '',
     '--no-session-persistence',
     '--model', model,
   ];
-
-  // cwd: process.env.HOME — hypothesis: prevents maintainer guidance auto-discovery in the
-  // spawned subprocess. Without this, the subprocess may inherit the project directory,
-  // load maintainer guidance, and have the project context override --system-prompt causing wrong
-  // schema output (e.g. {"review":{...}} instead of {"findings":[]}).
-  // NOTE: applies only on non-Claude-Code hosts. On Claude Code, the session check
-  // runs before this branch. The behavior has not been empirically verified on other hosts.
   const env = { ...process.env };
   // Claude Code print mode prioritizes an exported API key over its login.
   if (args.authMode === 'cli') delete env.ANTHROPIC_API_KEY;
-  return parseCLIOutput('claude CLI', await runProviderCLI('claude CLI', 'claude', cliArgs, prompt, timeoutSecs, {
-    cwd: process.env.HOME || process.env.USERPROFILE || '/tmp',
-    env,
-  }));
+  return parseCLIOutput('claude CLI', await runProviderCLI('claude CLI', 'claude', cliArgs, prompt, timeoutSecs, env));
 }
 
 // ── Anthropic provider ────────────────────────────────────────────────────
@@ -685,7 +684,7 @@ async function probeAnthropic() {
   }
 
   // Auto prefers an available CLI. Explicit CLI never reaches the API-key path.
-  if (['auto', 'cli'].includes(args.authMode) && await isClaudeCLIAvailable()) {
+  if (['auto', 'cli'].includes(args.authMode) && await isCLIAvailable('claude')) {
     process.stdout.write('[AIVV] Anthropic probe OK: Claude CLI is available. Login is checked on dispatch.\n');
     process.exit(0);
   }
@@ -763,9 +762,9 @@ async function callAnthropic(model, prompt, timeoutSecs) {
 
   // Outside Claude Code: try claude CLI first (uses existing OAuth session, no API key needed).
   let cliFailure = null;
-  if (['auto', 'cli'].includes(args.authMode) && await isClaudeCLIAvailable()) {
+  if (['auto', 'cli'].includes(args.authMode) && await isCLIAvailable('claude')) {
     try {
-      return await callAnthropicCLI(model, prompt, timeoutSecs);
+      return { value: await callAnthropicCLI(model, prompt, timeoutSecs), model };
     } catch (cliErr) {
       if (args.authMode === 'cli') throw endCLIRoute('Claude CLI dispatch failed; not falling back to ANTHROPIC_API_KEY.', cliErr);
       cliFailure = cliErr;
@@ -821,7 +820,7 @@ async function callAnthropic(model, prompt, timeoutSecs) {
     const textBlock = (data.content || []).find(b => b.type === 'text');
     const text = textBlock && textBlock.text;
     if (!text) throw new Error('No text content in Anthropic response');
-    return parseAPIText(text, data.stop_reason === 'max_tokens');
+    return { value: parseAPIText(text, data.stop_reason === 'max_tokens'), model };
 
   } catch (err) {
     if (err.name === 'AbortError') throw new Error('Request timed out after ' + timeoutSecs + 's');
@@ -839,46 +838,24 @@ async function callAnthropic(model, prompt, timeoutSecs) {
 // Note: CLI OAuth tokens are not reused for direct REST API calls. CLI subprocess
 // is the OAuth path; GEMINI_API_KEY is the REST API path.
 
-async function isGeminiCLIAvailable() {
-  return new Promise(resolve => {
-    const child = spawn('gemini', ['--version'], { stdio: 'ignore' });
-    child.on('error', () => resolve(false));
-    child.on('close', code => resolve(code === 0));
-  });
-}
-
-async function isAgyCLIAvailable() {
-  return new Promise(resolve => {
-    const child = spawn('agy', ['--version'], { stdio: 'ignore' });
-    child.on('error', () => resolve(false));
-    child.on('close', code => resolve(code === 0));
-  });
-}
-
-// JSON instruction appended as -p arg; main prompt goes to stdin.
-// Google CLI subprocesses write warnings to stderr, response to stdout.
-// agy accepts --model in print mode; legacy gemini still omits -m because REST
-// API model IDs (e.g. gemini-2.0-flash) are not accepted consistently by that
-// CLI path.
-// -m flag intentionally omitted: REST API model IDs (e.g. gemini-2.0-flash) are
-// not accepted by the gemini CLI (it uses its own internal model routing). The
-// model ID from the catalog is recorded in _meta for traceability but the CLI
-// picks its own default. Known limitation — model pinning via config has no
-// effect on the legacy gemini CLI dispatch path; use agy or GEMINI_API_KEY +
-// --auth-mode=api_key for model control.
 // Response format appended to every prompt that has no system prompt to carry it.
-// Google CLIs take it as the print argument; codex and the REST APIs get it after the prompt.
 const JSON_RESPONSE_SUFFIX = '\n\nRESPONSE FORMAT: Return ONLY a valid JSON object — no markdown fences, no text before or after. Structure: ' + MODERN_FINDING_FORMAT + '. Use exactly one location field: for file-backed findings use file and omit scope_ref; for non-file findings omit file and use scope_ref. Empty array if no issues: {"findings":[]}';
 
-async function callGeminiCLI(prompt, timeoutSecs) {
+async function callGeminiCLI(model, prompt, timeoutSecs) {
   const cliArgs = ['-p', JSON_RESPONSE_SUFFIX, '-o', 'text'];
-  return parseCLIOutput('gemini CLI', await runProviderCLI('gemini CLI', 'gemini', cliArgs, prompt, timeoutSecs));
+  if (model) cliArgs.push('--model', model);
+  // It refuses to run unattended in a folder nobody trusted. This one is new and empty.
+  const env = { ...process.env, GEMINI_CLI_TRUST_WORKSPACE: 'true' };
+  return parseCLIOutput('gemini CLI', await runProviderCLI('gemini CLI', 'gemini', cliArgs, prompt, timeoutSecs, env));
 }
 
 async function callAgyCLI(model, prompt, timeoutSecs) {
-  const cliArgs = ['--print', JSON_RESPONSE_SUFFIX, '--print-timeout', `${timeoutSecs}s`];
+  // No --print: with a prompt on the command line agy (since 1.1.1) does not read stdin, so
+  // the review would never reach it. The mode is set because "auto", its usual default,
+  // reads files anywhere on the computer without asking.
+  const cliArgs = ['--print-timeout', `${timeoutSecs}s`, '--mode', 'accept-edits'];
   if (model) cliArgs.push('--model', model);
-  return parseCLIOutput('agy CLI', await runProviderCLI('agy CLI', 'agy', cliArgs, prompt, timeoutSecs));
+  return parseCLIOutput('agy CLI', await runProviderCLI('agy CLI', 'agy', cliArgs, prompt + JSON_RESPONSE_SUFFIX, timeoutSecs));
 }
 
 // Reads the findings object out of a REST reply. A reply that hit the output limit is
@@ -891,21 +868,15 @@ function parseAPIText(text, cutOff) {
   }
 }
 
-async function callGeminiAPI(model, prompt, timeoutSecs, authToken) {
-  const url = authToken
-    ? `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`
-    : `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`;
-  const headers = { 'Content-Type': 'application/json' };
-  if (authToken) headers['Authorization'] = 'Bearer ' + authToken;
-
+async function callGeminiAPI(model, prompt, timeoutSecs, key) {
   const ctrl = new AbortController();
   activeControllers.add(ctrl);
   const timer = setTimeout(() => ctrl.abort(), timeoutSecs * 1000);
   try {
     const res = await withRetry(async () => {
-      const r = await fetch(url, {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST',
-        headers,
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt + JSON_RESPONSE_SUFFIX }] }],
           generationConfig: { responseMimeType: 'application/json' },
@@ -922,7 +893,7 @@ async function callGeminiAPI(model, prompt, timeoutSecs, authToken) {
     const data = await res.json();
     const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
     if (!text) throw new Error('No content in Gemini response');
-    return parseAPIText(text, data.candidates[0].finishReason === 'MAX_TOKENS');
+    return { value: parseAPIText(text, data.candidates[0].finishReason === 'MAX_TOKENS'), model };
   } catch (err) {
     if (err.name === 'AbortError') throw new Error('Gemini request timed out after ' + timeoutSecs + 's');
     throw err;
@@ -933,11 +904,11 @@ async function callGeminiAPI(model, prompt, timeoutSecs, authToken) {
 }
 
 async function probeGemini() {
-  if (args.authMode !== 'api_key' && await isAgyCLIAvailable()) {
+  if (args.authMode !== 'api_key' && await isCLIAvailable('agy')) {
     process.stdout.write('[AIVV] Gemini probe OK via agy CLI (Google Antigravity version check only — dispatch may still fail if unauthenticated or quota-limited).\n');
     process.exit(0);
   }
-  if (args.authMode !== 'api_key' && await isGeminiCLIAvailable()) {
+  if (args.authMode !== 'api_key' && await isCLIAvailable('gemini')) {
     process.stdout.write('[AIVV] Gemini probe OK via legacy gemini CLI (version check only — dispatch may still fail if unauthenticated or quota-limited).\n');
     process.exit(0);
   }
@@ -964,7 +935,10 @@ async function probeGemini() {
   activeControllers.add(ctrl);
   setTimeout(() => ctrl.abort(), 5000);
   try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${key}`, { signal: ctrl.signal });
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+      headers: { 'x-goog-api-key': key },
+      signal: ctrl.signal,
+    });
     activeControllers.delete(ctrl);
     if (res.status === 401 || res.status === 403) { process.stderr.write('[AIVV] Gemini auth failure HTTP ' + res.status + '\n'); process.exit(2); }
     if (!res.ok) { process.stderr.write('[AIVV] Gemini probe failed HTTP ' + res.status + '\n'); process.exit(9); }
@@ -980,19 +954,20 @@ async function probeGemini() {
 }
 
 async function callGemini(model, prompt, timeoutSecs) {
+  const cliModel = modelForCLI(model);
   let cliFailure = null;
-  if (args.authMode !== 'api_key' && await isAgyCLIAvailable()) {
+  if (args.authMode !== 'api_key' && await isCLIAvailable('agy')) {
     try {
-      return await callAgyCLI(model, prompt, timeoutSecs);
+      return { value: await callAgyCLI(cliModel, prompt, timeoutSecs), model: cliModel };
     } catch (cliErr) {
       cliFailure = cliErr;
       process.stderr.write('[AIVV] agy CLI failed: ' + providerDiagnostic(cliErr.message, 500) + '\n');
     }
   }
-  if (args.authMode !== 'api_key' && await isGeminiCLIAvailable()) {
+  if (args.authMode !== 'api_key' && await isCLIAvailable('gemini')) {
     if (cliFailure) process.stderr.write('[AIVV] Falling back to legacy gemini CLI...\n');
     try {
-      return await callGeminiCLI(prompt, timeoutSecs);
+      return { value: await callGeminiCLI(cliModel, prompt, timeoutSecs), model: cliModel };
     } catch (cliErr) {
       cliFailure = cliErr;
       process.stderr.write('[AIVV] legacy gemini CLI failed: ' + providerDiagnostic(cliErr.message, 500) + '\n');
@@ -1013,7 +988,7 @@ async function callGemini(model, prompt, timeoutSecs) {
     const e = new Error('Missing GEMINI_API_KEY. Get at: https://aistudio.google.com/apikey'); e.fatal = true; e.exitCode = 1; throw e;
   }
   if (cliFailure) process.stderr.write('[AIVV] Falling back to GEMINI_API_KEY...\n');
-  return await callGeminiAPI(model, prompt, timeoutSecs, null);
+  return callGeminiAPI(model, prompt, timeoutSecs, key);
 }
 
 // ── OpenAI provider ───────────────────────────────────────────────────────
@@ -1023,51 +998,21 @@ async function callGemini(model, prompt, timeoutSecs) {
 // but the token is rejected by api.openai.com/v1/chat/completions with 401.
 // codex exec CLI handles its own auth internally — that is the correct OAuth path.
 
-// Probe scope: checks `codex --version` exit code only. Does NOT smoke-test
-// the actual dispatch path. On hosts where the codex binary exists but auth
-// is restricted (sandbox-denied, no OAuth session, expired token), this probe
-// returns true while `codex exec` later fails with non-zero exit + stderr like
-// "failed to initialize in-process app-server client: Operation not permitted".
-// The user-visible "OpenAI probe OK" message reflects this scope honestly per
-// cycle-4 F001 (2026-05-22). The dispatch.mjs fallback chain (codex CLI →
-// OPENAI_API_KEY → callOpenAIAPI) handles the actual dispatch failure path; a
-// smoke-test here would add ~3-5s latency to every /aivv invocation for what
-// is a rare failure mode. v0.2+ may revisit if probe-vs-dispatch asymmetry
-// surfaces as a recurring class.
-async function isCodexCLIAvailable() {
-  return new Promise(resolve => {
-    const child = spawn('codex', ['--version'], { stdio: 'ignore' });
-    child.on('error', () => resolve(false));
-    child.on('close', code => resolve(code === 0));
-  });
-}
-
-// codex exec is agentic: stdout is a streaming trace (banner + tool-call traces
-// + final assistant message). Previous implementation captured ALL stdout and
-// scanned for JSON via depth-counting — fragile under truncation when token
-// budget was consumed by agentic exploration, leaving the final findings JSON
-// cut off mid-emission (extractJSONFromOutput threw "No complete JSON object").
-//
-// Fix per cycle-3 F-C1 diagnostic (2026-05-22): use codex's native
-// --output-last-message writes ONLY the final assistant message to a file,
-// bypassing the agentic-trace mess on stdout. AIVV envelope validation stays
-// centralized in validateResponse() and the shared retry block.
-async function callCodexCLI(prompt, timeoutSecs) {
-  const tmp = mkdtempSync(join(tmpdir(), 'aivv-codex-'));
-  const responseFile = join(tmp, 'response.txt');
-  try {
+async function callCodexCLI(model, prompt, timeoutSecs) {
+  const cliArgs = ['exec',
     // The sandbox otherwise comes from the user's Codex configuration, which may allow
     // writes. A read-only run is also safe outside a Git repository, which exec refuses.
-    const cliArgs = ['exec', '--sandbox', 'read-only', '--skip-git-repo-check',
-      '--output-last-message', responseFile, '-'];
-    await runProviderCLI('codex exec', 'codex', cliArgs, prompt + JSON_RESPONSE_SUFFIX, timeoutSecs);
-    let lastMessage;
-    try { lastMessage = readFileSync(responseFile, 'utf8'); }
-    catch (e) { throw new Error('codex exec did not write --output-last-message file: ' + e.message); }
-    return parseCLIOutput('codex exec last message', { stdout: lastMessage });
-  } finally {
-    rmSync(tmp, { recursive: true, force: true });
-  }
+    '--sandbox', 'read-only', '--skip-git-repo-check',
+    // A review of the text in the prompt needs no commands, web access or saved session.
+    '--disable', 'shell_tool', '-c', 'web_search="disabled"', '--ephemeral',
+    // Only the final message, without the progress that stdout carries.
+    '--output-last-message', 'answer.txt'];
+  if (model) cliArgs.push('--model', model);
+  const { folder } = await runProviderCLI('codex exec', 'codex', [...cliArgs, '-'], prompt + JSON_RESPONSE_SUFFIX, timeoutSecs);
+  let answer;
+  try { answer = readFileSync(join(folder, 'answer.txt'), 'utf8'); }
+  catch (e) { throw new Error('codex exec did not write its last message: ' + e.message); }
+  return parseCLIOutput('codex exec', { stdout: answer });
 }
 
 async function callOpenAIAPI(model, prompt, timeoutSecs, bearerToken) {
@@ -1094,7 +1039,7 @@ async function callOpenAIAPI(model, prompt, timeoutSecs, bearerToken) {
     const data = await res.json();
     const text = data.choices?.[0]?.message?.content;
     if (!text) throw new Error('No content in OpenAI response');
-    return parseAPIText(text, data.choices[0].finish_reason === 'length');
+    return { value: parseAPIText(text, data.choices[0].finish_reason === 'length'), model };
   } catch (err) {
     if (err.name === 'AbortError') throw new Error('OpenAI request timed out after ' + timeoutSecs + 's');
     throw err;
@@ -1105,8 +1050,8 @@ async function callOpenAIAPI(model, prompt, timeoutSecs, bearerToken) {
 }
 
 async function probeOpenAI() {
-  if (args.authMode !== 'api_key' && await isCodexCLIAvailable()) {
-    process.stdout.write('[AIVV] OpenAI probe OK via codex CLI (version check only — dispatch may still fail on auth-restricted hosts; see dispatch.mjs isCodexCLIAvailable for scope).\n');
+  if (args.authMode !== 'api_key' && await isCLIAvailable('codex')) {
+    process.stdout.write('[AIVV] OpenAI probe OK via codex CLI (version check only — dispatch may still fail on auth-restricted hosts; see dispatch.mjs isCLIAvailable for scope).\n');
     process.exit(0);
   }
   if (args.authMode === 'cli') {
@@ -1151,10 +1096,11 @@ async function probeOpenAI() {
 }
 
 async function callOpenAI(model, prompt, timeoutSecs) {
+  const cliModel = modelForCLI(model);
   let cliFailure = null;
-  if (args.authMode !== 'api_key' && await isCodexCLIAvailable()) {
+  if (args.authMode !== 'api_key' && await isCLIAvailable('codex')) {
     try {
-      return await callCodexCLI(prompt, timeoutSecs);
+      return { value: await callCodexCLI(cliModel, prompt, timeoutSecs), model: cliModel };
     } catch (cliErr) {
       cliFailure = cliErr;
       process.stderr.write('[AIVV] codex CLI failed: ' + providerDiagnostic(cliErr.message, 500) + '\n');
@@ -1175,11 +1121,12 @@ async function callOpenAI(model, prompt, timeoutSecs) {
     const e = new Error('Missing OPENAI_API_KEY. Set env var or run `codex auth`.'); e.fatal = true; e.exitCode = 1; throw e;
   }
   if (cliFailure) process.stderr.write('[AIVV] Falling back to OPENAI_API_KEY...\n');
-  return await callOpenAIAPI(model, prompt, timeoutSecs, key);
+  return callOpenAIAPI(model, prompt, timeoutSecs, key);
 }
 
 // Provider adapter contract:
-// - provider.call parses transport output into a candidate JSON value.
+// - provider.call resolves to { value, model }: the candidate JSON value parsed from the
+//   transport output, and the model asked for (null when a CLI used its own default).
 // - provider.call may throw transport/auth/quota/timeout/local-spawn errors.
 // - provider.call must not enforce the AIVV findings envelope; validateResponse()
 //   and the shared retry block own schema validation and repair.
@@ -1288,93 +1235,45 @@ async function main() {
     }
   }
 
-  let rawResponse = null;
-  let retried = false;
+  // One request. In test mode the answer comes from the environment, not from a provider.
+  const ask = async (prompt, testVariable) => {
+    if (args.authMode !== 'test') return provider.call(args.model, prompt, args.timeout);
+    try { return { value: JSON.parse(process.env[testVariable] || '{"findings":[]}'), model: args.model }; }
+    catch (err) { err.failureClass = 'parse'; throw err; }
+  };
 
+  let answer;
+  let retried = false;
   try {
-    if (args.authMode === 'test') {
-      try {
-        rawResponse = JSON.parse(process.env.AIVV_TEST_PROVIDER_RESPONSE || '{"findings":[]}');
-      } catch (parseErr) {
-        parseErr.failureClass = 'parse';
-        throw parseErr;
+    answer = await ask(trustedProviderPrompt, 'AIVV_TEST_PROVIDER_RESPONSE');
+    const { error } = validateResponse(answer.value, args.reviewerId);
+    if (error) {
+      // One retry that tells the provider what was wrong with its answer.
+      retried = true;
+      process.stderr.write('[AIVV] Schema validation failed: ' + providerDiagnostic(error) + '\nRetrying with error feedback...\n');
+      answer = await ask('Previous response failed schema validation:\n' + providerDiagnostic(error) + '\n\nPlease correct and re-emit.\n\n' + trustedProviderPrompt, 'AIVV_TEST_PROVIDER_RETRY_RESPONSE');
+      const again = validateResponse(answer.value, args.reviewerId);
+      if (!again.ok) {
+        const err = new Error('Schema validation failed after retry: ' + again.error + '\nRetry response: ' + JSON.stringify(answer.value));
+        err.failureClass = 'parse';
+        throw err;
       }
-    } else {
-      rawResponse = await provider.call(args.model, trustedProviderPrompt, args.timeout);
     }
   } catch (err) {
+    const exitCode = err.exitCode || 9;
     process.stderr.write('[AIVV] Dispatch failed: ' + providerDiagnostic(err.message) + '\n');
-    if (err.fatal) {
-      emitFailureMeta({
-        provider: args.provider,
-        model: args.model,
-        reviewerId: args.reviewerId,
-        message: err.message,
-        exitCode: err.exitCode || 9,
-        failureClass: err.failureClass,
-      });
-      process.exit(err.exitCode || 9);
-    }
     emitFailureMeta({
       provider: args.provider,
       model: args.model,
       reviewerId: args.reviewerId,
       message: err.message,
-      exitCode: 9,
+      exitCode,
       failureClass: err.failureClass,
     });
-    process.exit(9);
+    process.exit(exitCode);
   }
 
-  const validation = validateResponse(rawResponse, args.reviewerId);
-  if (!validation.ok) {
-    // Retry once with schema feedback. Retry responses that still fail the AIVV
-    // envelope, and provider transport/parse failures during retry, emit
-    // centralized failure metadata.
-    if (!retried) {
-      retried = true;
-      process.stderr.write('[AIVV] Schema validation failed: ' + providerDiagnostic(validation.error) + '\nRetrying with error feedback...\n');
-      try {
-        const retryPrompt = 'Previous response failed schema validation:\n' + providerDiagnostic(validation.error) + '\n\nPlease correct and re-emit.\n\n' + trustedProviderPrompt;
-        if (args.authMode === 'test') {
-          try {
-            rawResponse = JSON.parse(process.env.AIVV_TEST_PROVIDER_RETRY_RESPONSE || '{"findings":[]}');
-          } catch (parseErr) {
-            parseErr.failureClass = 'parse';
-            throw parseErr;
-          }
-        } else {
-          rawResponse = await provider.call(args.model, retryPrompt, args.timeout);
-        }
-        const v2 = validateResponse(rawResponse, args.reviewerId);
-        if (!v2.ok) {
-          emitFailureMeta({
-            provider: args.provider,
-            model: args.model,
-            reviewerId: args.reviewerId,
-            message: 'Schema validation failed after retry: ' + v2.error + '\nRetry response: ' + JSON.stringify(rawResponse),
-            exitCode: 9,
-            failureClass: 'parse',
-          });
-          process.exit(9);
-        }
-      } catch (err3) {
-        emitFailureMeta({
-          provider: args.provider,
-          model: args.model,
-          reviewerId: args.reviewerId,
-          message: err3.message,
-          exitCode: err3.exitCode || 9,
-          failureClass: err3.failureClass,
-        });
-        process.exit(err3.exitCode || 9);
-      }
-    }
-    // Note: the else branch (retried already true when validation fails) is unreachable
-    // because retried is only set inside this if (!retried) block. Removed dead code (see review I-3).
-  }
-
-  const durableResponse = normalizeProviderResponseForDurableOutput(rawResponse);
+  const durableResponse = normalizeProviderResponseForDurableOutput(answer.value);
   const durationMs = Date.now() - startMs;
   // The saved record only powers a later "trust changed" warning. Losing it must not
   // cost the findings, which the provider has already been paid for.
@@ -1385,7 +1284,7 @@ async function main() {
     timestamp: new Date().toISOString(),
     reviewer_id: args.reviewerId,
     provider: args.provider,
-    model: args.model,
+    model: answer.model,
     duration_ms: durationMs,
     finding_count: durableResponse.findings.length,
     exit_code: 0,
@@ -1404,8 +1303,9 @@ async function main() {
     _meta: true,
     reviewer_id: args.reviewerId,
     provider: args.provider,
-    model: args.model,
-    model_source: args.modelSource,
+    // Null when a CLI answered with the default model set in it.
+    model: answer.model,
+    model_source: answer.model === null ? 'cli-default' : args.modelSource,
     finding_count: durableResponse.findings.length,
     duration_ms: durationMs,
     provider_egress: disclosure,
