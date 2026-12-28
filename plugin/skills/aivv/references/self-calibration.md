@@ -4,13 +4,8 @@ Append-only JSONL calibration write contract for `/aivv`.
 
 ## Path And Routing
 
-Write to `<calibration_dir>/<lens>/<invocation-id>.jsonl` — one per-invocation
-shard file per lens, keyed by this `/aivv` invocation's own id (the `<id>` used in
-Step 7.5's `review-<id>.json`). All of this invocation's records for a given lens append
-to that one shard, so no two `/aivv`/`/aivv-fix` runs ever write the same file and the
-concurrent-write lost-update race is eliminated by construction (per-invocation sharding contract). The
-legacy shared `<calibration_dir>/<lens>.jsonl` is never written again by this
-contract but stays readable — `/aivv-calibrate` unions it with the shards.
+Write to `<calibration_dir>/<lens>/<invocation-id>.jsonl`: one file per lens for this
+invocation, named by the `<id>` of its `review-<id>.json`. No other run writes these files.
 
 Use the cached external `<calibration_dir>` from `.aivv/target-resolution.md`.
 Do not infer storage from reviewed paths. The `<lens>` directory segment is the lens file's `calibration_lens`
@@ -18,11 +13,10 @@ frontmatter value, defaulting to the lens name. Never hardcode `code`.
 
 Multi-lens routing:
 - Homogeneous: write to the single lens's shard.
-- `review_meta`: write one denominator record into EACH contributing lens's shard
-  (`<lens>/<invocation-id>.jsonl`), with identical `review_id` and only `lens` changed
-  per shard; the `<invocation-id>` filename stem is identical across the per-lens copies.
-- FP/TP/`bad_fix`/`false_negative` outcome records: route to first lens with a
-  `lens_assignment` annotation.
+- `review_meta`: write one record into each contributing lens's file, all with the same
+  `review_id`. `findings_produced` counts the findings recorded under that lens.
+- A finding belongs to its `lens`, or to the first one when it lists several. Outcome
+  records (false or true positive, `bad_fix`, `false_negative`) go to that lens's file.
 
 ## Append Procedure
 
@@ -32,8 +26,7 @@ For every calibration write:
 2. Escape quotes, backslashes, and newlines per JSON.
 3. Use the shared storage `read --area calibration` command with cached context
    to read this invocation's own shard `<calibration_dir>/<lens>/<invocation-id>.jsonl`
-   if present; otherwise treat as empty. (Safe against concurrency — no other run writes
-   this path.)
+   if present; otherwise treat as empty.
 4. Append record plus `\n`.
 5. Stage the complete updated shard in private scratch and publish via the shared
    storage mutation helper, creating the external lens directory there if absent.
@@ -73,8 +66,8 @@ Required fields:
 
 - `lens`
 - `kind: "review_meta"`
-- `findings_produced`: integer >=0; count of canonical findings Step 7.5 will
-  write. For `cold_multi_review` and `cold_multi_model`, use post-dedup
+- `findings_produced`: integer >=0; count of the canonical findings Step 7.5 will
+  write for this lens. For `cold_multi_review` and `cold_multi_model`, use post-dedup
   synthesized finding count, not raw per-reviewer/provider totals. For
   `cold_single_review` and `same_agent_review`, use parsed sidecar count.
 - `reviewers`: actual reviewer count.

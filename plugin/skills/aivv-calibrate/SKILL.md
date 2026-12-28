@@ -1,7 +1,7 @@
 ---
 name: aivv-calibrate
-description: "Use for read-only analytics on a target project's AIVV calibration corpus. --migrate is the explicit, target-local maintenance exception that relocates legacy files."
-argument-hint: "[--lens=<lens>] [--target=<dir>] [--all-lenses] [--raw] [--migrate]"
+description: "Use for read-only analytics on a target project's AIVV calibration corpus."
+argument-hint: "[--lens=<lens>] [--target=<dir>] [--raw]"
 ---
 
 # AIVV Calibrate — Read-Side Analytics Skill
@@ -10,12 +10,7 @@ Analytics use one target project's external calibration corpus and legacy or sha
 
 ## Contract
 
-- **Default analytics are read-only:** without `--migrate`, perform no state
-  writes, subagent dispatch, or code mutations.
-- **Explicit maintenance exception:** only an argument that already includes
-  `--migrate` may relocate `<lens>.jsonl` to `<lens>/legacy.jsonl` in the
-  selected target. Do not add `--migrate` on the user's behalf. The operation
-  is git-aware and idempotent; it does not rewrite record contents.
+- Read-only: perform no state writes, subagent dispatch, or code mutations.
 - Target-only: no cross-project aggregation or rescaling-formula consumption.
 - Visualization only: the output informs a human; it does not feed review-time
   logic.
@@ -44,32 +39,27 @@ unexpanded, stop with `AIVV_INSTALLATION_INCOMPLETE`.
 /aivv-calibrate
 /aivv-calibrate --lens=sec
 /aivv-calibrate --target=/path/to/project
-/aivv-calibrate --all-lenses
 /aivv-calibrate --raw
-/aivv-calibrate --migrate --all-lenses   # explicit maintenance: relocate legacy <lens>.jsonl → <lens>/legacy.jsonl (git-aware, idempotent)
 ```
 
 ## Instructions
 
 When `/aivv-calibrate` triggers:
 
-1. Preserve the read-only default. Honor `--migrate` only when the user's original
-   arguments include it, and limit it to legacy calibration files in the
-   selected target.
-2. Before reading calibration data, preflight once per
+1. Before reading calibration data, preflight once per
    [.aivv/runtime-root.md](../../.aivv/runtime-root.md) with profile
    `aivv-calibrate` and export the result as `AIVV_ROOT`. If preflight reports
    `AIVV_INSTALLATION_INCOMPLETE`, show that diagnostic once and stop; do not
    retry or select another cache. Do not assume the reviewed target project
    contains AIVV's `tools/` directory.
 
-3. Invoke the helper by absolute path, preserving the user's original arguments:
+2. Invoke the helper by absolute path, preserving the user's original arguments:
 
    ```bash
    node "$AIVV_ROOT/tools/aivv-calibrate.mjs" <original arguments>
    ```
 
-4. Return the helper's stdout to the user. If the helper exits nonzero, surface
+3. Return the helper's stdout to the user. If the helper exits nonzero, surface
    stderr and stop.
 
 The helper owns argument parsing, target resolution, JSONL parsing, analytics,
@@ -81,18 +71,20 @@ off-schema kind detection, likelihood-calibration buckets, and edge cases.
 The helper reports:
 
 - records by canonical calibration kind;
-- FP and TP rates over FP/TP-family events, subject to the minimum-N floor above;
+- rejected findings out of all findings the reviews produced;
+- FP and TP rates over FP/TP-family events, once a confirmation is recorded and
+  subject to the minimum-N floor above;
 - findings-per-review trend from `review_meta` records;
 - likelihood calibration by manifestation with per-tier N=10 and total N=30
-  floors;
+  floors, flagging a tier outside its expected range;
 - off-schema kind audit;
 - accepted trade-off heuristic count;
 - target-only scope reminder.
 
 ## Cross-References
 
-- [.aivv/calibration/README.md](../../.aivv/calibration/README.md) — schema
-  and jq one-liners mirrored by the helper.
+- [.aivv/calibration/README.md](../../.aivv/calibration/README.md) — schema,
+  meaning of the reported numbers, and jq queries for other questions.
 - [skills/aivv/references/self-calibration.md](../aivv/references/self-calibration.md)
   — write side of the calibration corpus.
 - [skills/aivv-fix/SKILL.md](../aivv-fix/SKILL.md) Target Project Resolution —

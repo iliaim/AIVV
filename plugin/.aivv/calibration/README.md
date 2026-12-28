@@ -6,23 +6,21 @@ consumer runtime destination. Resolve and save the invocation context using
 `../target-resolution.md`; `<calibration_dir>` and `<state_dir>` below refer to
 that context. Legacy project corpora remain read-only/importable history.
 
-## Layout — per-invocation shards (canonical, per-invocation sharding contract)
+## Layout
 
-Calibration is **sharded one JSONL file per invocation per lens**:
+Each `/aivv` or `/aivv-fix` run writes its own JSONL file per lens, so two runs
+never write the same file:
 
 ```
 <calibration_dir>/
-  code/<invocation-id>.jsonl   # one /aivv or /aivv-fix invocation's code-lens records
-  code/…                                # more per-invocation shards
-  code.jsonl                            # LEGACY shared file (frozen; read via union; may be absent)
-  code/legacy.jsonl                     # (only after `aivv-calibrate --migrate`) the relocated former code.jsonl
-  sec/… , visual/… , ux/… …            # one directory per lens
-  eval-runs/                            # RESERVED — written by the --eval harness; NOT a lens
+  general/<invocation-id>.jsonl   # one run's records for one lens
+  code/… , sec/… , ux/… …         # one directory per lens
+  code.jsonl                      # shared file from an older version: read, never written
+  eval-runs/                      # reserved; not a lens
 ```
 
-Each per-invocation shard is keyed by the writing invocation's own id (the same `<id>` as `<state_dir>/review-<id>.json` / `fix-<id>.json`), so no two runs ever write the same path — the concurrent-write lost-update race is eliminated by construction. Records are one-per-line JSONL exactly as before; only the file path changed.
-
-**Back-compat:** the legacy shared `<lens>.jsonl` (written by pre-per-invocation sharding contract versions) is never written again but stays fully readable — `/aivv-calibrate` and the jq snippets below read the **union** of `<lens>.jsonl` + `<lens>/*.jsonl`. `aivv-calibrate --migrate` optionally relocates legacy `<lens>.jsonl` files into `<lens>/legacy.jsonl` (git-aware, idempotent) to retire the shared files entirely. Bare `--migrate` retires **every** lens's legacy file; `--migrate --lens <L>` scopes to one lens.
+`<invocation-id>` is the `<id>` of that run's `<state_dir>/review-<id>.json` or
+`fix-<id>.json`. `/aivv-calibrate` reads a lens's shared file and its directory together.
 
 **Writes use the shared helper.** Stage a validated JSONL record in private scratch,
 then run `node "$AIVV_ROOT/tools/storage-paths.mjs" write --context
@@ -30,9 +28,6 @@ then run `node "$AIVV_ROOT/tools/storage-paths.mjs" write --context
 --source "$record" --append`. Or publish a complete staged shard without
 `--append`. Direct host writes to active calibration would race explicit import.
 See the review/fix Step 7 references for record construction and dedup rules.
-Explicit `aivv-calibrate --migrate` remains shared-file-to-shard maintenance in
-the external store; it is separate from importing project history. Source project
-files are never moved by normal reads or external writes.
 
 ## Record schema
 
@@ -74,224 +69,44 @@ Each line is a single JSON object. Current fields:
 
 **When to record `review_meta`:** Per-review-session metadata; one record per `/aivv` invocation regardless of finding count (zero-finding clean reviews still write a record). Numerator-denominator math for true precision uses these as the denominator — `findings_produced` is the count of findings the reviewer(s) emitted, which lets `/aivv-calibrate` compute "of N findings produced, how many were FP / TP / not yet classified." Existing readers that count `kind`-by-frequency MUST exclude `review_meta` to avoid pollution (it is metadata, not a calibration event).
 
-**De-dup contract.** `review_id` is the unique key. `/aivv` writes one `review_meta` per invocation with `review_id` set to the `/aivv` invocation ID. `/aivv-fix` writes a `review_meta` ONLY when its findings did NOT come from a `/aivv` review log (i.e., `--source=conversation`/`literal`/`task-id`); when `/aivv-fix` consumed `--review-id=<id>` (the `/aivv --fix` auto-chain path or fresh-session resumption), the `/aivv` invocation already wrote the `review_meta` and `/aivv-fix` skips its own write. Readers can verify uniqueness with `jq -s 'map(select(.kind == "review_meta")) | group_by(.review_id) | map(select(length > 1))'`.
-
-**Reader dedup scope (coexistence window).** `/aivv-calibrate` deduplicates the union **only** at the `review_meta` × `review_id` grain — this protects the `findings_per_review` / review-count denominator. It does **not** dedupe finding-kind records (`false_positive` / `true_positive` / `false_negative` / `bad_fix` / …). During the transition window when a lens has BOTH a legacy flat `<lens>.jsonl` and per-invocation `<lens>/*.jsonl` shards (a pre-per-invocation sharding contract writer still appending to the flat file while a new writer shards, or a flat file resurrected after `--migrate`), `records_by_kind`, `fp_rate`, `tp_rate`, `trade_offs_accepted`, and the likelihood-calibration tiers may be **inflated** by double-counted finding records. `/aivv-calibrate` emits a coexistence warning naming the lens whenever this shape is present; `--migrate` retires the flat file and closes the window. Treat a coexistence-warned corpus's finding-kind metrics as upper bounds until migrated; `findings_per_review` stays trustworthy throughout.
+**One count per review.** `/aivv` writes one `review_meta` for each lens that took part, all with the review's `review_id`. `findings_produced` counts the findings recorded under that lens (a finding several lenses share counts under its first), so the lenses add up to the review's total. Older multi-lens records repeat the total in every lens. `/aivv-fix` writes a `review_meta` only when its findings did not come from a saved `/aivv` review, because that review already wrote one. `/aivv-calibrate` counts each `review_id` once per lens.
 
 The JSON Schema for these records is [`../schemas/calibration.json`](../schemas/calibration.json).
 
-## Read-side analytics (jq one-liners)
+## What `/aivv-calibrate` reports
 
-Read-side analytics are intentionally minimal. Prefer `/aivv-calibrate` (it already reads the union of legacy file + shards). For ad-hoc `jq`, read the **union** of the legacy shared file and the per-invocation shards. The snippets below are written against a single `code.jsonl` for brevity; to run them over the real sharded corpus, feed the union instead — e.g. define once:
+- **Rejected findings**: false-positive records out of all `findings_produced`. Rejections are recorded as they happen, so this is the number to watch.
+- **FP and TP rate**: the split among findings with a recorded verdict. Confirmations are recorded only on purpose, so the rates appear once at least one exists and five findings have a verdict.
+- **Findings per review**: from `review_meta`.
+- **Likelihood calibration**: how often a finding of each likelihood tier turned out to have manifested, from records whose `manifestation` is `observed` or `not_observed`. A false or true positive says whether the reviewer was right, not whether the harm occurred. A tier needs 10 such records. The report flags `CERTAIN` below 70%, `PROBABLE` below 50%, `POSSIBLE` outside 20% to 80%, and `UNLIKELY` above 40%.
+
+These records are few and come from people who chose to react. Treat the numbers as hints; never raise or lower a severity because of them automatically.
+
+## Reading the records with jq
 
 ```bash
-# Union of legacy shared file + per-invocation shards for a lens (nullglob-safe):
-# Run inspection snippets from the resolved external corpus, or a selected read-only legacy corpus.
 cd "$calibration_dir"
-CORPUS=$(cat ./code.jsonl ./code/*.jsonl 2>/dev/null)
-# then pipe it: echo "$CORPUS" | jq -s '.'   (or replace `./code.jsonl` below)
+records() { cat "./$1.jsonl" "./$1"/*.jsonl 2>/dev/null; }
+
+records general | jq -s '.'                                            # everything
+records general | tail -n 20 | jq '.'                                  # the last 20
+records general | jq -c --arg since 2026-01-01 'select(.ts >= $since)' # since a date (UTC)
 ```
 
-Everywhere a snippet reads `./code.jsonl`, substitute `<(cat ./code.jsonl ./code/*.jsonl 2>/dev/null)` (process substitution) to include shards.
-
-### All records (pretty-print)
+Rejected findings per rule, for records with a `rule_id`, worst first. Add
+`and .severity == "POLISH"` after the `test(…)` to look at one tier:
 
 ```bash
-jq -s '.' <(cat ./code.jsonl ./code/*.jsonl 2>/dev/null)
+records general | jq -s '
+  map(select(.kind | test("^(dual_|n_way_)?(false|true)_positive($|_)")))
+  | group_by(.rule_id // "none")
+  | map({rule_id: (.[0].rule_id // "none"), judged: length, rejected: (map(select(.kind | test("false_positive"))) | length)})
+  | sort_by(-.rejected / .judged)'
 ```
 
-### Count by kind
-
-```bash
-jq -sr 'map(select(.kind != "review_meta")) | group_by(.kind) | map({kind: .[0].kind, count: length}) | .[] | "\(.kind)\t\(.count)"' ./code.jsonl
-```
-
-`review_meta` is excluded — it is per-session metadata, not a calibration event. To count `review_meta` records separately (e.g., "how many reviews ran"), use the "Reviews this period" one-liner below.
-
-### False-positive count only
-
-```bash
-jq -c 'select(.kind == "false_positive" or .kind == "dual_false_positive" or .kind == "n_way_false_positive")' ./code.jsonl | wc -l
-```
-
-### Records from the last 30 days (UTC)
-
-```bash
-# macOS/BSD: date -u -v-30d ...   Linux/GNU: date -u -d '30 days ago' ...
-CUTOFF=$(date -u -v-30d +'%Y-%m-%dT%H:%M:%S.000000Z' 2>/dev/null || date -u -d '30 days ago' +'%Y-%m-%dT%H:%M:%S.000000Z')
-jq -c --arg cutoff "$CUTOFF" 'select(.ts >= $cutoff)' ./code.jsonl
-```
-
-### Most-recent N records
-
-```bash
-tail -n 20 ./code.jsonl | jq '.'
-```
-
-### FP rate estimate (FP / (FP + TP))
-
-```bash
-jq -sr '
-  (map(select(.kind | test("false_positive($|_)"))) | length) as $fp
-  | (map(select(.kind | test("(false_positive($|_)|true_positive($|_))"))) | length) as $denom
-  | "false_positive\t\($fp)/\($denom) = \(if $denom > 0 then ((($fp / $denom) * 100) | floor | tostring) + "%" else "N/A" end)"
-' ./code.jsonl
-```
-
-The numerator selector matches `false_positive`, `dual_false_positive`, `n_way_false_positive`, and any operator-extended convergence kind whose prefix is `dual_false_positive_` or `n_way_false_positive_` (symmetric to TP-family suffix tolerance). The denominator selector matches the FP family plus the TP family — `true_positive`, `dual_true_positive`, `n_way_true_positive_agreement`, and any operator-extended convergence kind whose prefix is `dual_true_positive_` or `n_way_true_positive_agreement_`. `bad_fix`, `false_negative`, and `review_meta` records are excluded from both numerator and denominator (their semantics are orthogonal to the FP/TP rate — `review_meta` in particular is per-session metadata that feeds the "Findings per review" denominator below, not the agreed-events precision rate).
-
-### TP rate estimate (precision: TP / (FP + TP))
-
-```bash
-jq -sr '
-  (map(select(.kind | test("true_positive($|_)"))) | length) as $tp
-  | (map(select(.kind | test("(false_positive($|_)|true_positive($|_))"))) | length) as $denom
-  | "true_positive\t\($tp)/\($denom) = \(if $denom > 0 then ((($tp / $denom) * 100) | floor | tostring) + "%" else "N/A" end)"
-' ./code.jsonl
-```
-
-The denominator is identical to the FP-rate one-liner; the numerator captures TP-family records. Together the two rates sum to 100% (modulo integer-floor rounding) because the denominator is the disjoint union of FP-family and TP-family events.
-
-**Interpretation.** The denominator above is **agreed reviewer events** (FP + TP) — calibration-recorded outcomes where reviewer correctness has a recorded ground truth. This is one of two precision-shaped rates AIVV computes; the other is the true rate-per-review trend below, which divides by `findings_produced` (every finding the reviewers emitted, not just the ones that triggered explicit feedback). Use the agreed-events rate when you care about classification accuracy on findings the user reacted to; use the rate-per-review trend when you care about the raw flagging rate per session.
-
-Note on `bad_fix` records: `bad_fix` is excluded from both numerator and denominator above (the regex anchors `false_positive($|_)` and `true_positive($|_)` do not match `bad_fix`). Compute `bad_fix` rate separately rather than folding it into FP/TP rate — it captures fix-quality, not finding-quality.
-
-### Findings per review (trend; requires `review_meta` records)
-
-```bash
-jq -sr '
-  map(select(.kind == "review_meta")) as $meta
-  | ($meta | length) as $reviews
-  | ($meta | map(.findings_produced) | add // 0) as $sum
-  | "findings_per_review\t\($sum)/\($reviews) = \(if $reviews > 0 then (($sum / $reviews) * 100 | floor / 100 | tostring) else "N/A (no review_meta records)" end)"
-' ./code.jsonl
-```
-
-Average findings produced per `/aivv` invocation. Numerator sums `findings_produced` across all `review_meta` records; denominator counts `review_meta` records. Backward-compat: corpora written before `review_meta` shipped report `N/A (no review_meta records)`; readers should treat that as "denominator unavailable" rather than "zero findings."
-
-### Reviews this period (count of `review_meta` records, optionally time-windowed)
-
-```bash
-jq -sr 'map(select(.kind == "review_meta")) | length' ./code.jsonl
-```
-
-Time-windowed variant (last 30 days):
-
-```bash
-# macOS/BSD: date -u -v-30d ...   Linux/GNU: date -u -d '30 days ago' ...
-CUTOFF=$(date -u -v-30d +'%Y-%m-%dT%H:%M:%S.000000Z' 2>/dev/null || date -u -d '30 days ago' +'%Y-%m-%dT%H:%M:%S.000000Z')
-jq -sr --arg cutoff "$CUTOFF" 'map(select(.kind == "review_meta" and .ts >= $cutoff)) | length' ./code.jsonl
-```
-
-Useful for trend analysis (review volume, before/after methodology changes, etc.).
-
-### Per-rule FP/TP rate (requires `rule_id` field on entries)
-
-```bash
-jq -s '
-  map(select(.kind | test("(true_positive($|_)|false_positive($|_))")))
-  | group_by(.rule_id // "unknown")
-  | map({
-      rule_id: (.[0].rule_id // "unknown"),
-      tp: ([.[] | select(.kind | test("true_positive($|_)"))] | length),
-      fp: ([.[] | select(.kind | test("false_positive($|_)"))] | length),
-      tp_plus_fp: length,
-      fp_rate: (
-        ([.[] | select(.kind | test("false_positive($|_)"))] | length) /
-        ((. | length) + 0.0001)
-      )
-    })
-  | sort_by(.fp_rate) | reverse
-' ./<lens>.jsonl
-```
-
-(Each `key: expr` operand containing `//` is wrapped in parentheses — jq's object-construction parser requires this when the value expression mixes `//` alternation; otherwise the parser raises `unexpected //, expecting '}'`. Empirically verified against the corpus.)
-
-Output: ranked list of rules by FP rate (highest first). Empirically prune rules with `fp_rate > 0.30` after `tp_plus_fp >= 10` (low-N rules have unstable rates and should not be pruned).
-
-The aggregator first FILTERS to FP-family + TP-family records (matching the FP/TP-rate aggregator above's denominator semantics — see "FP rate estimate" / "TP rate estimate" sections), then buckets by `rule_id`. Records lacking the field group under `"unknown"` (older entries or reviewer omissions). The selectors use anchored `test("true_positive($|_)")` / `test("false_positive($|_)")` patterns (same suffix-tolerance for operator-extended convergence kinds as the aggregate aggregator). `bad_fix`, `false_negative`, and `review_meta` records are excluded from BOTH numerator and denominator (they have no place in a FP/TP precision rate calculation). The denominator field is named `tp_plus_fp` to make the semantics explicit at the output layer — this matches the prose description and the aggregate-FP-rate aggregator at the top of this section.
-
-**Per-tier filter (POLISH-vs-MINOR separation):** layer a `select(.severity == "POLISH")` (or `"MINOR"`, etc.) into the initial filter stage to scope the aggregator to one severity tier:
-
-```bash
-# POLISH-only per-rule FP/TP rate
-jq -s '
-  map(select((.kind | test("(true_positive($|_)|false_positive($|_))")) and .severity == "POLISH"))
-  | group_by(.rule_id // "unknown")
-  | map({
-      rule_id: (.[0].rule_id // "unknown"),
-      tp: ([.[] | select(.kind | test("true_positive($|_)"))] | length),
-      fp: ([.[] | select(.kind | test("false_positive($|_)"))] | length),
-      tp_plus_fp: length,
-      fp_rate: (([.[] | select(.kind | test("false_positive($|_)"))] | length) / ((. | length) + 0.0001))
-    })
-  | sort_by(.fp_rate) | reverse
-' ./<lens>.jsonl
-```
-
-POLISH findings are by-design value-add (NOT defects), so a high POLISH FP-rate signals over-eager Improvement-articulation pass — distinct signal from defect-tier FP-rate. Track separately when corpus reaches N≥10 POLISH samples per rule_id.
-
-### Likelihood calibration by manifestation (impact-likelihood model)
-
-Likelihood calibration is a corpus-level signal over outcome evidence, not over reviewer correctness. FP/TP-family records answer "was the reviewer right?" They do NOT answer whether the harm mode manifested. Use only records with both `likelihood` and `manifestation`, and exclude `manifestation: "unknown"` from percentages.
-
-```bash
-jq -s '
-  map(select(
-    .likelihood
-    and .manifestation
-    and .manifestation != "unknown"
-    and (.kind | test("^(false_positive|dual_false_positive(_.+)?|n_way_false_positive(_.+)?|true_positive|dual_true_positive(_.+)?|n_way_true_positive_agreement(_.+)?|false_negative)$"))
-  )) as $rows
-  | ["CERTAIN", "PROBABLE", "POSSIBLE", "UNLIKELY"] as $tiers
-  | $tiers
-  | map(
-      . as $tier
-      | ($rows | map(select(.likelihood == $tier))) as $bucket
-      | ($bucket | length) as $n
-      | ($bucket | map(select(.manifestation == "observed")) | length) as $observed
-      | ($bucket | map(select(.manifestation == "not_observed")) | length) as $not_observed
-      | {
-          likelihood: $tier,
-          n: $n,
-          manifestation_observed: $observed,
-          manifestation_not_observed: $not_observed,
-          observed_rate: (if $n >= 10 then ($observed / $n) else null end),
-          insufficient_data: ($n < 10),
-          threshold: 10
-        }
-    )
-' ./<lens>.jsonl
-```
-
-Interpretation floors:
-
-- Per-tier percentage is shown only when that tier has at least 10 manifestation-tagged events.
-- Overall review-time advisory is shown only when the total manifestation-tagged corpus has at least 30 events and the current review emitted a finding in a weak tier.
-- `unknown` and absent `manifestation` mean denominator unavailable, not `not_observed`.
-
-Broad drift thresholds for `/aivv-calibrate` surfacing:
-
-- `CERTAIN`: warn if manifestation-observed rate is below 70% after N >= 10.
-- `PROBABLE`: warn if manifestation-observed rate is below 50% after N >= 10.
-- `POSSIBLE`: warn if manifestation-observed rate is below 20% or above 80% after N >= 10.
-- `UNLIKELY`: warn if manifestation-observed rate is above 40% after N >= 10.
-
-These are coarse drift indicators for sparse, feedback-biased corpora. They are not statistical proof and must not automatically promote or demote severity.
-
-### Summary, all kinds + time window
-
-```bash
-jq -s '
-  {
-    total: length,
-    by_kind: (group_by(.kind) | map({key: .[0].kind, value: length}) | from_entries),
-    by_lens: (group_by(.lens) | map({key: .[0].lens, value: length}) | from_entries),
-    oldest: (map(.ts) | min),
-    newest: (map(.ts) | max)
-  }
-' ./code.jsonl
-```
+Consider retiring a rule when more than 30% of at least 10 judged findings were
+rejected and some of them were confirmed. A rule with rejections alone has no
+recorded confirmations, not necessarily no correct findings.
 
 ## Multi-lens evaluation protocol
 
@@ -372,7 +187,7 @@ Log each classified outcome using the `false_positive` / `true_positive` kinds. 
 
 **Routing the calibration write:**
 - For `lens-domain-catch` findings: write one record to `<calibration_dir>/<finding-lens>/<id>.jsonl` (the single lens from Step 3's lookup).
-- For `cross-lens-convergence` findings: write one record to **each** lens in the `findings[].lens` array — content is identical across copies EXCEPT the `lens` field, which carries the lens of the file each copy is written into (so `code.jsonl` carries `lens: "code"`, `sec.jsonl` carries `lens: "sec"`). The cross-lens identity is preserved by the duplication itself (the same finding fingerprint appearing in multiple per-lens corpora IS the cross-lens signal); the per-file `lens` field stays consistent with the file path so existing per-lens FP/TP-rate one-liners that filter inside a single corpus continue to work without re-filtering by the `lens` field.
+- For `cross-lens-convergence` findings: write one record to **each** lens in the `findings[].lens` array — content is identical across copies EXCEPT the `lens` field, which carries the lens of the file each copy is written into (so `code.jsonl` carries `lens: "code"`, `sec.jsonl` carries `lens: "sec"`). The cross-lens identity is preserved by the duplication itself (the same finding fingerprint appearing in multiple per-lens corpora IS the cross-lens signal); the per-file `lens` field stays consistent with the file path so per-lens rates work without filtering by the `lens` field.
 - For `intra-lens-convergence` findings (K×M case): write one record to `<calibration_dir>/<finding-lens>/<id>.jsonl` — routing identical to `lens-domain-catch` (single lens, no duplication). The epistemic signal that all M reviewers within the block agreed is recorded via the `agreement` field, NOT via duplication (duplication is reserved for the cross-lens identity). Eligible for `dual_<X>` / `n_way_<X>` calibration-kind selection in homogeneous-block sense — M reviewers with the same lens converging IS the same-lens N-reviewer agreement epistemic shape that the calibration-kind selection note below describes.
 
 **Calibration kind selection:** **for cross-lens-convergence findings**, use the bare `false_positive` / `true_positive` kinds, NOT the `dual_<X>` / `n_way_<X>` family. The `dual_<X>` / `n_way_<X>` kinds are reserved for **same-lens N-reviewer agreement** (the homogeneous-case epistemic signal — N reviewers with the same lens agreeing; this includes the intra-lens-convergence K×M case per the prior bullet's routing rule). Cross-lens-convergence is semantically distinct (independent methodological frames converged); the cross-lens signal is preserved by the per-lens corpus separation (a cross-lens-convergence finding appearing in BOTH `code.jsonl` and `sec.jsonl` IS the cross-lens signal, machine-readable from the corpus structure). Conflating cross-lens findings with same-lens-N-reviewer findings under a shared `dual_<X>` kind would remove the deliberate machine-distinguishability between same-lens unanimity and cross-lens convergence.
@@ -385,7 +200,7 @@ One evaluation is anecdotal; at least three real-diff evaluations are needed to 
 - 1 baseline run + 1 treatment run + classified treatment-only catches.
 
 After at least three evaluations:
-- Compute per-lens TP/FP rates from the accumulated calibration corpus (use the existing `FP rate estimate` and `TP rate estimate` one-liners above, filtered per lens).
+- Compare each lens's TP and FP rates with `/aivv-calibrate --lens=<lens>`.
 - Read across the per-lens results to answer: did multi-lens lenses produce categorically different catches, or did they re-discover what the homogeneous baseline already found?
 
 ### Step 6 — Interpret the results

@@ -84,7 +84,7 @@
     "findings_produced": {
       "type": "integer",
       "minimum": 0,
-      "description": "`findings_produced` is integer >=0; count of the in-memory canonical findings array Step 7.5 will write to the review log. For `cold_multi_review` and `cold_multi_model`, use the post-dedup synthesized finding count from Step 6, not the sum of per-reviewer or per-provider raw findings; for `cold_single_review` and `same_agent_review`, use parsed JSONL sidecar count. Zero-finding clean reviews emit 0."
+      "description": "`findings_produced` is integer >=0; count of the findings the review log records under this record's lens. A finding several lenses share counts under its first; older multi-lens records repeat the review's total in every lens. For `cold_multi_review` and `cold_multi_model`, use the post-dedup synthesized finding count from Step 6, not the sum of per-reviewer or per-provider raw findings; for `cold_single_review` and `same_agent_review`, use parsed JSONL sidecar count. Zero-finding clean reviews emit 0."
     },
     "reviewers": {
       "type": "integer",

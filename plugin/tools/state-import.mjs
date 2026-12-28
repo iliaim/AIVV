@@ -124,16 +124,19 @@ export function isImportPathVisible(ctx, file) {
   const absolute = path.resolve(file);
   return !pendingImports(ctx).some((operation) => operation.writes.some((entry) => path.resolve(entry.destination) === absolute));
 }
-export function calibrationImportStatus(ctx, file) {
-  const source = fs.existsSync(file) ? fs.realpathSync(file) : path.resolve(file);
-  const imported = completedOperations(ctx).flatMap(({ directory, manifest }) => manifest.files
-    .filter((entry) => entry.kind === 'calibration' && entry.action !== 'skipped')
+/** Calibration files whose records an import made active. One left as history is still read from its source. */
+export function importedCalibration(ctx) {
+  return completedOperations(ctx).flatMap(({ directory, manifest }) => manifest.files
+    .filter((entry) => entry.kind === 'calibration' && !['skipped', 'historical-only'].includes(entry.action))
     .flatMap((entry) => [entry, ...verifiedCoverage(entry, directory).map((coverage) => ({
       source: coverage.source, sha256: coverage.sha256, destination: entry.destination,
     }))]));
+}
+export function calibrationImportStatus(ctx, file, imported = importedCalibration(ctx)) {
+  const source = fs.existsSync(file) ? fs.realpathSync(file) : path.resolve(file);
   let records = imported.filter((entry) => entry.source === source);
-  // Only the documented --migrate rename has an alias: <lens>.jsonl becomes
-  // <lens>/legacy.jsonl in the same calibration root, with its original absent.
+  // Only the rename by the former `aivv-calibrate --migrate` has an alias: <lens>.jsonl
+  // became <lens>/legacy.jsonl in the same calibration root, with its original absent.
   // Changed bytes at this known path are ambiguous historical input requiring
   // explicit reconciliation; do not silently count them alongside the import.
   // No generic rename discovery or content/line deduplication is performed.
@@ -172,7 +175,15 @@ function walk(root) {
 }
 function sourceRoots(source) {
   const root = fs.realpathSync(source);
-  if (fs.statSync(root).isFile()) return [{ root: path.dirname(root), selected: root, kind: root.split(path.sep).includes('calibration') ? 'calibration' : 'state' }];
+  if (fs.statSync(root).isFile()) {
+    // The nearest store folder is the root, so the record keeps its place below it.
+    let store = path.dirname(root);
+    while (!['state', 'calibration', 'sessions'].includes(path.basename(store))) {
+      if (store === path.dirname(store)) fail('STORAGE_IMPORT_SOURCE', 'a single record must be inside a state, calibration or sessions folder');
+      store = path.dirname(store);
+    }
+    return [{ root: store, selected: root, kind: path.basename(store) === 'calibration' ? 'calibration' : 'state' }];
+  }
   if (!fs.statSync(root).isDirectory()) fail('STORAGE_IMPORT_SOURCE', 'source must be a legacy record, state/calibration directory, .aivv directory, or target');
   const base = path.basename(root);
   if (['state', 'calibration', 'sessions'].includes(base)) return [{ root, kind: base === 'calibration' ? 'calibration' : 'state' }];

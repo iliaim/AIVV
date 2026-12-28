@@ -24,7 +24,7 @@ The evidence `kind` values used across findings, fixes, and lifecycle records ar
 | [`remediation-request.json`](remediation-request.json) | Immutable, user-selected local Action Inbox remediation request | `tools/aivv-action-inbox.mjs serve` | `/aivv-fix --action-request=<uuid>` claim-and-revalidate route |
 | [`remediation-claim.json`](remediation-claim.json) | Exclusive claim for one Action Inbox remediation request | `tools/aivv-action-inbox.mjs claim` | `/aivv-fix --action-request=<uuid>` audit trail |
 
-[`.aivv/calibration/README.md`](../calibration/README.md) remains the prose-source-of-truth for human readers (when-to-record guidance, jq one-liners, interpretation notes); `calibration.json` is the machine-readable contract — `oneOf` discriminator over `kind` enforces kind-specific required fields with suffix-tolerant convergence-kind matching.
+[`.aivv/calibration/README.md`](../calibration/README.md) remains the prose-source-of-truth for human readers (when-to-record guidance, interpretation notes, jq queries); `calibration.json` is the machine-readable contract — `oneOf` discriminator over `kind` enforces kind-specific required fields with suffix-tolerant convergence-kind matching.
 
 ## Relationship to the full investigator schema
 

@@ -276,7 +276,7 @@ POLISH is a separate severity tier — improvement opportunities and value-add s
 - Are emitted only when they pass the Improvement-articulation and Proportional-remediation gates in [severity-confidence.md](../skills/methodology/references/severity-confidence.md); otherwise the finding is dropped entirely (not downgraded).
 - Render expanded by default below defect findings. Set `polish_collapsed: true` to collapse to a one-line summary; `--show-polish` expands for a single invocation.
 - Are NOT in the `severity_threshold` enum — they're orthogonal to defect severity. Setting `severity_threshold: CRITICAL` does NOT hide POLISH; `fix_apply_policy.improvement=skip` suppresses them in the apply queue unless safety floors require escalation. Legacy `apply_polish_mode: never` maps to that modern skip policy.
-- Are recorded in calibration with `severity: "POLISH"`; see [calibration/README.md](calibration/README.md) "Per-tier filter" to separate them in per-rule analytics.
+- Are recorded in calibration with `severity: "POLISH"`; the per-rule query in [calibration/README.md](calibration/README.md) can separate them.
 
 When explicit `fix_apply_policy.improvement` is present, it supersedes `apply_polish_mode` for improvement/POLISH apply decisions. If explicit modern improvement policy is absent but legacy `apply_polish_mode` is explicit, the legacy value maps to the modern policy (`always` → `auto`, `ask` → `ask`, `never` → `skip`). If neither is explicit, the schema default supplies `improvement=ask`.
 

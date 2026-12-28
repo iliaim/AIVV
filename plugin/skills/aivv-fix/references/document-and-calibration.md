@@ -89,14 +89,14 @@ This is the body of Step 7's **Calibration** item (numbered item 2 in the inline
 
 **Calibration**: For false positives (`already-correct` verdicts), record to AIVV calibration as an inline JSONL append. Publish using the shared storage mutation helper.
 
-Calibration file path (per-invocation shard, per-invocation sharding contract): `<calibration_dir>/<lens>/<invocation-id>.jsonl` where `<target>` is the path cached in `session_changes.target_project` from Step 5.0 and `<invocation-id>` is THIS `/aivv-fix` run's own fix-log `id` (e.g., `<calibration_dir>/code/<invocation-id>.jsonl`). All of this invocation's calibration records for a lens append to that one shard. Default lens is `code`; `sec`, `visual` and any other future-additional lenses use their own `<lens>/` shard directory per the lens name recorded on the originating finding (`lens` field in the envelope schema, defaulting to `code` when absent for backward-compat with older findings that lack it). Because the shard path is unique to this invocation, concurrent runs never collide — the legacy shared `<lens>.jsonl` is never written again (readers union it for back-compat).
+Write to `<calibration_dir>/<lens>/<invocation-id>.jsonl`, where `<invocation-id>` is this `/aivv-fix` run's fix-log `id`. No other run writes that file. `<lens>` is the finding's own `lens` (the first one when it lists several). A finding without one belongs to its source review's `lens` (again the first), so rejections are counted against the review that produced them. Use `code` only for findings that came from no review.
 
 **Calibration write — append to the external per-invocation shard:**
 
 Same pattern as `/aivv` Step 7 calibration writes (read this invocation's own shard if present → append new record line → write back). The shard is invocation-private, so the read-before-append is safe against concurrent runs.
 
 For `already-correct` verdicts (`kind: "false_positive"`), construct a JSON record with these fields:
-- `lens`: lens name (default `"code"`)
+- `lens`: the lens resolved above
 - `kind`: `"false_positive"`
 - `finding`: finding summary (escape per JSON spec)
 - `severity`: severity level — uppercase the value before append (`critical`→`CRITICAL`); MUST be one of `CRITICAL`/`MAJOR`/`MINOR`/`POLISH` (per `.aivv/calibration/README.md` severity write rule)
@@ -104,7 +104,7 @@ For `already-correct` verdicts (`kind: "false_positive"`), construct a JSON reco
 - `ts`: current UTC time in RFC 3339 with `Z` suffix
 
 For shipped bugs discovered post-review (`kind: "false_negative"`), construct with:
-- `lens`: lens name
+- `lens`: the lens resolved above
 - `kind`: `"false_negative"`
 - `bug`: bug description (escape per JSON spec)
 - `category`: `"correctness"` | `"security"` | `"edge-case"`
