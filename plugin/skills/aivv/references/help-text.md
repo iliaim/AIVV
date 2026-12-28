@@ -1,72 +1,61 @@
-# --help Output Template
+# The Text of `/aivv --help`
 
-Canonical categorized help text printed by `/aivv --help`. This file is the single verbatim source for the primary learnability surface — the orchestrator prints its contents verbatim on `--help` and exits before any review/state work. Do NOT paraphrase, reword, or model-compose per-flag descriptions at render time.
-
-## Verbatim Template
+Print the block as it is and stop. Ignore all other options.
 
 ```text
-AIVV — Agentic Independent Validation & Verification
+AIVV - a separate reviewer checks your work before you rely on it
 
-Common workflows:
-  See .aivv/user-guide.md for the everyday review / fix / view paths.
-  Representative: /aivv | /aivv --reviewers=2 --fix [--dry-run] | /aivv-view
+  /aivv                         Review what was done and decided in this session
+  /aivv <file>                  Review a file
+  /aivv "<idea>"                Review an idea or a question
+  /aivv --plan <file>           Review a plan that is not built yet
+  /aivv-fix                     Fix what a review found
+  /aivv-view                    Show saved reviews
 
-Review-shape flags:
-  --reviewers=N                     Dispatch N cold reviewer subagents (1-9)
-  --lens=<X>[,<Y>...]               Lens(es): general, code, sec, visual, ux, polish, compliance, i18n, user-journey
-  --lens-replicate=M                Reviewers per lens (K×M composition; requires --lens= when M>1)
-  --thoroughness=<tier>             Effort dial: fast | balanced | thorough | exhaustive (default: balanced)
-  --direction | --no-direction      Force-enable / disable the direction-challenge posture this run
-  --target=<dir>                    Scope state writes and relative path resolution to <dir>
-  --fix                             Request auto-chain into /aivv-fix after the review
-  --dry-run                         With --fix: chained fix path is plan-only. Alone: still runs the review + writes logs
-  --show-polish                     Force-expand POLISH for this invocation.
-  --plan <file>                     Forward-looking plan/spec review; no implementation verified
-  --predecessor-review-id=<id|none> Explicit predecessor review link ('none' suppresses auto-detection)
+Who reviews, and how:
+  --lens=<X>[,<Y>...]           What to look for: general (default), code, sec, visual, ux, polish,
+                                compliance, i18n, user-journey. One reviewer for each
+  --reviewers=N, or just N      1 to 9 reviewers. With several lenses, a multiple of their number
+  --lens-replicate=M            M reviewers for each lens, 1 to 9, but at most 16 in all
+  --thoroughness=<level>        fast, balanced (default), thorough (2 reviewers for each lens)
+                                or exhaustive (3)
+  --direction, --no-direction   Also question the goal (default), or not
+  --auto-lens, --no-auto-lens   Add the lenses that fit, or do not even suggest one
+  --ask-scope, --auto-scope     Ask before the review starts, or only announce it (default)
+  --multi-model, --no-multi-model
+                                Use reviewers of other companies. They get the material, so AIVV asks
+                                you first. To compare two companies, add --reviewers=2
+  --target=<folder>             The project under review. Its records are saved for that project
 
-Full-* wrapper flags (set lens list + reviewer count atomically; conflict with --lens=, --reviewers=, and each other):
-  --full-visual                     visual,polish
-  --full-a11y                       visual,compliance
-  --full-ui-ux                      visual,ux,polish,compliance,i18n,user-journey
-  --full                            all seven specialist lenses (excludes general)
-  --full-with-journey               all eight specialist lenses incl. user-journey (excludes general; warns above tested ceiling)
+Sets of lenses (without --lens, --reviewers or another set):
+  --full-visual                 visual, polish: 6 reviewers
+  --full-a11y                   visual, compliance: 4 reviewers
+  --full-ui-ux                  visual, ux, polish, compliance, i18n, user-journey: 12 reviewers
+  --full                        all lenses but general and user-journey: 14 reviewers
+  --full-with-journey           all lenses but general: 16 reviewers, more than anyone has tested
 
-Runtime-evidence flags:
-  --runtime                         Runtime-evidence mode (external probe emit/ingest)
-  --emit-runtime-probes             Generate the runtime-probes manifest + Playwright spec scaffolds
-  --ingest-runtime-results <path>   Ingest user-run Playwright JSON reporter output
+After the review:
+  --fix                         Go on with /aivv-fix
+  --dry-run                     With --fix, only plan the fix. Without it, a normal review
+  --show-polish                 Show suggestions for improvement in full
+  --predecessor-review-id=<id>  The review that this one follows. none: do not look for one
 
-Auto lens / scope:
-  --auto-lens | --no-auto-lens      Force / disable smart lens detection this run
-  --auto-scope | --ask-scope        Announce clear scope/method | explicitly request confirmation
-  Ambiguity, missing authority, and material scope expansion always require clarification
+Checks in a browser, which you run yourself:
+  --runtime, --emit-runtime-probes
+                                Also write browser tests for the findings into .aivv/runtime-probes/
+  --ingest-runtime-results <file>
+                                Add the results of these tests to their review. No new review
 
-Multi-model flags (per-run overrides; do not persist):
-  --multi-model | --no-multi-model  Force cross-provider (Case D) / native review this run
+Settings (no review):
+  --setup [--project]           Answer a few questions to set your defaults, or those of the project
+  --config-show                 Show all settings and where they come from
+  --config-get <key>            Show one setting
+  --config-set <key>=<value>    Change one setting of the project, or yours with --user
+  --config-init [--force]       Create an empty settings file for the project, or yours with --user
+  --maintenance                 Tidy up saved records
 
-Configuration:
-  --setup [--project]               Run the interactive setup wizard (user scope; --project for project scope)
-  --config-init [--user] [--force]  Write a default config file (refuses overwrite without --force)
-  --config-show                     Print resolved config with provenance (CLI > project > user > schema)
-  --config-set <key>=<value>        Set a single config key
-  --config-get <key>                Get the effective value for one key
+/aivv-fix sets these itself when it asks for another review:
+  --outer-cycle=<N>, --root-review-id=<id>
 
-Maintenance / eval:
-  --maintenance                     Quarantine sweep, index rebuild, 90-day archive move; no review
-  --eval [--lens=<X>]               Maintainer-side eval corpus run; exits before review dispatch
-
-Modifiers:
-  --user                            Scope config writes to user level (~/.aivv/)
-  --project                         With --setup: scope the wizard write to project level
-  --force                           With --config-init: overwrite existing config
-
-Outer-loop plumbing (internal — set by /aivv-fix Step 6.5; not typically user-set):
-  --outer-cycle=<N>                 Positive integer ≥1; N≥2 resumes an outer-loop state file
-  --root-review-id=<id>             Outer-cycle-1 invocation id; required when --outer-cycle=N≥2
-
-For full documentation: see .aivv/user-guide.md, .aivv/configuration.md, and .aivv/methodology.md.
+More: .aivv/user-guide.md, .aivv/configuration.md and .aivv/methodology.md in the AIVV folder
 ```
-
-## Conflict behavior
-
-`--help` ignores all other flags (`/aivv --help --reviewers=2` prints help and exits). Do not error on combinations.

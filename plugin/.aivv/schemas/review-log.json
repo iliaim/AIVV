@@ -491,7 +491,7 @@
           "line": {"type": "integer"},
           "description": {"type": "string"},
           "agreement": {
-            "description": "Agreement classification for the finding. Single-lens cases: unanimous (all N reviewers agree), majority (≥ceil(N/2) agree), dissent (split verdict), solo (one reviewer). Multi-lens cases: cross-lens-convergence (all K lenses, each via its assigned M-block, agree — HIGHEST confidence), lens-domain-catch (single lens's reviewers catch when reviewers had different lenses — HIGH within that lens-domain, semantically distinct from `solo`). K×M case: intra-lens-convergence (all M reviewers within a single lens-X block agree — homogeneous-prompt replication signal, distinct epistemic shape from cross-lens-convergence). Subset-case multi-lens-convergence-subset enum value remains deferred until K≥3 empirical evidence accumulates (per the DEFERRED-RETIRE-WHEN note in skills/aivv/references/consensus-output-templates.md).",
+            "description": "Agreement classification for the finding. Single-lens cases: unanimous (all N reviewers agree), majority (≥ceil(N/2) agree), dissent (split verdict), solo (one reviewer). Multi-lens cases: cross-lens-convergence (all K lenses, each via its assigned M-block, agree), lens-domain-catch (single lens's reviewers catch when reviewers had different lenses — semantically distinct from `solo`). K×M case: intra-lens-convergence (all M reviewers within a single lens-X block agree — homogeneous-prompt replication signal, distinct epistemic shape from cross-lens-convergence).",
             "enum": ["unanimous", "majority", "dissent", "solo", "cross-lens-convergence", "lens-domain-catch", "intra-lens-convergence"]
           },
           "lens": {

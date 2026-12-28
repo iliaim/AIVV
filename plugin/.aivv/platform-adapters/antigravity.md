@@ -75,7 +75,7 @@ AIVV workflows refer to abstract actions; Antigravity implements them via these 
 
 ## Subagent dispatch and reactive wakeup lifecycle
 
-For `/aivv` native solo, execute the [Case A prepared review procedure](../../skills/aivv/references/review-log-schema.md#native-solo-review-case-a)
+For `/aivv`, prepare the review as in [native-solo.md](../../skills/aivv/references/native-solo.md#4-prepare-and-announce)
 before invoking a reviewer and retain its original digest for parse and stage.
 On wakeup, use the owned `send_message` body, publish the staged review, then
 close that handle. If the run halts, close it without claiming a save.

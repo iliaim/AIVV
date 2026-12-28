@@ -39,6 +39,6 @@ A finding qualifies as **L1-source** if either condition holds:
 Implementation:
 - The orchestrator scans each finding's text content with the pinned regex above before applying any batch flag.
 - For `--apply-all-polish`: if ≥1 POLISH finding qualifies as L1-source and the cited authority is applicable or applicability is undeclared, refuse batch-apply with a per-finding line: `<rule_id>: L1-source finding (<matched-citation>) is applicable or undeclared-context; manual review required.` If declared `project_context` makes a legal statute inapplicable, do not refuse batch-apply by bare citation alone.
-- For `severity_threshold` filter (Step 6 output rendering): L1-source findings ARE FORCED-SHOWN regardless of threshold setting (CRITICAL+L1, MAJOR+L1, MINOR+L1, POLISH+L1 all rendered). The `/aivv` consumer of this rule is "Severity Threshold And Forced Show" in [result-rendering-policy.md](../../aivv/references/result-rendering-policy.md).
+- For `severity_threshold` filter (Step 6 output rendering): L1-source findings ARE FORCED-SHOWN regardless of threshold setting (CRITICAL+L1, MAJOR+L1, MINOR+L1, POLISH+L1 all rendered). `/aivv` applies this rule in [Show the Result](../../aivv/references/native-solo.md#7-show-the-result).
 
 Free-text keyword matching (e.g., "legal" alone) is too imprecise and not used; the regex above is authoritative.

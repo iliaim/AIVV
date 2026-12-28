@@ -25,7 +25,7 @@ This is the shared config/preferences resolution mechanism reused by both `/aivv
 /aivv --setup
 ```
 
-The wizard asks 4-5 preference questions, records project-kind metadata from an existing value or cheap filesystem inference, resolves a preset bundle, asks how to show readable HTML reports, and writes your preferences. A fresh setup defaults to the `general` review lens regardless of project kind; an existing `default_lenses` selection is preserved. Run `--setup --project` to configure project-scope instead of user-scope.
+The wizard asks 4-5 questions and writes only the answers that differ from the defaults. An existing `default_lenses` selection is preserved. Run `--setup --project` to configure project-scope instead of user-scope.
 
 **Manual setup:**
 
@@ -96,15 +96,15 @@ This table lists the stable user-facing preference keys (including `multi_model_
 | `polish_collapsed` | bool | `false` | Render POLISH findings expanded by default; set `true` to collapse |
 | `post_review_html_viewer` | boolean | `true` | When true, `/aivv` writes a static HTML report after review-only flows and after completed auto-fix flows. First interactive setup asks before persisting the choice. |
 | `post_review_html_open_mode` | enum (`link` \| `open`) | `"link"` | Controls the post-report affordance when HTML reports are enabled. `link` shows an Open report link/path without stealing focus (recommended). `open` asks the active platform adapter to open the report when it provides that capability; otherwise, use the viewer’s OS opener. Open failures never fail the workflow. |
-| `default_M` (legacy) / `default_lens_replicate` | int (1–5) | 2 | Default reviewers-per-lens for `--full-*` modes (Wave 2+). New writes use `default_lens_replicate`; legacy configs that still carry `default_M` remain readable, and readers map `default_M` to `default_lens_replicate` when the modern key is absent. Plain-dispatch binding additionally requires `_provenance==wizard` to fire (preserves v1-baseline behavior for v1 users with default_M=2 + multi-lens dispatch). |
+| `default_M` (legacy) / `default_lens_replicate` | int (1–5) | 2 | Default reviewers-per-lens for `--full-*` modes (Wave 2+). New writes use `default_lens_replicate`; legacy configs that still carry `default_M` remain readable, and readers map `default_M` to `default_lens_replicate` when the modern key is absent. Ignored in a file with `_provenance: "wizard"`: older wizards saved it without asking. |
 | `runtime_driver_optin` | bool | `false` | Pre-consent to `--runtime` when MCP detected |
 | `default_target` | string \| null | `null` | Default `--target=` directory. Stale paths warn but do not error. |
 | `rule_id_back_fill` | bool | `false` | Back-fill `rule_id` on older calibration entries that lack it, via finding-text → rule-ID heuristic |
-| `project_kind` | enum (`"ui"` \| `"backend"` \| `"mixed"` \| `"library"` \| `null`) | `null` | Wizard-set project category metadata. It does not select or overwrite `default_lenses`; fresh setup keeps `general`, and an existing configured lens selection is preserved. Set by `/aivv --setup`; readable/settable via `--config-set`. Runtime reads `default_lenses` directly, not `project_kind`. |
+| `project_kind` | enum (`"ui"` \| `"backend"` \| `"mixed"` \| `"library"` \| `null`) | `null` | Project category metadata that older versions of `/aivv --setup` saved. Nothing depends on it. |
 | `outer_loop_mode` | enum (`"off"` \| `"until_clean"`) | `"off"` | When `"until_clean"`, `/aivv-fix` Step 6.5 re-invokes `/aivv --fix` in a loop until all continuation-counting findings clear or a termination condition fires (cap, no-progress, user-interrupt). Continuation-counting subset: findings with `recommended_next_step` of `fix-now` or `investigate-first` AND NOT L1-source AND NOT POLISH. Legacy findings without `recommended_next_step` fall back to `severity ≥ outer_loop_severity_floor`. Default `"off"` preserves all existing behavior. Enable per-project or globally via `--config-set outer_loop_mode=until_clean`. |
 | `outer_loop_max_cycles` | int (2–5) | 3 | Maximum outer-loop iterations. Min=2 (cycles=1 is equivalent to `off`). On reaching the cap, /aivv-fix emits a cap-reached banner and halts. |
 | `outer_loop_severity_floor` | enum (`"CRITICAL"` \| `"MAJOR"`) | `"MAJOR"` | Legacy fallback minimum severity for outer-loop continuation when a finding lacks `recommended_next_step`. Current action gates prefer DISPOSITION (`fix-now` / `investigate-first`) over raw severity. |
-| `lens_detection_mode` | enum (`"ask"` \| `"smart"` \| `"off"`) | `"ask"` | Controls smart review-lens detection. Default/wizard `ask` reports optional candidates without adding them or blocking the requested review; manual-provenance `ask` requests a choice when interactive. `smart` adds relevant lenses within scope; `off` retains detect/report behavior. The mode contract lives in `skills/aivv/references/review-shape-resolution.md`. v1/v2/v3 configs predate the key and default to `ask`. |
+| `lens_detection_mode` | enum (`"ask"` \| `"smart"` \| `"off"`) | `"ask"` | Controls smart review-lens detection. Default/wizard `ask` reports optional candidates without adding them or blocking the requested review; manual-provenance `ask` requests a choice when interactive. `smart` adds relevant lenses within scope; `off` neither adds nor reports any. The mode contract lives in `skills/aivv/references/review-shape-resolution.md`. v1/v2/v3 configs predate the key and default to `ask`. |
 | `severity_model` | enum (`"legacy_4pass"` \| `"impact_likelihood"`) | `"legacy_4pass"` | Selects the severity-derivation model. `legacy_4pass`: the current four-pass blast-radius→tone→source-class→improvement inference (the shipped default — unchanged behavior). `impact_likelihood`: the forthcoming impact×likelihood model, under active rollout. v1/v2/v3/v4 configs predate the key and default to `legacy_4pass`. Advanced/experimental — set via `--config-set severity_model=impact_likelihood`; the wizard does not ask for it. |
 | `project_context` | object | `{}` | Optional environmental context for impact×likelihood and legal-applicability gating. `deployment` (`personal` \| `internal` \| `public`) feeds EXPOSURE. `data_classes`, `jurisdictions`, and `compliance_targets` tell reviewers whether hard-statute legal findings are applicable, inapplicable, or undeclared-context findings; declared targets can raise DISPOSITION from advisory to required. |
 | `severity_cell_map` | object | `{}` | Optional partial override for the impact×likelihood 4×4 defect table. Omitted cells use the shipped default table in `.aivv/methodology.md`. |
@@ -121,9 +121,9 @@ These underscore-prefixed fields are written by AIVV automatically. Users can re
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `_provenance` | enum (`"wizard"` \| `"manual"` \| `"default"`) | `"default"` | Tracks how the config was generated. `"wizard"` = set by `/aivv --setup`; `"manual"` = modified via `--config-set`; `"default"` = auto-created. Gates `default_lens_replicate` plain-dispatch binding (only fires when `_provenance == "wizard"`). |
+| `_provenance` | enum (`"wizard"` \| `"manual"` \| `"default"`) | `"default"` | Tracks how the config was generated. `"wizard"` = set by `/aivv --setup`; `"manual"` = modified via `--config-set`; `"default"` = auto-created. With `"wizard"`, `default_lens_replicate` and a `scope_confirmation_mode` of `ask` are ignored, because older wizards saved them without asking. |
 | `_setup_hint_shown_at` | ISO 8601 timestamp \| null | null | UTC timestamp when the setup invitation hint was first shown. `null` = hint not yet shown; non-null = hint suppressed on subsequent invocations. User-scope only. Reset via `--config-set _setup_hint_shown_at=null --user`. |
-| `_walkthrough_hints_shown` | object (string keys → timestamp) | `{}` | Per-feature discovery hints. Keys are walkthrough IDs (e.g., `first_findings_rendered`, `auto_apply_v1`); values are ISO 8601 timestamps (shown) or null (not yet shown). User-scope only. Reset via `--config-set _walkthrough_hints_shown='{}' --user`. |
+| `_walkthrough_hints_shown` | object (string keys → timestamp) | `{}` | Per-feature discovery hints. Keys are walkthrough IDs (e.g., `auto_apply_v1`); values are ISO 8601 timestamps (shown) or null (not yet shown). User-scope only. Reset via `--config-set _walkthrough_hints_shown='{}' --user`. |
 
 ## Friction-reduction examples
 
@@ -207,7 +207,7 @@ mkdir -p ~/.aivv
 
 # Symlink from your dotfiles repo to the AIVV config location.
 # Use -f (force) to overwrite the auto-created ~/.aivv/config.json if you've
-# already run /aivv once (preferences.md Step 0.5 creates it automatically):
+# already run /aivv once (the first review creates it):
 ln -sf ~/dotfiles/aivv/config.json ~/.aivv/config.json
 
 # After this, any machine with your dotfiles repo will share the same AIVV

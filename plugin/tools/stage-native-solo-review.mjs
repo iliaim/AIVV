@@ -1,10 +1,13 @@
-// Project an explicit native solo sidecar into a candidate, never into durable state.
-import { createHash } from 'node:crypto';
+// The steps around a native review: prepare the reviewer's prompt, read its answer, build the record to save.
+// Nothing here writes to the store; `storage-paths.mjs publish-review` does.
+import { createHash, randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { renderBoundReviewMethodDisplay, validateReviewLogNewWrite } from './pre-write-validator.mjs';
+import { resolveModelSelection } from './model-selection.mjs';
 import { reviewFindingFingerprint } from './aivv-review-log.mjs';
+import { newNonce, wrapUntrusted } from './native-prompt-boundary.mjs';
 import { readStorageContext } from './storage-paths.mjs';
 
 const object = value => value && typeof value === 'object' && !Array.isArray(value);
@@ -16,9 +19,15 @@ const readJson = file => JSON.parse(readText(file));
 const writeJson = (file, value) => fs.writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
 const root = path.resolve(path.dirname(process.argv[1]), '..');
 const schemaPath = path.join(root, '.aivv/schemas/finding.json');
-const sidecarHeading = '## Findings (machine-readable)';
-const intentFields = ['id', 'invoked_at', 'review_scope', 'capability_degradations', 'target_project', 'policy_target',
-  'workspace_drift_policy'];
+const rolePath = path.join(root, '.aivv/prompts/reviewer-role.md');
+const templatePath = path.join(root, 'skills/aivv/references/reviewer-prompt-template.md');
+const intentFields = ['id', 'invoked_at', 'review_scope', 'method', 'session_context', 'base', 'project_context',
+  'model_selection', 'severity_cell_map', 'capability_degradations', 'target_project', 'policy_target', 'workspace_drift_policy'];
+const methodFields = ['reviewers', 'lenses', 'reviewer_count', 'review_mode', 'thoroughness', 'direction_enabled', 'severity_model',
+  'dispatch_path', 'model', 'reasoning'];
+const sessionParts = { goals: 'Goals & Objectives', decisions: 'Decisions Made', files_touched: 'Files Touched',
+  approaches: 'Approaches Tried', problems: 'Problems Encountered', tradeoffs: 'Trade-offs & Risks',
+  current_state: 'Current State' };
 const completionFields = ['message_sha256', 'decision_checkpoint', 'warnings', 'plan_review',
   'reviewer_evidence_packet', 'lens_detection', 'severity_calibration', 'predecessor_review_id',
   'predecessor_detection_method', 'review_prompt_profile'];
@@ -36,14 +45,22 @@ function checkReview(candidate, context) {
   if (verdict.status !== 'pass') throw new Error(verdict.reason);
 }
 
-function nativeMethod(header) {
+const native = ['native', 'agent-tool', 'subagent'];
+const dispatchPaths = { cold_single_review: native, cold_multi_review: native, cold_multi_model: [...native, 'provider'],
+  same_agent_review: ['same-agent'] };
+
+function reviewMethod(header) {
   const method = header?.review_scope?.scope_confirmation?.resolved_method;
-  if (method?.review_mode !== 'cold_single_review' || method.reviewer_count !== 1 ||
-      !Array.isArray(method.reviewers) || method.reviewers.length !== 1 ||
-      !Array.isArray(method.lenses) || method.lenses.length !== 1 ||
-      !text(method.reviewers[0]?.label) || !['native', 'agent-tool', 'subagent'].includes(method.reviewers[0].dispatch_path)) {
-    throw new Error('expected the resolved Case A native solo method');
+  const paths = dispatchPaths[method?.review_mode];
+  if (!paths || (method.review_mode === 'cold_multi_review' ? !(method.reviewer_count > 1) :
+    method.review_mode !== 'cold_multi_model' && method.reviewer_count !== 1) || !Array.isArray(method.lenses) ||
+      !Array.isArray(method.reviewers) || method.reviewers.length !== method.reviewer_count ||
+      !method.reviewers.every(({ label, dispatch_path }) => text(label) && paths.includes(dispatch_path))) {
+    throw new Error('expected a resolved review method');
   }
+  const labels = method.reviewers.map(({ label }) => label);
+  const twice = labels.find((label, index) => labels.indexOf(label) !== index);
+  if (twice) throw new Error(`the label ${twice} is used twice`);
   return method;
 }
 
@@ -125,9 +142,9 @@ function captureGit(target, base) {
     ...git(target, 'ls-files', '--others', '--exclude-standard', '-z').split('\0').filter(Boolean)] };
 }
 
-const shorten = list => list.length > 20 ? [...list.slice(0, 20), `and ${list.length - 20} more`] : list;
+const shorten = (list, most = 20) => list.length > most ? [...list.slice(0, most), `and ${list.length - most} more`] : list;
 
-function captureWorkspace(header) {
+function captureWorkspace(header, base) {
   const target = header.target_project;
   const included = (header.review_scope.included_files ?? []).map(name => {
     const file = projectPath(target, path.resolve(target, name));
@@ -143,8 +160,9 @@ function captureWorkspace(header) {
   if (!found.kind && !included.length) return { kind: 'unavailable', reason: `${found.reason}; no explicit files to compare` };
   const { names = [], ...source } = found;
   const files = new Map([...names.map(name => [name, readableState(target, name)]), ...included]);
+  const committed = base && found.kind ? changedNames(target, '--relative', base, '--', '.') : [];
   const workspace = { kind: 'scoped-files', ...source, files: [...files],
-    reviewed: included.length ? included.map(([name]) => name) : names };
+    reviewed: included.length ? included.map(([name]) => name) : [...new Set([...names, ...committed])] };
   return { ...workspace, sha256: workspaceDigest(workspace) };
 }
 
@@ -176,24 +194,57 @@ function compareWorkspace(start, target, policy) {
 }
 
 function checkPrepared(header, context) {
-  nativeMethod(header);
+  reviewMethod(header);
   if (header.status !== 'in-progress' || (header.workspace_sha_start !== undefined &&
       !text(header.workspace_sha_start))) throw new Error('invalid prepared header or workspace_sha_start');
   // Validate the announced scope and method using the existing strict checks.
   // The internal projection is unfilled; it is never written as a review.
-  checkReview(project(header, [], 'unfilled'), context);
+  checkReview(project(header, []), context);
+}
+
+// One reviewer with the general lens, unless the request says otherwise. It can name each reviewer,
+// or give lenses and a number: the reviewers are then dealt to the lenses in turn.
+function resolveMethod({ reviewers: named, lenses: given = 'general', ...rest }, settings = {}) {
+  const lenses = named ? [...new Set(named.map(({ lens = 'general' }) => lens))] : [given].flat();
+  const { reviewer_count = named?.length ?? lenses.length, thoroughness = 'balanced', direction_enabled = true, severity_model = 'default',
+    review_mode = named?.some(({ provider }) => provider) ? 'cold_multi_model' : reviewer_count > 1 ? 'cold_multi_review' : 'cold_single_review',
+    dispatch_path = review_mode === 'same_agent_review' ? 'same-agent' : 'native', model = 'inherited', reasoning = null } = rest;
+  if (reviewer_count < lenses.length) throw new Error(`${reviewer_count} reviewer${reviewer_count === 1 ? '' : 's'} cannot cover ${lenses.length} lenses`);
+  const dealt = () => lenses.flatMap((lens, index) => {
+    const count = Math.floor(reviewer_count / lenses.length) + (index < reviewer_count % lenses.length ? 1 : 0);
+    return Array.from({ length: count }, (_, number) => ({ lens,
+      label: reviewer_count === 1 ? 'reviewer' : count === 1 ? lens : `${lens}-${number + 1}` }));
+  });
+  // Only a model that the user set for a provider is certain before it answers.
+  const pinned = provider => {
+    const selection = resolveModelSelection({ provider, policy: settings.policy, providerOverrides: settings.provider_overrides,
+      legacySlotOverrides: settings.legacy_slot_overrides });
+    return selection.model_source === 'provider-config' ? selection.model : null;
+  };
+  const reviewers = (named ?? dealt()).map(({ provider = null, lens = 'general', label = provider ?? lens, ...own }) => ({ label, lens,
+    dispatch_path: provider ? 'provider' : dispatch_path, provider, model: own.model ?? (provider ? pinned(provider) : model), reasoning: own.reasoning ?? reasoning }));
+  return { reviewer_count, lenses, review_mode, thoroughness, direction_enabled, severity_model,
+    replication_count: Math.floor(reviewer_count / lenses.length), reviewers };
 }
 
 function prepare(intent, context) {
-  const { review_scope: scope, id, policy_target = context.target, ...invocation } = intent;
-  const confirmation = scope?.scope_confirmation;
-  const method = nativeMethod(intent);
-  const display = renderBoundReviewMethodDisplay(method);
+  const now = new Date().toISOString().slice(0, 19);
+  const { review_scope: scope, id = `${now.replaceAll(':', '-')}-${randomBytes(2).toString('hex')}`, invoked_at = `${now}Z`,
+    capability_degradations = [], policy_target = context.target } = intent;
+  if (!text(scope?.final_scope) || !text(scope.subject_type)) throw new Error('review_scope needs subject_type and final_scope');
+  const confirmation = { mode: 'announce', was_trivial: true,
+    classification_reason: { file: 'explicit-file', plan: 'explicit-file', idea: 'explicit-idea' }[scope.subject_type] ?? 'single-topic-session',
+    proposed_scope: scope.final_scope, options_offered: [], proposal_revision: 1, user_choice: 'explicit-request-announced',
+    ...scope.scope_confirmation };
+  const method = confirmation.resolved_method ?? resolveMethod(intent.method ?? {}, intent.model_selection);
+  const known = fs.readdirSync(path.join(root, '.aivv/lenses')).filter(name => name !== 'README.md').map(name => path.parse(name).name);
+  const unknown = method.lenses?.find(lens => !known.includes(lens));
+  if (unknown !== undefined) throw new Error(`there is no lens ${unknown}; choose from ${known.join(', ')}`);
   const bound = (actual, expected, field) => {
     if (actual !== undefined && actual !== expected) throw new Error(`conflicting ${field}`);
     return expected;
   };
-  const header = { id, ...invocation, status: 'in-progress',
+  const header = { id, invoked_at, capability_degradations, status: 'in-progress',
     target_project: bound(intent.target_project, context.target, 'target_project'),
     storage_context: { instance_key: context.instance_key, target_project: context.target, policy_target },
     review_scope: { ...scope,
@@ -203,54 +254,146 @@ function prepare(intent, context) {
         invocation_id: bound(confirmation.invocation_id, id, 'invocation_id'),
         proposal_id: bound(confirmation.proposal_id, `${id}:scope:${confirmation.proposal_revision}`, 'proposal_id'),
         confirmed_scope: bound(confirmation.confirmed_scope, scope.final_scope, 'confirmed_scope'),
-        resolved_method: { ...method, display: bound(method.display, display, 'resolved_method.display') },
+        resolved_method: { ...method, display: bound(method.display, renderBoundReviewMethodDisplay(method), 'resolved_method.display') },
       },
     },
+    ...(scope.subject_type === 'plan' ? { plan_review: { plan_path: scope.included_files?.[0] ?? scope.final_scope,
+      implementation_verified: false, verify_skip_reason: 'forward-looking plan review; no implementation exists or was verified' } } : {}),
   };
   checkPrepared(header, context);
   return header;
 }
 
-const example = {
-  id: 'F001', severity: 'MAJOR', confidence: 'HIGH', category: 'code-bug', file: 'src/totals.js', line: 12,
-  summary: 'The total excludes the final item',
-  evidence: [{ kind: 'internal-repo', ref: 'src/totals.js:12', excerpt: 'i < items.length - 1' }],
-  impact: 'Totals omit the final item in nonempty lists.', severity_rationale: 'Ordinary inputs yield incorrect totals.',
-  recommended_next_step: 'fix-now', verification_path: 'Check the total for a one-item list.',
-  proportional_remediation: { present_problem: 'The loop skips the final item.',
-    simplest_viable_correction: 'Iterate through items.length.', net_complexity: 'One bound change.',
-    why_current_shape_insufficient: 'A one-item list always totals zero.' },
-};
-const requiredFields = Object.keys(example).filter(field => !['file', 'line', 'quality_profile'].includes(field));
-
-function dispatchSuffix(header, schema) {
-  const pinned = [schemaPath, path.join(root, '.aivv/prompts/reviewer-role.md'),
-    path.join(root, 'skills/methodology/SKILL.md'),
-    path.join(root, 'skills/methodology/references/general-review-checklist.md'),
-    path.join(root, `.aivv/lenses/${nativeMethod(header).lenses[0]}.md`)];
-  for (const file of pinned) {
-    if (!fs.statSync(file, { throwIfNoEntry: false })?.isFile()) throw new Error(`missing pinned source: ${file}`);
-  }
-  const props = schema.properties;
-  const enums = (field, definition = props[field]) => `${field}: ${definition.enum.join(' | ')}`;
-  return [
-    'Case A native solo reviewer: read these pinned sources; review only the confirmed evidence, read-only:',
-    ...pinned.map(file => `- ${file}`),
-    'If reporting findings, return the complete prose review followed by exactly one trailing sidecar. On Antigravity send the entire result to the parent in one send_message. Do not write a file, split the result, or put any text after the closing fence.',
-    'Put the sidecar at the Markdown top level, never inside a fence, quote, list, or indentation. Keep prose finding labels consistent with the sidecar.',
-    `Every JSONL line is a single finding object. Required fields: ${requiredFields.join(', ')}. Unique id must match ^F[0-9]{3,}$ (F001, not F-001). Summary is one line.`,
-    ...['severity', 'confidence', 'category', 'recommended_next_step', 'effort', 'impact_tier', 'likelihood', 'value'].map(field => enums(field)),
-    `For POLISH or improvement, effort is required. Use one real repo-relative file (optional positive integer line) OR scope_ref:{kind,ref} with no file or line. ${enums('scope_ref.kind', props.scope_ref.properties.kind)}.`,
-    `evidence is a nonempty array of objects {kind,ref,excerpt?}, never a string. ${enums('evidence[].kind', props.evidence.items.properties.kind)}. Use concrete evidence and a nonblank ref; do not guess evidence, location or severity.`,
-    'Use nonblank impact and severity_rationale strings (minimum 12 characters each), and one-line summary and concrete verification_path strings (minimum eight characters each).',
-    'proportional_remediation requires present_problem, simplest_viable_correction, net_complexity, why_current_shape_insufficient (concrete strings, minimum eight characters each).',
-    'Literal sidecar example (format only; replace it with your own grounded findings):',
-    sidecarHeading, '', '```jsonl', JSON.stringify(example), '```',
-    'If you found nothing to report, the whole message is this one block. Name what you checked and what you could not check:',
-    '```jsonl', '{"clean":true,"summary":"…","checked":["…"],"not_checked":["…"]}', '```',
-  ].join('\n');
+// What the user is told before the review starts.
+function announce({ review_scope: { final_scope, dropped_scope, scope_confirmation: { resolved_method: method } } }) {
+  const { reviewer_count: count, lenses, reviewers, thoroughness, direction_enabled, severity_model } = method;
+  const self = method.review_mode === 'same_agent_review';
+  const per = lens => count === lenses.length ? lens : `${reviewers.filter(reviewer => reviewer.lens === lens).length} ${lens}`;
+  const models = [...new Set(reviewers.map(({ provider, model }) => provider ? `${provider} with ${model ?? 'its default model'}` :
+    model === 'inherited' ? "this session's model" : model))];
+  return [`Review: ${final_scope}`, ...(dropped_scope ? [`Left out: ${dropped_scope}`] : []),
+    `By: ${[self ? 'this session itself' : `${count} separate reviewer${count === 1 ? '' : 's'}${lenses.length > 1 ? ` (${lenses.map(per).join(', ')})` : ''}`,
+      ...(lenses.length > 1 ? [] : [`${lenses[0]} lens`]), `${thoroughness === 'balanced' ? 'normal' : thoroughness} depth`,
+      ...(self ? [] : [models.join(' and ')]), ...(direction_enabled ? [] : ['without questioning the goal']),
+      ...(severity_model === 'default' ? [] : [`severity model ${severity_model}`])].join(', ')}.${
+      self ? ' No separate reviewer can be started, so this is a self-check and not an independent review.' : ''}`].join('\n');
 }
 
+function sessionText(context) {
+  const parts = Object.entries(sessionParts).map(([key, title]) => {
+    const value = context[key] ?? null;
+    if (value !== null && !text(value) && value !== '' && !(Array.isArray(value) && value.every(text))) {
+      throw new Error(`session_context.${key} must be a text or a list of texts`);
+    }
+    return { title, known: value !== null, content: Array.isArray(value) ? value.map(item => `- ${item}`).join('\n') : value?.trim() };
+  });
+  const titles = test => parts.filter(test).map(({ title }) => title).join(', ');
+  const none = titles(({ known, content }) => known && !content);
+  const unknown = titles(({ known }) => !known);
+  return [...parts.filter(({ content }) => content).map(({ title, content }) => `### ${title}\n${content}`),
+    ...(none ? [`None in this session: ${none}.`] : []), ...(unknown ? [`Not known: ${unknown}.`] : [])].join('\n\n');
+}
+
+const notBuilt = ({ subject_type }) => ['plan', 'idea'].includes(subject_type);
+
+// The files that changed since `base`, a command that prints the whole diff, and the same diff as a file
+// for a reviewer that cannot run Git.
+function describeChanges(target, { subject_type, included_files = [] }, base, diffFile) {
+  const included = included_files.map(name => projectPath(target, path.resolve(target, name)));
+  const counts = git(target, 'diff', '--numstat', '-z', '--no-ext-diff', '--no-textconv', '--no-renames', '--relative', base, '--', '.')
+    .split('\0').filter(Boolean).map(line => /^(\S+)\t(\S+)\t([\s\S]*)$/.exec(line))
+    .map(([, plus, minus, name]) => [name, `${name} (${plus === '-' ? 'binary' : `+${plus} -${minus}`})`]);
+  const added = git(target, 'ls-files', '--others', '--exclude-standard', '-z').split('\0').filter(Boolean)
+    .map(name => [name, `${name} (new, not in Git yet)`]);
+  const [inside, outside] = [true, false].map(wanted => [...counts, ...added]
+    .filter(([name]) => (!included.length || included.includes(name)) === wanted).map(([, line]) => line));
+  if (!inside.length) return {};
+  const prefix = git(target, 'rev-parse', '--show-prefix').trimEnd();
+  const paths = (included.length && included.length <= 40 ? included : prefix ? [''] : []).map(name => `:(top,literal)${prefix}${name}`);
+  const diff = ['diff', '--no-ext-diff', '--no-textconv', base, ...(paths.length ? ['--', ...paths] : [])];
+  git(target, ...diff.toSpliced(1, 0, '--no-color', `--output=${diffFile}`));
+  return { changed_files: shorten(inside, 40), other_changes: subject_type === 'file' ? [] : shorten(outside, 40), diff_file: diffFile,
+    diff_command: ['git --no-pager --no-optional-locks -c core.fsmonitor=false', ...diff.map(part =>
+      /^[\w-]+$/.test(part) ? part : `'${part.replaceAll("'", "'\\''")}'`)].join(' ') };
+}
+
+// Fills the fenced text of the template. Values go in last, so nothing in them is read as template.
+function fillTemplate(values) {
+  const [, body] = /^````markdown\n([\s\S]*?)\n````$/m.exec(readText(templatePath));
+  const names = part => [...part.matchAll(/\{([a-z_]+)\}/g)].map(([, name]) => name);
+  const given = name => Boolean(values[name]);
+  return body.split(/\n(?=## )/).filter(section => !names(section).length || names(section).some(given))
+    .map(section => section.split('\n').filter(line => names(line).every(given)).join('\n')).join('\n')
+    .replace(/\{([a-z_]+)\}/g, (_, name) => values[name]);
+}
+
+function reviewPrompt(header, { session_context, project_context, severity_cell_map }, base, diffFile) {
+  const { target_project: target, review_scope: scope } = header;
+  const method = reviewMethod(header);
+  const [reviewer] = method.reviewers;
+  const several = method.reviewer_count > 1;
+  if (scope.subject_type === 'session' && !object(session_context)) {
+    throw new Error('a session review needs session_context: the reviewer cannot see the conversation');
+  }
+  const nonce = newNonce();
+  const fence = (field, value) => {
+    const content = Array.isArray(value) ? value.join('\n') : value;
+    return content ? `\n${wrapUntrusted(nonce, field, content).trimEnd()}` : '';
+  };
+  const changes = base && !notBuilt(scope) ? describeChanges(target, scope, base, diffFile) : {};
+  const role = readText(rolePath);
+  return `${fillTemplate({ plugin_root: root, target, label: several ? 'LABEL' : reviewer.label, lens: several ? 'LENS' : reviewer.lens,
+    review_mode: method.review_mode, thoroughness: method.thoroughness, direction: method.direction_enabled ? 'on' : 'off',
+    severity_model: method.severity_model === 'default' ? '' : method.severity_model,
+    project_context: project_context && fence('PROJECT_CONTEXT', JSON.stringify(project_context)),
+    severity_cell_map: severity_cell_map && fence('SEVERITY_CELL_MAP', JSON.stringify(severity_cell_map)),
+    degradations: header.capability_degradations.join('; ') || 'none', scope: fence('SCOPE', scope.final_scope).trimStart(),
+    left_out: fence('LEFT_OUT', scope.dropped_scope), files: fence('FILES', scope.included_files),
+    plan: scope.subject_type === 'plan' && (scope.included_files?.length ? 'the file above' : 'the document named above'),
+    plan_line: scope.subject_type === 'plan' && 'Forward-looking plan review: implementation VERIFY is skipped; evaluate plan soundness, assumptions, sequencing, scope, evidence, and simpler alternatives.',
+    session: session_context && fence('SESSION', sessionText(session_context)), ...changes,
+    changed_files: fence('CHANGED_FILES', changes.changed_files), other_changes: fence('OTHER_CHANGES', changes.other_changes),
+  })}\n\n${role.slice(role.indexOf('\n## Your Answer\n') + 1)}`;
+}
+
+// A reviewer of another provider sees only what is sent to it. So everything under review goes into one
+// file: the reviewed file itself, or all changes and new files as one diff, or just the question. As a
+// diff it names every file, and the sending tool refuses files that must not leave this computer.
+function outsideMaterial(target, { subject_type, final_scope, included_files: included = [] }, names, base, file) {
+  if (subject_type !== 'session' && included.length === 1) return path.resolve(target, included[0]);
+  const changed = base ? changedNames(target, '--relative', base, '--', '.').filter(name => names.includes(name)) : [];
+  const diff = (...args) => {
+    const result = runGit(target, 'diff', '--no-color', '--no-ext-diff', '--no-textconv', '--no-renames', ...args);
+    return result.status === 1 ? result.stdout : gitOutput(result);
+  };
+  const parts = [...(changed.length ? [diff('--relative', base, '--', ...(included.length ? changed.map(name => `:(literal)${name}`) : ['.']))] : []),
+    ...names.filter(name => !changed.includes(name)).map(name => diff('--no-index', '--', '/dev/null', name))];
+  fs.writeFileSync(file, parts.join('') || `${final_scope}\n`, { mode: 0o600 });
+  return file;
+}
+
+// The complete request of each reviewer of another provider, for aivv-prompt-bundle.mjs.
+function outsideRequests(header, { method, session_context, project_context, model_selection }, workspace, base, scratch) {
+  const { target_project: target, capability_degradations, review_scope: { subject_type, final_scope, dropped_scope } } = header;
+  const { reviewers, review_mode, thoroughness, direction_enabled: direction } = reviewMethod(header);
+  if (!reviewers.some(({ provider }) => provider)) return {};
+  const names = notBuilt(header.review_scope) && !header.review_scope.included_files?.length ? [] : workspace.reviewed ?? [];
+  const shared = { target_file: outsideMaterial(target, header.review_scope, names, base, path.join(scratch, 'review-material.txt')),
+    working_directory: target, what_to_review: [final_scope, ...(dropped_scope ? [`Leave out: ${dropped_scope}`] : [])].join('\n'),
+    review_scope: { subject_type, final_scope, approach: announce(header).split('\n').at(-1), confirmed: true },
+    session_context, project_context, model_selection, review_mode, thoroughness, direction, capability_degradations };
+  const requests = reviewers.map(({ provider, label, lens }, index) => {
+    if (!provider) return {};
+    const file = path.join(scratch, `request-${index + 1}.json`);
+    const { model } = method?.reviewers?.[index] ?? {};
+    fs.writeFileSync(file, JSON.stringify({ ...shared, reviewer_label: label, lens, model }, null, 2), { mode: 0o600 });
+    return { provider, request: file };
+  });
+  return { requests, sent_files: names };
+}
+
+const requiredFields = ['id', 'severity', 'confidence', 'category', 'summary', 'evidence', 'impact', 'severity_rationale',
+  'recommended_next_step', 'verification_path', 'proportional_remediation'];
 const storedFields = ['severity', 'category', 'confidence', 'evidence', 'impact', 'severity_rationale',
   'recommended_next_step', 'verification_path', 'proportional_remediation', 'impact_tier', 'likelihood', 'value', 'effort',
   'grounded_by', 'rule_id', 'devils_advocate'];
@@ -264,17 +407,20 @@ function storedFinding(row, target) {
   return finding;
 }
 
-function project(header, findings, status) {
+// The review record. `reported` maps each reviewer that answered to the findings it reported, `models`
+// to the model with which a provider says it answered.
+function project(header, findings, reported, models) {
   const method = header.review_scope.scope_confirmation.resolved_method;
-  const [reviewer] = method.reviewers;
-  const [lens] = method.lenses;
-  return { ...header, schema_version: 2, command: 'aivv', lens, reviewers: 1,
+  const lens = method.lenses.length > 1 ? method.reviewers.map(reviewer => reviewer.lens) : method.lenses[0];
+  return { ...header, schema_version: 2, command: 'aivv', lens, reviewers: method.reviewer_count,
     review_mode: method.review_mode, findings,
-    reviewer_roster: [{ ...header.reviewer_roster?.[0], ...reviewer, ...(status ? {
-      display_name: reviewer.label, status, model_source: reviewer.model === 'inherited' ? 'host-inherited-unreported' : null,
-    } : {}), finding_refs: findings.map(finding => finding.ref) }],
-    review_prompt_profile: { prompt_name: 'aivv-review', full_prompt_available: false, ...header.review_prompt_profile, lens, reviewer_count: 1,
-      thoroughness: method.thoroughness, direction_enabled: method.direction_enabled,
+    reviewer_roster: method.reviewers.map(reviewer => ({ ...reviewer,
+      display_name: models?.[reviewer.label]?.model ? `${reviewer.label} (${models[reviewer.label].model})` : reviewer.label,
+      status: !reported ? 'unfilled' : reported[reviewer.label] ? 'completed' : 'failed',
+      model_source: models?.[reviewer.label]?.model_source ?? (reviewer.model === 'inherited' ? 'host-inherited-unreported' : null),
+      finding_refs: reported?.[reviewer.label] ?? [] })),
+    review_prompt_profile: { prompt_name: 'aivv-review', full_prompt_available: false, ...header.review_prompt_profile, lens,
+      reviewer_count: method.reviewer_count, thoroughness: method.thoroughness, direction_enabled: method.direction_enabled,
       severity_model: method.severity_model },
   };
 }
@@ -471,32 +617,113 @@ function quoteNotes({ ref, file, line, evidence }, target, base) {
   return notes;
 }
 
-function parseMessage(file, { header, workspace }, context, schema) {
+function readAnswer(file, reviewer, header, schema) {
   // An unreadable parent scratch path is not a reviewer format error.
   const bytes = fs.readFileSync(file);
   let raw;
   try { raw = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes); }
   catch { throw new ReviewerOutputError('sidecar: the answer is not valid UTF-8'); }
-  const { notes, ...answer } = parseAnswer(raw, header, schema);
-  const verdict = validateReviewLogNewWrite(project(header, answer.findings, 'unfilled'),
-    { requireBoundScopeConfirmation: true, storageContext: context });
-  if (verdict.status !== 'pass') throw new ReviewerOutputError(`findings: ${verdict.reason}`);
-  return { message_sha256: digest(bytes), ...answer,
-    notes: [...notes, ...answer.findings.flatMap(finding => quoteNotes(finding, context.target, workspace.base))] };
+  const message_sha256 = digest(bytes);
+  if (reviewer.dispatch_path !== 'provider') return { message_sha256, ...parseAnswer(raw, header, schema) };
+  // dispatch.mjs prints one finding per line and ends with a line about the run.
+  const lines = raw.trim().split('\n');
+  let run;
+  try { run = JSON.parse(lines.pop()); } catch { /* cut off */ }
+  if (!run?._meta || run.status !== 'complete') throw new ReviewerOutputError(`sidecar: the provider gave no answer: ${run?.error ?? 'the output is cut off'}`);
+  const { notes, ...answer } = parseAnswer(['```jsonl', ...(lines.length ? lines : ['{"clean":true}']), '```'].join('\n'), header, schema);
+  return { message_sha256, ...answer, notes: notes.filter(note => !note.includes('ignored the unknown field')),
+    answered_by: { model: run.model, model_source: run.model_source } };
 }
 
-// What a saved review says about its result, taken from the answer itself.
-function resultFields({ findings, clean }, header, completed_at) {
-  const { review_mode, lenses, reviewers } = nativeMethod(header);
+// Several answers become one list. `same` names the findings that describe one problem. The one with the
+// highest severity is kept, with everyone's evidence, and who reported it decides the agreement.
+function combine(answers, same, reviewers, order) {
+  if (!Array.isArray(same) || !same.every(Array.isArray)) throw new Error('same is missing: list the findings that describe one problem, or [] for none');
+  const left = new Map(Object.entries(answers).flatMap(([label, { findings }]) => findings.map(finding => [`${label}:${finding.ref}`, { label, finding }])));
+  const take = name => {
+    const found = left.get(name);
+    if (!left.delete(name)) throw new Error(`same names ${name}, which is not a finding or is already used`);
+    return { name, ...found };
+  };
+  const groups = same.map(names => names.map(take));
+  groups.push(...[...left.keys()].map(name => [take(name)]));
+  const rank = ({ finding }) => order.indexOf(finding.severity);
+  const manyLenses = new Set(reviewers.map(({ lens }) => lens)).size > 1;
+  const reported = Object.fromEntries(Object.keys(answers).map(label => [label, []]));
+  const findings = groups.map(group => group.toSorted((one, other) => rank(one) - rank(other)))
+    .toSorted(([one], [other]) => rank(one) - rank(other)).map((group, index) => {
+      const ref = `F${String(index + 1).padStart(3, '0')}`;
+      const by = reviewers.filter(({ label }) => group.some(entry => entry.label === label));
+      for (const { label } of by) reported[label].push(ref);
+      const lenses = [...new Set(by.map(({ lens }) => lens))];
+      const agreement = manyLenses ? lenses.length > 1 ? 'cross-lens-convergence' : by.length > 1 ? 'intra-lens-convergence' : 'lens-domain-catch' :
+        by.length === 1 ? 'solo' : by.length === Object.keys(answers).length ? 'unanimous' : by.length * 2 >= reviewers.length ? 'majority' : 'dissent';
+      const evidence = new Map(group.flatMap(({ finding }) => finding.evidence).map(item => [JSON.stringify(item), item]));
+      return { ...group[0].finding, ref, agreement, evidence: [...evidence.values()],
+        ...(manyLenses ? { lens: lenses.length > 1 ? lenses : lenses[0] } : {}), reported_by: group.map(({ name }) => name).toSorted() };
+    });
+  return { findings, reported };
+}
+
+// One reviewer: the file holds its answer. Several: a JSON file that names each reviewer's answer file and,
+// once the findings have been compared, which of them describe the same problem.
+function readResult(file, { header, workspace }, context, schema) {
+  const { reviewers } = reviewMethod(header);
+  const checked = result => {
+    const verdict = validateReviewLogNewWrite(project(header, result.findings.map(({ reported_by, ...finding }) => finding)),
+      { requireBoundScopeConfirmation: true, storageContext: context });
+    if (verdict.status !== 'pass') throw new ReviewerOutputError(`findings: ${verdict.reason}`);
+    return { ...result, notes: [...result.notes, ...result.findings.flatMap(finding => quoteNotes(finding, context.target, workspace.base))] };
+  };
+  if (reviewers.length === 1) {
+    const [reviewer] = reviewers;
+    const { answered_by, ...answer } = readAnswer(file, reviewer, header, schema);
+    return checked({ ...answer, reported: { [reviewer.label]: answer.findings.map(({ ref }) => ref) }, models: { [reviewer.label]: answered_by } });
+  }
+  const { answers: files, same } = readJson(file);
+  if (!object(files) || !Object.keys(files).length) throw new Error('answers names no reviewer');
+  const labels = reviewers.map(({ label }) => label);
+  const stranger = Object.keys(files).find(label => !labels.includes(label));
+  if (stranger) throw new Error(`answers names ${stranger}, but the reviewers are ${labels.join(', ')}`);
+  const answers = {}, problems = [];
+  for (const reviewer of reviewers.filter(({ label }) => Object.hasOwn(files, label))) {
+    const { label } = reviewer;
+    try { answers[label] = readAnswer(path.resolve(path.dirname(file), files[label]), reviewer, header, schema); }
+    catch (error) {
+      if (!(error instanceof ReviewerOutputError)) throw error;
+      problems.push(...error.message.split('\n').map(line => `${label} ${line}`));
+    }
+  }
+  if (problems.length) throw new ReviewerOutputError(problems.join('\n'));
+  const missing = labels.filter(label => !answers[label]);
+  const result = { message_sha256: digest(JSON.stringify([Object.values(answers).map(answer => answer.message_sha256), same])),
+    clean: Object.fromEntries(Object.entries(answers).filter(([, { clean }]) => clean).map(([label, { clean }]) => [label, clean])), missing,
+    notes: [...missing.map(label => `${label} gave no usable answer.`),
+      ...Object.entries(answers).flatMap(([label, { notes }]) => notes.map(note => `${label}: ${note}`))] };
+  if (same === undefined) return { ...result, answers: Object.fromEntries(Object.entries(answers).map(([label, { findings }]) => [label,
+    findings.map(({ ref, severity, file: name, line, scope_ref, description }) => `${ref} ${severity} ${name ?? scope_ref.ref}${line ? `:${line}` : ''} ${description}`)])) };
+  return checked({ ...result, ...combine(answers, same, reviewers, schema.properties.severity.enum),
+    models: Object.fromEntries(Object.entries(answers).map(([label, { answered_by }]) => [label, answered_by])) });
+}
+
+// What a saved review says about its result, taken from the answers.
+function resultFields({ findings, clean, missing = [] }, header, completed_at) {
+  const { review_mode, lenses, reviewers } = reviewMethod(header);
   const refs = findings.map(({ ref }) => ref);
+  const agreed = findings.filter(({ agreement }) => !['solo', 'lens-domain-catch', 'dissent'].includes(agreement)).length;
   const severities = new Set(findings.map(({ severity }) => severity));
-  return { completed_at,
+  const posture = ({ checked, not_checked }, is, not) => [...checked.map(item => `${is}: ${item}`), ...not_checked.map(item => `${not}: ${item}`)];
+  const capability_degradations = [...new Set([...header.capability_degradations,
+    ...missing.map(label => `REVIEWER_MISSING: ${label} gave no usable answer`)])];
+  return { completed_at, capability_degradations,
     trust_summary: { review_mode, reviewers: { count: reviewers.length, labels: reviewers.map(({ label }) => label) },
-      lenses: { applied: lenses, detected: [] }, agreement: refs.length ? 'single' : 'clean',
+      lenses: { applied: lenses, detected: [] },
+      agreement: !refs.length ? 'clean' : reviewers.length === 1 ? 'single' : !agreed ? 'unique_findings' :
+        agreed === refs.length ? 'converged' : 'mixed',
       filtering: { hidden_count: 0, forced_show_count: 0 },
-      evidence_posture: [...(clean?.checked ?? []).map(item => `Checked: ${item}`),
-        ...(clean?.not_checked ?? []).map(item => `Not checked: ${item}`)],
-      capability_degradations: [...new Set(header.capability_degradations)] },
+      evidence_posture: reviewers.length === 1 ? clean ? posture(clean, 'Checked', 'Not checked') : [] :
+        Object.entries(clean).flatMap(([label, answer]) => posture(answer, `${label} checked`, `${label} did not check`)),
+      capability_degradations },
     decision_checkpoint: { required: false, interactive: false, reason_codes: [], recorded_at: completed_at },
     ...(refs.length ? { assurance_plan: { scope: header.review_scope.final_scope,
       criticality: severities.has('CRITICAL') ? 'high' : severities.has('MAJOR') ? 'medium' : 'low',
@@ -506,16 +733,16 @@ function resultFields({ findings, clean }, header, completed_at) {
   };
 }
 
-function finalize(header, parsed, completion, context, workspace_sha_end, guard) {
-  const { message_sha256 = parsed.message_sha256, warnings = [], ...audit } = completion;
-  if (message_sha256 !== parsed.message_sha256) throw new Error('completion does not match the parsed reviewer message');
+function finalize(header, result, completion, context, workspace_sha_end, guard) {
+  const { message_sha256 = result.message_sha256, warnings = [], ...audit } = completion;
+  if (message_sha256 !== result.message_sha256) throw new Error('completion does not match the parsed reviewer message');
   if (!Array.isArray(warnings)) throw new Error('warnings must be an array');
   const allWarnings = [...warnings, ...(guard.warning ? [`${guard.warning}: ${
-    (guard.changed_files.length ? guard.changed_files : guard.other_changed_files).join(', ')}`] : []), ...parsed.notes];
-  const candidate = project({ ...header, ...resultFields(parsed, header, new Date().toISOString()), ...audit, status: 'completed',
+    (guard.changed_files.length ? guard.changed_files : guard.other_changed_files).join(', ')}`] : []), ...result.notes];
+  const candidate = project({ ...header, ...resultFields(result, header, new Date().toISOString()), ...audit, status: 'completed',
     ...(workspace_sha_end ? { workspace_sha_end } : {}),
     ...(allWarnings.length ? { warnings: allWarnings } : {}),
-  }, parsed.findings, 'completed');
+  }, result.findings.map(({ reported_by, ...finding }) => finding), result.reported, result.models);
   if (audit.review_prompt_profile !== undefined) {
     if (!object(audit.review_prompt_profile)) throw new Error('review_prompt_profile must be an object');
     for (const field of ['lens', 'reviewer_count', 'thoroughness', 'direction_enabled', 'severity_model']) {
@@ -534,21 +761,31 @@ function main([command, ...args]) {
     const { context, ...binding } = readBinding(contextFile);
     const intent = readJson(intentFile);
     checkKeys(intent, intentFields, 'intent');
-    const { workspace_drift_policy = 'investigate', ...reviewIntent } = intent;
+    checkKeys(intent.method ?? {}, methodFields, 'method');
+    checkKeys(intent.session_context ?? {}, Object.keys(sessionParts), 'session_context');
+    const { workspace_drift_policy = 'investigate' } = intent;
     if (!['void', 'warn', 'investigate'].includes(workspace_drift_policy)) throw new Error('invalid workspace_drift_policy');
-    const header = prepare(reviewIntent, context);
-    const workspace = captureWorkspace(header);
+    const header = prepare(intent, context);
+    const since = intent.base === undefined ? undefined :
+      (runGit(context.target, 'rev-parse', '--verify', '--quiet', '--end-of-options', `${intent.base}^{commit}`).stdout ?? '').trim();
+    if (since === '') throw new Error(`base is not a commit here: ${intent.base}`);
+    const workspace = captureWorkspace(header, since);
+    const base = since ?? workspace.base;
     if (workspace.sha256) header.workspace_sha_start = workspace.sha256;
     if (workspace.kind === 'scoped-files') header.capability_degradations.push(`WORKSPACE_DRIFT_SCOPED: compared included_files only (${workspace.reason})`);
     if (workspace.kind === 'unavailable') header.capability_degradations.push(`WORKSPACE_DRIFT_UNVERIFIED: ${workspace.reason}`);
-    const dispatch_suffix = dispatchSuffix(header, readJson(schemaPath));
-    const { final_scope, scope_confirmation } = header.review_scope;
     const prepared = { ...binding, workspace, workspace_drift_policy, header };
-    const prepared_sha256 = digest(JSON.stringify(prepared));
+    const scratch = path.dirname(path.resolve(preparedFile));
+    const prompt = reviewPrompt(header, intent, base, path.join(scratch, 'review-changes.diff'));
+    const outside = outsideRequests(header, intent, workspace, base, scratch);
     writeJson(preparedFile, prepared);
-    console.log(JSON.stringify({ announcement: { final_scope, proposal_id: scope_confirmation.proposal_id,
-      method: scope_confirmation.resolved_method.display }, prepared_sha256,
-      workspace_guard: { kind: workspace.kind, reason: workspace.reason }, dispatch_suffix }));
+    fs.writeFileSync(path.join(scratch, 'review-prompt.md'), prompt, { mode: 0o600 });
+    const { reviewers } = reviewMethod(header);
+    console.log(JSON.stringify({ id: header.id, prepared_sha256: digest(JSON.stringify(prepared)), announcement: announce(header),
+      workspace_guard: { kind: workspace.kind, reason: workspace.reason },
+      ...(reviewers.length > 1 || outside.requests ?
+        { reviewers: reviewers.map(({ label, lens }, index) => ({ label, lens, ...outside.requests?.[index] })) } : {}),
+      ...(outside.requests ? { sent_files: outside.sent_files } : {}) }));
     return;
   }
   if ((command === 'parse' && args.length === 4) || (command === 'stage' && [5, 6].includes(args.length))) {
@@ -562,9 +799,10 @@ function main([command, ...args]) {
     const { sha256, guard: workspace_guard } = compareWorkspace(workspace, context.target, workspace_drift_policy);
     const completion = args.length === 6 ? readJson(args[4]) : {};
     checkKeys(completion, completionFields, 'completion');
-    const parsed = parseMessage(messageFile, prepared, context, readJson(schemaPath));
-    if (command === 'stage') writeJson(args.at(-1), finalize(header, parsed, completion, context, sha256, workspace_guard));
-    console.log(JSON.stringify({ ...parsed, workspace_guard }));
+    const { reported, models, missing, ...result } = readResult(messageFile, prepared, context, readJson(schemaPath));
+    if (command === 'stage' && !reported) throw new Error('same is missing: list the findings that describe one problem, or [] for none');
+    if (command === 'stage') writeJson(args.at(-1), finalize(header, { ...result, reported, models, missing }, completion, context, sha256, workspace_guard));
+    console.log(JSON.stringify({ ...result, workspace_guard }));
     return;
   }
   throw new Error('usage: stage-native-solo-review.mjs prepare CONTEXT INTENT PREPARED | parse CONTEXT PREPARED PREPARED_SHA256 MESSAGE | stage CONTEXT PREPARED PREPARED_SHA256 MESSAGE [COMPLETION] CANDIDATE');
