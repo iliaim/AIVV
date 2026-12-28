@@ -15,31 +15,29 @@ runtime authority. Node is required for canonical storage resolution and writes.
 - **File reads:** active records use shared storage `list`/`read` commands with cached context and completed import visibility; native reads inspect source files and explicit historical inputs.
 - **State/calibration writes:** build candidates in private invocation scratch, validate them, then publish through the shared storage mutation helper under the target operation lock. No direct host writes to active state.
 - **Source edits:** host write primitives retain existing write-intent and verification gates.
-- **Shell/Git:** host shell primitives retain existing workspace snapshots and fingerprint semantics.
+- **Shell/Git:** Git runs in the host's shell. For a review, `tools/stage-native-solo-review.mjs` compares the project files before and after.
 - **Hashing:** `git hash-object --stdin --no-filters` computes existing SHA-1 finding fingerprints; storage identity is a distinct SHA-256 namespace.
 - **Schema validation:** shipped schemas and pre-write validators remain authoritative; storage import is not schema or remediation authorization.
 
 State formats remain compatible. Legacy host-specific session histories are read-only; import is explicit and copies/verifies originals rather than renaming them or writing migration markers. See state-maintenance.md.
 
-This file is shipped with AIVV and is referenced by shared methodology and host-adapter guidance. It MUST be present in every shipped AIVV package — declared in the plugin manifest and verified by the clean-package validator.
+Every AIVV package contains this file. The preflight in `.aivv/runtime-root.mjs` stops when it is missing.
 
 ---
 
 ## Capability Flags
 
-Every platform adapter declares these capability flags. The canonical capability
-status vocabulary is `available`, `conditional`, `partial`, `degraded`,
-`unsupported`, and `unverified`. Every adapter, persisted metadata schema, and
-consumer of a capability status MUST use exactly this vocabulary:
+These flags name what AIVV needs from a host. A host adapter lists them with one of the
+words below when its host needs a remark. Without such a list, look at the tools you have.
 
 | Status | Meaning |
 |---|---|
-| `available` | The capability is present and satisfies the stated contract. |
-| `conditional` | The capability is usable only after a documented preflight or under explicit host conditions. |
-| `partial` | The core capability is present, but a stated guarantee or coverage boundary is missing; consumers must apply the documented guard. |
-| `degraded` | The capability is currently usable only through a weaker, user-visible fallback. |
-| `unsupported` | The host cannot provide the capability. |
-| `unverified` | The host may provide the capability, but the adapter has not established it with the required evidence. |
+| `available` | The host can do it. |
+| `conditional` | It can after a check that the adapter describes, or under conditions that it names. |
+| `partial` | It can, but one guarantee is missing. Apply the guard that the adapter names. |
+| `degraded` | It can only in a weaker way that the user is told about. |
+| `unsupported` | It cannot. |
+| `unverified` | It may, but nobody has checked. |
 
 | Flag | Meaning | Required for |
 |---|---|---|
@@ -51,7 +49,7 @@ consumer of a capability status MUST use exactly this vocabulary:
 | `can_read_tool_history` | Host exposes files read/edited/searched during the session. | Accurate Files Touched extraction. |
 | `can_enforce_readonly` | Host can technically restrict reviewer/investigator writes. | Strong read-only claim. |
 | `can_write_project_state` | Compatibility capability name: host can create/update resolved external state/calibration through the shared helper; no consuming-project state writes. | Review logs, fix logs, calibration. |
-| `can_invoke_peer_skill` | Host can invoke peer skill in either direction — `/aivv` → `/aivv-fix` forward chain at Step 8 AND `/aivv-fix` → `/aivv` reverse chain at Step 6.5. When `unavailable`, forward chain halts at Step 8; reverse chain halts at Step 6.5 with `capability_degradations: ["outer_loop_reverse_chain_unavailable"]` and a manual-resume banner. | Bidirectional cross-skill auto-chain. |
+| `can_invoke_peer_skill` | Host can invoke peer skill in either direction — `/aivv` → `/aivv-fix` forward chain at Step 8 AND `/aivv-fix` → `/aivv` reverse chain at Step 6.5. When `unsupported`, forward chain halts at Step 8; reverse chain halts at Step 6.5 with `capability_degradations: ["outer_loop_reverse_chain_unavailable"]` and a manual-resume banner. | Bidirectional cross-skill auto-chain. |
 | `can_resolve_skill_assets` | Host has a reliable way to locate bundled AIVV files. | Lenses, schemas, scripts, prompt references. |
 | `can_emit_runtime_probe_scaffolds` (B3+) | Host can write reviewable Playwright probe specs and a manifest under `<target>/.aivv/runtime-probes/<review-id>/`. | Default `--runtime`/`--emit-runtime-probes` path. AIVV prepares artifacts; the target project or user runs them. |
 | `can_ingest_runtime_results` (B3+) | Host can read user-run Playwright JSON reporter output and update the matching review log. | `--ingest-runtime-results <path>` and `tools/runtime-evidence.mjs ingest`; validates review id, finding fingerprint, probe id, assertion polarity, retries/flakes, and timestamps before write. |
@@ -59,21 +57,21 @@ consumer of a capability status MUST use exactly this vocabulary:
 | `can_persist_screenshot_artifacts` (host-adapter optional) | Host supports writing PNG screenshot files to `<target>/.aivv/visual-baselines/`. | Optional screenshot-baseline support for host adapters. Silent baseline overwrite remains forbidden. |
 | `can_receive_remediation_request` (Action Inbox optional) | Host can claim a queued, local typed remediation request and continue through `/aivv-fix`'s normal gates. It does not mean the host can be woken or can execute browser-supplied commands. | Opt-in `/aivv-view --inbox` handoff. |
 
-If a capability is unavailable, the runtime must either stop or record a degradation. It must not silently emulate independence with a same-agent pass.
+If a capability that a review needs is missing, stop or record a degradation. Never let the session review its own work and call that independent.
 
 ---
 
 ## Review Modes
 
-| Mode | Requirements | Confidence label |
+| Mode | Who reviews | What it is worth |
 |---|---|---|
-| `cold_single_review` | `can_spawn_cold_agents` + `can_isolate_reviewer_context` | Single cold reviewer advisory. |
-| `cold_multi_review` | `cold_single_review` + `can_hide_peer_outputs_until_synthesis` for each reviewer | Correlated multi-reviewer advisory with consensus classification. |
-| `cold_multi_model` | Provider-backed multi-model dispatch with explicit provider attribution, reviewer evidence packets, and degradation recording for provider failures or fallback reviewers. | Cross-provider or same-provider advisory, depending on `agreement_diversity`; not equivalent to native cold subagent consensus. |
-| `same_agent_review` | Active agent reviews its own session context | Degraded advisory self-review; not cold-spawned; no independence claim. |
-| `evidence_only_review` | Session context unavailable; review uses file/diff/idea evidence only | Degraded artifact review. |
+| `cold_single_review` | One separate reviewer that cannot see the conversation. Needs `can_spawn_cold_agents` and `can_isolate_reviewer_context`. | One independent opinion. |
+| `cold_multi_review` | Several of them, none of which sees the answer of another before all are done. Needs `can_hide_peer_outputs_until_synthesis` too. | Several opinions. If they come from one model, they tend to share its mistakes. |
+| `cold_multi_model` | At least one reviewer of another provider, which sees only what is sent to it. The record names the provider of each. | Opinions of more than one model, if more than one provider answered. |
+| `same_agent_review` | The session itself. | A self-check. Not independent. |
+| `evidence_only_review` | A reviewer that gets files, a diff or an idea, but nothing about the session. | An opinion on that material only. |
 
-Sequential self-review in the active agent is never equivalent to `cold_multi_review`, even if repeated multiple times with different prompts.
+A session that reviews its own work several times is still `same_agent_review`.
 
 ---
 
@@ -81,79 +79,49 @@ Sequential self-review in the active agent is never equivalent to `cold_multi_re
 
 ### `SessionContext`
 
-Required fields:
-- `goals`
-- `decisions`
-- `files_touched`
-- `approaches`
-- `problems`
-- `tradeoffs`
-- `current_state`
-- `unavailable_fields`
-
-`unavailable_fields` is mandatory. Hosts must mark missing conversation or
-tool-history categories explicitly. The canonical category fields are `goals`,
-`decisions`, `files_touched`, `approaches`, `problems`, `tradeoffs`, and
-`current_state`. A non-empty field is `observed`; an available empty field is
-`none`; an absent or explicitly unavailable field is `unavailable`. Do not
-represent a missing field as an empty array unless the selected context was
-actually available and the extraction found no evidence.
-
-For each of the seven categories, the orchestrator records one extraction status
-(`observed`, `none`, or `unavailable`) during a single bounded pass. After scope
-resolution, it filters observed values to the resolved material boundary before
-building the reviewer packet. `unavailable_fields` lists categories marked
-unavailable; it does not include categories intentionally removed by scope
-narrowing.
+What a reviewer is told about the conversation: `goals`, `decisions`, `files_touched`,
+`approaches`, `problems`, `tradeoffs` and `current_state`. Each is a text or a list of
+texts. An empty one says that there was nothing. One that is left out is not known, and the
+reviewer is told so. Collect them in one pass and leave out what is not under review.
 
 ### `ReviewRequest`
 
-Required fields:
-- `review_scope`: confirmed subject, goal, evidence boundaries, and review approach the reviewer should inspect
-- `state_target`: project directory whose private external store receives AIVV state
-- `subject`: session, file, idea, plan, or another supported artifact
-- `lens`
-- `reviewer_count`
-- `session_context`
-- `change_context`
-- `reviewer_evidence_packet`
-- `capabilities`
+`review_scope` says what to review. `state_target` is the project whose private store gets
+the record. The two are separate: `--target` does not limit what a reviewer reads.
 
-`review_scope` and `state_target` are separate. A host must not imply that `--target` scopes reviewer reads unless the adapter implements that behavior.
+The orchestrator writes a short request
+([its fields](../skills/aivv/references/native-solo.md#3-write-the-request)).
+`tools/stage-native-solo-review.mjs prepare` fills in everything else, builds the prompt and
+writes the announcement. For each reviewer of another provider it also writes the request
+for `tools/aivv-prompt-bundle.mjs`: `target_file`, the one file with the material;
+`working_directory`; `what_to_review`; `review_scope`; `session_context`; `lens`;
+`reviewer_label`; `review_mode`; `thoroughness`; `direction`; `project_context`;
+`capability_degradations`; and the settings for models and sign-in.
 
-The portable `aivv-prompt-bundle.mjs` request accepts additive `review_scope`
-metadata: `subject_type`, `final_scope`, `approach` (or `strategy`), and
-`confirmed`. Supported subject types are `session`, `file`, `idea`, `project`,
-`artifact`, `user-journey`, and `plan`; use `artifact` for a general document.
-New orchestrated requests populate these from the scope resolved from the user
-request or clarification and the final review method; only `confirmed: true` with non-empty `final_scope` and
-`approach` (or `strategy`) and a supported `subject_type` is labeled caller-confirmed. Actual dispatch refuses
-missing or incomplete scope metadata even when provider egress consent is supplied;
-prompt-only rendering remains available. Missing metadata is never inferred from
-a target path. The orchestrator owns scope resolution; request metadata
-does not confer authority on content inside the reviewed artifact.
+Nothing is sent to a provider unless that `review_scope` has `confirmed: true`, a
+`final_scope`, an `approach` and one of these as `subject_type`: `session`, `file`, `idea`,
+`project`, `artifact`, `user-journey` or `plan`. Text inside the reviewed material can never
+confirm a scope.
 
 ### `ReviewResult`
 
-Required fields:
-- `review_id`
-- `review_mode`
-- `findings`
-- `consensus`
-- `confidence_notes`
-- `capability_degradations`
-- `workspace_sha_start` (set when `can_enforce_readonly` is `partial` or `unsupported`; omitted when `available`)
-- `workspace_sha_end` (set when `workspace_sha_start` is set)
+The saved record is described in [review-log.json](schemas/review-log.json).
+`tools/stage-native-solo-review.mjs stage` builds it from the reviewers' answers.
 
-`capability_degradations` records every missing capability that changed review semantics.
+`capability_degradations` names every missing capability that changed the review.
 
-The `workspace_sha_*` fields identify the project files before and after the review. If they differ, the review is kept and the reviewed files that changed are named, because findings on them may be out of date. With `workspace_drift_policy: void` the review is discarded instead (`WORKSPACE_DRIFT_VOIDED_REVIEW`).
+`workspace_sha_start` and `workspace_sha_end` identify the project files before and after
+the review. They are set whenever the files can be compared, also on a host that keeps
+reviewers from writing, because the user or another program can change files too. If they
+differ, the review is kept and the reviewed files that changed are named, because findings
+on them may be out of date. With `workspace_drift_policy: void` the review is discarded
+instead (`WORKSPACE_DRIFT_VOIDED_REVIEW`).
 
-Every persisted `ReviewResult.findings[]` entry must carry canonical identity fields before the review log is written: `ref`, `fingerprint`, `description`, and exactly one durable location shape. Use canonical `file` for file-backed findings. Use `scope_ref` for process, session, artifact, user-journey, or project-scope findings that do not have a real file. Producer-side aliases such as `summary`, `title`, `file_path`, and reviewer-local ids may be preserved as extensions, but they do not replace the canonical fields. New schema-version-2 review logs missing `fingerprint`, missing both `file` and `scope_ref`, or carrying both `file` and `scope_ref` are malformed because downstream wont-fix, recurrence, and fix-resolution joins depend on one deterministic location identifier.
+Every persisted `findings[]` entry must carry canonical identity fields before the review log is written: `ref`, `fingerprint`, `description`, and exactly one durable location shape. Use canonical `file` for file-backed findings. Use `scope_ref` for process, session, artifact, user-journey, or project-scope findings that do not have a real file. New schema-version-2 review logs missing `fingerprint`, missing both `file` and `scope_ref`, or carrying both `file` and `scope_ref` are malformed because downstream wont-fix, recurrence, and fix-resolution joins depend on one deterministic location identifier.
 
 ### Modern Finding Profile And Scoped Findings
 
-New AIVV writes MAY emit `quality_profile: "modern"` on finding envelopes and review-log findings. Modern findings MUST include `evidence`, `impact`, `severity_rationale`, `recommended_next_step`, and `verification_path`.
+New reviews have `quality_profile: "modern"` on every finding. Modern findings MUST include `evidence`, `impact`, `severity_rationale`, `recommended_next_step`, and `verification_path`.
 
 Non-file findings use `scope_ref` instead of fake file paths:
 
@@ -211,11 +179,11 @@ When `FixSession.source == "review_id"`, carry the exact `source_review_relative
 
 | Operation | Purpose | Implementation |
 |---|---|---|
-| `read_session_context()` | Produces `SessionContext`; marks unavailable fields explicitly. | Agent reasoning over conversation context. |
-| `gather_change_context(request)` | Reads git diff, file content, or quoted idea evidence. | Host's read + shell primitives. |
+| `read_session_context()` | Produces `SessionContext`; leaves out what cannot be known. | Agent reasoning over conversation context. |
+| `gather_change_context(request)` | Finds the changed files and their diff. | For `/aivv`, `tools/stage-native-solo-review.mjs prepare`. Otherwise the host's read + shell primitives. |
 | `resolve_asset(path)` | Locates `.aivv` docs, lenses, schemas, scripts, and prompt references. | Host's read primitive against shipped paths. |
 | check_capability(flag) | Reports one canonical capability status before dispatch. Capability checks include host-specific discovery and preflight; a deferred tool not yet exposed is not evidence of unsupported. | Adapter-internal lookup plus the active host adapter's dispatch discovery before fallback. |
-| `build_reviewer_evidence_packet(request)` | Produces the exact prompt/evidence packet sent to reviewers. | Agent constructs in context. |
+| `build_reviewer_evidence_packet(request)` | Produces the exact prompt for the reviewers. | `tools/stage-native-solo-review.mjs prepare`; for another provider, `tools/aivv-prompt-bundle.mjs`. |
 | `spawn_reviewers(request)` | Runs the shared reviewer role with the isolation declared by the active host adapter. | Use the host adapter's verified agent-dispatch surface. |
 | `spawn_investigator(batch)` | Runs investigator role prompt or records same-agent degradation. | Same as `spawn_reviewers`. |
 | `close_consumed_subagents(handles)` | Closes AIVV-owned subagent handles after their outputs are consumed, and performs best-effort pre-spawn cleanup of visible completed AIVV-owned handles from interrupted prior invocations when the host exposes lifecycle primitives. Cleanup failures are warnings; they do not discard already-consumed output or invalidate review/fix state. If the next immediate step requires targeted interactive follow-up with the same subagent, the orchestrator leaves `output_consumed: false` until that follow-up is complete and records the reason in user-visible output or state warnings. | Host lifecycle primitive when available; no-op with warning when unavailable. Concrete host tool mappings live in platform adapter docs, not in this host-neutral contract. |
@@ -223,7 +191,7 @@ When `FixSession.source == "review_id"`, carry the exact `source_review_relative
 | `apply_fix(plan)` | Applies fixes through the host's edit mechanism. | Use the host adapter's declared source-edit operation. |
 | `handoff_to_fix(review_result)` | Invokes or continues the fix workflow, preferably via `review_id`. | Cross-skill invocation via host's peer-skill mechanism + durable `--review-id=<id>` argument. |
 | `claim_remediation_request(request_id, target)` | Atomically claims a queued local Action Inbox request only when its canonical state directory, target repository, current Git revision, and workspace-state snapshot still match. Claiming does not apply a fix or bypass triage, investigation, write-intent, or verification gates. | Use the `AIVV_ROOT` already pinned and preflighted for this invocation, then run `node "$AIVV_ROOT/tools/aivv-action-inbox.mjs" claim --request-id <uuid> --state-dir <state_dir> --storage-context <storage_context_file> --target <target>`; never use a target-relative `tools/` path. Then invoke `/aivv-fix --action-request=<uuid> --target=<target>`. |
-| `capture_workspace_state()` | Returns a stable comparable string of workspace state. Used by SHA-snapshot guard when `can_enforce_readonly` is `partial`/`unsupported`. (Operation renamed from `snapshot_workspace_sha`; field names retained for backward-compat.) | Shell capture of `( cd '<target>' && git --no-optional-locks -c core.fsmonitor=false status --porcelain=v1 -z; echo ''; git --no-optional-locks -c core.fsmonitor=false diff --no-color --no-ext-diff --no-textconv HEAD )`. String comparison detects drift. |
+| `capture_workspace_state()` | Notices files that change while a review runs. | `tools/stage-native-solo-review.mjs`: `prepare` takes the first look, `parse` and `stage` compare. |
 | `compute_fingerprint(location, description)` | Produces a deterministic identifier for wont-fix dedup, recurrence joins, and review/fix handoff. | For file-backed findings, hash `<normalized_file>:<lowercased_description>`. For scoped findings, hash `<scope_ref.kind>:<scope_ref.ref>:<lowercased_description>`. Use the safe stdin forms in "Canonical Fingerprint Formula" (a quoted Bash heredoc or a single-quoted PowerShell string) into `git hash-object --stdin --no-filters` so finding text is never shell-parsed. SHA-1 hex. Legacy SHA-256 fingerprints remain historical until explicit import; never rewrite the project original. |
 | `schema_gate(route)` | Halts only when state required by the current route exceeds the supported max; warns and continues for unrelated historical state. | Agent reads state file headers, parses `schema_version`, emits `STATE_SCHEMA_NEWER_HISTORICAL` for unselected newer state, and halts with route-specific errors such as `REVIEW_SCHEMA_NEWER` only when the selected artifact must be read. |
 

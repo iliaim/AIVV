@@ -88,7 +88,7 @@ The investigator must prove or disprove each reason with file/grep evidence.
 
 ### Host adapter mapping
 
-Shared operations are the same as `/aivv`: see Host notes in `$AIVV_ROOT/skills/aivv/SKILL.md`, Adapter Operations in `$AIVV_ROOT/.aivv/runtime-contract.md`, and the active host's adapter under `$AIVV_ROOT/.aivv/platform-adapters/`. Additional `/aivv-fix`-specific operations:
+Shared operations are the same as `/aivv`: see Adapter Operations in `$AIVV_ROOT/.aivv/runtime-contract.md` and the active host's adapter under `$AIVV_ROOT/.aivv/platform-adapters/`. Additional `/aivv-fix`-specific operations:
 
 <!-- CLAUDE-CODE-SPECIFIC: the table below names Claude Code tool surfaces (Agent / subagent_type) explicitly; Codex and Antigravity columns map to their native equivalents. -->
 
