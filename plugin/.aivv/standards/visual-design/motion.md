@@ -202,7 +202,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 **Rationale**: Indeterminate loading (spinner) hides indefinite wait. Determinate progress (progress bar / percentage) is more informative when duration is knowable. Skeleton screens are best for content-shaped loads (list / card placeholders).
 **Source**: Material Design 3 motion — https://m3.material.io/styles/motion/overview
 
-**The rule**: choose loading affordance based on what's loading: spinner for indeterminate < 5s; progress bar for determinate / longer; skeleton for content with known shape.
+**The rule**: choose loading affordance based on what's loading: spinner when the duration is unknown; progress bar when progress can be measured; skeleton for content with known shape. For the time limits cite UX-009 (`ui-ux/state-handling.md`).
 
 **Code patterns to flag**:
 - Spinner used for a content-list load (skeleton would be more informative)

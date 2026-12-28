@@ -248,4 +248,3 @@ function DataGrid({ rows }) {
 - **UX-025** (`ui-ux/data-performance.md`) — "Load more" over pure infinite scroll for task-oriented lists; complementary pagination pattern for cases where numbered pagination is not the right fit.
 - **UX-026** (`ui-ux/data-performance.md`) — responsive tables use overflow container / card layout / priority columns; pairs with UX-037..039 for mobile table rendering.
 - **IS-018** (`interaction-states/async-lists.md`) — pagination must preserve scroll position on back-nav; the scroll half of UX-022.
-- **HEU-LUX-millers** + **HEU-LUX-chunking** (`ux-heuristics/laws-of-ux/memory-cognition.md`) — Miller's Law (7±2 working-memory chunks) and chunking; rationale for paginating long lists.

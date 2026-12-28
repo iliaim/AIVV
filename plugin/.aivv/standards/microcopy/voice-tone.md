@@ -69,6 +69,7 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-001..005).
 
 **Code patterns to flag**:
 - "You entered an invalid email"
+- "You forgot to enter your name"
 - "You did something wrong"
 - "Your file is corrupt" (when the system is the one that detects the corruption — re-read flag is fine; "your file" framing is not)
 

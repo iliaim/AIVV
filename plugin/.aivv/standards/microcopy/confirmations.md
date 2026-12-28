@@ -8,7 +8,7 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-026..029).
 **Rationale**: A confirmation is the last guard before data is lost for good, which is why this is CRITICAL. "Are you sure?" gives the user nothing to check.
 **Source**: https://www.nngroup.com/articles/confirmation-dialog/ ("A confirmation dialog must restate the user's request and explain what the computer is about to do"), https://developer.apple.com/design/human-interface-guidelines/alerts
 
-**The rule**: Destructive confirmations include (a) the specific object affected (named, not "this"), (b) the consequence (irreversible? affects others?), (c) a button labeled with the destructive verb + object (per MC-007).
+**The rule**: Destructive confirmations include (a) the specific object affected (named, not "this") and (b) the consequence (irreversible? affects others?). For the button label cite MC-007 (`buttons-ctas.md`).
 
 **Code patterns to flag**:
 - `<Dialog>Are you sure?</Dialog>` (no object, no consequence)

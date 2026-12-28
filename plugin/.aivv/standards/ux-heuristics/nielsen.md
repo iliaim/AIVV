@@ -89,11 +89,10 @@ Part of [.aivv/standards/ux-heuristics/](README.md).
 **Rationale**: Recovering from an error is more expensive than preventing it. Inputs that cannot be invalid (constrained widgets, sensible defaults, clear pre-conditions) eliminate whole classes of error states. Confirmation dialogs are a last-resort prevention; better to make the error impossible.
 **Source**: https://www.nngroup.com/articles/slips/
 
-**The rule**: design inputs and flows so the easy path is the correct path. Use constrained inputs (date pickers vs. free text, dropdowns vs. typed enums) where a valid set is finite. Apply guard-rails before commit (format-tolerant inputs, server-side echo).
+**The rule**: design inputs and flows so the easy path is the correct path. Use constrained inputs (date pickers vs. free text, dropdowns vs. typed enums) where a valid set is finite. Apply guard-rails before commit (format-tolerant inputs, server-side echo). For destructive actions cite UX-012 (`ui-ux/feedback-confirmation.md`).
 
 **Code patterns to flag**:
 - Free-text `<input>` for a finite-set field (country, state, currency, status enum)
-- Dangerous mutations (account deletion, irreversible payment) without typed-confirm gate
 - Input fields without `pattern` / `min` / `max` / `step` constraints when the domain has them
 
 **Correct pattern**: typed dropdown for enums; submit stays enabled and says what is missing; "Type ACME to confirm" for high-stakes deletes.

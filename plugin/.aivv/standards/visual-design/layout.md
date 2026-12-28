@@ -111,7 +111,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 - `@media (max-width: 767px) { /* mobile */ }` (desktop-first)
 - Mixed `min-width` and `max-width` queries in the same stylesheet without rationale
 
-**Correct pattern**: `@media (min-width: 768px) { /* tablet+ */ }`, `@media (min-width: 1024px) { /* desktop+ */ }`.
+**Correct pattern**: `@media (min-width: 48em) { /* tablet+ */ }`, `@media (min-width: 64em) { /* desktop+ */ }`.
 
 **Quick-fix hint**: max-width media queries — verify intent (mobile-first inversion?).
 

@@ -10,6 +10,6 @@ Same rule as [MC-006](../microcopy/buttons-ctas.md), and [MC-029](../microcopy/c
 
 ---
 
-### UX-021: Error microcopy uses plain language, not codes or "hostile" wording (see MC-017, UX-028)
+### UX-021: Error microcopy uses plain language, not codes or "hostile" wording (see MC-017, MC-004, UX-028)
 
-Covered by [MC-017](../microcopy/errors.md) (codes and stack traces) and [UX-028](progressive-enhancement.md) (wording); use and cite those.
+Covered by [MC-017](../microcopy/errors.md) (codes and stack traces), [MC-004](../microcopy/voice-tone.md) (blame) and [UX-028](progressive-enhancement.md) (other wording); use and cite those.

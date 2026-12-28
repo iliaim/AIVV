@@ -79,15 +79,15 @@ Same rule as [UX-003](../ui-ux/forms.md); use and cite that one.
 ### IS-012: Autofocus must be used sparingly
 
 **Severity**: MINOR
-**Rationale**: Autofocus moves focus without user request, breaking screen-reader linear-read context and surprising keyboard users. Only acceptable on dedicated single-purpose surfaces (login page, search page).
+**Rationale**: Autofocus moves focus without user request, breaking screen-reader linear-read context and surprising keyboard users.
 **Source**: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/autofocus
 
 **The rule**: on page load, autofocus only where the page's sole purpose is one input (login, search). In a modal dialog focus has to start somewhere, and `autofocus` is a good way to say where (A11Y-049 in `accessibility/aria/apg-widgets.md`).
 
 **Code patterns to flag**:
-- `<input autoFocus>` on the first field of a multi-field form
+- `<input autoFocus>` on the first field of a multi-field form that is not in a dialog
 - Pages autofocusing inputs that aren't the page's sole purpose
 
-**Correct pattern**: autofocus only on single-input surfaces; otherwise, leave focus to the user.
+**Correct pattern**: autofocus on single-input pages and in dialogs; elsewhere, leave focus to the user.
 
 **Quick-fix hint**: a screen-reader user lands on this page. Does autofocus help or disrupt?

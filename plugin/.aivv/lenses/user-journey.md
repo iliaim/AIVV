@@ -13,7 +13,7 @@ runtime_driver: optional (cognitive walkthrough is static; B3 runtime evidence a
 
 The `user-journey` lens audits the **spec-against-user-need** layer — whether a **zero-knowledge user can succeed at the task the feature exists to enable** — not whether the implementation matches the acceptance criteria. Code-matches-ACs review is the `code` lens. AC-frame-matches-user-need (and evidence-selection-matches-user-perceptibility) review is THIS lens.
 
-**Load-bearing distinction from `ux`:** the `ux` lens audits the surface a user encounters assuming the user is already on it (microcopy, state completeness, heuristic conformance). The `user-journey` lens audits the *journey* — *will a user who doesn't know this feature exists discover it, activate it, perceive that activation succeeded, and complete the underlying task without external instruction?* Both lenses intentionally overlap at the discoverability boundary; consensus synthesis at `/aivv` Step 6 deduplicates by fingerprint.
+**Load-bearing distinction from `ux`:** the `ux` lens audits the surface a user encounters assuming the user is already on it (microcopy, state completeness, heuristic conformance). The `user-journey` lens audits the *journey* — *will a user who doesn't know this feature exists discover it, activate it, perceive that activation succeeded, and complete the underlying task without external instruction?* Both lenses intentionally overlap at the discoverability boundary; [De-duplication](../../skills/aivv-fix/references/finding-collection.md#de-duplication) decides which findings are merged.
 
 This lens supports two modes:
 

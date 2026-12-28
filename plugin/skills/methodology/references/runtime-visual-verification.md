@@ -24,7 +24,7 @@ This is especially important when the session context claims something "passes" 
 - Diff adds/modifies form handling, validation, state rendering, or navigation
 
 **Topic-based triggers** (apply when session context matches, even if the diff is backend-only or absent):
-- Session topic involves **error handling, error messages, or user-facing error UX** — consult UX-005, UX-013, UX-028, UX-029, UX-036, A11Y-035 at minimum
+- Session topic involves **error handling, error messages, or user-facing error UX** — consult UX-005, UX-013, UX-028, UX-029, UX-036, MC-004, MC-017, A11Y-035 at minimum
 - Session topic involves **notifications, toasts, snackbars, or alert systems** — consult UX-013, A11Y-028, A11Y-035
 - Session topic involves **form validation or input error states** — consult UX-004, UX-005, UX-028, UX-036, A11Y-012, A11Y-013
 - Session topic involves **e-commerce checkout, payment forms, or cart abandonment** — consult UX-030 through UX-036 + A11Y-061 (cc-* token enumeration authority)

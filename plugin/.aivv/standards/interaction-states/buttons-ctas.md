@@ -12,7 +12,6 @@ Part of [.aivv/standards/interaction-states/](README.md) (IS-001..005).
 
 **Code patterns to flag**:
 - `<button onClick={async () => { await save(); }}>` with no `disabled={loading}` or pending visual
-- Form submission that fires async without disabling submit
 - Buttons with an `isLoading` / `pending` prop wired but no UI consuming it
 
 **Correct pattern**: `<button disabled={loading}>{loading && <Spinner aria-hidden="true" />} {loading ? "Saving…" : "Save"}</button>` (or framework equivalent). A button that shows only a spinner loses its accessible name.

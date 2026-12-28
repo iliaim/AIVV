@@ -27,18 +27,17 @@ Part of [.aivv/standards/ui-ux/](README.md) (UX-027..029).
 
 ---
 
-### UX-028: Error wording: plain, short and without blame
+### UX-028: Error wording: plain and short
 
 **Severity**: POLISH
-**Rationale**: Any wording works that says what happened and what to do next without blaming the reader.
+**Rationale**: Any wording works that says what happened and what to do next.
 **Source**: https://design-system.service.gov.uk/components/error-message/, https://www.nngroup.com/articles/error-message-guidelines/
 **See also**: UX-005 (`forms.md`, what the message must contain)
 
-**The rule**: "We couldn't save your changes. Try again." and "Your changes didn't save. Try again." are both fine; do not report an opening such as "Could not" or "Failed to". Leave out "please": GOV.UK says it implies a choice. Do not blame the user. Do not write in capitals.
+**The rule**: "We couldn't save your changes. Try again." and "Your changes didn't save. Try again." are both fine; do not report an opening such as "Could not" or "Failed to". Leave out "please": GOV.UK says it implies a choice. Do not write in capitals. For wording that blames the user cite MC-004 (`microcopy/voice-tone.md`).
 
 **Code patterns to flag**:
 - "Please try again", "Please check"
-- "You forgot to…", "You did it wrong"
 - Error text in all capitals
 
 **Quick-fix hint**: Read the message as someone who is already annoyed.

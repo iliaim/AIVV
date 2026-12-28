@@ -35,7 +35,7 @@ Same rule as [UX-015](../ui-ux/navigation.md); use and cite that one.
 **The rule**: external links visually marked (icon, "External" label) and announced to assistive tech (visually hidden text). If opening in a new tab, communicate that.
 
 **Code patterns to flag**:
-- `<a href="https://other-domain.com">` with no external indicator
+- `<a href="https://example.com">` with no external indicator
 - `target="_blank"` without indication ("opens in new tab")
 
 **Correct pattern**: `<a href={url} target="_blank">Billing docs<span className="sr-only"> (opens in new tab)</span> <ExternalIcon aria-hidden="true" /></a>`. An `aria-label` would replace the link text.

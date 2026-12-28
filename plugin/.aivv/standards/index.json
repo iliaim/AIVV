@@ -1898,28 +1898,28 @@
       "rule_id": "IS-002",
       "title": "Async-action button must clear loading state in `finally`",
       "file": ".aivv/standards/interaction-states/buttons-ctas.md",
-      "line": 26,
+      "line": 25,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-003",
       "title": "Disabled buttons must communicate why",
       "file": ".aivv/standards/interaction-states/buttons-ctas.md",
-      "line": 45,
+      "line": 44,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-004",
       "title": "Destructive button must require explicit confirmation (see UX-012)",
       "file": ".aivv/standards/interaction-states/buttons-ctas.md",
-      "line": 64,
+      "line": 63,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-005",
       "title": "Focus state must be visible on all interactive controls",
       "file": ".aivv/standards/interaction-states/buttons-ctas.md",
-      "line": 70,
+      "line": 69,
       "family": "interaction-states"
     },
     {
@@ -2318,7 +2318,7 @@
       "rule_id": "MC-005",
       "title": "Match the product's established voice consistently across surfaces",
       "file": ".aivv/standards/microcopy/voice-tone.md",
-      "line": 81,
+      "line": 82,
       "family": "microcopy"
     },
     {
@@ -2680,7 +2680,7 @@
     },
     {
       "rule_id": "UX-028",
-      "title": "Error wording: plain, short and without blame",
+      "title": "Error wording: plain and short",
       "file": ".aivv/standards/ui-ux/progressive-enhancement.md",
       "line": 30,
       "family": "ui-ux"
@@ -2689,7 +2689,7 @@
       "rule_id": "UX-029",
       "title": "Retry failed reads; retry a write only when repeating it is safe",
       "file": ".aivv/standards/ui-ux/progressive-enhancement.md",
-      "line": 48,
+      "line": 47,
       "family": "ui-ux"
     },
     {
@@ -2813,7 +2813,7 @@
     },
     {
       "rule_id": "UX-021",
-      "title": "Error microcopy uses plain language, not codes or \"hostile\" wording (see MC-017, UX-028)",
+      "title": "Error microcopy uses plain language, not codes or \"hostile\" wording (see MC-017, MC-004, UX-028)",
       "file": ".aivv/standards/ui-ux/ux-microcopy.md",
       "line": 13,
       "family": "ui-ux"
@@ -3165,35 +3165,35 @@
       "rule_id": "HEU-NN6",
       "title": "Recognition rather than recall",
       "file": ".aivv/standards/ux-heuristics/nielsen.md",
-      "line": 105,
+      "line": 104,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-NN7",
       "title": "Flexibility and efficiency of use",
       "file": ".aivv/standards/ux-heuristics/nielsen.md",
-      "line": 127,
+      "line": 126,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-NN8",
       "title": "Aesthetic and minimalist design",
       "file": ".aivv/standards/ux-heuristics/nielsen.md",
-      "line": 148,
+      "line": 147,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-NN9",
       "title": "Help users recognize, diagnose, and recover from errors",
       "file": ".aivv/standards/ux-heuristics/nielsen.md",
-      "line": 167,
+      "line": 166,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-NN10",
       "title": "Help and documentation",
       "file": ".aivv/standards/ux-heuristics/nielsen.md",
-      "line": 173,
+      "line": 172,
       "family": "ux-heuristics"
     },
     {
