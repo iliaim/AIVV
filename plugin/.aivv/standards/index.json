@@ -2323,7 +2323,7 @@
     },
     {
       "rule_id": "RTV-AXE-01",
-      "title": "Run axe-core against rendered DOM with `tags: ['wcag2a', 'wcag2aa']` baseline",
+      "title": "Run axe-core against the rendered DOM with every WCAG A and AA tag",
       "file": ".aivv/standards/runtime-visual.md",
       "line": 15,
       "family": "runtime-visual"
@@ -2344,14 +2344,14 @@
     },
     {
       "rule_id": "RTV-AXE-04",
-      "title": "`focus-order-semantics` and `tabindex` violations require keyboard-navigation reproduction",
+      "title": "A `tabindex` violation needs a keyboard walk to confirm the focus order",
       "file": ".aivv/standards/runtime-visual.md",
       "line": 64,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-AXE-05",
-      "title": "ARIA-applied-vs-declared mismatch (runtime axe-core catches what static cannot)",
+      "title": "Compare ARIA states with the screen; axe-core cannot see a stale one",
       "file": ".aivv/standards/runtime-visual.md",
       "line": 80,
       "family": "runtime-visual"
@@ -2360,124 +2360,124 @@
       "rule_id": "RTV-AXE-06",
       "title": "`region`, `landmark-one-main`, and structural-landmark rules require rendered-DOM verification",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 97,
+      "line": 96,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-AXE-07",
       "title": "Form-label association rules require rendered-form runtime walk",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 114,
+      "line": 113,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-AXE-08",
-      "title": "`image-alt` runtime check catches dynamic `alt` defects",
+      "title": "Compare each rendered image with its alt text; axe-core finds only a missing `alt`",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 131,
+      "line": 130,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-AXE-09",
       "title": "`link-name` runtime check catches empty-link defects at render-time",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 148,
+      "line": 147,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-AXE-10",
-      "title": "`html-has-lang` runtime verification catches SPA lang-switching defects",
+      "title": "After a language switch, compare `<html lang>` with the language shown",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 165,
+      "line": 164,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-CONTRAST-01",
       "title": "Verify computed contrast for text on dynamic-color backgrounds",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 183,
+      "line": 182,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-CONTRAST-02",
       "title": "Focus-indicator contrast against adjacent colors",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 200,
+      "line": 199,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-CONTRAST-03",
       "title": "UI component contrast for icon-only buttons + form controls",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 217,
+      "line": 216,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-CONTRAST-04",
       "title": "AAA-enhanced 7:1 contrast verification",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 234,
+      "line": 233,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-CONTRAST-05",
       "title": "State-color contrast (hover, active, focus)",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 250,
+      "line": 249,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-CONTRAST-06",
-      "title": "Placeholder text contrast (the canonical low-contrast antipattern)",
+      "title": "Placeholder text contrast",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 265,
+      "line": 264,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-CONTRAST-07",
       "title": "Disabled form-control + button contrast",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 281,
+      "line": 280,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-01",
       "title": "Baseline screenshot capture at canonical viewport (1280×800)",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 298,
+      "line": 297,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-02",
       "title": "Multi-viewport baseline batch (desktop + tablet + mobile)",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 314,
+      "line": 313,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-03",
-      "title": "Animation-frozen screenshots via `prefers-reduced-motion`",
+      "title": "Freeze animations when you capture a screenshot",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 330,
+      "line": 329,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-04",
-      "title": "Font-loading wait via `page.waitForLoadState('networkidle')`",
+      "title": "Wait for the content before you capture a screenshot",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 346,
+      "line": 345,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-05",
-      "title": "Pixel-diff threshold + tolerance per visual-element type",
+      "title": "Judge a screenshot difference by what changed, not by its percentage",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 362,
+      "line": 361,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-06",
-      "title": "Baseline-blessing requires explicit user confirmation",
+      "title": "Replace a baseline only after the user confirms it",
       "file": ".aivv/standards/runtime-visual.md",
       "line": 378,
       "family": "runtime-visual"

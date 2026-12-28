@@ -178,8 +178,8 @@
 ### UJ-ACT-03: Pre-state and post-state are visually indistinguishable
 
 **Severity**: MAJOR (MINOR when the difference exists but is subtle — requires deliberate inspection to notice)
-**Rationale**: A visual change so small or subtle that a user cannot reliably distinguish the before-state from the after-state provides no effective perceptible feedback. The user perceives no change even though the code fired. When B3 runtime evidence or an explicit host runtime adapter is available, this can be verified empirically via SSIM ≥ 0.99 threshold on screenshot diff (per `runtime-visual.md` RTV-DIFF-* rules).
-**Source**: Nielsen 1993, *Usability Engineering*, instantaneous perception threshold (0.1 s / just-noticeable-difference contrast change required). Perceptual similarity: SSIM ≥ 0.99 threshold (per `.aivv/standards/runtime-visual.md` RTV-DIFF-* rules for optional B3 runtime evidence).
+**Rationale**: A visual change so small or subtle that a user cannot reliably distinguish the before-state from the after-state provides no effective perceptible feedback. The user perceives no change even though the code fired. With screenshots, crop both to the control and compare them. Do not use a similarity score of the whole page: a clearly highlighted card can still score above 0.99.
+**Source**: HEU-NN1 (visibility of system status) — see [ux-heuristics/nielsen.md](ux-heuristics/nielsen.md)
 
 **The rule**: the activated state must differ from the neutral state by at least one perceptible visual dimension — color, size, position, border, label text, or cursor shape — by a margin large enough to be immediately noticeable without pixel-level inspection.
 
