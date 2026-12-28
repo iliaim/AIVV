@@ -54,11 +54,9 @@ The resolver has one owner, `runtime-root.mjs`. It uses this order:
 
 1. An explicit `AIVV_ROOT` is a development/debugging override and selects
    that path even when incomplete, so preflight can report its missing files.
-2. `CLAUDE_PLUGIN_ROOT`, when set, selects the Claude plugin root even when
-   incomplete; do not fall through to another cached runtime.
-3. `PLUGIN_ROOT`, when set without `CLAUDE_PLUGIN_ROOT`, selects the active
-   Codex plugin package even when incomplete; do not fall through to another
-   cached runtime.
+2. `CLAUDE_PLUGIN_ROOT`, when that folder contains `.aivv/runtime-root.mjs`.
+   Other tools use this name too; ignore any other folder.
+3. `PLUGIN_ROOT`, under the same condition.
 4. `AIVV_RUNTIME_ROOT_HELPER`, when selected, identifies the resolver to run;
    that resolver selects its own containing AIVV package unless a higher
    priority root override is set.
@@ -103,9 +101,9 @@ identifies the runtime containing `.aivv/`, `skills/`, and `tools/`.
  fi
  if [ -n "${AIVV_ROOT:-}" ]; then
    AIVV_RUNTIME_ROOT_HELPER="$AIVV_ROOT/.aivv/runtime-root.mjs"
- elif [ -n "${CLAUDE_PLUGIN_ROOT:-}" ]; then
+ elif [ -n "${CLAUDE_PLUGIN_ROOT:-}" ] && [ -f "$CLAUDE_PLUGIN_ROOT/.aivv/runtime-root.mjs" ]; then
    AIVV_RUNTIME_ROOT_HELPER="$CLAUDE_PLUGIN_ROOT/.aivv/runtime-root.mjs"
- elif [ -n "${PLUGIN_ROOT:-}" ]; then
+ elif [ -n "${PLUGIN_ROOT:-}" ] && [ -f "$PLUGIN_ROOT/.aivv/runtime-root.mjs" ]; then
    AIVV_RUNTIME_ROOT_HELPER="$PLUGIN_ROOT/.aivv/runtime-root.mjs"
  elif [ -n "${AIVV_RUNTIME_ROOT_HELPER:-}" ]; then
    : # Keep the explicit resolver override.
@@ -140,9 +138,9 @@ $AivvCodexHome = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME
 $AivvSkillBaseDir = $env:SKILL_BASE_DIR
 if ($env:AIVV_ROOT) {
   $AivvRuntimeRootHelper = Join-Path $env:AIVV_ROOT ".aivv/runtime-root.mjs"
-} elseif ($env:CLAUDE_PLUGIN_ROOT) {
+} elseif ($env:CLAUDE_PLUGIN_ROOT -and (Test-Path -LiteralPath (Join-Path $env:CLAUDE_PLUGIN_ROOT ".aivv/runtime-root.mjs") -PathType Leaf)) {
   $AivvRuntimeRootHelper = Join-Path $env:CLAUDE_PLUGIN_ROOT ".aivv/runtime-root.mjs"
-} elseif ($env:PLUGIN_ROOT) {
+} elseif ($env:PLUGIN_ROOT -and (Test-Path -LiteralPath (Join-Path $env:PLUGIN_ROOT ".aivv/runtime-root.mjs") -PathType Leaf)) {
   $AivvRuntimeRootHelper = Join-Path $env:PLUGIN_ROOT ".aivv/runtime-root.mjs"
 } elseif ($env:AIVV_RUNTIME_ROOT_HELPER) {
   $AivvRuntimeRootHelper = $env:AIVV_RUNTIME_ROOT_HELPER
