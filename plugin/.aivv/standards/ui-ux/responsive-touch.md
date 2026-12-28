@@ -26,23 +26,4 @@ Part of [.aivv/standards/ui-ux/](README.md) (UX-018..019).
 
 ### UX-019: Interactive targets must have a minimum 24×24 CSS-pixel hit area
 
-**Severity**: MAJOR
-**Rationale**: Tiny buttons cause mis-taps, especially on mobile and for motor-impaired users. WCAG 2.2 AA minimum is 24×24 CSS px.
-**Source**: https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html
-
-**The rule**: Buttons, links, inputs, and custom controls render at `min-height`/`min-width` of 24 CSS pixels (prefer 44×44 where space allows, per Apple HIG).
-
-**Code patterns to flag**:
-- Icon-only buttons sized purely by the icon (e.g., 16×16 SVG with no padding / min-size)
-- Dense action rows where multiple controls are <24 CSS px apart with no padding
-- Tailwind classes like `h-4 w-4` / `p-0` on a clickable element
-
-**Correct pattern**:
-```css
-button, a[role="button"], [role="menuitem"] {
-  min-width: 24px;
-  min-height: 24px;
-}
-```
-
-**Quick-fix hint**: Give icon buttons padding so hit area ≥ 24×24 even if the glyph is smaller.
+Same rule as [A11Y-040](../accessibility/interactive-elements.md), which also lists the exceptions; use and cite that one.

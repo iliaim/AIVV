@@ -34,7 +34,7 @@ Part of [.aivv/standards/ux-heuristics/laws-of-ux/](README.md). 4 rules covering
 - Phone-number input rejecting `(415) 555-0100` because regex requires `4155550100`
 - Email input rejecting trailing whitespace
 - Postcode input case-sensitive (rejecting `sw1a 1aa` — UK postcodes are case-insensitive)
-- Date input rejecting `01/02/2026` because it expects `2026-01-02`
+- Date input rejecting an unambiguous date such as `2 Jan 2026` (do not flag rejection of `01/02/2026`, which has two meanings)
 
 **Correct pattern**: normalize on receipt; render canonically; accept any unambiguous form.
 

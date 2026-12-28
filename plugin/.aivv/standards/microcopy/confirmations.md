@@ -5,10 +5,10 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-026..029).
 ### MC-026: Destructive-confirmation prose names the object and the consequence
 
 **Severity**: CRITICAL
-**Rationale**: Confirmation dialogs are the user's last guard before irreversible action. Generic "Are you sure?" prose is a leading cause of accidental data loss in productivity apps. CRITICAL severity here is set by the orchestrator's 4-pass severity inference Pass 1 (Blast-radius — data-integrity / data-loss override tone and L4-source default), NOT by the cited L4 sources alone — Apple HIG and Material Design both document the object+consequence naming requirement, but the CRITICAL floor comes from the data-loss blast-radius category, not from those sources' authority class.
-**Source**: https://developer.apple.com/design/human-interface-guidelines/alerts
+**Rationale**: A confirmation is the last guard before data is lost for good, which is why this is CRITICAL. "Are you sure?" gives the user nothing to check.
+**Source**: https://www.nngroup.com/articles/confirmation-dialog/ ("A confirmation dialog must restate the user's request and explain what the computer is about to do"), https://developer.apple.com/design/human-interface-guidelines/alerts
 
-**The rule**: Destructive confirmations include (a) the specific object affected (named, not "this"), (b) the consequence (irreversible? affects others?), (c) a button labeled with the destructive verb + object (per MC-007).
+**The rule**: Destructive confirmations include (a) the specific object affected (named, not "this") and (b) the consequence (irreversible? affects others?). For the button label cite MC-007 (`buttons-ctas.md`).
 
 **Code patterns to flag**:
 - `<Dialog>Are you sure?</Dialog>` (no object, no consequence)
@@ -35,25 +35,23 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-026..029).
 
 **Correct pattern**: Save without confirmation; offer undo for the recent action instead.
 
-**Quick-fix hint**: If the action is reversible within ~10 seconds via an undo affordance, drop the confirmation.
+**Quick-fix hint**: If the user can undo the action, drop the confirmation.
 
 ---
 
 ### MC-028: Offer undo for reversible destructive actions when possible
 
-**Severity**: MAJOR
-**Rationale**: Per Schneiderman's golden rule SCH6 (easy reversal of actions) and Nielsen's heuristic NN9 (help users recover from errors), undo is preferable to confirm for actions that can be reversed within a soft-delete or transactional window. Gmail's "undo send" is the canonical example.
-**Source**: https://www.nngroup.com/articles/undo/
+**Severity**: MINOR
+**Rationale**: A confirmation interrupts everyone, every time; undo helps the few who made a mistake. Apple advises against alerts for common, undoable actions, even destructive ones. UX-012 accepts either, so this is an improvement, not a data-loss defect.
+**Source**: https://developer.apple.com/design/human-interface-guidelines/alerts, https://www.nngroup.com/articles/user-control-and-freedom/
 
-**The rule**: When the system can soft-delete and reverse, offer post-action undo (toast with `Undo` button, persistent for ~5-10s) instead of pre-action confirmation. Use confirm-then-act only when reversal is impossible.
+**The rule**: When the system can reverse an action, offer undo afterwards instead of asking first. UX-013 says how long the undo must stay. Ask first only when reversal is impossible.
 
 **Code patterns to flag**:
-- Confirm dialogs on actions where the underlying system supports soft-delete and reversal
-- Hard-delete + confirmation when soft-delete would suffice
+- A confirmation for an action the system can already reverse
+- Hard delete plus confirmation where a soft delete would do
 
-**Correct pattern**: Toast: "Project Acme archived. Undo (5)" with a 5-second window before commit.
-
-**Quick-fix hint**: Can the action be undone within 10 seconds? Use undo. Can't? Use confirm.
+**Correct pattern**: Toast: "Project Acme archived. Undo", with the project also in the archive.
 
 ---
 

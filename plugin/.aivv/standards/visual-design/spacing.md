@@ -6,7 +6,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 **Severity**: POLISH
 **Rationale**: Arbitrary spacing values (`margin: 13px`, `padding: 11px 17px`) produce visual disharmony. A scale (multiples of 4px or 8px) creates implicit alignment between unrelated elements.
-**Source**: Material Design 3 layout-spacing — https://m3.material.io/foundations/layout/applying-layout/window-size-classes
+**Source**: Atlassian Design System spacing — https://atlassian.design/foundations/spacing
 
 **The rule**: spacing values come from a 4px or 8px baseline scale (or design tokens). Inline literal margins/padding that bypass the scale are flagged.
 
@@ -21,20 +21,19 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 ---
 
-### VD-SPACE-02: Vertical rhythm via line-height not margin
+### VD-SPACE-02: Vertical spacing from the parent, not from the children
 
 **Severity**: POLISH
-**Rationale**: Stacking margin between paragraphs achieves rhythm but is brittle (margin collapse, conflicts with `gap`). Line-height-based rhythm — body line-height drives implicit vertical rhythm — is more robust.
+**Rationale**: Margins on the children collapse, add up with `gap`, and go wrong when an item is added, hidden or moved. Spacing set on the parent does not.
 **Source**: Refactoring UI Ch.4 spacing — https://www.refactoringui.com/
 
 **The rule**: prefer `gap` on flex/grid parents over `margin-bottom` on children for vertical stacking. When `margin` is needed for rhythm, use it consistently (single direction, no conflicting `margin-top` + `margin-bottom` pairs).
 
 **Code patterns to flag**:
 - `<div className="space-y-4">` mixed with explicit `margin-top` on children (double-spacing)
-- `.stack > * + * { margin-top: 1rem; }` adjacent-sibling reset (works but fragile under sort/filter)
 - `<p>` children with both `margin-top` AND `margin-bottom` (collapse-dependent)
 
-**Correct pattern**: parent: `gap-4` on flex/grid, OR `space-y-4` (Tailwind); children: no individual margin.
+**Correct pattern**: parent: `gap-4` on flex/grid. Where `gap` cannot be used, `space-y-4` or `.stack > * + * { margin-top: 1rem }` (the same technique); children have no margin of their own.
 
 **Quick-fix hint**: when refactoring stack-spacing, prefer `gap` on the parent.
 
@@ -62,17 +61,16 @@ Part of [.aivv/standards/visual-design/](README.md).
 ### VD-SPACE-04: Touch target minimums
 
 **Severity**: MINOR
-**Rationale**: Touch targets < 44×44 CSS pixels (iOS) / < 48×48 (Material) are mis-tappable, especially on mobile. Tap-loss is a measurable conversion cost. Targets include hit areas, not just visible pixel boxes — invisible `padding` counts.
-**Source**: Apple HIG layout-and-organization — https://developer.apple.com/design/human-interface-guidelines/layout
+**Rationale**: Small targets are harder to hit on a touch screen. The hit area counts, not the visible icon: invisible padding is part of it.
+**Source**: Apple HIG — https://developer.apple.com/design/human-interface-guidelines/buttons ("a button needs a hit region of at least 44x44 pt")
 
-**The rule**: interactive elements (`<button>`, `<a>`, form controls, icon-buttons) have computed bounding box ≥ 44×44 (web/iOS) or ≥ 48×48 (Material/Android).
+**The rule**: primary touch controls aim for 44×44 CSS px (48×48 on Material). Links in text are exempt. Below 24×24, see A11Y-040.
 
 **Code patterns to flag**:
 - Icon-only buttons with `w-6 h-6` (24px) hit area
-- Inline links in densely-packed lists without padding
 - `<button>` with `padding: 0.25rem` on small text (compact total height)
 
-**Correct pattern**: icon-only buttons: `<button className="p-2 -m-2">` (visible 24px icon, 40-44px hit area via padding); inline links: vertical padding or list-item padding.
+**Correct pattern**: icon-only button: `<button className="p-2.5 -m-2.5">` (visible 24px icon, 44px hit area).
 
 **Quick-fix hint**: icon-only buttons / interactive icons — measure rendered hit area.
 
@@ -137,7 +135,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 **Severity**: POLISH
 **Rationale**: Codebases that drift from "spacing scale" to "use the scale OR an arbitrary value" lose the scale's benefits. Enforcing scale consumption is a maintainability concern.
-**Source**: Material Design 3 layout — https://m3.material.io/foundations/layout/understanding-layout/overview
+**Source**: Atlassian Design System spacing — https://atlassian.design/foundations/spacing
 
 **The rule**: spacing literals appear only in design-token definition sites; consumption sites reference tokens by name (CSS custom property or Tailwind class). Tailwind arbitrary-value spacing (`mt-[17px]`) is flagged as scale drift unless context justifies.
 
@@ -174,7 +172,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 **Severity**: POLISH
 **Rationale**: Spacing scales differ between mobile and desktop — 16px gutter on mobile may be 32px on desktop. Hardcoded spacing that doesn't scale with breakpoint produces cramped desktop or sprawling mobile.
-**Source**: Material Design 3 layout — https://m3.material.io/foundations/layout/applying-layout/window-size-classes
+**Source**: Material Design 3 spacing — https://m3.material.io/foundations/layout/understanding-layout/spacing
 
 **The rule**: container padding / section gaps scale at breakpoints (`px-4 md:px-6 lg:px-8`). Single-value padding across all breakpoints is acceptable for non-container content but flagged for top-level layout.
 

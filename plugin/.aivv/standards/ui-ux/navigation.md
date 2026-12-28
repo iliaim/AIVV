@@ -5,15 +5,17 @@ Part of [.aivv/standards/ui-ux/](README.md) (UX-015..017).
 ### UX-015: Current page / section indicated with `aria-current`
 
 **Severity**: MAJOR
-**Rationale**: A purely visual active-state indicator excludes screen reader users; they don't know where they are.
-**Source**: https://www.w3.org/WAI/ARIA/apg/patterns/breadcrumb/
+**Rationale**: Users who cannot tell where they are get lost. A purely visual active state leaves out screen-reader users.
+**Source**: https://www.w3.org/WAI/ARIA/apg/patterns/breadcrumb/, https://www.nngroup.com/articles/navigation-you-are-here/
 
-**The rule**: Active nav items and the final breadcrumb segment carry `aria-current="page"` (or `"location"`, `"step"` as appropriate).
+**The rule**: The active nav item looks different and carries `aria-current="page"` (or `"location"`, `"step"` as appropriate), as does the final breadcrumb segment. React Router's `<NavLink>` sets `aria-current` itself.
 
 **Code patterns to flag**:
 - `<a className={isActive ? 'active' : ''}>` with no `aria-current`
+- Nav items styled the same whatever the current route
 - Breadcrumb last item styled as link, no `aria-current="page"`
 - Step indicators with no `aria-current="step"`
+- Deep pages of a multi-level site with no breadcrumbs (MINOR)
 
 **Correct pattern**:
 ```jsx
@@ -35,7 +37,7 @@ Part of [.aivv/standards/ui-ux/](README.md) (UX-015..017).
 **Code patterns to flag**:
 - No `<a href="#main">` before the header
 - Skip link hidden with `display: none` (removes from tab order)
-- Target anchor (`id="main"`) absent or on a non-focusable element
+- Target (`id="main"`) absent
 
 **Correct pattern**:
 ```jsx

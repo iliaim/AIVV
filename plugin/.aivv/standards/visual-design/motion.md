@@ -5,19 +5,18 @@ Part of [.aivv/standards/visual-design/](README.md).
 ### VD-MOTION-01: Duration range for UI transitions
 
 **Severity**: POLISH
-**Rationale**: Motion that lasts too long (> 500ms) feels sluggish; too short (< 100ms) doesn't register. Material 3: 100-250ms for in/out transitions; longer for complex coordinated motion. Apple HIG: 0.25-0.5s for most UI motion.
-**Source**: Material Design 3 motion-easing-and-duration — https://m3.material.io/styles/motion/easing-and-duration/tokens-specs
+**Rationale**: Animations are more often too long than too short; at about 500ms they start to feel like a delay (NN/g).
+**Source**: https://www.nngroup.com/articles/animation-duration/
 
-**The rule**: UI transition durations fall in the 100-300ms band for simple state changes; 300-500ms for complex multi-element motion; > 500ms reserved for narrative animation.
+**The rule**: 100-200ms for simple feedback (a toggle, a hover), 200-300ms for a large change such as a dialog, and up to 400ms for a big movement across a large screen. Longer only for narrative animation.
 
 **Code patterns to flag**:
 - `transition: all 1s;` (1000ms — too slow for UI)
-- `transition: all 50ms;` (too fast to perceive smoothly)
 - `animation-duration: 2s` on a button-hover state
 
-**Correct pattern**: `transition: background-color 150ms ease-out;` for hover; `transition: transform 250ms ease-in-out;` for entrance.
+**Correct pattern**: `transition: background-color 150ms ease-out;` for hover; `transition: transform 250ms ease-out;` for entrance.
 
-**Quick-fix hint**: grep `transition:` and `animation-duration:` — outliers > 500ms or < 100ms.
+**Quick-fix hint**: grep `transition:` and `animation-duration:` — outliers > 500ms.
 
 ---
 
@@ -25,18 +24,17 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 **Severity**: POLISH
 **Rationale**: Linear easing produces robotic motion. Natural motion accelerates and decelerates — ease-in (start slow, end fast) for exits, ease-out (start fast, end slow) for entrances, ease-in-out for round-trips. Linear reserved for infinite loops (spinners) where ease creates jank.
-**Source**: Material Design 3 easing — https://m3.material.io/styles/motion/easing-and-duration
+**Source**: https://www.nngroup.com/articles/animation-duration/
 
-**The rule**: transitions use easing curves matched to motion type. `transition-timing-function: linear` is flagged outside spinner contexts.
+**The rule**: something that moves or changes size uses an easing curve matched to the motion. `linear` is right for endless loops (spinners), scroll-driven animations and plain fades. The `linear()` function is a custom curve, not linear motion.
 
 **Code patterns to flag**:
-- `transition: ... linear` on entrance / exit animations
-- No `transition-timing-function` (defaults to ease, which is acceptable, but explicit is better)
+- `linear` on an element that moves in or out
 - Custom cubic-bezier with extreme overshoot for everyday UI
 
 **Correct pattern**: entrance: `ease-out`; exit: `ease-in`; round-trip: `ease-in-out`; spinner: `linear infinite`.
 
-**Quick-fix hint**: `transition.*linear` matches; `animation:` with `linear` on non-infinite animations.
+**Quick-fix hint**: search `linear` in `transition:` and `animation:`, then check whether something moves.
 
 ---
 
@@ -60,7 +58,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 }
 ```
 
-**Quick-fix hint**: any `transform:` / `animation:` declaration — should have a reduced-motion guard.
+**Quick-fix hint**: every `animation:`, and every `transition:` that moves or scales something, has a reduced-motion guard. A static `transform:` is not motion.
 
 **See also**: **VVT-054** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger when code authors a `@media (prefers-reduced-motion: …)` block; this rule defines the aesthetic+accessibility intersection policy, VVT-054 flags when code changes warrant runtime verification (OS-toggle test, cascade integrity, JS-driven motion path coverage). **VVT-065** (`visual-verification-triggers/responsive.md`) — runtime-verification trigger when code authors CSS scroll-snap; the aesthetic+a11y intersection here applies — scroll-snap should respect reduced-motion preference per this rule's policy. **VVT-069** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger for CSS scroll-driven animations (`animation-timeline: scroll()` / `view()`); pair when scroll-bound animation surfaces are added, since they require a reduced-motion alternative per this rule's aesthetic+a11y intersection. **VVT-071** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger for CSS `interpolate-size`; intrinsic-size animations (height/width from `0` to `auto`) fall under the aesthetic+a11y intersection — require a reduced-motion alternative per this rule's policy.
 
@@ -96,7 +94,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 **The rule**: `will-change` applied only to elements actively animating (set right before, unset right after) — not preemptively on every button.
 
 **Code patterns to flag**:
-- Global `* { will-change: auto }` or per-element `will-change` set in stylesheet (always-on)
+- Global `* { will-change: transform }`
 - Component CSS with `will-change: transform` as a permanent declaration
 
 **Correct pattern**: set `will-change` via JS just before animation starts (`element.style.willChange = 'transform'`), unset after (`element.style.willChange = 'auto'`).
@@ -111,13 +109,13 @@ Part of [.aivv/standards/visual-design/](README.md).
 **Rationale**: Even when the animated property is `transform`, sibling reflows can jank the animation. Animating an element that triggers neighbor layout changes (e.g., expanding accordion that pushes next item) produces stutter.
 **Source**: web.dev animations-guide — https://web.dev/articles/animations-guide
 
-**The rule**: expanding / collapsing surfaces use `max-height` transition cautiously or use a grid-row-template trick that the compositor can handle; alternative is FLIP (First-Last-Invert-Play) pattern via Web Animations API.
+**The rule**: an expanding or collapsing surface animates `grid-template-rows` from `0fr` to `1fr`, which works for an unknown height. The browser still lays out every frame, so where that stutters use FLIP (First-Last-Invert-Play), which moves only `transform`.
 
 **Code patterns to flag**:
 - `transition: height 300ms` on accordion (always janks for variable content)
 - `transition: max-height 300ms` on accordion with `max-height: 9999px` open (works but easing applies to placeholder height)
 
-**Correct pattern**: `grid-template-rows: 0fr` ↔ `1fr` transition (modern CSS); or FLIP via `getBoundingClientRect` + `transform`.
+**Correct pattern**: `grid-template-rows: 0fr` ↔ `1fr` transition; or FLIP via `getBoundingClientRect` + `transform`.
 
 **Quick-fix hint**: `transition: height` / `max-height` on collapsible surfaces.
 
@@ -128,19 +126,18 @@ Part of [.aivv/standards/visual-design/](README.md).
 ### VD-MOTION-07: Animation fill-mode correctness
 
 **Severity**: POLISH
-**Rationale**: `@keyframes` without explicit `animation-fill-mode` leaves elements snapping back to initial state after the animation ends. `animation-fill-mode: forwards` retains the end state.
+**Rationale**: Without a fill mode an element returns to its own styles when the animation ends, not to the first keyframe. `animation: fadeIn 300ms` on an element that is visible anyway ends visible. The jump comes when the element's own styles are the hidden state.
 **Source**: MDN animation-fill-mode — https://developer.mozilla.org/en-US/docs/Web/CSS/animation-fill-mode
 
-**The rule**: animations where the end state should persist set `animation-fill-mode: forwards`. Bare `animation:` with no fill-mode is a common bug for fade-in patterns.
+**The rule**: for an entrance, the visible state is the element's normal style, and the keyframes only say where it starts. Then no fill mode is needed, and the element is visible even when the animation does not run. Use `forwards` only when the end state differs from the element's own styles.
 
 **Code patterns to flag**:
-- `animation: fadeIn 300ms;` (snaps back to opacity 0 at end)
-- Element animates to visible, then disappears
-- Notification toast animates in, snaps out
+- `opacity: 0` in the element's own styles and a fade-in animation without `forwards` (it disappears at the end)
+- An exit animation without `forwards` on an element that stays in the page (it comes back)
 
-**Correct pattern**: `animation: fadeIn 300ms ease-out forwards;` or via Web Animations API `commitStyles()`.
+**Correct pattern**: `@keyframes fadeIn { from { opacity: 0 } }` with `animation: fadeIn 300ms ease-out;` on an element with normal opacity.
 
-**Quick-fix hint**: `animation:` shorthand without `forwards` / `both` keyword.
+**Quick-fix hint**: compare the last keyframe with the element's own styles; if they differ and there is no `forwards`, the element jumps.
 
 ---
 
@@ -205,7 +202,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 **Rationale**: Indeterminate loading (spinner) hides indefinite wait. Determinate progress (progress bar / percentage) is more informative when duration is knowable. Skeleton screens are best for content-shaped loads (list / card placeholders).
 **Source**: Material Design 3 motion — https://m3.material.io/styles/motion/overview
 
-**The rule**: choose loading affordance based on what's loading: spinner for indeterminate < 5s; progress bar for determinate / longer; skeleton for content with known shape.
+**The rule**: choose loading affordance based on what's loading: spinner when the duration is unknown; progress bar when progress can be measured; skeleton for content with known shape. For the time limits cite UX-009 (`ui-ux/state-handling.md`).
 
 **Code patterns to flag**:
 - Spinner used for a content-list load (skeleton would be more informative)

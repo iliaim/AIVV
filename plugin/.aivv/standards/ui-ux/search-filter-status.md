@@ -16,7 +16,7 @@ Part of [.aivv/standards/ui-ux/](README.md). Patterns for search inputs, filter 
 - `<input type="search">` placed in body markup with no surrounding `<search>` or `role="search"` form
 - `<form>` containing search controls with no `role="search"` (and not wrapped in `<search>`)
 - Multiple search landmarks on one page with identical or missing accessible names
-- Search input with `placeholder` text as the only label and no `aria-label` (placeholder-as-label anti-pattern; defer-to UX-002 in `ui-ux/forms.md` + MC-013 in `microcopy/labels-fields.md`)
+- Search input with `placeholder` text as the only label and no `aria-label` (placeholder-as-label anti-pattern; defer-to UX-002 in `ui-ux/forms.md`)
 - `<div>`/`<section>` mimicking a search form with no landmark role
 
 **Correct pattern**:
@@ -101,7 +101,7 @@ When the user activates a mixed-state master, behavior MUST be deterministic and
 **Correct pattern**:
 ```jsx
 function SelectAllCheckbox({ rows, selected, setSelected }) {
-  const allSelected = rows.every(r => selected.has(r.id));
+  const allSelected = rows.length > 0 && rows.every(r => selected.has(r.id));
   const someSelected = !allSelected && rows.some(r => selected.has(r.id));
   const ref = useRef(null);
 
@@ -135,7 +135,7 @@ function SelectAllCheckbox({ rows, selected, setSelected }) {
 **Source**: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/fieldset (WebFetch-verified 2026-05-12: implicit ARIA role is `group`; "The caption for the fieldset is given by the first `<legend>` element nested inside it") + https://www.w3.org/WAI/tutorials/forms/grouping/ (WebFetch-verified 2026-05-12: "the `div` element has `role=group` to indicate that the contained elements are members of a group and the `aria-labelledby` attribute references the `id` for text that will serve as the label"; "This technique provides additional styling possibilities" — i.e., the ARIA form is presented as functionally equivalent, not as a fallback) + A11Y-010 in `accessibility/forms.md` (baseline mandate: WCAG 1.3.1 Level A + 3.3.2 Level A)
 
 **The rule** (filter-panel-specific UX framing layered on A11Y-010's baseline):
-- **One fieldset per facet** (Color, Size, Brand) is the default — Miller's Law / cognitive-chunking favors discrete facet groupings (cf. HEU-LUX-millers). A single fieldset wrapping all facets across the entire panel obscures facet boundaries to AT users navigating by group.
+- **One fieldset per facet** (Color, Size, Brand) is the default: it groups the options by meaning (HEU-LUX-millers). A single fieldset wrapping all facets across the entire panel obscures facet boundaries to AT users navigating by group.
 - **Visually-hidden `<legend>` is acceptable** when the visible facet heading is rendered as an `<h*>` outside the `<fieldset>` AND the `<legend>` text matches the visible heading text (so AT-exposed name matches the on-screen name). When using `role="group"` + `aria-labelledby`, the referenced heading element itself is the accessible name — no duplication needed.
 - **Facet labels are noun phrases** describing the dimension being filtered ("Color", "Brand", "Price range") not verb phrases ("Filter by color"). Verb-phrase legends create AT redundancy ("Filter by color, group, Red, checkbox not checked").
 - **A single standalone checkbox** (e.g., "Show only available items") does NOT require a fieldset wrapper — A11Y-010 already exempts single-control cases.
@@ -173,14 +173,13 @@ function SelectAllCheckbox({ rows, selected, setSelected }) {
 ### UX-046: Search inputs use `<input type="search">` rather than `type="text"` for native clear-button + browser search semantics
 
 **Severity**: MINOR
-**Rationale**: `type="search"` is functionally identical to `type="text"` but unlocks user-agent affordances most users expect from a search field: the visible clear ("×") button to wipe the query in one click (also Esc in Chromium), opt-in `<datalist>`-driven suggestions, and the on-screen-keyboard search-action key on mobile. Shipping search functionality as `type="text"` is a small consistent-affordance loss across all users; MINOR severity because the behavior is otherwise functional and the keyboard / AT experience is intact.
-**Source**: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input/search (WebFetch-verified 2026-05-12: "`<input>` elements of type `search` are text fields designed for the user to enter search queries into. These are functionally identical to `text` inputs, but may be styled differently by the user agent"; clear-button: "some browsers show a cross icon that can be clicked on to remove the search term instantly if desired, in Chrome this action is also triggered when pressing escape"; datalist support: "the `list` attribute… provides a list of predefined values to suggest to the user")
+**Rationale**: `type="search"` works like `type="text"` and adds what people expect from a search field: some browsers show a clear button (in Chrome, Esc clears it too), and phone keyboards can show a search key.
+**Source**: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input/search (WebFetch-verified 2026-05-12: "`<input>` elements of type `search` are text fields designed for the user to enter search queries into. These are functionally identical to `text` inputs, but may be styled differently by the user agent"; clear-button: "some browsers show a cross icon that can be clicked on to remove the search term instantly if desired, in Chrome this action is also triggered when pressing escape")
 
 **The rule**: The input that captures a search query should be `<input type="search">`. The surrounding form should also be a `<search>` landmark per UX-042 (the two rules are independent — landmark gives AT semantics; input type gives UX affordances).
 
 **Code patterns to flag**:
 - `<input type="text" name="q" placeholder="Search…">` for the site / table / list search input
-- Custom clear-button (`×`) reimplemented over `<input type="text">` when the native `type="search"` clear-button would render automatically
 - Multiple search forms on one page where some use `type="search"` and others `type="text"` (inconsistency)
 
 **Correct pattern**:
@@ -207,10 +206,10 @@ function SelectAllCheckbox({ rows, selected, setSelected }) {
 - **A11Y-048** (`accessibility/aria/apg-widgets.md`) — Combobox pattern; owns autocomplete / typeahead / inline-suggestion semantics for search inputs that surface suggestions. UX-042 is the landmark layer; A11Y-048 is the widget layer.
 - **UX-002** (`ui-ux/forms.md`) — Do not use placeholder text as the only label. UX-042's flag-item 4 (placeholder-as-only-label on search input) defers to UX-002.
 - **HEU-LUX-doherty** (`ux-heuristics/laws-of-ux/timing-perception.md`) — Doherty Threshold + debounced server calls (300–500 ms); pairs with UX-042 / UX-043 for search-as-you-type implementations.
-- **HEU-LUX-millers** (`ux-heuristics/laws-of-ux/memory-cognition.md`) — Miller's Law + chunking; rationale for limiting facet count and grouping filters into named fieldsets per UX-045.
-- **UX-022** (`ui-ux/data-performance.md`) — Filter / sort / pagination state persists in the URL; required pairing for the filter / search controls that UX-042..046 add semantics to.
+- **HEU-LUX-millers** (`ux-heuristics/laws-of-ux/memory-cognition.md`) — group options by meaning (UX-045). It sets no limit on how many the user can see.
+- **UX-022** (`ui-ux/data-performance.md`) — when filter, sort and page state belongs in the URL.
 - **UX-025** (`ui-ux/data-performance.md`) — "Load more" over pure infinite scroll for task-oriented lists; complementary pagination pattern for filtered result lists.
 - **UX-040** (`ui-ux/tables-pagination.md`) — `<nav aria-label="Pagination">` + `aria-current="page"`; sister landmark pattern to UX-042's `<search>`.
 - **MC-023** (`microcopy/empty-states.md`) — Empty filter / search results microcopy; UX-043's no-results case ("No results for X") should follow MC-023's prose conventions ("show me how to recover, not just that nothing matched").
 - **IS-002** (`interaction-states/buttons-ctas.md`) — Async-action button must clear loading state in `finally`; applies to "Search" / "Apply filters" submit buttons.
-- **IS-013** (`interaction-states/async-lists.md`) — Initial / loading / empty / populated / error state inventory; the result list controlled by these filter / search semantics must implement all five states.
+- **UX-008**, **UX-010**, **UX-011** (`ui-ux/state-handling.md`) — Loading, empty and error states; the result list needs all three.

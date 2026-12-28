@@ -5,7 +5,7 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-006..010).
 ### MC-006: Buttons start with verbs that describe the specific action
 
 **Severity**: MAJOR
-**Rationale**: "OK" / "Submit" / "Yes" / "Cancel" don't tell the user what will happen. Specific verbs ("Save changes", "Delete account", "Send invitation") confirm intent and prevent miss-clicks. NN/g found that specific button labels reduce dialog-abandonment by ~25% in usability tests.
+**Rationale**: "OK" / "Submit" / "Yes" / "Cancel" don't tell the user what will happen. Specific verbs ("Save changes", "Delete account", "Send invitation") confirm intent and prevent miss-clicks.
 **Source**: https://www.nngroup.com/articles/ok-cancel-or-cancel-ok/
 
 **The rule**: Primary action buttons start with a verb that names the action AND, when ambiguity is possible, the object of the action. "Save" alone is acceptable when the object is unambiguous in context; "Save changes" / "Save draft" / "Save and exit" are better when the surface allows multiple save modes.
@@ -26,13 +26,13 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-006..010).
 ### MC-007: Destructive action buttons name the consequence, not just the verb
 
 **Severity**: MAJOR
-**Rationale**: "Delete" alone doesn't tell the user what will be deleted. When the deletion is irreversible, the button label is the user's last guard against accidental loss. Apple HIG and Material Design both require the deletion target be named.
-**Source**: https://developer.apple.com/design/human-interface-guidelines/writing#Buttons
+**Rationale**: "Delete" alone does not say what will be deleted, and many users read only the button. NN/g recommends labels that say what will happen ("Delete file", "Keep file"). Apple accepts "Delete" or "Erase" when the alert text says what is affected.
+**Source**: https://www.nngroup.com/articles/confirmation-dialog/, https://developer.apple.com/design/human-interface-guidelines/alerts
 
 **The rule**: Buttons that delete, archive, cancel-with-loss, or otherwise destroy data name the specific object affected: "Delete project", "Cancel subscription", "Archive 12 messages", not bare "Delete" / "Cancel" / "Archive".
 
 **Code patterns to flag**:
-- `<button>Delete</button>` in a destructive-confirmation modal (the modal title may name the object, but the button itself is what users click; many users skim past the title)
+- `<button>Delete</button>` in a dialog whose title and text do not name the object either (at most MINOR when they do)
 - `<button>Cancel</button>` used as the destructive action (also conflicts with the conventional "cancel = abort this dialog, no harm done" meaning of `Cancel`)
 - Confirmation buttons that say "Yes" / "Confirm" without restating the action
 
@@ -64,9 +64,9 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-006..010).
 
 **Severity**: MINOR
 **Rationale**: Visually competing primary CTAs ("Save AND Cancel both styled `variant="primary"`") destroy the visual signal that primary buttons are supposed to carry. Hick's Law operationalized: one obvious primary action reduces decision time.
-**Source**: https://www.nngroup.com/articles/cta-buttons/
+**Source**: https://design-system.service.gov.uk/components/button/ ("Avoid using multiple default buttons on a single page")
 
-**The rule**: Within a single rendered screen, dialog, or form, exactly one button is `variant="primary"`. Secondary actions are `variant="secondary"` / `variant="ghost"` / `variant="link"`.
+**The rule**: A rendered screen, dialog, or form has at most one `variant="primary"` button. Secondary actions are `variant="secondary"` / `variant="ghost"` / `variant="link"`.
 
 **Code patterns to flag**:
 - Two or more `<Button variant="primary">` rendered in the same modal or form subtree
@@ -82,7 +82,7 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-006..010).
 
 **Severity**: POLISH
 **Rationale**: Sentence case ("Save changes") matches the predominant casing convention used in major web design systems (Polaris, Atlassian, Material 3, GOV.UK). ALL CAPS for full words reduces legibility for users skimming UI and reads as shouting in conversational contexts; established UX-writing guidance reserves ALL CAPS for short single-word labels at most.
-**Source**: https://polaris.shopify.com/content/grammar-and-mechanics
+**Source**: https://atlassian.design/foundations/content/language-and-grammar
 
 **The rule**: Button labels use sentence case by default. Title Case is acceptable only when the project's design system or brand guideline mandates it. ALL CAPS is acceptable as a *visual treatment* (CSS `text-transform: uppercase`) for short single-word labels in some design systems, but the source string itself should be sentence case so screen readers don't spell it.
 

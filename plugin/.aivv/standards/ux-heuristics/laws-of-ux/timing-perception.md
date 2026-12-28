@@ -5,36 +5,33 @@ Part of [.aivv/standards/ux-heuristics/laws-of-ux/](README.md). 3 rules covering
 ### HEU-LUX-doherty: Doherty Threshold
 
 **Severity**: MAJOR
-**Rationale**: Productivity drops sharply when system response exceeds ~400 ms. Below 400 ms, users sustain attention; above, they disengage and re-orient. Empirically validated by IBM (Doherty & Thadhani, 1982).
-**Source**: https://lawsofux.com/doherty-threshold/
+**Rationale**: About 0.1 s feels instantaneous, 1 s keeps the user's flow of thought, 10 s is the limit of attention (Nielsen). 400 ms is a popular target from lawsofux.com, not a measured threshold.
+**Source**: https://www.nngroup.com/articles/response-times-3-important-limits/, https://lawsofux.com/doherty-threshold/
 
-**The rule**: interactive operations that mutate visible state should complete or surface progress within 400 ms; longer operations require optimistic UI, skeleton, or progress affordance.
+**The rule**: An operation that changes what is on screen marks the pressed control at once and shows its result or a loading state within 1 s. After 10 s it shows how far it is (MC-032).
 
 **Code patterns to flag**:
 - Filter inputs where each keystroke triggers a roundtrip without debounce
 - Search-as-you-type with no client-side preview while server response is pending
-- Page transitions that block on full data load (>400 ms) without skeleton
+- Page transitions that wait for the full data while the old page looks idle
 
-**Correct pattern**: debounced server calls (300–500 ms), skeleton/spinner above 400 ms, optimistic updates for predictable mutations.
+**Correct pattern**: debounced server calls (300–500 ms), a skeleton or spinner for longer waits, optimistic updates for predictable mutations.
 
-**Quick-fix hint**: instrument the typical interaction. If p50 > 400 ms, redesign the perception of speed.
+**Quick-fix hint**: measure the interaction on a slow connection. If it often takes more than 1 s, make it faster or show progress.
 
 ---
 
 ### HEU-LUX-fitts: Fitts's Law
 
 **Severity**: MINOR
-**Rationale**: Time-to-target is a function of distance and target size. Small or distant targets cost the user time and produce mis-clicks (especially under motor stress, mobile context, accessibility needs). Empirically validated; underpins WCAG SC 2.5.5 and 2.5.8.
+**Rationale**: The time to reach a target depends on its distance and size. Small or distant targets cost time and cause mis-clicks, most of all on phones and for people with motor impairments.
 **Source**: https://lawsofux.com/fittss-law/
 
-**The rule**: interactive targets are at least 24×24 CSS px (WCAG L1 floor); 44×44 on touch surfaces (Apple HIG); placed near where the user's attention/cursor already is.
+**The rule**: targets meet A11Y-040, primary touch controls aim for 44×44 (VD-SPACE-04), and controls sit near where the user's attention or cursor already is.
 
 **Code patterns to flag**:
-- `<button>` / `<a>` with explicit `width`/`height` declarations <24px in CSS (or Tailwind `w-5 h-5` / equivalent ≤24-px utility classes)
+- `<button>` / `<a>` with explicit `width`/`height` below 24px in CSS (Tailwind `w-5 h-5` or smaller)
 - Click targets in dense tables with `padding: 0` and small font (effective hit area ≤ font height)
-- Primary CTAs placed at the top of long pages where the user's reading position is mid-page
-
-**Correct pattern**: minimum 24×24 (web) or 44×44 (touch); CTAs near the active reading region; large touch targets on mobile.
 
 **Quick-fix hint**: a user with shaky hands, a small phone, or a trackpad — can they hit this target reliably?
 
