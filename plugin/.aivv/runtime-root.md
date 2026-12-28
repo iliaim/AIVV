@@ -30,8 +30,9 @@ that names them, starting from the absolute path of the loaded `SKILL.md`.
 For example, its `references/orchestration-workflow.md` belongs to that skill,
 not to `plugin/skills/aivv` under the consuming project's working directory.
 Use the loaded package's shared `.aivv` contract and tools through the runtime
-resolver below. Standalone skills carry their own `.aivv` bootstrap copy; their
-shared runtime remains the sibling `aivv-runtime` selected by the resolver.
+resolver below. The `.aivv` folder of a standalone skill has only this file and
+`runtime-root.mjs`. Read every other `.aivv/...` file under `$AIVV_ROOT/.aivv/`,
+in the sibling `aivv-runtime` that the resolver selects.
 
 For `/aivv-fix`, the loaded skill path is only a bootstrap location. Once
 `AIVV_ROOT` is pinned, apply the skill's operational reference lookup: start
@@ -47,8 +48,7 @@ different runtime; keep that choice visible and use its procedures consistently.
 
 For Codex agent and skill paths, `<codex-home>` means `$CODEX_HOME` when it is
 set, otherwise `$HOME/.codex` on POSIX; on PowerShell use `$env:CODEX_HOME`
-when set, otherwise `$HOME/.codex`. Project-scoped installs continue to use
-`<target>/.codex`.
+when set, otherwise `$HOME/.codex`. Project installs use `<project>/.codex`.
 
 The resolver has one owner, `runtime-root.mjs`. It uses this order:
 
