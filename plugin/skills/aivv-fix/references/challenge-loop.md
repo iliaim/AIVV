@@ -70,7 +70,7 @@ On Antigravity: `invoke_subagent` with `TypeName: "research"` and the built fix-
 - `{alternative_approaches}` (inside each `{For each finding}` block): JSON-serialize `fix_proposal.alternative_approaches[]` from the investigator output; emit `"(none provided — run Axis 9 minimum-sufficient-remediation checks; skip only alternative-to-alternative comparison)"` when the field is absent or empty. Architecture-required findings also run Axis 8 from the architectural remediation fields.
 - `{prevention_plan}` (inside each `{For each finding}` block): JSON-serialize the complete investigator `prevention_plan` decision, including `mechanism` and either the `none-new` rationale or the structured `eligibility_basis`, concrete `eligibility_evidence`, and implementation details for a new mechanism. Never summarize or omit it: Axis 9 must receive the same prevention decision that Step 5 would execute.
 
-**Output format contract:** the template's `## OUTPUT FORMAT OVERRIDE — READ THIS FIRST` block supersedes the `aivv:reviewer` agent's `aivv:methodology`-preloaded output format; send it intact. Step 4.5.3 parses the response as pure JSON `{batch_id, verdict, per_finding[]}` — without that block the reviewer emits the methodology prose+JSONL sidecar format instead, making Step 4.5 a silent no-op.
+**Output format contract:** the template's `## OUTPUT FORMAT OVERRIDE — READ THIS FIRST` block replaces the answer format of the reviewer role; send it intact. Step 4.5.3 parses the response as pure JSON `{batch_id, verdict, per_finding[]}` — without that block the reviewer answers with text and a findings block instead, making Step 4.5 a silent no-op.
 
 ## 4.5.3 — Verdict handling
 

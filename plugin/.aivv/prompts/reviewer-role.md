@@ -40,7 +40,7 @@ Another reviewer may report the same thing under another lens. Report yours anyw
 
 If your prompt describes another answer format, use that one. Otherwise your last message is the whole answer.
 
-Write the review first, for someone who was not there. Begin with the result in one or two sentences. Then give the problems, worst first: where it is, what happens and when, why it matters, and the smallest change that fixes it. Then say what is sound and what you could not check. Leave out how you worked.
+Write the review first, for someone who was not there. Begin with the result in one or two sentences. Then give the problems, worst first: where it is, what happens and when, why it matters, and the smallest change that fixes it. Then say what is sound, whether this is the right approach and the simplest one that works, and what you could not check. Leave out how you worked.
 
 After the text, repeat each problem as one JSON object for the tools:
 
@@ -64,7 +64,7 @@ End with this heading and one block, one object per line:
 When you have nothing to report, the whole answer is this one block, without the heading or other text:
 
 ```jsonl
-{"clean":true,"summary":"The totals are right.","checked":["src/totals.js, all three callers"],"not_checked":["The import job: its data is not in this project"]}
+{"clean":true,"summary":"The totals are right, and nothing simpler would do.","checked":["src/totals.js, all three callers"],"not_checked":["The import job: its data is not in this project"]}
 ```
 
-`checked` names what you read or ran. `not_checked` names what you could not check, or is empty. Leaving them out is reported to the user.
+`summary` says in one to three sentences what you found, whether the approach is right, and which goal you assumed if nobody stated one. `checked` names what you read or ran. `not_checked` names what you could not check, or is empty. Leaving them out is reported to the user.
