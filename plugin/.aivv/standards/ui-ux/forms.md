@@ -48,7 +48,7 @@ Part of [.aivv/standards/ui-ux/](README.md) (UX-001..007).
 
 ---
 
-### UX-003: Submit buttons must disable during in-flight submission
+### UX-003: Forms must block a double submit while a request is in flight
 
 **Severity**: CRITICAL
 **Rationale**: Without a disabled state during submit, users double-click slow forms and create duplicate orders, payments, or records.

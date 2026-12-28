@@ -2617,7 +2617,7 @@
     },
     {
       "rule_id": "UX-003",
-      "title": "Submit buttons must disable during in-flight submission",
+      "title": "Forms must block a double submit while a request is in flight",
       "file": ".aivv/standards/ui-ux/forms.md",
       "line": 51,
       "family": "ui-ux"

@@ -46,7 +46,7 @@
 - A single design decision (a data format, a protocol detail, a magic constant's meaning) edited in two modules in the same diff — the boundary leaks it
 - A module whose public interface exposes its internal data representation, forcing callers to mirror its internals
 - Related code with one reason to change split across distant files; unrelated code with different reasons to change sharing one file
-- A "manager"/"coordinator" that reaches into the internals of the modules it coordinates rather than calling a narrow interface
+- A "manager"/"coordinator" that reaches into the internals of the modules it coordinates rather than calling a narrow interface (feature envy)
 
 **grounded_by:** `{webfetch: https://web.stanford.edu/~ouster/cgi-bin/cs190-winter18/lecture.php?topic=complexity}` — Ousterhout CS190: information leakage (a design decision reflected in multiple modules) is a change-amplification complexity cause; cohesive boundaries hide decisions. Parnas 1972 grounds the information-hiding criterion (print, pending).
 
@@ -98,7 +98,7 @@
 **Source-class:** L3 (engineering convention)
 **Source:** Martin, R. (2017). *Clean Architecture.* Acyclic Dependencies Principle — "Allow no cycles in the component dependency graph" (print) <!-- PRINT-VERIFY-PENDING for Martin Clean Architecture ADP chapter -->. Wikipedia, "Circular dependency": https://en.wikipedia.org/wiki/Circular_dependency (circular dependencies are an anti-pattern — tight coupling that prevents separate reuse, a domino effect where a local change spreads globally, and possible initialization/build failures).
 
-**Rule:** Two modules that depend on each other (directly, or transitively through a cycle) cannot be understood, tested, reused, or built independently — a change in one ripples into the other, and the pair must be reasoned about as a unit. A new import that closes a dependency cycle between files/modules is a structural flag. Surface when a diff introduces an import that makes module A depend on B while B already depends on A (directly or transitively), or when a cycle is observable in the changed files' import graph. Re-route to the DEFECT track only when the cycle already produces a concrete failure (build error, initialization-order bug, untestable unit).
+**Rule:** Two modules that depend on each other (an import cycle, direct or transitive) cannot be understood, tested, reused, or built independently — a change in one ripples into the other, and the pair must be reasoned about as a unit. A new import that closes a dependency cycle between files/modules is a structural flag. Surface when a diff introduces an import that makes module A depend on B while B already depends on A (directly or transitively), or when a cycle is observable in the changed files' import graph. Re-route to the DEFECT track only when the cycle already produces a concrete failure (build error, initialization-order bug, untestable unit).
 
 **Code patterns to flag (when Improvement-articulation passes):**
 - A new `import`/`require` that closes an A→B→A cycle between two files or modules

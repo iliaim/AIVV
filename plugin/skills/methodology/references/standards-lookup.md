@@ -11,6 +11,9 @@ read-only verification path your reviewer actually has:
 1. **Node helper, when exposed and allowed.** Use the injected absolute path to
    `standards-lookup.mjs` in the pinned runtime root. Use `--id` to verify the
    exact ID and locate the rule; the other queries help discover candidates.
+   `--grep-title` returns rules whose title has all your words, or, when there
+   are none, rules whose text contains your phrase. A message on stderr says
+   when nothing matches: try another word before you decide that no rule applies.
 
    ```bash
    node "<absolute-path-to-standards-lookup.mjs>" --id <RULE-ID>
@@ -33,6 +36,8 @@ read-only verification path your reviewer actually has:
    the usual evidence and qualification requirements.
 
 Do not load every catalog or rule file. If no AIVV rule applies, omit `rule_id`
-and use relevant project guidance and evidence-based judgment. Catalog lookup
+and use relevant project guidance and evidence-based judgment. The catalog has
+no rules for race conditions, injection, N+1 queries, missing cleanup, list keys
+or stale closures; report those without a `rule_id`. Catalog lookup
 does not verify external legal, standards, API, or research claims; use
 [source-grounding.md](source-grounding.md) for those claims.
