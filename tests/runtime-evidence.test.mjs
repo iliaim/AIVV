@@ -30,17 +30,17 @@ function playwrightTest({ status = 'passed', message, skip, projectName = '', fa
 function project(t) {
   const target = mkdtempSync(path.join(os.tmpdir(), 'aivv-runtime-'));
   t.after(() => rmSync(target, { recursive: true, force: true }));
-  const at = (name) => path.join(target, name);
+  const at = (...names) => path.join(target, ...names);
   const attempt = (...args) => spawnSync(process.execPath, [tool, ...args], { cwd: target, encoding: 'utf8' });
   const run = (...args) => {
     const done = attempt(...args);
     assert.equal(done.status, 0, done.stderr);
     return JSON.parse(done.stdout);
   };
-  const review = (id, finding = {}) => {
+  const review = (id, finding = {}, lens = 'visual') => {
     const file = at(`${id}.json`);
     writeFileSync(file, JSON.stringify({
-      id, target_project: target,
+      id, target_project: target, lens,
       findings: [{ id: 'F001', fingerprint: 'a'.repeat(40), severity: 'MAJOR', category: 'code-bug', summary: 'Two boxes overlap in the viewport', ...finding }],
     }));
     return file;
@@ -129,6 +129,41 @@ test('a probe is recognized by its title after its file is renamed or run in a n
 test('recorded messages carry no terminal color codes', (t) => {
   const { finding } = ingest(t, { status: 'failed', message: REFUTED });
   assert.doesNotMatch(finding.runtime_evidence.assertion_message, /\u001b/);
+});
+
+test('a probe is offered for what a browser shows, and checks what the finding claims', (t) => {
+  const { run, review } = project(t);
+  const probeFor = (summary, lens) => {
+    const { manifest_path: manifest } = run('emit', '--review', review('2026-11-05T20-45-00', { summary }, lens));
+    return JSON.parse(readFileSync(manifest, 'utf8')).probes[0]?.probe_type ?? 'none';
+  };
+  for (const [lens, summary, expected] of [
+    ['visual', 'The modal overlaps the header', 'overlap'],
+    ['code', 'Overlapping buttons in a narrow viewport', 'overlap'],
+    ['a11y', 'Helper text has a contrast of 2.9:1', 'contrast'],
+    ['visual', 'The accent theme token is undefined in dark mode', 'scope-token'],
+    // Whether two boxes overlap says nothing about these.
+    ['visual', 'The layout breaks at a viewport of 320 px', 'manual-runtime'],
+    ['visual', 'The end of the title is clipped', 'manual-runtime'],
+    ['code', 'Background job retries forever', 'none'],
+    ['code', 'Two overlapping uploads corrupt the file', 'none'],
+    ['code', 'In contrast to its comment, the cache is never cleared', 'none'],
+    ['code', 'Deleting a user does not cascade to the sessions', 'none'],
+    ['sec', 'The session token is written to the log at runtime', 'none'],
+    [['code', 'visual'], 'The modal overlaps the header', 'overlap'],
+  ]) assert.equal(probeFor(summary, lens), expected, `${lens}: ${summary}`);
+});
+
+test('results are recorded for the probes of the manifest, whatever a later version would offer', (t) => {
+  const { at, run, review, play } = project(t);
+  const id = '2026-11-05T20-45-00';
+  const results = play(review(id), { status: 'passed' });
+  const file = review(id, { summary: 'Background job retries forever' }, 'code');
+  run('ingest', '--review', file, '--results', results);
+  assert.equal(JSON.parse(readFileSync(file, 'utf8')).findings[0].runtime_evidence.outcome, 'confirmed');
+
+  writeFileSync(at('.aivv/runtime-probes', id, 'manifest.json'), JSON.stringify({ schema_version: 1, review_id: id, probes: [] }));
+  assert.deepEqual(run('ingest', '--review', review(id), '--results', results).counts, { confirmed: 0, refuted: 0, skipped: 0, error: 0 });
 });
 
 test('a probe the user has filled in survives another review and a second run', (t) => {
