@@ -8,7 +8,7 @@ The evidence `kind` values used across findings, fixes, and lifecycle records ar
 
 | Schema | Purpose | Emitted by | Consumed by |
 |---|---|---|---|
-| [`finding.json`](finding.json) | Envelope for a single IV&V finding | `aivv:reviewer` (JSONL sidecar after prose review) | `/aivv-fix` Step 1 COLLECT, wont-fix registry fingerprinting, multi-reviewer consensus dedup |
+| [`finding.json`](finding.json) | Envelope for a single IV&V finding | `aivv:reviewer` (JSONL sidecar after prose review; format in [`reviewer-role.md`](../prompts/reviewer-role.md)) | `/aivv-fix` Step 1 COLLECT, wont-fix registry fingerprinting, multi-reviewer consensus dedup |
 | [`review-log.json`](review-log.json) | Session record for a completed `/aivv` run (reviewers, lens, finding refs, status) | `/aivv` orchestrator | `/aivv-fix` Step 1 COLLECT, session index queries |
 | [`fix-log.json`](fix-log.json) | Session record for a completed `/aivv-fix` run (findings addressed, dispositions, wont-fix entries) | `/aivv-fix` orchestrator | Session index queries, audit trail |
 | [`index.json`](index.json) | Manifest of all AIVV session logs under `.aivv/state/` | `/aivv` + `/aivv-fix` orchestrators | Session lookup, cross-session dedup |
@@ -36,10 +36,6 @@ Envelope-only ships first because:
 - It covers the two highest-value machine-reads: `/aivv-fix` Step 1 COLLECT and multi-reviewer consensus dedup.
 - It doesn't force the reviewer into template-filling mode — prose reasoning stays primary.
 - It's forward-compatible with the full investigator schema.
-
-## Emission contract (reviewer)
-
-A reviewer writes its review and then one JSON object for each finding in a fenced `jsonl` block. When it has nothing to report, its whole answer is one block that says so and names what it checked. The format, with the required fields and an example of each, is the last section of [reviewer-role.md](../prompts/reviewer-role.md#your-answer). `tools/stage-native-solo-review.mjs` checks every answer against it. Each finding also validates against [`finding.json`](finding.json).
 
 ## Validation
 
