@@ -158,7 +158,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 ### VD-TYPE-09: text-wrap balance / pretty
 
 **Severity**: POLISH
-**Rationale**: Default line-breaking produces orphans (last line is one word). `text-wrap: balance` (CSS Text Level 4) balances line lengths for headings; `text-wrap: pretty` optimizes paragraphs to avoid single-word last lines. Modern browsers ship this.
+**Rationale**: Default line-breaking produces orphans (last line is one word). `text-wrap: balance` (CSS Text Level 4) balances line lengths for headings; `text-wrap: pretty` optimizes paragraphs to avoid single-word last lines. A browser without support wraps the text as usual.
 **Source**: web.dev css-text-wrap-balance — https://developer.mozilla.org/en-US/docs/Web/CSS/text-wrap
 
 **The rule**: headings 2+ lines use `text-wrap: balance`; long-form paragraphs use `text-wrap: pretty`. Use feature detection / progressive enhancement for older browsers.
@@ -167,7 +167,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 - Headings wrapped to multiple lines with no `text-wrap` declaration (orphan-prone)
 - Card titles in grids producing single-word last lines
 
-**Correct pattern**: `h1, h2, h3 { text-wrap: balance; } p { text-wrap: pretty; }`.
+**Correct pattern**: `h1, h2, h3 { text-wrap: balance; } article p { text-wrap: pretty; }`.
 
 **Quick-fix hint**: heading styles without `text-wrap`. Add a global rule at the typography reset layer.
 

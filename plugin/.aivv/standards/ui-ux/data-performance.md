@@ -28,8 +28,8 @@ const status = params.get("status") ?? "all";
 ### UX-023: Never lazy-load the LCP / above-the-fold image
 
 **Severity**: MAJOR
-**Rationale**: `loading="lazy"` on the hero image delays LCP by hundreds of ms; Lighthouse flags it, users perceive a slower page.
-**Source**: https://web.dev/articles/fetch-priority
+**Rationale**: `loading="lazy"` on the first image delays LCP. In web.dev's test, loading the first images normally made LCP 14% to 18% faster on pages that start with images.
+**Source**: https://web.dev/articles/lcp-lazy-loading, https://web.dev/articles/fetch-priority
 
 **The rule**: Above-the-fold critical images use `loading="eager"` (or no `loading` attr) and, for the LCP candidate, `fetchpriority="high"`. Only below-the-fold images use `loading="lazy"`.
 

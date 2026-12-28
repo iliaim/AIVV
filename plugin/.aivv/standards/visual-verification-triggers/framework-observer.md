@@ -67,7 +67,7 @@ Framework behavior changes between versions: read the page in the rule's Source 
 - No double-firing of `loadItems` / similar handlers on rapid scroll (debounce / `once: true` semantics correct)
 - Root + rootMargin correctly point at the actual scroll container (not the default viewport when a nested scroll exists)
 - Observer disconnects on component unmount (no leak across SPA navigation)
-- `rootMargin` uses correct sign and unit: negative values defer firing (e.g., `"-100px 0px 0px 0px"` fires after element passes 100px past the root's top edge); percentage values compute against the *root's bounding box*, not the viewport — common off-by-one in nested-scroll-container cases
+- `rootMargin` uses the right side, sign and unit: a negative value shrinks the root on that side. `"0px 0px -100px 0px"` reports an element that scrolls in from below 100px later; `"-100px 0px 0px 0px"` does not. Percentages are relative to the root, not to the viewport
 - Fallback path renders content for users who reach the deep-page-link without triggering the observer (anchor-link from another page; back-nav from detail page) — observer-gated lazy-content should pre-render or render-on-first-paint if AT-reachable
 
 **Source**: https://developer.mozilla.org/en-US/docs/Web/API/IntersectionObserver (Baseline Widely available since March 2019; async callbacks fire when thresholds cross; common patterns: lazy-load, infinite-scroll) + https://developer.mozilla.org/en-US/docs/Web/API/IntersectionObserver/rootMargin (rootMargin sign + unit semantics)
@@ -90,10 +90,10 @@ Framework behavior changes between versions: read the page in the rule's Source 
 - No "ResizeObserver loop completed with undelivered notifications" warnings in the browser console under continuous resize / drag interactions
 - Callback throttles or defers expensive work (recalculating-layout in callback can cause jank at high frequency)
 - Observer disconnects on component unmount
-- **SVG element observation**: observing inline SVG elements (`<g>`, `<rect>`, `<path>`, `<svg>` containers) has historically been engine-specific — reliable in Chromium since ~2022, Firefox since ~2023. Common pattern in responsive D3 / chart libraries and dynamic SVG diagram layout. Verify in all target browsers.
+- **SVG shapes**: `<g>`, `<rect>` and `<path>` have no CSS box, so the observer reports their bounding box. Verify in all target browsers when a chart or diagram depends on it.
 - Consider replacing imperative ResizeObserver use with `@container` queries if the use case is purely styling-responsive (the declarative alternative — see "See also" below).
 
-**Source**: https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver (Baseline Widely available since July 2020; "resize events ... before paint"; loop-warning + deferred-invocation behavior; container queries as alternative)
+**Source**: https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver (Baseline Widely available since July 2020; "resize events ... before paint"; loop-warning + deferred-invocation behavior; container queries as alternative) + https://drafts.csswg.org/resize-observer/#content-rect-h (bounding box for SVG shapes)
 
 **See also**: **VVT-031** (`modern-platform.md`) for `@container` queries — the declarative alternative to imperative ResizeObserver use for purely-styling-responsive design.
 
