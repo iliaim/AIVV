@@ -41,7 +41,7 @@ const ALLOWED_TRANSITIONS = new Set([
   "actions-open->closed"
 ]);
 const PROBLEM_TRANSITIONS = new Set(["null->candidate", "candidate->investigating", "candidate->prevention-active", "investigating->prevention-active", "prevention-active->monitoring", "monitoring->closed"]);
-const LOCAL_ISSUE_TRANSITIONS = new Set(["null->drafted", "drafted->rca-pending", "rca-pending->rca-reviewed", "rca-reviewed->fix-planned", "fix-planned->fix-implemented", "fix-implemented->prevention-verified", "prevention-verified->closed"]);
+const LOCAL_ISSUE_TRANSITIONS = new Set(["null->drafted", "drafted->rca-pending", "rca-pending->rca-reviewed", "rca-reviewed->fix-planned", "fix-planned->fix-implemented", "fix-implemented->rca-pending", "fix-implemented->prevention-verified", "prevention-verified->closed"]);
 const PROBLEM_CLOSURE_GATES = ["linked_incidents_closed", "retirement_criteria_met", "recurrence_monitoring_documented"];
 const LOCAL_ISSUE_CLOSURE_GATES = ["acceptance_criteria_met", "verification_evidence", "linked_lifecycle_records_current"];
 const LINK_TYPES = new Set([
@@ -711,7 +711,7 @@ export function incidentTimestamp(date = new Date()) {
   return date.toISOString().replace(/\.[0-9]{3}Z$/, "Z").replace(/:/g, "-").replace(/Z$/, "");
 }
 
-function atomicWriteJson(file, value) {
+export function atomicWriteJson(file, value) {
   const dir = path.dirname(file);
   fs.mkdirSync(dir, { recursive: true });
   const tmp = path.join(dir, `.${path.basename(file)}.${crypto.randomUUID()}.tmp`);

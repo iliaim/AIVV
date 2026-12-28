@@ -17,7 +17,7 @@
 
 Force API key only: `--auth-mode api_key`. Force the CLI login only: `--auth-mode cli`, which never falls back to the API key.
 
-For shared authentication settings, see [Configuration keys](../configuration.md#configuration-keys) and the [golden configuration schema](../schemas/config.schema.json) (config.schema.json:519-530).
+For shared authentication settings, see [Configuration keys](../configuration.md#configuration-keys) and the [golden configuration schema](../schemas/config.schema.json).
 
 ## Capability matrix
 
@@ -26,26 +26,26 @@ For shared authentication settings, see [Configuration keys](../configuration.md
 | `can_spawn_cold_agents` | Available via dispatch.mjs subprocess | Provider subprocesses are not host cold agents; host dispatch isolation is owned by the active host adapter. |
 | `can_structured_output` | Available — API: `json_object` mode + validation; CLI: instructed JSON + validation | One retry when a reply fails validation |
 | `can_parallel_dispatch` | Available — run N dispatch.mjs subprocesses | |
-| `can_enforce_readonly` | Enforced — CLI: `--sandbox read-only`; API: pure HTTP client | `codex exec` is agentic and can read the working directory. Host read-only enforcement remains a host-adapter capability. |
+| `can_enforce_readonly` | Enforced — CLI: read-only sandbox, no shell, empty working folder; API: pure HTTP client | Host read-only enforcement remains a host-adapter capability. |
 
 ## CLI subprocess invocation
 
 ```bash
-# dispatch.mjs invokes (internal — user does not call this directly):
-printf '%s' "$prompt_with_json_suffix" | codex exec \
-  --sandbox read-only \
-  --skip-git-repo-check \
-  --output-last-message "$response_file" -
+# Run by dispatch.mjs in a new, empty folder, with the prompt and the JSON instruction on stdin:
+codex exec --sandbox read-only --skip-git-repo-check \
+  --disable shell_tool -c 'web_search="disabled"' --ephemeral \
+  --output-last-message answer.txt [--model "$model"] -
 ```
 
+Codex is an agent. Started in the project, it would follow the project's `AGENTS.md` and could run commands there. A review needs only the text in the prompt, so Codex gets an empty folder and no shell, web search or saved session.
+
 - `--sandbox read-only`: without it, [the sandbox defaults to the user's Codex configuration](https://learn.chatgpt.com/docs/developer-commands?surface=cli), which may allow writes.
-- `--skip-git-repo-check`: `codex exec` otherwise [requires a Git repository](https://learn.chatgpt.com/docs/non-interactive-mode), and AIVV also reviews folders that are not one.
+- `--skip-git-repo-check`: `codex exec` otherwise [requires a Git repository](https://learn.chatgpt.com/docs/non-interactive-mode).
 - `--output-last-message`: holds only the final answer; stdout is not parsed.
-- No `--model` is passed, so Codex uses its configured model. The catalog model applies to the API path.
+- `--model`: passed only when the user chose a model. Otherwise Codex uses its own setting, and the result says `"model": null, "model_source": "cli-default"`. The catalog model applies to the API path.
+- MCP servers in the user's own Codex configuration still start. Codex refused to call their tools in every version checked except 0.100.0.
 
-JSON output is obtained via **instructed-JSON** (same pattern as Gemini CLI path — see "Structured output — CLI path" below).
-
-**Note on `--output-schema`:** This flag is silently dropped when MCP servers are active ([codex #15451](https://github.com/openai/codex/issues/15451)). The CLI subprocess invocation from `dispatch.mjs` does NOT involve MCP transport, so this concern does not apply here. The instructed-JSON path is used regardless, as it works consistently across CLI versions.
+Checked offline on 2026-12-28 with Codex 0.100.0, 0.130.0, 0.150.0, 0.165.0 and 0.180.0.
 
 ## API endpoint (API key path)
 

@@ -34,7 +34,7 @@ function blockMissingState(selector, target, stateDir) {
     selector: selector?.value,
     target_project: target,
     state_dir: stateDir,
-    detail: `no AIVV state for this checkout at ${stateDir}. State is kept per checkout, so ${github ? "an issue mirrored" : "a record created"} from another worktree or clone is not visible here; run from that checkout or pass its --target or --context.`
+    detail: `no AIVV state for this checkout at ${stateDir}. State is kept per checkout, so ${github ? "an issue mirrored" : "a record created"} from another worktree or clone is not visible here; run from that checkout or pass its --target or --context. AIVV does not create these records itself.`
   });
 }
 
@@ -118,35 +118,6 @@ function loadRecords(target, kind) {
   return records;
 }
 
-function targetFromCwd(selector, kind) {
-  const cwd = resolveStorage().target;
-  const stateDir = stateDirForTarget(cwd);
-  if (!fs.existsSync(stateDir)) {
-    blockMissingState(selector, cwd, stateDir);
-  }
-  const matches = matchingLocalRecords(cwd, kind, selector.value);
-  if (matches.invalidJson.length > 0) {
-    blocked("lifecycle-record-invalid-json", {
-      selector_type: selector.type,
-      selector: selector.value,
-      record_path: matches.invalidJson[0].file,
-      detail: matches.invalidJson[0].error.message
-    });
-  }
-  if (matches.records.length === 1) return cwd;
-  if (matches.records.length > 1) {
-    blocked("lifecycle-target-ambiguous", {
-      selector_type: selector.type,
-      selector: selector.value,
-      candidates: matches.records.map((entry) => entry.file)
-    });
-  }
-  blocked("lifecycle-record-missing", {
-    selector_type: selector.type,
-    selector: selector.value
-  });
-}
-
 function expectedKindForSelector(selectorType) {
   if (selectorType === "incident") return "incident";
   if (selectorType === "problem") return "problem";
@@ -180,9 +151,12 @@ function resolveLocalRecord(target, selector, kind) {
     });
   }
   if (matches.records.length === 0) {
-    blocked("lifecycle-record-missing", {
+    // An old version kept its records inside the project.
+    const source = resolveStorage({ target }).legacy_state_dirs.map((dir) => path.join(dir, KIND_DIR[kind])).filter((dir) => fs.existsSync(dir));
+    blocked(source.length ? "lifecycle-import-needed" : "lifecycle-record-missing", {
       selector_type: selector.type,
-      selector: selector.value
+      selector: selector.value,
+      ...(source.length ? { source } : {})
     });
   }
   if (matches.records.length > 1) {
@@ -410,7 +384,9 @@ function resolveRoute(args) {
     kind = "issue";
     entry = resolveGithubRecord(target, selector);
   } else {
-    if (!target) target = targetFromCwd(selector, kind);
+    if (!target) target = resolveStorage().target;
+    const stateDir = stateDirForTarget(target);
+    if (!fs.existsSync(stateDir)) blockMissingState(selector, target, stateDir);
     entry = resolveLocalRecord(target, selector, kind);
   }
 

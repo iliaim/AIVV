@@ -45,8 +45,8 @@ const ASSIGNMENTS = [
   new RegExp(RAW`(?<![\w$])(?<before>${NAME}[^\S\n]*${OPERATOR}[^\S\n]*)(?<value>[^\s"'\`&(){}[\]<>,;]+)(?=[\s"'\`&)\]},;>]|$)`, 'gi'),
 ];
 
-// $VAR, ${VAR}, <placeholder>, {{ template }}, %VAR%, a URL, a list, or something already redacted.
-const REFERENCE = /^(?:\$[A-Za-z_({]|[<{%[]|[a-z][a-z0-9+.-]*:\/\/)/i;
+// $VAR, ${VAR}, <placeholder>, {{ template }}, %VAR%, a URL, a list, sk_..., or something already redacted.
+const REFERENCE = /^(?:\$[A-Za-z_({]|[<{%[]|[a-z][a-z0-9+.-]*:\/\/|(?:[\w-]*[_-])?\.{3}$)/i;
 // Words that take the place of a value in a type, schema or form.
 const TYPE_OR_LITERAL = /^(?:string|str|text|number|bool(?:ean)?|u?int\d*|[iuf]\d+|float\d*|bytes?\d*|\w+\d+\w*Array|any|unknown|never|void|object|null|nil|none|undefined|true|false|required|optional)[?!]*$/i;
 // config.auth0.secret, getToken(…), os.environ[…]

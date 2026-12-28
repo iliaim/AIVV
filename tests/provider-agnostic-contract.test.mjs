@@ -75,9 +75,7 @@ const sharedWorkflowPaths = [
 ];
 const sharedPromptPaths = [...sharedRolePaths, ...sharedTemplatePaths, ...sharedWorkflowPaths];
 const catalog = readJson('plugin/tools/model-catalog.json');
-const catalogModelIds = Object.values(catalog.providers).flatMap(provider =>
-  [provider.models?.recommended, provider.models?.fallback].filter(Boolean)
-);
+const catalogModelIds = Object.values(catalog.providers).map(provider => provider.models.recommended);
 const catalogProviderModelTerms = [...new Set([
   ...Object.keys(catalog.providers),
   ...catalogModelIds,
@@ -207,7 +205,7 @@ for (const legacyKey of ['auth_mode_anthropic', 'auth_mode_openai', 'auth_mode_g
 assert.equal(catalog.schema_version, 2);
 assert.ok(Object.keys(catalog.providers).length > 0);
 assert.ok(Object.values(catalog.providers).every(provider =>
-  provider.adapter_source && provider.command_source && provider.models?.recommended
+  provider.adapter_source && provider.models?.recommended
 ));
 
 const registryUrl = pathToFileURL(path.join(repoRoot, 'plugin/tools/provider-registry.mjs'));
@@ -245,14 +243,13 @@ for (const providerId of registry.providerIds) {
     status: 'unverified-legacy',
     evidence: [],
   });
-  assert.deepEqual(provider.models.acceptance.fallback, {
-    status: 'unverified-legacy',
-    evidence: [],
-  });
   const selected = selector.resolveModelSelection({ provider: providerId });
   assert.equal(selected.model, provider.models.recommended);
   assert.equal(selected.model_source, 'model-catalog');
-  assert.ok(selected.warnings.some(message => message.includes('unverified legacy catalog value')));
+  // A warning on every default run has to name the model and the way to choose another.
+  assert.equal(selected.warnings.length, 1);
+  assert.ok(selected.warnings[0].includes(selected.model), selected.warnings[0]);
+  assert.match(selected.warnings[0], /model_overrides/);
   assert.equal(
     selector.resolveModelSelection({
       provider: providerId,
@@ -320,8 +317,6 @@ assert.equal(settingsCli.status, 0, settingsCli.stderr);
 assert.deepEqual(JSON.parse(settingsCli.stdout).reviewer_provider_priority, ['gemini']);
 assert.deepEqual(JSON.parse(settingsCli.stdout).model_selection.provider_overrides, { gemini: 'cli-model' });
 
-const promptBundleSource = read('plugin/tools/aivv-prompt-bundle.mjs');
-assert.doesNotMatch(promptBundleSource, /PROVIDER_COMMAND_SOURCES|PROVIDER_ADAPTER_SOURCES/);
 const dispatch = spawnSync(
   process.execPath,
   [path.join(repoRoot, 'plugin/tools/dispatch.mjs'), '--assert-provider-registry'],

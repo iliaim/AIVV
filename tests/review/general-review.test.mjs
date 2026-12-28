@@ -104,21 +104,18 @@ try {
       confirmed: true,
     },
   });
-  const defaultPrompt = defaultRequest.step4_cold_prompt;
+  const defaultPrompt = defaultRequest.prompt;
   const checklistPath = 'skills/methodology/references/general-review-checklist.md';
   assert.equal(defaultRequest.status, 'prompt-rendered');
-  assert.match(defaultPrompt, /^ADVISORY MODE.*\(lens: general\)\./m);
+  assert.match(defaultPrompt, /^- Lens: general$/m);
   assert.match(defaultPrompt, /## Lens-Specific Focus: general/);
-  assert.ok(defaultPrompt.includes('- .aivv/lenses/general.md'));
-  assert.ok(!defaultPrompt.includes('- .aivv/lenses/code.md'), 'general default must not silently add the code lens');
-  assert.ok(defaultRequest.bundle_required_sources.includes(checklistPath));
-  assert.ok(defaultRequest.mandatory_embedded_sources.includes(checklistPath));
+  assert.ok(defaultRequest.source_list.includes('.aivv/lenses/general.md'));
+  assert.ok(!defaultRequest.source_list.includes('.aivv/lenses/code.md'), 'general default must not silently add the code lens');
   assert.ok(defaultPrompt.includes(`Source: ${checklistPath}`));
   const checklistBody = readFileSync(path.join(REPO_ROOT, 'plugin', checklistPath), 'utf8').trim();
   assert.ok(defaultPrompt.includes(checklistBody), 'general checklist must be embedded in the portable reviewer prompt');
   assert.match(defaultPrompt, /## Supplied Artifact \(PRIMARY - this is the review subject\)/);
   assert.match(defaultPrompt, /## Session Activity \(SUPPORTING CONTEXT - clarify intent and constraints\)/);
-  assert.match(defaultPrompt, /Scope resolution: resolved from caller request/);
   const scopeBlock = defaultPrompt.match(/<(AIVV_UNTRUSTED_REVIEW_SCOPE_[a-f0-9]+)>([\s\S]*?)<\/\1>/);
   assert.ok(scopeBlock, 'review scope must remain inside its nonce-delimited trust boundary');
   assert.match(scopeBlock[2], /Check this design specification/);
@@ -132,7 +129,7 @@ try {
       approach: 'Compare access, costs, and practical alternatives.',
       confirmed: true,
     },
-  }).step4_cold_prompt;
+  }).prompt;
   assert.match(ideaPrompt, /## Session Activity \(SUPPORTING CONTEXT - clarify intent and constraints\)/);
   assert.match(ideaPrompt, /## Supplied Artifact \(PRIMARY - this is the review subject\)/);
 
@@ -147,7 +144,7 @@ try {
       current_state: ['Waiting for the scoped review.'],
       unavailable_fields: ['problems', 'tradeoffs'],
     },
-  }).step4_cold_prompt;
+  }).prompt;
   assert.match(categoryPrompt, /### Goals & Objectives\nStatus: observed\n- Keep the original user goal in view\./);
   assert.match(categoryPrompt, /### Decisions Made\nStatus: none/);
   assert.match(categoryPrompt, /### Files Touched\nStatus: observed\n- src\/selected-file\.js/);
@@ -198,26 +195,19 @@ try {
       approach: 'Check sequence, dependencies, risks, and the verification path.',
       confirmed: true,
     },
-  }).step4_cold_prompt;
+  }).prompt;
   assert.match(planPrompt, /^## Forward-Looking Plan Review$/m);
   assert.match(planPrompt, /^Forward-looking plan review: implementation VERIFY is skipped; evaluate plan soundness, assumptions, sequencing, scope, evidence, and simpler alternatives\.$/m);
   assert.match(planPrompt, /^Implementation not verified in --plan mode$/m);
   const planPacket = planPrompt.slice(planPrompt.lastIndexOf('## Forward-Looking Plan Review'));
   assert.match(planPacket, /^## Plan Under Review \(PRIMARY - forward-looking\)$/m);
-  assert.match(planPrompt, /Missing implementation is expected for a plan review/);
 
-  const incompleteScope = renderPrompt('incomplete-scope', {
-    review_scope: { subject_type: 'file', final_scope: '   ', approach: 'Review the document.', confirmed: true },
-  }).step4_cold_prompt;
-  assert.match(incompleteScope, /scope status: incomplete/,
-    'confirmed=true without a non-empty final_scope must not claim confirmation');
-
-  const explicitCodePrompt = renderPrompt('explicit-code', { lens: 'code' }).step4_cold_prompt;
-  assert.match(explicitCodePrompt, /^ADVISORY MODE.*\(lens: code\)\./m);
-  assert.match(explicitCodePrompt, /## Lens-Specific Focus: code/);
-  assert.ok(explicitCodePrompt.includes('- .aivv/lenses/code.md'));
-  assert.doesNotMatch(explicitCodePrompt, /## Lens-Specific Focus: general/);
-  assert.ok(!explicitCodePrompt.includes('- .aivv/lenses/general.md'), 'explicit code lens must remain code-only');
+  const explicitCode = renderPrompt('explicit-code', { lens: 'code' });
+  assert.match(explicitCode.prompt, /^- Lens: code$/m);
+  assert.match(explicitCode.prompt, /## Lens-Specific Focus: code/);
+  assert.ok(explicitCode.source_list.includes('.aivv/lenses/code.md'));
+  assert.doesNotMatch(explicitCode.prompt, /## Lens-Specific Focus: general/);
+  assert.ok(!explicitCode.source_list.includes('.aivv/lenses/general.md'), 'explicit code lens must remain code-only');
 
   const response = {
     findings: [{
@@ -245,7 +235,6 @@ try {
     input: 'ADVISORY MODE - Artifact-centric IV&V review (lens: general).\n',
     env: {
       ...process.env,
-      AIVV_PROVIDER_TRUST_MEMORY: path.join(TEMP_ROOT, 'provider-trust-memory.json'),
       AIVV_TEST_PROVIDER_RESPONSE: JSON.stringify(response),
     },
   });

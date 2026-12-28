@@ -55,17 +55,15 @@ export function validateProviderCatalog() {
   const legacySlots = new Set();
   for (const providerId of providerIds) {
     const provider = getProvider(providerId);
-    if (!provider.adapter_source || !provider.command_source || !provider.models?.recommended || !provider.models?.fallback) {
-      throw new Error('Provider "' + providerId + '" is missing adapter, command, or model metadata');
+    if (!provider.adapter_source || !provider.models?.recommended) {
+      throw new Error('Provider "' + providerId + '" is missing adapter or model metadata');
     }
-    for (const modelRole of ['recommended', 'fallback']) {
-      const acceptance = provider.models.acceptance?.[modelRole];
-      if (!acceptance || !['unverified-legacy', 'verified'].includes(acceptance.status) || !Array.isArray(acceptance.evidence)) {
-        throw new Error('Provider "' + providerId + '" is missing model acceptance status for ' + modelRole);
-      }
-      if (acceptance.status === 'verified' && (acceptance.evidence.length === 0 || acceptance.evidence.some(item => typeof item !== 'string' || !item.trim()))) {
-        throw new Error('Verified model ' + modelRole + ' for provider "' + providerId + '" requires acceptance evidence');
-      }
+    const acceptance = provider.models.acceptance?.recommended;
+    if (!acceptance || !['unverified-legacy', 'verified'].includes(acceptance.status) || !Array.isArray(acceptance.evidence)) {
+      throw new Error('Provider "' + providerId + '" is missing the acceptance status of its default model');
+    }
+    if (acceptance.status === 'verified' && (acceptance.evidence.length === 0 || acceptance.evidence.some(item => typeof item !== 'string' || !item.trim()))) {
+      throw new Error('The verified default model of provider "' + providerId + '" requires acceptance evidence');
     }
     if (provider.legacy_slot) {
       if (legacySlots.has(provider.legacy_slot)) {
@@ -73,10 +71,8 @@ export function validateProviderCatalog() {
       }
       legacySlots.add(provider.legacy_slot);
     }
-    for (const source of [provider.adapter_source, provider.command_source]) {
-      if (!existsSync(join(PACKAGE_ROOT, source))) {
-        throw new Error('Provider "' + providerId + '" references missing source "' + source + '"');
-      }
+    if (!existsSync(join(PACKAGE_ROOT, provider.adapter_source))) {
+      throw new Error('Provider "' + providerId + '" references missing source "' + provider.adapter_source + '"');
     }
   }
   return true;
