@@ -820,63 +820,63 @@
       "rule_id": "COMP-LEGAL-01",
       "title": "GDPR Article 13 — disclose required information at point of data collection",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 13,
+      "line": 15,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-02",
       "title": "GDPR Article 17 — provide a working \"right to erasure\" mechanism",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 65,
+      "line": 66,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-03",
       "title": "CCPA / CPRA — provide a \"Do Not Sell or Share My Personal Information\" link",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 122,
+      "line": 125,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-04",
       "title": "FTC Endorsement Guides — disclose material connections clearly + conspicuously",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 176,
+      "line": 185,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-05",
       "title": "Children's privacy — verifiable parental consent for users below the consent-age threshold",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 223,
+      "line": 234,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-06",
       "title": "ADA Title III — public-accommodation digital accessibility (WCAG 2.1 AA as practical baseline)",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 275,
+      "line": 286,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-07",
       "title": "Section 508 — US federal procurement accessibility minimum (revised 2018, WCAG 2.0 AA)",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 304,
+      "line": 311,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-08",
       "title": "GDPR Article 20 — provide data portability mechanism (structured, machine-readable export)",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 326,
+      "line": 335,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-09",
-      "title": "EU Accessibility Act 2025 — accessibility requirements for in-scope products + services (effective June 28 2025)",
+      "title": "EU Accessibility Act 2025 — accessibility requirements for in-scope products + services (applies from 28 June 2025)",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 349,
+      "line": 358,
       "family": "compliance"
     },
     {
@@ -1184,91 +1184,91 @@
       "rule_id": "DP-LEGAL-01",
       "title": "US easy-cancellation obligation (ROSCA / FTC Act §5 / state auto-renewal laws)",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 7,
+      "line": 9,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-02",
       "title": "FTC Channel-Asymmetric Cancellation",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 28,
+      "line": 33,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-03",
       "title": "FTC Misrepresentation of Pricing",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 48,
+      "line": 55,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-04",
       "title": "FTC Trial-to-Paid Disclosure",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 66,
+      "line": 75,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-05",
       "title": "GDPR Article 7 — Active Consent",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 84,
+      "line": 95,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-06",
       "title": "GDPR Cookie Consent",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 105,
+      "line": 118,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-07",
       "title": "EU DSA Article 25 — Online Interface Design",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 126,
+      "line": 141,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-08",
       "title": "GDPR Article 13 — Transparency at Collection",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 145,
+      "line": 162,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-09",
       "title": "GDPR Article 7(3) — Withdrawal as Easy as Consent",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 165,
+      "line": 183,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-10",
       "title": "FTC Endorsement Guides — Sponsored Disclosure",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 185,
+      "line": 205,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-11",
       "title": "FTC Green Guides — Environmental Claims",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 205,
+      "line": 227,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-12",
       "title": "FTC Health Claims Disclosure",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 223,
+      "line": 247,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-13",
-      "title": "State-Level UDAP / \"All Consumers Act\" Patterns",
+      "title": "US state unfair and deceptive practices laws",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 242,
+      "line": 268,
       "family": "dark-patterns"
     },
     {

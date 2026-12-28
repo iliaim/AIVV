@@ -62,26 +62,25 @@ The COMP-APG-* rules cover full conformance to ARIA Authoring Practices Guide (A
 
 ### Regulatory + statutory legal-risk subset (see `.aivv/standards/compliance/legal-risk.md`)
 
-The COMP-LEGAL-* rules cover L1 source-class patterns from primary statute, regulation, or regulator guidance. **Default handling:** forced-show always; CRITICAL/DISPOSITION floor only when declared or plausibly undeclared Project Context makes the cited authority applicable. If declared `project_context` makes the cited authority inapplicable, render the L1 citation as a context note / POLISH or lower-priority DISPOSITION rather than applying the hard-statute floor. Per-rule "Consult counsel" notes are mandatory inline.
+The COMP-LEGAL-* rules cover L1 source-class patterns from primary statute, regulation, or regulator guidance. **Default handling:** forced-show always; CRITICAL/DISPOSITION floor only when declared or plausibly undeclared Project Context makes the cited authority applicable. If declared `project_context` makes the cited authority inapplicable, render the L1 citation as a context note / POLISH or lower-priority DISPOSITION rather than applying the hard-statute floor. Each rule says who the law covers; where code cannot show that, ask before raising the finding. Per-rule "Consult counsel" notes are mandatory inline.
 
 - COMP-LEGAL-01 GDPR Article 13 (Information at Collection)
 - COMP-LEGAL-02 GDPR Article 17 (Right to Erasure / Right to be Forgotten)
-- COMP-LEGAL-03 CCPA/CPRA Do-Not-Sell-Or-Share-My-PI link + clear-and-conspicuous
+- COMP-LEGAL-03 CCPA/CPRA opt-out of sale and sharing (for businesses above a threshold)
 - COMP-LEGAL-04 FTC Endorsement Guides 16 CFR Part 255 §255.5 (Material Connection Disclosure)
 - COMP-LEGAL-05 Children's Privacy (COPPA + GDPR Article 8 + UK ICO AADC)
-- COMP-LEGAL-06 ADA Title III (WCAG 2.1 AA practical baseline; range-cite to entire `accessibility/` catalog)
+- COMP-LEGAL-06 ADA Title III (WCAG 2.1 AA as the practical target; name the failed criterion)
 - COMP-LEGAL-07 Section 508 (US federal procurement + VPAT 2.5)
 - COMP-LEGAL-08 GDPR Article 20 (Data Portability)
-- COMP-LEGAL-09 EU Accessibility Act 2019/882 (in-force 2025-06-28)
+- COMP-LEGAL-09 EU Accessibility Act 2019/882 (applies from 28 June 2025)
 
 **Code patterns to flag — common across LEGAL rules:**
 - Cookie consent banner that auto-accepts on page-load without user interaction (GDPR violation)
-- "Sign Up" button that creates account without explicit consent checkbox for terms/privacy
 - Affiliate link, sponsored content, or paid endorsement without disclosure (FTC violation)
-- Age-gate that accepts a clicked "I am 13+" without verification when service collects PII (COPPA violation)
-- "Delete my account" UX that requires email-to-support rather than self-service deletion (GDPR Art 17 friction)
+- Age screen that is not neutral, or that turns children away from a child-directed service (COPPA)
+- Account deletion that can be requested only by phone or post (GDPR Art 17)
 - Personal data export that returns unstructured PDF rather than machine-readable JSON/CSV (GDPR Art 20)
-- E-commerce checkout in EU market without screen-reader-accessible form-control labels (EU EAA violation post-2025-06-28)
+- E-commerce checkout in EU market without screen-reader-accessible form-control labels (EAA; very small service providers are exempt)
 
 ## Severity anchors
 
@@ -109,10 +108,8 @@ These patterns produce findings that must be rendered. Apply the hard-statute CR
 
 - Cookie consent that pre-checks marketing/analytics options
 - Subscription cancellation flow with materially more steps than the signup flow (ROSCA / state automatic-renewal laws; dark-pattern DP-LEGAL-01 also fires)
-- Hardcoded "13+" age-gate without subsequent age verification on service collecting child PII
-- Account deletion UX requiring email-to-support OR multi-step phone-call confirmation
-- Marketing copy with `<a href="...amazon.com/...?tag=...">` affiliate link without `rel="sponsored"` AND without disclosure within the same content view
-- Federal-agency public-facing site that fails Section 508 baseline (no `<html lang>`, no skip-links, no alt text)
+- Affiliate-tagged link (e.g. `?tag=`) with no plain-language paid-link disclosure in the same content view
+- Federal-agency public-facing site that fails a WCAG 2.0 Level A or AA criterion (e.g. no `<html lang>`, no alt text)
 - Cookie that sets `Set-Cookie: ...; SameSite=None; Secure` for tracking without prior consent
 
 ## Standards to consult
@@ -120,7 +117,7 @@ These patterns produce findings that must be rendered. Apply the hard-statute CR
 - [.aivv/standards/compliance/wcag-aaa.md](../standards/compliance/wcag-aaa.md) — COMP-WCAG-AAA-*
 - [.aivv/standards/compliance/aria-apg-full.md](../standards/compliance/aria-apg-full.md) — COMP-APG-*
 - [.aivv/standards/compliance/legal-risk.md](../standards/compliance/legal-risk.md) — COMP-LEGAL-*
-- [.aivv/standards/accessibility/](../standards/accessibility/) — A11Y baseline (COMP-LEGAL-06 ADA Title III range-cites the entire catalog)
+- [.aivv/standards/accessibility/](../standards/accessibility/) — A11Y-*: a code-review subset of WCAG A and AA
 - [.aivv/standards/dark-patterns/legal.md](../standards/dark-patterns/legal.md) — DP-LEGAL-* (L1 dark-pattern subset; forced-show, context-gated legal floor)
 
 ## L1-source detection
