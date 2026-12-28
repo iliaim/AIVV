@@ -2,6 +2,7 @@
 import crypto from "node:crypto";
 import { withExistingStorageReadLock, resolveStorage, readStorageContext, ensureStorage, withStorageLock, validateContainedPath, ensurePrivateDirectory } from "./storage-paths.mjs";
 import { isImportPathVisible } from "./state-import.mjs";
+import { redactSecrets } from "./redact-secrets.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
@@ -65,17 +66,10 @@ const LINK_ROLES = new Set([
   "created-from"
 ]);
 
-const REDACTION_PATTERNS = [
-  ["anthropic-token", /\bsk-ant-[A-Za-z0-9._-]+\b/g],
-  ["openai-token", /\bsk-proj-[A-Za-z0-9._-]+\b/g],
-  ["api-key", /\b[A-Z0-9_]*API_KEY=([^\s]+)/g],
-  ["github-token", /\b(?:ghp|github_pat)_[A-Za-z0-9_]+\b/g],
-  ["oauth-token", /\boauth[_-]?token=([^\s&]+)/gi],
-  ["bearer-token", /Authorization:\s*Bearer\s+[A-Za-z0-9._-]+/gi],
-  ["env-assignment-secret", /\b[A-Z0-9_]*(?:TOKEN|SECRET|PASSWORD|KEY)=([^\s]+)/g],
-  ["secret-query-param", /([?&](?:token|access_token|api_key|secret)=)[^&\s]+/gi],
+// Evidence can be published in an issue, so personal details go as well.
+const PERSONAL_DETAILS = [
   ["email-address", /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi],
-  ["home-directory-path", /\/Users\/[^\s]+/g]
+  ["home-directory-path", /(?:\/Users\/|\/home\/|\b[A-Z]:\\Users\\)\S+/gi]
 ];
 
 export function sha256(value) {
@@ -83,17 +77,11 @@ export function sha256(value) {
 }
 
 export function redactText(input, maxChars = 4000) {
-  let text = String(input);
-  const applied = new Set();
-  for (const [label, re] of REDACTION_PATTERNS) {
-    text = text.replace(re, (match, group1) => {
-      applied.add(label);
-      if (label === "secret-query-param" && group1) return `${group1}[REDACTED:${label}]`;
-      if ((label === "api-key" || label === "env-assignment-secret" || label === "oauth-token") && group1) {
-        if (group1.includes("[REDACTED:")) return group1;
-        return match.replace(group1, `[REDACTED:${label}]`);
-      }
-      return `[REDACTED:${label}]`;
+  let { text, kinds } = redactSecrets(input);
+  for (const [kind, pattern] of PERSONAL_DETAILS) {
+    text = text.replace(pattern, () => {
+      kinds.push(kind);
+      return `[REDACTED:${kind}]`;
     });
   }
   const truncated = text.length > maxChars;
@@ -101,10 +89,10 @@ export function redactText(input, maxChars = 4000) {
   return {
     status: "redacted",
     redacted_excerpt,
-    redactions_applied: [...applied].sort(),
+    redactions_applied: [...new Set(kinds)].sort(),
     sha256: sha256(redacted_excerpt),
     truncated,
-    sensitive: applied.size > 0
+    sensitive: kinds.length > 0
   };
 }
 
@@ -315,13 +303,6 @@ function evidenceIdsFor(record) {
   return new Set(Array.isArray(record.evidence) ? record.evidence.map((entry) => entry?.id).filter(Boolean) : []);
 }
 
-function hasSecretLikeText(text) {
-  return REDACTION_PATTERNS.some(([, re]) => {
-    re.lastIndex = 0;
-    return re.test(String(text));
-  });
-}
-
 function visibilityContext(options, file = options.file) {
   if (options.storageContext) return options.storageContext;
   let stateDir = options.stateDir ? path.resolve(options.stateDir) : path.dirname(path.resolve(file));
@@ -511,7 +492,7 @@ function validateSensitivity(record) {
     if (typeof entry.redacted_excerpt !== "string") {
       return invalid("invalid-evidence", `evidence[${index}].redacted_excerpt must be a string`);
     }
-    if (hasSecretLikeText(entry.redacted_excerpt)) {
+    if (redactText(entry.redacted_excerpt).sensitive) {
       return invalid("raw-secret-in-evidence", `evidence[${index}].redacted_excerpt contains unredacted sensitive content`);
     }
   }

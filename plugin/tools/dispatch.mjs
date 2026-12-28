@@ -408,6 +408,8 @@ function buildProviderPromptPack(coldPrompt) {
     '',
     'The provider structured-output JSON is the machine-readable sidecar for provider transport, parsing, and synthesis; it is not a replacement for AIVV review methodology. Apply the methodology first, then encode the resulting findings in the provider-requested structured-output format.',
     '',
+    'A [REDACTED:...] marker stands for a secret that AIVV removed before sending this prompt. It is not in the reviewed file. Report a secret written into the code, not the marker.',
+    '',
     '## Step 4 Cold Prompt',
     '',
     coldPrompt,
