@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { stripVTControlCharacters } from "node:util";
 import { isStrictRfc3339DateTime } from "./incident-state.mjs";
 import { readStorageContext, validateContainedPath, withStorageLock } from "./storage-paths.mjs";
 
@@ -15,6 +16,9 @@ const PROBE_TYPE_ENUM = new Set(["contrast", "overlap", "scope-token", "manual-r
 const RENDERED_DOM_RE = /\b(rendered[- ]?dom|runtime|browser|viewport|computed style|screenshot|visual regression|layout|overlap|contrast|foreground|background|css variable|theme token|cascade)\b/i;
 const CONTRAST_RE = /\b(contrast|color|foreground|background|computed style)\b/i;
 const OVERLAP_RE = /\b(overlap|collision|clipping|clipped|viewport|bounding box|layout)\b/i;
+// A probe labels its own check with one of these. Playwright starts the failure message with
+// the label, so any other failure (page not loaded, element not found) checked nothing.
+const PROBE_CHECK_RE = /^(?:Error: )?(?:finding condition|healthy invariant)\b/i;
 const SCOPE_TOKEN_RE = /\b(scope|token|theme token|css variable|custom property|cascade|propagation)\b/i;
 
 function usage() {
@@ -198,6 +202,8 @@ function probeAssertion(probe) {
     return { color: style.color, backgroundColor: style.backgroundColor };
   });
   console.log("AIVV contrast scaffold computed colors", colors);
+  // Keep the "finding condition:" label. Only a failure that starts with it can refute the finding:
+  // expect(ratio, "finding condition: text contrast is below 4.5:1").toBeLessThan(4.5);
   test.skip(true, "Manual contrast probe scaffold: replace this skip with a project-specific contrast-ratio assertion before ingesting a confirmed/refuted result.");`;
   }
   if (probe.probe_type === "overlap") {
@@ -218,7 +224,9 @@ function probeAssertion(probe) {
   const value = await subject.evaluate((element, name) => window.getComputedStyle(element).getPropertyValue(name).trim(), tokenName);
   expect(value, "finding condition: scoped token is missing or unresolved at runtime").toBe("");`;
   }
-  return `  test.skip(true, "Manual runtime probe scaffold: inspect the rendered element and replace this skip with a project-specific finding-condition assertion.");`;
+  return `  // Keep the "finding condition:" label. Only a failure that starts with it can refute the finding:
+  // expect(actual, "finding condition: what the finding claims").toBe(claimed);
+  test.skip(true, "Manual runtime probe scaffold: inspect the rendered element and replace this skip with a project-specific finding-condition assertion.");`;
 }
 
 function emit(args) {
@@ -264,12 +272,12 @@ function flattenPlaywrightResults(resultsJson) {
     };
     if (Array.isArray(node.tests)) {
       for (const testCase of node.tests) {
+        // Playwright puts the title on the spec that holds the test, not on the test itself.
         const title = Array.isArray(testCase.titlePath)
           ? testCase.titlePath.at(-1)
-          : testCase.title ?? testCase.projectName ?? next.titlePath.at(-1);
+          : testCase.title ?? next.titlePath.at(-1);
         cases.push({
           title,
-          titlePath: Array.isArray(testCase.titlePath) ? testCase.titlePath : [...next.titlePath, title].filter(Boolean),
           file: testCase.file ?? next.file,
           results: Array.isArray(testCase.results) ? testCase.results : [],
           expectedStatus: testCase.expectedStatus,
@@ -298,7 +306,7 @@ function resultMessage(testCase, outcomeReason) {
     if (result.status) messages.push(`status:${result.status}`);
   }
   if (testCase.outcome) messages.push(`outcome:${testCase.outcome}`);
-  return [...new Set(messages)].join("; ");
+  return stripVTControlCharacters([...new Set(messages)].join("; "));
 }
 
 export function mapRuntimeOutcome(status, polarity) {
@@ -316,6 +324,11 @@ function classifyPlaywrightCase(testCase, polarity) {
   if ((testCase.results ?? []).length !== 1) {
     return { outcome: "error", message: resultMessage(testCase, "multiple Playwright results/retries are not accepted for runtime evidence") };
   }
+  const [result] = testCase.results;
+  if (result.status === "skipped") {
+    const reason = testCase.annotations.find((annotation) => annotation?.type === "skip")?.description;
+    return { outcome: "skipped", message: resultMessage(testCase, reason) };
+  }
   if (testCase.expectedStatus && testCase.expectedStatus !== "passed") {
     return { outcome: "error", message: resultMessage(testCase, `expectedStatus:${testCase.expectedStatus}`) };
   }
@@ -325,9 +338,12 @@ function classifyPlaywrightCase(testCase, polarity) {
   if (testCase.outcome === "flaky") {
     return { outcome: "error", message: resultMessage(testCase, "flaky Playwright outcome") };
   }
-  const [result] = testCase.results;
   if (result.retry && result.retry !== 0) {
     return { outcome: "error", message: resultMessage(testCase, `retry:${result.retry}`) };
+  }
+  const failures = [result.error, ...(result.errors ?? [])].map((error) => stripVTControlCharacters(error?.message ?? ""));
+  if (result.status === "failed" && !failures.some((message) => PROBE_CHECK_RE.test(message))) {
+    return { outcome: "error", message: resultMessage(testCase, "The probe failed before its labelled check, so it says nothing about the finding") };
   }
   const outcome = mapRuntimeOutcome(result.status, polarity);
   return { outcome, message: resultMessage(testCase) };
@@ -473,8 +489,10 @@ function ingestReview(args, reviewPath) {
       resultsPath,
       ingestTime
     }));
-    finding.epistemic_modes = appendUnique(finding.epistemic_modes, "runtime-probe");
-    finding.evidence_modes_diversity = "multi-mode";
+    if (["confirmed", "refuted"].includes(classification.outcome)) {
+      finding.epistemic_modes = appendUnique(finding.epistemic_modes, "runtime-probe");
+      finding.evidence_modes_diversity = "multi-mode";
+    }
   }
 
   cases.forEach((testCase, index) => {

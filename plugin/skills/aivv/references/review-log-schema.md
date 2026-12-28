@@ -397,6 +397,11 @@ The helper may update only `findings[].runtime_evidence`,
 `findings[].epistemic_modes`, `findings[].evidence_modes_diversity`,
 top-level `runtime_evidence_ingest`, and append-only warnings.
 
+A failed probe refutes its finding only when the failure message starts with the
+probe's own `finding condition:` label. A page that did not load or an element
+that was not found is recorded as `error`, and an unconfigured probe as
+`skipped`; neither counts as evidence.
+
 Runtime evidence must carry manifest identity: `probe_id`, `review_id`,
 `finding_ref`, `finding_fingerprint`, and `assertion_polarity`. `review_id` and
 `finding_ref` must match the log. `ran_at` and `updated_at` must be RFC 3339.
