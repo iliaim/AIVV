@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import process from "node:process";
 
+import { reviewFindingFingerprint } from "./aivv-review-log.mjs";
 import { withExistingStorageReadLock, readStorageContext, resolveStorage, ensureStorage, validateContainedPath, withStorageLock } from "./storage-paths.mjs";
 import { isImportPathVisible } from "./state-import.mjs";
 
@@ -71,15 +71,6 @@ function normalizeText(value) {
   return String(value ?? "").trim().replace(/\s+/g, " ");
 }
 
-function normalizeFile(value, targetProject = "") {
-  let normalized = normalizeText(value).replaceAll("\\", "/").replace(/^\.\//, "");
-  const normalizedTarget = normalizeText(targetProject).replaceAll("\\", "/").replace(/\/+$/, "");
-  if (path.posix.isAbsolute(normalized) && normalizedTarget && normalized.startsWith(`${normalizedTarget}/`)) {
-    normalized = normalized.slice(normalizedTarget.length + 1);
-  }
-  return normalized.replace(/^\.\//, "");
-}
-
 function canonicalFindingId(value) {
   if (typeof value !== "string") return null;
   const match = /^F-?[A-Z]?0*([0-9]+)(?:[-_].*)?$/.exec(value);
@@ -93,46 +84,30 @@ function stripRecordPrefix(value, prefix) {
   return normalized;
 }
 
-function locationBasis(finding, targetProject = "") {
-  const file = typeof finding.file === "string" ? normalizeFile(finding.file, targetProject) : "";
-  const filePath = typeof finding.file_path === "string" ? normalizeFile(finding.file_path, targetProject) : "";
-  const files = Array.isArray(finding.files) ? finding.files.filter((entry) => typeof entry === "string" && entry.trim()) : [];
+// Old findings name their location and description in several ways. Returns the parts the
+// canonical fingerprint reads, or null unless there is exactly one location.
+function fingerprintSource(finding) {
+  const text = (value) => typeof value === "string" && value.trim() !== "";
+  const files = Array.isArray(finding.files) ? finding.files.filter(text) : [];
   const scope = finding.scope_ref && typeof finding.scope_ref === "object" ? finding.scope_ref : null;
+  const description = ["description", "summary", "title"].find((field) => text(finding[field]));
+  if (!description) return null;
 
-  if (file && !scope) return { basis: file, fields: ["file"] };
-  if (!file && scope && typeof scope.kind === "string" && typeof scope.ref === "string" && scope.kind !== "file") {
-    return { basis: `${normalizeText(scope.kind)}:${normalizeText(scope.ref)}`, fields: ["scope_ref.kind", "scope_ref.ref"] };
-  }
-  if (!file && !scope && filePath) return { basis: filePath, fields: ["file_path"] };
-  if (!file && !scope && files.length === 1) return { basis: normalizeFile(files[0], targetProject), fields: ["files[0]"] };
-  return null;
-}
+  let location;
+  if (scope) {
+    if (text(finding.file) || !text(scope.kind) || !text(scope.ref) || scope.kind.trim() === "file") return null;
+    location = { part: { scope_ref: scope }, fields: ["scope_ref.kind", "scope_ref.ref"] };
+  } else if (text(finding.file)) location = { part: { file: finding.file.trim() }, fields: ["file"] };
+  else if (text(finding.file_path)) location = { part: { file: finding.file_path.trim() }, fields: ["file_path"] };
+  else if (files.length === 1) location = { part: { file: files[0].trim() }, fields: ["files[0]"] };
+  else return null;
 
-function descriptionBasis(finding) {
-  for (const field of ["description", "summary", "title"]) {
-    if (typeof finding[field] === "string" && finding[field].trim()) {
-      return { value: finding[field].toLowerCase(), field };
-    }
-  }
-  return null;
-}
-
-function gitHashObject(input) {
-  return execFileSync("git", ["hash-object", "--stdin", "--no-filters"], {
-    input,
-    encoding: "utf8",
-    stdio: ["pipe", "pipe", "pipe"]
-  }).trim();
+  return { finding: { ...location.part, description: finding[description] }, fields: [...location.fields, description] };
 }
 
 function deriveFingerprint(finding, targetProject = "") {
-  const location = locationBasis(finding, targetProject);
-  const description = descriptionBasis(finding);
-  if (!location || !description) return null;
-  return {
-    value: gitHashObject(`${location.basis}:${description.value}`),
-    fields: [...location.fields, description.field]
-  };
+  const source = fingerprintSource(finding);
+  return source && { value: reviewFindingFingerprint(source.finding, targetProject), fields: source.fields };
 }
 
 /** A derived matching view only. Never persist aliases or change approval fields. */
@@ -151,7 +126,7 @@ export function registryForMatching(registry, target) {
       let file = path.posix.normalize(entry.file_path.replaceAll("\\", "/")).replace(/^(?:\.\/)+/, "");
       const project = path.posix.normalize(String(target).replaceAll("\\", "/")).replace(/\/+$/, "");
       if (project && file.startsWith(`${project}/`)) file = file.slice(project.length + 1);
-      const derived = gitHashObject(`${file}:${entry.description.toLowerCase()}\n`);
+      const derived = reviewFindingFingerprint({ file, description: entry.description });
       if (!entry.matching_fingerprints.includes(derived)) entry.matching_fingerprints.push(derived);
     }
     return [entry];
