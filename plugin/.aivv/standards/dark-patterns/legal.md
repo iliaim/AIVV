@@ -86,6 +86,7 @@ Each rule says who the law covers. Where that depends on something a code review
 - Trial signup without post-trial price disclosed at same prominence (DP-PRICE-08 compliance variant)
 - Charge after the trial without express consent to the later price
 - Automatic renewal that is pre-selected or not disclosed at the order button (DP-SUB-05 compliance variant)
+- No reminder before the charge where a state law requires one (DP-SUB-06 compliance variant)
 
 **Correct pattern**: prominent disclosure and express consent at signup, simple cancellation, and a reminder at least 3 days before the charge (good practice).
 
@@ -101,18 +102,17 @@ Each rule says who the law covers. Where that depends on something a code review
 
 **Who it covers**: anyone who processes personal data and is established in the EU, or offers goods or services to people in the EU or monitors their behaviour there (GDPR Article 3; the UK GDPR has the same rule for the UK), and only where consent is the legal basis.
 
-**The rule**: consent flows meet Article 7 standards — opt-in, not opt-out; freely given; revocable.
+**The rule**: consent is opt-in, not opt-out, and freely given. Cookie banners belong to DP-LEGAL-06, withdrawal of consent to DP-LEGAL-09.
 
 **Code patterns to flag**:
-- Pre-checked consent boxes (DP-CONSENT-01 compliance variant)
+- Consent box that is pre-checked or missing, for example for marketing emails that rely on consent
 - Bundled consent (DP-CONSENT-10 compliance variant)
-- Withdrawal harder than giving consent (DP-CONSENT-09 compliance variant)
 
-**Correct pattern**: active opt-in that people can refuse, and can withdraw as easily as they gave it.
+**Correct pattern**: active opt-in that people can refuse.
 
 **Quick-fix hint**: consent forms — verify Article 7 conformance.
 
-**See also**: **COMP-LEGAL-01** (`compliance/legal-risk.md`, "GDPR Article 13 — disclose required information at point of data collection") — DP-LEGAL-05 covers the consent-mechanism manipulation axis (pre-checked, bundled, asymmetric); COMP-LEGAL-01 covers the disclosure-presence axis. When legal basis IS consent (per Article 6(1)(a)), both rules apply: DP-LEGAL-05 enforces the consent's quality (active, freely given); COMP-LEGAL-01 enforces the surrounding Article 13 disclosure that contextualizes the consent.
+**See also**: **COMP-LEGAL-01** (`compliance/legal-risk.md`, "GDPR Article 13 — disclose required information at point of data collection") — covers the information that has to be given with the request; DP-LEGAL-05 covers the consent itself. Both can apply to one form.
 
 ---
 

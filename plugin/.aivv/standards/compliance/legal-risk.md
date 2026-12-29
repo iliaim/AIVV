@@ -26,7 +26,6 @@ Each rule says who the law covers. Where that depends on something a code review
 - Page that collects personal data with no visible link to a privacy notice, neither beside the form nor elsewhere on the page
 - Form submitting to `/api/signup` with retention period nowhere disclosed (Article 13(2)(a))
 - Newsletter subscribe component imported from a marketing-platform vendor (Mailchimp, ConvertKit, HubSpot) without confirming the vendor-rendered disclosure surfaces the required Article 13 items
-- Marketing that relies on consent with no separate, unticked opt-in (Article 7)
 
 **Correct pattern**:
 ```jsx
@@ -227,7 +226,7 @@ function AffiliateLink({ href, productName, children }) {
 
 **Consult counsel**: the FTC has actively enforced against influencers, brands, and platforms for inadequate disclosure (e.g., Lord & Taylor 2016 settlement, CSGO Lotto 2017, multiple 2023 influencer warnings). Whether your content surfaces meet "clear and conspicuous" depends on the specific UI patterns + audience — counsel can advise on platform-specific (Instagram, TikTok, YouTube) acceptable forms.
 
-**See also**: **DP-LEGAL-10** (`dark-patterns/legal.md`, "FTC Endorsement Guides — Sponsored Disclosure") — DP-LEGAL-10 covers the *manipulation* facet (sponsored content adopting organic visual treatment to deceive); COMP-LEGAL-04 covers the *disclosure-presence + placement* facet (is the disclosure present, in the same medium, before the endorsement content). Both rules apply: DP-LEGAL-10 triggers when disclosure is technically present but visually de-emphasized; COMP-LEGAL-04 triggers when disclosure is absent OR buried (end of long caption, expandable-only platform indicator).
+**See also**: **DP-LEGAL-10** (`dark-patterns/legal.md`, "FTC Endorsement Guides — Sponsored Disclosure") — covers a disclosure that is present but played down; COMP-LEGAL-04 covers one that is missing or in the wrong place (at the end of a long caption, or only behind a platform label that has to be expanded).
 
 ---
 

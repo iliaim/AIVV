@@ -827,56 +827,56 @@
       "rule_id": "COMP-LEGAL-02",
       "title": "GDPR Article 17 — provide a working \"right to erasure\" mechanism",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 66,
+      "line": 65,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-03",
       "title": "CCPA / CPRA — provide a \"Do Not Sell or Share My Personal Information\" link",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 125,
+      "line": 124,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-04",
       "title": "FTC Endorsement Guides — disclose material connections clearly + conspicuously",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 185,
+      "line": 184,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-05",
       "title": "Children's privacy — verifiable parental consent for users below the consent-age threshold",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 234,
+      "line": 233,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-06",
       "title": "ADA Title III — public-accommodation digital accessibility (WCAG 2.1 AA as practical baseline)",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 286,
+      "line": 285,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-07",
       "title": "Section 508 — US federal procurement accessibility minimum (revised 2018, WCAG 2.0 AA)",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 311,
+      "line": 310,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-08",
       "title": "GDPR Article 20 — provide data portability mechanism (structured, machine-readable export)",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 335,
+      "line": 334,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-09",
       "title": "EU Accessibility Act 2025 — accessibility requirements for in-scope products + services (applies from 28 June 2025)",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 358,
+      "line": 357,
       "family": "compliance"
     },
     {
@@ -1212,7 +1212,7 @@
       "rule_id": "DP-LEGAL-05",
       "title": "GDPR Article 7 — Active Consent",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 96,
+      "line": 97,
       "family": "dark-patterns"
     },
     {

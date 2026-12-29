@@ -10,7 +10,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 **Rationale**: Adding mandatory fees (service charge, handling, processing) only on the final checkout screen — after the user has invested time entering data — is the canonical drip-pricing dark pattern. FTC has cited this in enforcement actions.
 **Source**: deceptive.design "Hidden costs" — https://www.deceptive.design/types
 
-**The rule**: mandatory fees are in the headline price from the first step. Taxes follow local law: included for consumers in the EU and UK, normally added at checkout in the US.
+**The rule**: mandatory fees are in the headline price from the first step. Taxes follow local law: included for consumers in the EU and UK, normally added at checkout in the US. Defer-to DP-LEGAL-03 for the compliance variant.
 
 **Code patterns to flag**:
 - `<Price>${baseAmount}</Price>` with mandatory `serviceFee` / `bookingFee` added only in `<Checkout>`
@@ -48,7 +48,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 **Rationale**: Showing `~~$199~~ $99` (50% off!) when the product was never sold at $199 misrepresents the discount and violates FTC truth-in-advertising guidance.
 **Source**: 16 CFR 233.1 and 233.3 — https://www.ecfr.gov/current/title-16/part-233; Directive 98/6/EC, Article 6a — https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32019L2161
 
-**The rule**: a strike-through "was $X" price is a real earlier price. Fictitious anchor prices are deceptive.
+**The rule**: a strike-through "was $X" price is a real earlier price. Fictitious anchor prices are deceptive. Defer-to DP-LEGAL-03 for the compliance variant.
 
 **Code patterns to flag**:
 - `<s>${msrp}</s> ${price}` where `msrp` is calculated from the sale price (`price * 2`) instead of coming from price history or a real list price

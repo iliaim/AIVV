@@ -107,7 +107,7 @@ Runtime axe-core evidence remains deterministic when available: preserve RTV-AXE
 These patterns produce findings that must be rendered. Apply the hard-statute CRITICAL/DISPOSITION floor when `project_context` makes the cited authority applicable, or when context is undeclared and the code pattern plausibly falls inside that authority. If declared context makes the authority inapplicable, render a context note / POLISH or lower-priority DISPOSITION instead of the legal floor:
 
 - Cookie consent that pre-checks marketing/analytics options
-- Subscription cancellation flow with materially more steps than the signup flow (ROSCA / state automatic-renewal laws; dark-pattern DP-LEGAL-01 also fires)
+- Subscription cancellation flow with materially more steps than the signup flow (ROSCA / state automatic-renewal laws: DP-LEGAL-01)
 - Affiliate-tagged link (e.g. `?tag=`) with no plain-language paid-link disclosure in the same content view
 - Federal-agency public-facing site that fails a WCAG 2.0 Level A or AA criterion (e.g. no `<html lang>`, no alt text)
 - Cookie that sets `Set-Cookie: ...; SameSite=None; Secure` for tracking without prior consent

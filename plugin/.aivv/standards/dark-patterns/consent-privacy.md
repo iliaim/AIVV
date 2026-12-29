@@ -170,7 +170,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 **Rationale**: Consent that bundles unrelated purposes ("Sign up to agree to terms AND receive marketing emails AND share data with partners") — user cannot accept terms without accepting the others.
 **Source**: GDPR Article 7 — https://gdpr-info.eu/art-7-gdpr/
 
-**The rule**: each purpose has its own consent toggle; only legally-required consents are bundled with primary action.
+**The rule**: each purpose has its own consent toggle; only legally-required consents are bundled with primary action. Defer-to DP-LEGAL-05 for the compliance variant.
 
 **Code patterns to flag**:
 - `<Checkbox required>I agree to terms AND marketing AND data-sharing</Checkbox>`
