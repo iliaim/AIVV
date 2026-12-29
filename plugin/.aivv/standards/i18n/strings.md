@@ -104,9 +104,9 @@ t("cart.items", { count });
 ```tsx
 // Server-side rendering (Next.js)
 // pages/_document.tsx
-import { Html } from "next/document";
-export default function Document() {
-  return <Html lang={getLocaleFromRequest()}>...</Html>;
+import { Html, type DocumentProps } from "next/document";
+export default function Document({ locale = "en" }: DocumentProps) {
+  return <Html lang={locale}>...</Html>;
 }
 
 // Client-side locale change (vanilla)
