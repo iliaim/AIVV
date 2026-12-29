@@ -11,28 +11,21 @@ Shows how AIVV has done in one project so far, from the calibration records that
 confirmed finding was right, and whether problems happened as often as the reviewers expected.
 It changes nothing, starts no other agent and never compares projects.
 
-First find the installed AIVV files once. Set `SKILL_BASE_DIR` to the folder of this
-file and run the block under **Helper resolution** in
-[runtime-root.md](../../.aivv/runtime-root.md#helper-resolution) with the profile
-`aivv-calibrate`. In a standalone installation that page is `.aivv/runtime-root.md` in this
-folder. Use the path that it prints as `AIVV_ROOT` below. If it fails, show its
-`AIVV_INSTALLATION_INCOMPLETE` line once and stop. Do not try another installation.
-
-<!-- ANTIGRAVITY-SPECIFIC --> In Antigravity, load
-[antigravity.md](../../.aivv/platform-adapters/antigravity.md) for `run_command`
-and `AIVV_ROOT` pinning details.
-
-<!-- HERMES-AGENT-SPECIFIC --> In Hermes Agent, load the host adapter with
-`read_file` from `${HERMES_SKILL_DIR}/../../.aivv/platform-adapters/hermes-agent.md`
-before using host-specific operations. Do not open that sibling path with
-`skill_view` because Hermes rejects parent traversal. If the template token is
-unexpanded, stop with `AIVV_INSTALLATION_INCOMPLETE`.
-
 Run this in the project, with the arguments that the user gave:
 
 ```bash
+S="<folder of SKILL.md>"
+S="$(cd -P "$S" && pwd)"
+for A in "$S/.aivv" "$S/../../.aivv" "$S/../../aivv-runtime/.aivv"; do [ -f "$A/runtime-root.mjs" ] && break; done
+AIVV_ROOT="$(node "$A/runtime-root.mjs" --preflight aivv-calibrate "$S")" || exit 3
 node "$AIVV_ROOT/tools/aivv-calibrate.mjs" <arguments>
 ```
+
+`<folder of SKILL.md>` is the folder of this file. The first lines find the other files of AIVV; for
+PowerShell, see [runtime-root.md](../../.aivv/runtime-root.md#find-the-folder).
+
+<!-- HERMES-AGENT-SPECIFIC --> In Hermes Agent, that folder is `${HERMES_SKILL_DIR}`. If you see
+this text with the dollar sign and not a path, stop and say `AIVV_INSTALLATION_INCOMPLETE`.
 
 | Argument | What it does |
 |---|---|
@@ -46,4 +39,5 @@ Show the report as it is. If the command fails, show its message.
 A rate appears only when there are enough records for it. A low number of rejected findings
 does not prove that the others were right: most findings are never confirmed or refuted.
 [The page on calibration records](../../.aivv/calibration/README.md), in
-`$AIVV_ROOT/.aivv/calibration/`, explains the numbers and has queries for other questions.
+`.aivv/calibration/` of the folder `$AIVV_ROOT`, explains the numbers and has queries for other
+questions.

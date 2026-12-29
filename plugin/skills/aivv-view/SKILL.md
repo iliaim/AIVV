@@ -9,32 +9,19 @@ argument-hint: "[<review-id>] [--html [-o <file>] [--open]] [--browser] [--list]
 Shows saved AIVV reviews and what happened to their findings: as text, as an HTML
 report, or as one page with every review.
 
-First find the installed AIVV files once. Set `SKILL_BASE_DIR` to the folder of this
-file and run the block under **Helper resolution** in
-[runtime-root.md](../../.aivv/runtime-root.md#helper-resolution) with the profile
-`aivv-view`. In a standalone installation that page is `.aivv/runtime-root.md` in this
-folder. Use the path that it prints as `AIVV_ROOT` in every command below. If it fails,
-show its `AIVV_INSTALLATION_INCOMPLETE` line once and stop. Do not try another
-installation.
-
-<!-- ANTIGRAVITY-SPECIFIC --> In Antigravity, load
-[antigravity.md](../../.aivv/platform-adapters/antigravity.md) for `run_command`
-and `AIVV_ROOT` pinning details.
-
-<!-- HERMES-AGENT-SPECIFIC --> In Hermes Agent, load the host adapter with
-`read_file` from `${HERMES_SKILL_DIR}/../../.aivv/platform-adapters/hermes-agent.md`
-before using host-specific operations. Do not open that sibling path with
-`skill_view` because Hermes rejects parent traversal. If the template token is
-unexpanded, stop with `AIVV_INSTALLATION_INCOMPLETE`.
-
 ## Run It
 
-Start the viewer in the project whose reviews the user wants to see:
+Run this in the project whose reviews the user wants to see:
 
 ```bash
-export AIVV_ROOT="<the printed path>"
-bash "$AIVV_ROOT/skills/aivv-view/scripts/view.sh" <arguments>
+bash "<folder of SKILL.md>/scripts/view.sh" <arguments>
 ```
+
+`<folder of SKILL.md>` is the folder of this file. The script finds the other files of AIVV itself.
+If it says `AIVV_INSTALLATION_INCOMPLETE`, show that line and stop.
+
+<!-- HERMES-AGENT-SPECIFIC --> In Hermes Agent, that folder is `${HERMES_SKILL_DIR}`. If you see
+this text with the dollar sign and not a path, stop and say `AIVV_INSTALLATION_INCOMPLETE`.
 
 | The user gave | Arguments |
 |---|---|

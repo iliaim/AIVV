@@ -4,8 +4,6 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/_lib.sh"
 
-VIEW_HTML_SCRIPT="${AIVV_VIEW_HTML_SCRIPT:-$SCRIPT_DIR/view-html.sh}"
-ACTION_INBOX_SCRIPT="${AIVV_ACTION_INBOX_SCRIPT:-$SCRIPT_DIR/../../../tools/aivv-action-inbox.mjs}"
 STATE_DIR=""
 DUPLICATE_STATE_DIR=0
 REVIEW_ID=""
@@ -180,13 +178,12 @@ fi
 SELECTED=(--file "$selected" --fix-dir "$SOURCE_DIR")
 
 if [ "$INBOX" = 1 ]; then
-  [ -f "$ACTION_INBOX_SCRIPT" ] || fail 70 "Action Inbox helper is unavailable: $ACTION_INBOX_SCRIPT"
-  exec node "$ACTION_INBOX_SCRIPT" serve ${STORAGE_CONTEXT[@]+"${STORAGE_CONTEXT[@]}"} \
+  exec node "$RUNTIME_ROOT/tools/aivv-action-inbox.mjs" serve ${STORAGE_CONTEXT[@]+"${STORAGE_CONTEXT[@]}"} \
     --review-file "$selected" \
     --state-dir "$STATE_DIR" \
     --fix-dir "$SOURCE_DIR" \
     --wont-fix "$SOURCE_DIR/wont-fix-registry.json" \
-    --html-script "$VIEW_HTML_SCRIPT"
+    --html-script "$SCRIPT_DIR/view-html.sh"
 fi
 
 if [ -z "$MODE" ]; then
@@ -205,7 +202,7 @@ case "$MODE" in
   html)
     if [ "$OPEN" = 1 ] && [ -z "$OUTPUT" ]; then OUTPUT="$(storage cache)/$(basename "$selected" .json).html" || exit $?; fi
     if [ -n "$OUTPUT" ]; then SELECTED+=(--output "$OUTPUT"); fi
-    bash "$VIEW_HTML_SCRIPT" "${SELECTED[@]}"
+    bash "$SCRIPT_DIR/view-html.sh" "${SELECTED[@]}"
     if [ "$OPEN" = 1 ]; then open_report "$OUTPUT"; fi ;;
   summary)
     bash "$SCRIPT_DIR/view-loader.sh" "${SELECTED[@]}" \

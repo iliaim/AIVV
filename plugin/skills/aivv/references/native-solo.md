@@ -33,8 +33,8 @@ printf 'AIVV_ROOT=%q; D=%q; P=%q\n' "$AIVV_ROOT" "$D" "$P"
 ```
 
 A later command may run in a new shell, so put the last printed line in front of
-each one. If the block fails, show its message once and stop. In PowerShell, use
-the block in `.aivv/runtime-root.md`.
+each one. If the block fails, show its message once and stop: do not look for
+another installation. In PowerShell, begin with the block in `.aivv/runtime-root.md`.
 
 The block prints the settings of the project and of the user. An option in the
 request wins, then the project's file, then the user's file, then the default.
