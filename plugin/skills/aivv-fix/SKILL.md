@@ -37,6 +37,7 @@ After a context compaction, read these rules and the saved fix log again before 
 | Request | Read |
 |---|---|
 | `--review-id=<id>`, `--target=<dir>`, `--dry-run` | This page. |
+| `--root-review-id=<id>`, `--outer-cycle=<N>`, from another AIVV run | This page. Keep both for Step 6.5. |
 | No argument, and this session has a saved AIVV review | This page. |
 | `--help` | Print the usage in [fix-flags.md](references/fix-flags.md) and stop. |
 | `--list-wont-fix`, `--forget-wont-fix=<identifier>` | [wont-fix-registry-handlers.md](references/wont-fix-registry-handlers.md), after the block in Step 1. No fix. |
@@ -222,9 +223,9 @@ Only then, and only after every fix was confirmed, read
 Follow [document-and-calibration.md](references/document-and-calibration.md): the summary for the
 user and the records.
 
-**Hand back**, also when the run stops earlier. When this run is nested, return control to the
-enclosing run: after `/aivv --fix`, the review goes on at its Ending. Otherwise follow the
-Hand back section of `session-continuity.md`, which means:
+**Hand back**, also when the run stops earlier. When this run is nested, because `/aivv --fix`
+started it, return control to that review. Otherwise follow the Hand back section of
+`session-continuity.md`, which means:
 
 - Mark the four progress items as done, remove those that did not run, and set the user's item
   back as it was. Name what is left on the list in one line.
