@@ -8,10 +8,11 @@ something else to happen first, go on with Step 3.
    secret that may be known to others.
 2. Ask the user once for all such findings together. For each one, name the step and what it costs: "Withdrawing this key
    stops the nightly export until the fix is in." All other findings go on meanwhile.
-3. If the user agrees, a change in the project goes the normal way: an intent, saved and checked, and then written
-   ([Step 4.4](write-intents-and-prewrite-validation.md), [Step 5](execution-branches.md)). It needs no reproduction test
-   and no challenge. A step outside the project is for the user to take, unless the user tells you to do it.
+3. Only the user's yes allows this write before Step 5. A change in the project needs no reproduction test and no
+   challenge, but everything else: its intent ([Step 4.4](write-intents-and-prewrite-validation.md)), the readiness, with a
+   command that shows that the harm has stopped, the name of the file, and the check before the write
+   ([Step 5](execution-branches.md)). A step outside the project is for the user to take, unless the user tells you to do it.
 4. Record it in `changes_summary` with the type `code-edit` and the text `CONTAINMENT: <what it does>. Temporary. Root cause
-   fix follows.` Then go on with Step 3. The fix of the cause removes it again.
+   fix follows.` Then go on with Step 3. The fix of the cause takes it back with an intent of its own.
 
 In a dry run, only name the step.
