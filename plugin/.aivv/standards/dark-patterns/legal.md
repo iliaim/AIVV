@@ -185,20 +185,20 @@ Each rule says who the law covers. Where that depends on something a code review
 ### DP-LEGAL-09: GDPR Article 7(3) — Withdrawal as Easy as Consent
 
 **Severity**: CRITICAL
-**Rationale**: Article 7(3) explicitly requires withdrawal of consent be "as easy" as giving it. Multi-click withdrawal flows after single-click consent are direct violations.
-**Source**: GDPR Article 7 — https://gdpr-info.eu/art-7-gdpr/
+**Rationale**: Article 7(3): "It shall be as easy to withdraw as to give consent." Without that, the consent is not valid.
+**Source**: GDPR Article 7 — https://gdpr-info.eu/art-7-gdpr/; EDPB Guidelines 05/2020 on consent, paragraphs 113 to 116 — https://www.edpb.europa.eu/system/files/documents/files/file1/edpb_guidelines_202005_consent_en.pdf; EDPB Cookie Banner Taskforce report, paragraphs 32 and 35 — https://www.edpb.europa.eu/system/files/2023-01/edpb_20230118_report_cookie_banner_taskforce_en.pdf
 
 **Who it covers**: anyone who processes personal data and is established in the EU, or offers goods or services to people in the EU or monitors their behaviour there (GDPR Article 3; the UK GDPR has the same rule for the UK), and only where consent is the legal basis.
 
-**The rule**: withdrawal-of-consent flow has equal or lower click depth than consent flow. (Compliance variant of DP-CONSENT-09.)
+**The rule**: people can withdraw at any time, in the same website, app or account, as easily as they agreed. For cookies, the EU authorities name an icon that is always visible, or a link in a visible, usual place. The click that opens the choices again is no breach by itself; a long or hidden path can be one. (Compliance variant of DP-CONSENT-09.)
 
 **Code patterns to flag**:
-- Single-click "Accept all" + multi-step withdrawal
-- Withdrawal requires email or phone when consent was in-app
+- No link or icon that opens the cookie choices again, or one that leads only to a text
+- No way to withdraw another consent, or only by writing an email, by phone or after a sign-in that agreeing did not need
 
-**Correct pattern**: symmetric click-depth; in-channel withdrawal.
+**Correct pattern**: a "Cookie settings" link in the footer of every page that opens the same choices.
 
-**Quick-fix hint**: compare consent-flow vs withdrawal-flow step count.
+**Quick-fix hint**: find where the consent is stored; check that people can open and change it again.
 
 **See also**: **COMP-LEGAL-02** (`compliance/legal-risk.md`, "GDPR Article 17 — provide a working 'right to erasure' mechanism") — DP-LEGAL-09 covers GDPR Article 7(3) consent-withdrawal (stops FUTURE processing); COMP-LEGAL-02 covers GDPR Article 17 right-to-erasure (deletes PAST data). The two rights are distinct but complementary — a user wanting to fully sever the data relationship needs both withdrawal (stops new collection) and erasure (deletes existing records). Both rules apply.
 

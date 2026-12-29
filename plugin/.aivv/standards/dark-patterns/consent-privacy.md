@@ -149,13 +149,13 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 ### DP-CONSENT-09: Withdrawal harder than giving consent
 
 **Severity**: MAJOR
-**Rationale**: GDPR Article 7(3) requires consent withdrawal to be "as easy" as giving consent. A consent banner that takes 1 click but a withdrawal flow that takes 5 clicks violates this.
-**Source**: GDPR Article 7 — https://gdpr-info.eu/art-7-gdpr/
+**Rationale**: People who agreed once find no way back to the choices.
+**Source**: EDPB Cookie Banner Taskforce report, paragraph 32 — https://www.edpb.europa.eu/system/files/2023-01/edpb_20230118_report_cookie_banner_taskforce_en.pdf
 
-**The rule**: a "Withdraw consent" / "Manage privacy" link is reachable from every page (typically in the footer), and withdrawing takes no more steps than consenting did. Defer-to DP-LEGAL-09 for the compliance variant.
+**The rule**: a site with a consent banner has a link or icon on every page that opens the choices again, typically in the footer. The extra click is fine. Defer-to DP-LEGAL-09 for the compliance variant.
 
 **Code patterns to flag**:
-- No footer link to consent-management
+- No link or icon to the consent choices
 - Withdrawal requires email to support@
 
 **Correct pattern**: `<Footer><Link to="/privacy-settings">Privacy preferences</Link></Footer>` reachable everywhere.
