@@ -150,8 +150,9 @@ Give the printed task, word for word, to one new agent, and wait for its answer.
 Do not add your own opinion of the work. Change no files while it runs.
 
 - Claude Code: `Agent` with `subagent_type: "aivv:reviewer"`.
-- Codex: `spawn_agent` with the agent `aivv-reviewer`, then `wait_agent`. If you do
-  not see these tools, read [Codex](review-dispatch-lifecycle.md#codex).
+- Codex: `spawn_agent` with `agent_type: "aivv-reviewer"` and, if the tool has that
+  option, `fork_turns: "none"`. Without it, the reviewer gets this whole conversation.
+  First read [Other Agents](../../../.aivv/platform-adapters/codex.md#other-agents).
 - Antigravity: `invoke_subagent` with `TypeName: "research"`. End your turn without
   polling. The answer is the one `send_message` from that conversation.
 - Another host: any new agent that can read files and cannot see this

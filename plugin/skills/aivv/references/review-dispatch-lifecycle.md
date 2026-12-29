@@ -70,8 +70,9 @@ this run started, before a fix begins, and say so if one could not be ended.
 ## Case C: No Separate Reviewer
 
 Use this only when no reviewer can be started: the host has no such tool or cannot
-keep it apart from this conversation, the limit for agents is reached, or the
-reviewer's file is missing or broken. A slow or failed review is not such a case.
+keep it apart from this conversation, or the reviewer's file is missing or broken. A
+slow or failed review is not such a case, and neither is a limit for agents that your own
+reviewers have reached: wait for one of them.
 
 Add this to the request and run `prepare` again with a new name for the prepared file:
 
@@ -90,21 +91,3 @@ usual, and begin the result with:
 ⚠ This is a self-check, not an independent review: <reason>.
   The session that did the work also reviewed it and can overlook its own mistakes.
 ```
-
-## Codex
-
-If you do not see `spawn_agent` and `wait_agent`, that does not mean they are missing:
-
-1. Look for them with `tool_search`:
-   `multi-agent subagent dispatch codex agents spawn_agent wait_agent close_agent`.
-2. Check that `aivv-reviewer.toml` is in `<codex-home>/agents/` or in
-   `<target>/.codex/agents/`.
-
-With both, start the reviewer as usual. Without `close_agent`, tell the user that the
-finished reviewer stays open. For the names of models and reasoning levels, see the
-[Codex adapter](../../../.aivv/platform-adapters/codex.md#native-model-and-reasoning-labels).
-
-The user's `/aivv` or `$aivv` is permission to start read-only reviewers. If Codex
-still refuses, ask the user once. If that does not help, stop with
-`codex-subagent-delegation-blocked`: do not review the work yourself, and save
-nothing.
