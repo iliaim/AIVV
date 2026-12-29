@@ -85,7 +85,7 @@ The COMP-LEGAL-* rules cover L1 source-class patterns from primary statute, regu
 
 ## Severity anchors
 
-When `severity_model: impact_likelihood` is active, use these anchors for compliance accessibility-conformance findings (WCAG AAA and ARIA APG). In legacy mode, treat them as reviewer reasoning guidance, not an override of the configured shared severity model. Legal-risk COMP-LEGAL-* findings keep the context-gated policy in the section above; do not force GDPR/FTC/COPPA findings into the accessibility task-blocking taxonomy.
+When `severity_model: impact_likelihood` is active, use these anchors for compliance accessibility-conformance findings (WCAG AAA and ARIA APG). Otherwise, treat them as reviewer reasoning guidance, not an override of the configured shared severity model. Legal-risk COMP-LEGAL-* findings keep the context-gated policy in the section above; do not force GDPR/FTC/COPPA findings into the accessibility task-blocking taxonomy.
 
 ### IMPACT: accessibility task-blocking harm
 

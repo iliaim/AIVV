@@ -57,7 +57,7 @@ Specifics:
 
 ## Severity anchors
 
-When `severity_model: impact_likelihood` is active, use these anchors for UX findings. In legacy mode, treat them as reviewer reasoning guidance, not an override of the configured shared severity model. UX severity is not based on whether the prose sounds annoying; it follows task impact and how often the user encounters the friction.
+When `severity_model: impact_likelihood` is active, use these anchors for UX findings. Otherwise, treat them as reviewer reasoning guidance, not an override of the configured shared severity model. UX severity is not based on whether the prose sounds annoying; it follows task impact and how often the user encounters the friction.
 
 ### IMPACT: experience harm if encountered
 

@@ -21,7 +21,7 @@ This file exists for:
 
 ## Severity anchors
 
-When `severity_model: impact_likelihood` is active, use these anchors for code findings after the two-track discriminator: DEFECT-track findings get IMPACT and LIKELIHOOD before mapping to the shared severity table; IMPROVEMENT-track findings route through the three-part articulation/proportionality gate and optional value/effort metadata. In legacy mode, treat these anchors as reviewer reasoning guidance, not an override of the configured shared severity model. Do not upgrade severity merely because a finding cites a named smell or best-practice rule; observable harm and reachable execution path control the rating.
+When `severity_model: impact_likelihood` is active, use these anchors for code findings after the two-track discriminator: DEFECT-track findings get IMPACT and LIKELIHOOD before mapping to the shared severity table; IMPROVEMENT-track findings route through the three-part articulation/proportionality gate and optional value/effort metadata. Otherwise, treat these anchors as reviewer reasoning guidance, not an override of the configured shared severity model. Do not upgrade severity merely because a finding cites a named smell or best-practice rule; observable harm and reachable execution path control the rating.
 
 ### IMPACT: code harm if triggered
 

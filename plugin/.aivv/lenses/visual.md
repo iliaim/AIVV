@@ -58,7 +58,7 @@ List the matched VVT-IDs in the advisory. For any other change, find the ID in t
 
 ## Severity anchors
 
-When `severity_model: impact_likelihood` is active, use these anchors for visual/accessibility findings. In legacy mode, treat them as reviewer reasoning guidance, not an override of the configured shared severity model. WCAG level is not the severity by itself; severity follows task-blocking impact plus where the defect is reached.
+When `severity_model: impact_likelihood` is active, use these anchors for visual/accessibility findings. Otherwise, treat them as reviewer reasoning guidance, not an override of the configured shared severity model. WCAG level is not the severity by itself; severity follows task-blocking impact plus where the defect is reached.
 
 ### IMPACT: user-visible or accessibility harm
 

@@ -65,7 +65,7 @@ Apply these review concerns **in addition to** the universal Phase 2 VERIFY rule
 
 ## Severity anchors
 
-When `severity_model: impact_likelihood` is active, use these anchors for security findings: first decide whether the issue has a real harm mode, then assign IMPACT and LIKELIHOOD before mapping to the shared severity table. In legacy mode, treat the same anchors as reviewer reasoning guidance, not an override of the configured shared severity model. Do not promote a finding to CRITICAL merely because it is security-adjacent; reachability and exposure still matter.
+When `severity_model: impact_likelihood` is active, use these anchors for security findings: first decide whether the issue has a real harm mode, then assign IMPACT and LIKELIHOOD before mapping to the shared severity table. Otherwise, treat the same anchors as reviewer reasoning guidance, not an override of the configured shared severity model. Do not promote a finding to CRITICAL merely because it is security-adjacent; reachability and exposure still matter.
 
 ### IMPACT: security harm if triggered
 

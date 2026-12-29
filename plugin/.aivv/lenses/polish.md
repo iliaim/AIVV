@@ -26,8 +26,6 @@ The `polish` lens does NOT lower the bar for emitting findings. It RAISES the ba
 >
 > If you cannot establish ALL THREE, DROP the finding. Speculative pattern-flagging without present need and positive net value is the cosmetic-edge-case-not-manifest-at-current-data anti-pattern. POLISH is reserved for value-add suggestions, not low-confidence defects.
 
-A finding emitted under the `polish` lens without Present need + Improvement + Value lines is malformed — the orchestrator should treat it as a calibration false-positive.
-
 Every polish finding must also pass the canonical **Proportional-remediation gate** in `skills/methodology/references/severity-confidence.md`. Benefit alone is insufficient: the reviewer must establish present need, compare the simplest viable correction, account for added moving pieces/net complexity, and explain why the current shape is insufficient. Invasive improvements route to `defer-with-rationale` and never auto-apply.
 
 Behaviour-preserving betterments with no plausible harm mode stay on the IMPROVEMENT track and never enter the DEFECT impact×likelihood matrix. If a finding depends on a plausible failure, legal/safety applicability, standards breach, behavior change, or unresolved archetype uncertainty, route it through the DEFECT track instead of downgrading it into polish.
