@@ -546,6 +546,7 @@ test('how many reviewers reported a problem, and a review that this session does
   assert.deepEqual(agreement(6, 3, { lenses }), ['intra-lens-convergence', 'converged']);
   assert.deepEqual(agreement(6, 2, { lenses }), ['lens-domain-catch', 'converged'], 'two of the three general reviewers');
   assert.deepEqual(agreement(2, 2, { lenses }), ['cross-lens-convergence', 'converged']);
+  assert.deepEqual(agreement(3, 2, { lenses }), ['intra-lens-convergence', 'converged'], 'two general reviewers and one for security');
   fs.rmSync(f.source, { force: true });
   const own = request(f, {}, { method: { review_mode: 'same_agent_review' } });
   assert.equal(own.announcement, 'Review: Check the conversion.\nBy: this session itself, general lens, normal depth. ' +

@@ -4,9 +4,8 @@ import { createHash, randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { renderBoundReviewMethodDisplay, validateReviewLogNewWrite } from './pre-write-validator.mjs';
+import { renderBoundReviewMethodDisplay, replicationOf, reviewFindingFingerprint, validateReviewLogNewWrite } from './pre-write-validator.mjs';
 import { resolveModelSelection } from './model-selection.mjs';
-import { reviewFindingFingerprint } from './aivv-review-log.mjs';
 import { newNonce, wrapUntrusted } from './native-prompt-boundary.mjs';
 import { readStorageContext } from './storage-paths.mjs';
 
@@ -39,9 +38,9 @@ function checkKeys(value, fields, label) {
   if (extra) throw new Error(`${label} cannot set ${extra}`);
 }
 
-function checkReview(candidate, context) {
-  const verdict = validateReviewLogNewWrite(candidate, { requireBoundScopeConfirmation: true, storageContext: context });
-  if (verdict.status !== 'pass') throw new Error([verdict.reason, verdict.detail].filter(Boolean).join(': '));
+function checkReview(candidate, context, Refusal = Error) {
+  const { status, reason, detail } = validateReviewLogNewWrite(candidate, { storageContext: context });
+  if (status !== 'pass') throw new Refusal(`${reason}: ${detail}`);
 }
 
 const native = ['native', 'agent-tool', 'subagent'];
@@ -223,7 +222,7 @@ function resolveMethod({ reviewers: named, lenses: given = 'general', ...rest },
   const reviewers = (named ?? dealt()).map(({ provider = null, lens = 'general', label = provider ?? lens, ...own }) => ({ label, lens,
     dispatch_path: provider ? 'provider' : dispatch_path, provider, model: own.model ?? (provider ? pinned(provider) : model), reasoning: own.reasoning ?? reasoning }));
   return { reviewer_count, lenses, review_mode, thoroughness, direction_enabled, severity_model,
-    replication_count: Math.max(...lenses.map(lens => reviewers.filter(reviewer => reviewer.lens === lens).length)), reviewers };
+    replication_count: replicationOf(reviewers.map(({ lens }) => lens)), reviewers };
 }
 
 function prepare(intent, context) {
@@ -671,9 +670,7 @@ function combine(answers, same, reviewers, order) {
 function readResult(file, { header, workspace }, context, schema) {
   const { reviewers } = reviewMethod(header);
   const checked = result => {
-    const verdict = validateReviewLogNewWrite(project(header, result.findings.map(({ reported_by, ...finding }) => finding)),
-      { requireBoundScopeConfirmation: true, storageContext: context });
-    if (verdict.status !== 'pass') throw new ReviewerOutputError(`findings: ${verdict.reason}`);
+    checkReview(project(header, result.findings.map(({ reported_by, ...finding }) => finding)), context, ReviewerOutputError);
     return { ...result, notes: [...result.notes, ...result.findings.flatMap(finding => quoteNotes(finding, context.target, workspace.base))] };
   };
   if (reviewers.length === 1) {

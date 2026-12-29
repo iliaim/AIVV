@@ -15,7 +15,7 @@ AIVV - a separate reviewer checks your work before you rely on it
 Who reviews, and how:
   --lens=<X>[,<Y>...]           What to look for: general (default), code, sec, visual, ux, polish,
                                 compliance, i18n, user-journey. One reviewer for each
-  --reviewers=N, or just N      1 to 9 reviewers. With several lenses, a multiple of their number
+  --reviewers=N, or just N      1 to 9 reviewers. With several lenses, at least one for each
   --lens-replicate=M            M reviewers for each lens, 1 to 9, but at most 16 in all
   --thoroughness=<level>        fast, balanced (default), thorough (2 reviewers for each lens)
                                 or exhaustive (3)

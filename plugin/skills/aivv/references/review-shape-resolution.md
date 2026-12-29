@@ -13,9 +13,10 @@ request, for example `{"lenses": ["general", "sec"], "reviewer_count": 4}`.
    for `exhaustive`, else 1.
 3. **Reviewers.** The number of lenses times the reviewers for each lens. With one lens
    and no `--lens-replicate`, `default_reviewers` instead if that is more.
-4. `--reviewers=N` (1 to 9) or a plain number, as in `/aivv 3`, wins over all of this. It
-   must be a multiple of the number of lenses: 2, 4, 6 or 8 for two lenses. If it is
-   not, or if `--lens-replicate` gives another number, say what fits and stop.
+4. `--reviewers=N` (1 to 9) or a plain number, as in `/aivv 3`, wins over all of this.
+   Each lens needs at least one reviewer, and the first lenses get the extra ones: 3 for
+   `general,sec` means two `general` and one `sec`. If the number is too small, or if
+   `--lens-replicate` gives another one, say what fits and stop.
 
 A review has at most 16 reviewers. Nobody has tested more than 14: say that before you
 start more.
