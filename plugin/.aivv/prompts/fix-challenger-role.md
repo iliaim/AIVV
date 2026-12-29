@@ -91,8 +91,7 @@ One JSON object and nothing around it:
           "correction": "Return 0 for an empty list, as today."
         }
       ],
-      "non_blocking_observations": ["The test covers one currency only."],
-      "execution_evidence_needed": []
+      "non_blocking_observations": ["The test covers one currency only."]
     }
   ]
 }
@@ -103,4 +102,3 @@ One JSON object and nothing around it:
 - `REJECT`: the evidence shows that the direction is wrong. The `correction` describes the
   better one. If that lies outside the limits, use the kind `scope-expansion` and say so.
 - The `verdict` at the top is the worst of the single ones.
-- `execution_evidence_needed`: commands that would settle a doubt.

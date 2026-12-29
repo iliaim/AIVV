@@ -2,7 +2,8 @@
 
 A separate agent looks for what is wrong with the plan and with the exact changes, while it is still
 cheap to change them. Challenge every plan. Only a fix from the [fast path](fast-path.md) goes
-without, and only if its finding is not `fix-now` or `investigate-first`.
+without, and only if its finding is not `fix-now` or `investigate-first`: set the `status` of its plan to
+`approved` and go to Step 5.
 
 ```bash
 node "$AIVV_ROOT/tools/aivv-fix-records.mjs" prompt fix-challenger "$D/fix-log.json" F001
@@ -26,10 +27,10 @@ outside the scope, is an observation. Observations stop nothing. Mention one to 
 matters.
 
 - **`APPROVE`**: set the plan's `status` to `approved` and go to Step 5.
-- **`REVISE`**: rework. If every concern is about the bytes only (`exact-content-risk`,
-  `schema-shape-risk`, `citation-risk`), correct the intents at Step 4.4. If one is about the cause, the
-  direction or the text of a document, go back to Step 3 with the concern in `known`. Then challenge
-  the plan again. The prompt shows the earlier concerns, and only those and the correction are checked.
+- **`REVISE`**: rework. Go back to the first step that has to change: Step 3, with the concern in
+  `known`, for the cause, the direction of the fix or the text of a document; Step 4 for similar places;
+  Step 4.4 for the exact change or the test. Then challenge the plan again. The prompt shows the earlier
+  concerns, and only those and the correction are checked.
 - **`REJECT`**: rework, with [a new plan](#a-new-plan) for the better way that the challenger names.
 
 Without room for rework, the finding is not fixed. Report it with the concerns. A run makes at most
