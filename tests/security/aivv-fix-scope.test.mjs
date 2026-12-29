@@ -154,6 +154,12 @@ try {
 
   assert.deepEqual(validateFixture(fixture(), { contextFile: CONTEXT_FILE }), PASS,
     'a write fixture passes only when its scope matches the persisted invocation snapshot');
+  assert.deepEqual(validateFixture(baseline, { contextFile: CONTEXT_FILE }), PASS, 'the saved fix log is itself a batch of writes');
+  const edited = structuredClone(baseline);
+  edited.write_intents[0] = { ...intent('src/change.js'), proposed_edits: [{ old_string: 'old', new_string: 'other' }],
+    content_sha: multiEditSha([{ old_string: 'old', new_string: 'other' }]) };
+  assert.equal(validateFixture(edited, { contextFile: CONTEXT_FILE }).reason, 'write-intent-not-in-persisted-plan',
+    'a changed copy of the log is not the saved one');
   // What is written is what was saved, and so what was approved.
   for (const [change, difference] of [
     [{ id: 'WI-9' }, 'WI-9 is not in the saved fix log'],

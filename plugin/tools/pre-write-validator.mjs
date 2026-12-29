@@ -206,16 +206,24 @@ function applyIntent(intent, before) {
 // --- What the written files hold
 
 const SHELL_CHECKERS = { bash: [["bash"]], shell: [["bash"]], zsh: [["zsh"]], sh: [["dash"], ["busybox", "sh"], ["sh"]] };
-const FENCE_CHECKS = {
+const LANGUAGE_CHECKS = {
   json: ["jq-parses"],
   jsonschema: ["jq-parses", "schema-coherence"],
   ...Object.fromEntries(Object.keys(SHELL_CHECKERS).map((language) => [language, ["shell-syntax-valid"]])),
 };
 
+// The language of a file that is not Markdown, when it is one that can be checked.
+function languageOf(file, text) {
+  if (/\.json$/i.test(file)) return "json";
+  const [firstLine] = /^#!.*/.exec(text) ?? [];
+  if (firstLine) return /\b(?:bash|zsh|sh)\b/.exec(firstLine)?.[0];
+  return /\.zsh$/i.test(file) ? "zsh" : /\.(?:ba)?sh$/i.test(file) ? "bash" : undefined;
+}
+
 function fences(text) {
   return [...text.matchAll(/^[ \t]*(`{3,})([^\n`]*)\n([\s\S]*?)^[ \t]*\1`*[ \t]*$/gm)].map(({ 0: source, 2: info, 3: body, index }) => {
     const language = info.trim().split(/\s/)[0].toLowerCase();
-    return { source, language, body, name: `the ${language} block on line ${text.slice(0, index).split("\n").length}`, checks: FENCE_CHECKS[language] };
+    return { source, language, body, name: `the ${language} block on line ${text.slice(0, index).split("\n").length}`, checks: LANGUAGE_CHECKS[language] };
   }).filter(({ checks }) => checks);
 }
 
@@ -255,6 +263,7 @@ function coherenceTexts(schema) {
   return texts.concat(required.filter((name) => !Object.hasOwn(schema.properties, name)).map((name) => `requires ${name}, which is not in its properties`));
 }
 
+// Null when the text is valid, undefined when this host has no checker for the language.
 function shellProblem(text, language, timeout) {
   for (const [command, ...args] of SHELL_CHECKERS[language] ?? []) {
     const { error, status, stderr } = spawnSync(command, [...args, "-n"], { input: text, encoding: "utf8", timeout });
@@ -265,44 +274,48 @@ function shellProblem(text, language, timeout) {
     if (status === 0) return null;
     return ["shell-syntax-invalid", `is not valid ${language} (${stderr.trim().split("\n")[0]}); quote a placeholder such as '<file>', or label the block text`];
   }
-  return ["shell-checker-unavailable", `was not checked: this host has no checker for ${language}`];
+  return undefined;
 }
 
-// In Markdown the checks read the code blocks that a write adds or changes; in any other file, the whole file.
-function contentProblems(intent, before, after, at, { project, textOf, checkerTimeoutMs }) {
+function partProblems({ name, language, body, checks }, at, { checkerTimeoutMs, notChecked }) {
+  const problems = [];
+  if (checks.includes("shell-syntax-valid")) {
+    const found = shellProblem(body, language, checkerTimeoutMs);
+    if (found === undefined) notChecked.push(name);
+    else if (found) problems.push(problem(found[0], at, `${name} ${found[1]}`));
+  }
+  if (!checks.includes("jq-parses") && !checks.includes("schema-coherence")) return problems;
+  let value;
+  try {
+    value = readJson(body);
+  } catch (error) {
+    return [...problems, problem("pre-write-validate-jq-empty-failed", at, `${name} is not valid JSON (${error.message}); correct it, or label the block jsonc or text`)];
+  }
+  if (checks.includes("schema-coherence")) problems.push(...coherenceTexts(value).map((need) => problem("schema-coherence-failed", at, `${name} ${need}`)));
+  return problems;
+}
+
+// In Markdown this reads the code blocks that a write adds or changes. A JSON file or a shell script is
+// read whole, unless it was not valid before. An intent can ask for a check of any other file.
+function contentProblems(intent, before, after, at, { project, textOf, ...options }) {
   const asserted = intent.pre_write_assertions;
   const text = after ?? unixLines(intent.exact_content_or_patch);
-  const place = `${at}.pre_write_assertions`;
   const problems = [];
   let parts;
   if (/\.(?:md|mdx|mdc|markdown)$/i.test(intent.target_file)) {
     const old = new Set(fences(before ?? "").map(({ source }) => source));
     parts = fences(text).filter(({ source }) => !old.has(source));
   } else {
-    const language = asserted.find(({ args }) => args?.language)?.args.language ?? /^#!.*\b(bash|zsh)\b/.exec(text)?.[1] ?? "sh";
-    parts = [{ name: intent.target_file, language, body: text, checks: asserted.map(({ kind }) => kind) }];
+    const language = asserted.find(({ args }) => args?.language)?.args.language ?? languageOf(intent.target_file, text);
+    const part = { name: intent.target_file, language, body: text, checks: LANGUAGE_CHECKS[language] ?? [] };
+    const valid = before === null || partProblems({ ...part, body: before }, at, { ...options, notChecked: [] }).length === 0;
+    parts = [{ ...part, checks: [...(valid && after !== undefined ? part.checks : []), ...asserted.map(({ kind }) => kind)] }];
   }
-  for (const { name, language, body, checks } of parts) {
-    for (const kind of checks) {
-      if (!asserted.some((assertion) => assertion.kind === kind)) problems.push(problem("incomplete-required-assertion", place, `needs "${kind}" for ${name}`));
-    }
-    if (checks.includes("shell-syntax-valid")) {
-      const [reason, need] = shellProblem(body, language, checkerTimeoutMs) ?? [];
-      if (reason) problems.push(problem(reason, at, `${name} ${need}`));
-    }
-    if (!checks.includes("jq-parses") && !checks.includes("schema-coherence")) continue;
-    let value;
-    try {
-      value = readJson(body);
-    } catch (error) {
-      problems.push(problem("pre-write-validate-jq-empty-failed", at, `${name} is not valid JSON (${error.message}); correct it, or label the block jsonc or text`));
-      continue;
-    }
-    if (checks.includes("schema-coherence")) problems.push(...coherenceTexts(value).map((need) => problem("schema-coherence-failed", at, `${name} ${need}`)));
-  }
+  for (const part of parts) problems.push(...partProblems(part, at, options));
   for (const { kind, args } of asserted) {
     if (kind !== "schema-coherence" || !filled(args?.parent_schema_path) || !filled(args.expected_nest_path)) continue;
     const { parent_schema_path: file, expected_nest_path: nest } = args;
+    const place = `${at}.pre_write_assertions`;
     const risky = pathProblem(file, project, place);
     let found;
     try {
@@ -359,8 +372,10 @@ function planProblems(intent, log, at) {
     `${intent.id} ${planned ? `differs from the saved fix log in ${changed.join(", ")}` : "is not in the saved fix log"}; save the plan with storage-paths.mjs publish-fix-log first`)];
 }
 
-export function validateFixture(fixture, { contextFile, proposalOnly = false, checkerTimeoutMs = 30000 } = {}) {
-  if (!plainObject(fixture)) return halt("fixture-not-object", "$: must be an object that describes one batch of writes");
+export function validateFixture(batch, { contextFile, proposalOnly = false, checkerTimeoutMs = 30000 } = {}) {
+  if (!plainObject(batch)) return halt("fixture-not-object", "$: must be an object that describes one batch of writes");
+  // The saved fix log is a batch too. It names the run in id.
+  const fixture = { invocation_id: batch.id, ...batch };
   const intents = fixture.write_intents;
   if (!Array.isArray(intents) || intents.length === 0 || !intents.every(plainObject)) {
     return halt("no-pre-write-inspectable-intent", "$.write_intents: must be a list with at least one object");
@@ -383,6 +398,7 @@ export function validateFixture(fixture, { contextFile, proposalOnly = false, ch
   const goNoGo = saved.log?.change_readiness?.go_no_go ?? "go";
   if (!proposalOnly) problems.push(...mustEqual("fix-log-change-readiness-approval-invalid", "the saved fix log, $.change_readiness.go_no_go", goNoGo, "go"));
 
+  const notChecked = [];
   // Later intents for a file see what the earlier ones made of it.
   const texts = new Map();
   const textOf = (relative) => {
@@ -415,9 +431,9 @@ export function validateFixture(fixture, { contextFile, proposalOnly = false, ch
       return;
     }
     texts.set(relative, result.text ?? before);
-    problems.push(...contentProblems(intent, before, result.text, at, { project, textOf, checkerTimeoutMs }));
+    problems.push(...contentProblems(intent, before, result.text, at, { project, textOf, checkerTimeoutMs, notChecked }));
   });
-  const verdict = verdictOf(problems);
+  const verdict = { ...verdictOf(problems), ...(notChecked.length > 0 ? { not_checked: notChecked } : {}) };
   return proposalOnly && verdict.status === "pass" ? { ...verdict, proposal_only: true, write_authorized: false } : verdict;
 }
 
@@ -868,7 +884,8 @@ export function verifyReviewLogBackfill(candidate, relative, { read, listFixes }
 
 // --- Command line
 
-const USAGE = `usage: node <AIVV_ROOT>/tools/pre-write-validator.mjs --fixture <write-intent-batch.json> --context <storage-context.json> [--proposal-only]
+const USAGE = `usage: node <AIVV_ROOT>/tools/pre-write-validator.mjs --fixture <fix-log.json> --context <storage-context.json> [--proposal-only]
+The file is the saved fix log of the run, or an object with its write_intents and the fields that name the run.
 Prints one JSON verdict: {status: pass|halt, reason, detail?}. Exit 0 on pass, 1 on halt, 2 on a usage error.
 storage-paths.mjs publish-review and publish-fix-log check a log themselves before they save it.`;
 
