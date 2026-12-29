@@ -526,8 +526,9 @@ test('how many reviewers reported a problem, and a review that this session does
   const n = nativeSolo(f);
   const row = JSON.stringify(n.row);
   const answer = (name, text) => { fs.writeFileSync(f.scratch(name), text); return f.scratch(name); };
+  let made = 0; // Now and then, two of so many reviews in one second would get the same random ID.
   const agreement = (reviewer_count, found, { lenses = 'general', answered = reviewer_count } = {}) => {
-    const review = request(f, {}, { method: { lenses, reviewer_count } });
+    const review = request(f, {}, { id: idFor((made += 1).toString(16)), method: { lenses, reviewer_count } });
     const labels = review.reviewers.slice(0, answered).map(({ label }) => label);
     const answers = Object.fromEntries(labels.map((label, index) => [label, answer(label, index < found ? n.message(row) : cleanMessage)]));
     const same = found > 1 ? [labels.slice(0, found).map(label => `${label}:F001`)] : [];
