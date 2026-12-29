@@ -44,7 +44,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 ### VD-TYPE-03: Line-height for body vs headings
 
 **Severity**: POLISH
-**Rationale**: Body copy needs generous line-height (1.4–1.7) for scanning long-form reading; headings tighten to 1.1–1.25 because they're short and visual rhythm dominates. Uniform `line-height: 1.5` everywhere produces airy headings and cramped paragraphs.
+**Rationale**: Body copy needs generous line-height (1.4–1.7) for scanning long-form reading; headings tighten to 1.1–1.25 because they're short and visual rhythm dominates. Uniform `line-height: 1.5` everywhere produces loose headings.
 **Source**: Material Design 3 typography — https://m3.material.io/styles/typography/overview
 
 **The rule**: distinct line-height tokens for body (loose) and headings (tight). Single global `line-height` value applied to both is a smell.
@@ -100,20 +100,19 @@ Part of [.aivv/standards/visual-design/](README.md).
 ### VD-TYPE-06: Web-font loading strategy
 
 **Severity**: MINOR
-**Rationale**: Default web-font behavior is FOIT (invisible text during 3s timeout) — looks broken. `font-display: swap` shows fallback immediately and swaps when font arrives (FOUT — visible). `font-display: optional` is best for fonts that aren't load-critical.
+**Rationale**: By default, text can stay invisible for up to about 3 s while its font loads (FOIT) — looks broken. `font-display: swap` shows fallback immediately and swaps when font arrives (FOUT — visible). `font-display: optional` is best for fonts that aren't load-critical.
 **Source**: web.dev font-display — https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face/font-display
 
-**The rule**: every `@font-face` declaration has `font-display: swap` (or `optional`). Missing `font-display` is the default-FOIT smell.
+**The rule**: every `@font-face` for a text font has `font-display: swap` or `optional`. An icon font may use `block`, because its fallback letters mean nothing.
 
 **Code patterns to flag**:
 - `@font-face { font-family: ...; src: ...; }` without `font-display`
-- Next.js `next/font` configured without `display` option
 - Google Fonts `<link>` without `&display=swap` query param
-- `font-display: block` (3s invisible — almost always wrong on web)
+- `font-display: block` on a text font
 
-**Correct pattern**: `@font-face { font-family: 'Inter'; src: ...; font-display: swap; }` or `next/font` with `display: 'swap'`.
+**Correct pattern**: `@font-face { font-family: 'Inter'; src: ...; font-display: swap; }`. `next/font` uses `swap` by default.
 
-**Quick-fix hint**: grep `@font-face` and `next/font`; verify `font-display` set.
+**Quick-fix hint**: grep `@font-face`; verify `font-display` set.
 
 **See also**: **VVT-053** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger for `font-display` descriptor changes; the runtime-trigger complement to this aesthetic-baseline rule (this rule defines the *policy* — what `font-display` value to author; VVT-053 flags when code changes warrant runtime verification of the resulting block/swap/failure-period behavior).
 
@@ -122,7 +121,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 ### VD-TYPE-07: Variable-font axes vs static-weight files
 
 **Severity**: POLISH
-**Rationale**: Loading 4 static weight files (300/400/500/700) costs ~400 KB. A single variable-font file at ~150 KB exposes all weights via `font-weight: <number>` 1–999. Variable fonts also enable smooth weight transitions for hover/state animation.
+**Rationale**: Every static weight is another file to load. A variable font holds a range of weights in one file and can animate between them. With one or two weights the static files can be smaller.
 **Source**: web.dev variable-fonts — https://web.dev/articles/variable-fonts
 
 **The rule**: if 3+ static font weights are loaded for the same family, prefer the variable-font alternative.
@@ -133,7 +132,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 **Correct pattern**: single `Inter[wght].woff2` variable font + `font-variation-settings: 'wght' 400;` or `font-weight: 400;`.
 
-**Quick-fix hint**: count `@font-face` blocks per family; > 2 of the same family is a candidate for variable-font consolidation.
+**Quick-fix hint**: count the weights per family, not the `@font-face` blocks: one weight is often split into `unicode-range` parts.
 
 ---
 
@@ -159,7 +158,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 ### VD-TYPE-09: text-wrap balance / pretty
 
 **Severity**: POLISH
-**Rationale**: Default line-breaking produces orphans (last line is one word). `text-wrap: balance` (CSS Text Level 4) balances line lengths for headings; `text-wrap: pretty` optimizes paragraphs to avoid single-word last lines. Modern browsers ship this.
+**Rationale**: Default line-breaking produces orphans (last line is one word). `text-wrap: balance` (CSS Text Level 4) balances line lengths for headings; `text-wrap: pretty` optimizes paragraphs to avoid single-word last lines. A browser without support wraps the text as usual.
 **Source**: web.dev css-text-wrap-balance — https://developer.mozilla.org/en-US/docs/Web/CSS/text-wrap
 
 **The rule**: headings 2+ lines use `text-wrap: balance`; long-form paragraphs use `text-wrap: pretty`. Use feature detection / progressive enhancement for older browsers.
@@ -168,7 +167,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 - Headings wrapped to multiple lines with no `text-wrap` declaration (orphan-prone)
 - Card titles in grids producing single-word last lines
 
-**Correct pattern**: `h1, h2, h3 { text-wrap: balance; } p { text-wrap: pretty; }`.
+**Correct pattern**: `h1, h2, h3 { text-wrap: balance; } article p { text-wrap: pretty; }`.
 
 **Quick-fix hint**: heading styles without `text-wrap`. Add a global rule at the typography reset layer.
 
@@ -215,16 +214,16 @@ Part of [.aivv/standards/visual-design/](README.md).
 ### VD-TYPE-12: Hyphenation control
 
 **Severity**: POLISH
-**Rationale**: Default browser hyphenation is too aggressive for English (breaks "the" off line ends), and absent for narrow languages (German compound words overflow). Manual control via `hyphens: manual | auto | none` aligns hyphenation with content type.
+**Rationale**: By default (`hyphens: manual`) browsers break a word only at a hyphen or `&shy;`. In narrow columns, long words then leave gaps or overflow (German compounds).
 **Source**: MDN hyphens — https://developer.mozilla.org/en-US/docs/Web/CSS/hyphens
 
-**The rule**: long-form text in justified or narrow-column layouts opts into `hyphens: auto`; UI labels and headings stay `hyphens: none` (never hyphenate a button label).
+**The rule**: long-form text in justified or narrow-column layouts opts into `hyphens: auto`; UI labels and headings keep the default, `manual`, so that a `&shy;` in a long word still works.
 
 **Code patterns to flag**:
 - `text-align: justify` without `hyphens: auto` (river-gaps in narrow columns)
 - Button text / labels with `hyphens: auto` (can hyphenate "Sub-mit")
 - No `lang` attribute on `<html>` (hyphens require lang for dictionary lookup — defer-to A11Y-001 in `accessibility/document-language.md` for compliance variant)
 
-**Correct pattern**: body / article: `hyphens: auto;` + `lang="en"` on root; UI labels: `hyphens: none;`.
+**Correct pattern**: body / article: `hyphens: auto;` + `lang="en"` on root; UI labels: no `hyphens` declaration, or `manual`.
 
 **Quick-fix hint**: any `text-align: justify` or narrow-column body needs `hyphens` + `lang`.

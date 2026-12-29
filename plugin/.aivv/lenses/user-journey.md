@@ -13,7 +13,7 @@ runtime_driver: optional (cognitive walkthrough is static; B3 runtime evidence a
 
 The `user-journey` lens audits the **spec-against-user-need** layer — whether a **zero-knowledge user can succeed at the task the feature exists to enable** — not whether the implementation matches the acceptance criteria. Code-matches-ACs review is the `code` lens. AC-frame-matches-user-need (and evidence-selection-matches-user-perceptibility) review is THIS lens.
 
-**Load-bearing distinction from `ux`:** the `ux` lens audits the surface a user encounters assuming the user is already on it (microcopy, state completeness, heuristic conformance). The `user-journey` lens audits the *journey* — *will a user who doesn't know this feature exists discover it, activate it, perceive that activation succeeded, and complete the underlying task without external instruction?* Both lenses intentionally overlap at the discoverability boundary; consensus synthesis at `/aivv` Step 6 deduplicates by fingerprint.
+**Load-bearing distinction from `ux`:** the `ux` lens audits the surface a user encounters assuming the user is already on it (microcopy, state completeness, heuristic conformance). The `user-journey` lens audits the *journey* — *will a user who doesn't know this feature exists discover it, activate it, perceive that activation succeeded, and complete the underlying task without external instruction?* Both lenses intentionally overlap at the discoverability boundary; [De-duplication](../../skills/aivv-fix/references/finding-collection.md#de-duplication) decides which findings are merged.
 
 This lens supports two modes:
 
@@ -80,11 +80,9 @@ If the walkthrough requires the user to read source, read documentation, or have
 Under `severity_model: impact_likelihood`, treat those labels as legacy/default anchors and map the final severity from journey impact plus how many target users reach the path.
 
 **Walkthrough protocol — Cognitive Walkthrough (Polson-Lewis) + Heuristic Evaluation (Nielsen-Molich) layered:**
-The reviewer reads Session Activity FIRST per the universal Information Hierarchy contract (`.aivv/prompts/reviewer-role.md:41,104`). The cognitive-walkthrough simulation is then performed as a **per-lens reasoning layer** that brackets session context only for the duration of Question 4's simulation step. The reviewer never declares session activity "adversarial"; the reviewer applies a structured perspective-shift, then returns to the universal hierarchy for synthesis and verdict.
+For Question 4 only, set aside what the session context told you and walk through the flow as a first-time user. Use the session context again for synthesis and verdict.
 
-**Time-threshold disambiguation** when emitting UJ-ACT-* findings:
-- Use **Doherty 1982** (IBM Systems Journal, 400ms productivity inflection) when evaluating "did the user perceive the activation succeeded within productivity-flow time?"
-- Use **Nielsen 1993** (*Usability Engineering*, 0.1s instantaneous-perception threshold) when evaluating "could the user attribute the visible change to their action?"
+**Response times** for UJ-ACT-* findings (Nielsen): about 0.1 s feels like a direct result of the action, 1 s keeps the user's flow of thought, 10 s is the limit of attention. Do not cite 400 ms as a threshold.
 
 **Scope boundary** (this lens does NOT cover):
 - Algorithm-reversibility / threat-model gaps — `sec` lens

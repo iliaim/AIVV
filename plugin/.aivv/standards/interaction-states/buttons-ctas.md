@@ -8,14 +8,13 @@ Part of [.aivv/standards/interaction-states/](README.md) (IS-001..005).
 **Rationale**: A button that triggers an async operation but doesn't visually change during the operation produces user repeat-clicks (multi-submit), perceived bugs, and visibility-of-system-status violations (HEU-NN1).
 **Source**: https://www.nngroup.com/articles/visibility-system-status/ + Apple HIG buttons + Material Design progress indicators
 
-**The rule**: every `onClick` handler that calls `await` (or returns a Promise) must surface that pending state visibly — spinner inline, button text swap, `aria-busy="true"`, or a sibling progress indicator.
+**The rule**: every `onClick` handler that calls `await` (or returns a Promise) must surface that pending state visibly — spinner inline, button text swap, or a sibling progress indicator.
 
 **Code patterns to flag**:
 - `<button onClick={async () => { await save(); }}>` with no `disabled={loading}` or pending visual
-- Form submission that fires async without disabling submit
 - Buttons with an `isLoading` / `pending` prop wired but no UI consuming it
 
-**Correct pattern**: `<button disabled={loading} aria-busy={loading}>{loading ? <Spinner /> : "Save"}</button>` (or framework equivalent).
+**Correct pattern**: `<button disabled={loading}>{loading && <Spinner aria-hidden="true" />} {loading ? "Saving…" : "Save"}</button>` (or framework equivalent). A button that shows only a spinner loses its accessible name.
 
 **Quick-fix hint**: from each async handler, trace forward: does any UI element render differently while the await is pending?
 
@@ -46,37 +45,24 @@ Part of [.aivv/standards/interaction-states/](README.md) (IS-001..005).
 
 **Severity**: MINOR
 **Rationale**: A button that's disabled with no explanation forces the user to guess the precondition. Disabled-state alone violates recognition-over-recall (HEU-NN6).
-**Source**: https://www.nngroup.com/articles/disabled-buttons-usability/
+**Source**: https://design-system.service.gov.uk/components/button/ ("Disabled buttons have poor contrast and can confuse some users, so avoid them if possible.")
 
-**The rule**: when a button is disabled, surface why — inline help text, tooltip on hover/focus, or pre-condition checklist nearby.
+**The rule**: when a button is disabled, say why nearby: inline help text or a list of what is missing.
 
 **Code patterns to flag**:
 - `<button disabled={!isValid}>Save</button>` with no inline text explaining what's invalid
 - Submit buttons disabled when form has empty required fields with no per-field error
 - Action buttons disabled by permissions check with no "you need X to do this" message
 
-**Correct pattern**: `<Tooltip when={disabled} content={reason}><button disabled>...</button></Tooltip>` or inline disabled-reason prose.
+**Correct pattern**: inline text next to the button, or `<button aria-disabled="true" aria-describedby="why">` whose handler does nothing. A `disabled` button cannot receive focus, so keyboard users never see a tooltip on it.
 
 **Quick-fix hint**: a disabled button without explanation is a riddle. Solve it for the user.
 
 ---
 
-### IS-004: Destructive button must require explicit confirmation
+### IS-004: Destructive button must require explicit confirmation (see UX-012)
 
-**Severity**: MAJOR
-**Rationale**: Destructive operations (delete, remove, archive, drop) executed on a single click are user-control and freedom violations (HEU-NN3); they generate one of the most-reported support categories.
-**Source**: https://www.nngroup.com/articles/confirmation-dialog/
-
-**The rule**: any operation labeled `Delete` / `Remove` / `Drop` / `Erase` / `Wipe` / `Discard` (or causing irreversible state change) requires either: (a) typed-confirm gate, (b) two-step click with explicit second confirm, or (c) post-action time-bounded undo toast. Single-click execution is forbidden.
-
-**Code patterns to flag**:
-- `<button onClick={() => deleteItem(id)}>Delete</button>` with no confirm or undo
-- Bulk-delete affordances without summary confirmation ("Delete 47 items?")
-- Account-deletion buttons with no typed-confirm or password re-prompt
-
-**Correct pattern**: typed-confirm for high-stakes; undo toast for routine destructive; password re-prompt for account-level.
-
-**Quick-fix hint**: for every destructive verb, ask: how does the user reverse this if it was a misclick?
+Same rule as [UX-012](../ui-ux/feedback-confirmation.md); use and cite that one.
 
 ---
 
@@ -86,15 +72,15 @@ Part of [.aivv/standards/interaction-states/](README.md) (IS-001..005).
 **Rationale**: Removing or suppressing the focus ring breaks keyboard navigation entirely for keyboard / screen-reader users — violating WCAG SC 2.4.7 (L1 legal/safety floor).
 **Source**: https://www.w3.org/WAI/WCAG21/Understanding/focus-visible.html
 
-**The rule**: never use `outline: none` or `:focus { outline: 0 }` without providing an equivalent `:focus-visible` ring. Custom focus styles must be visible against any background the control renders against.
+**The rule**: never remove the outline unless `:focus` or `:focus-visible` shows another visible indicator. Custom focus styles must be visible against any background the control renders against.
 
 **Code patterns to flag**:
-- `outline: none` or `outline: 0` in any rule for `:focus` without a sibling `:focus-visible` with a visible ring
+- `outline: none` where neither `:focus` nor `:focus-visible` shows any visible indicator
 - `:focus { box-shadow: none }` overriding a default focus shadow
-- `tabindex="-1"` on interactive controls (removes from keyboard nav entirely)
+- `tabindex="-1"` on a control that is not in a roving-tabindex group and has no other way to receive focus
 
 **Correct pattern**: `:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px }`.
 
 **Quick-fix hint**: tab through your UI without a mouse. Does every interactive element show a focus indicator?
 
-**See also**: **VVT-063** (`visual-verification-triggers/state-interaction.md`) — runtime-verification trigger when code adds or modifies `:focus-visible` rules; this rule defines the interaction-state-inventory policy for focus visibility, VVT-063 flags when code changes warrant runtime check. **VVT-066** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger when code adds `appearance: none` on form controls; stripping UA chrome removes the native focus ring and the custom replacement must satisfy this rule's all-controls policy.
+**See also**: **VVT-063** (`visual-verification-triggers/state-interaction.md`) — runtime-verification trigger when code adds or modifies `:focus-visible` rules; this rule defines the interaction-state-inventory policy for focus visibility, VVT-063 flags when code changes warrant runtime check. **VVT-066** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger when code adds `appearance: none` on form controls; a reset that also sets `outline: none` or `all: unset` removes the native focus ring.

@@ -30,7 +30,7 @@ function fixture(t) {
   // Like run, but leaves the other test lanes running.
   const start = (args, node = []) => new Promise((resolve) => execFile(process.execPath, [...node, helper, ...args], { encoding: 'utf8', env },
     (error, stdout, stderr) => resolve({ status: error ? error.code ?? 1 : 0, stdout, stderr })));
-  return { root, target, env, run, start, list, write, context };
+  return { root, target, env, source, run, start, list, write, context };
 }
 
 const lines = (result) => { assert.equal(result.status, 0, result.stderr); return JSON.parse(result.stdout); };
@@ -64,7 +64,7 @@ for (const command of ['list', 'write']) {
         const source = path.join(f.root, 'candidate.json');
         fs.writeFileSync(source, REVIEW);
         const list = ['list', '--target', f.target, '--area', 'state'];
-        const write = ['write', '--target', f.target, '--area', 'state', '--relative', 'fix-old.json', '--source', source];
+        const write = ['write', '--target', f.target, '--area', 'state', '--relative', 'record-old.json', '--source', source];
         // A read needs an existing store; a first write also creates one.
         if (command === 'list') lines(await f.start(write));
         if ((await f.start(command === 'list' ? list : write, killAt(f.root, step))).status === 0) last = Math.min(last, step);
@@ -78,7 +78,7 @@ for (const command of ['list', 'write']) {
         const after = await f.start(list);
         assert.equal(after.status, 0, `list after step ${step}: ${after.stderr}`);
         lines(await f.start(write));
-        assert.deepEqual(lines(await f.start(list)), ['fix-old.json']);
+        assert.deepEqual(lines(await f.start(list)), ['record-old.json']);
       }
     };
     await Promise.all(Array.from({ length: lanes }, (_, index) => lane(index + 1)));
@@ -88,18 +88,18 @@ for (const command of ['list', 'write']) {
 
 test('a command waits for another one that is about to finish', async (t) => {
   const f = fixture(t);
-  lines(f.write('fix-old.json'));
+  lines(f.write('record-old.json'));
   const lock = path.join(f.context().target_dir, '.storage-lock');
   const holder = spawn(process.execPath, [helper, 'lock', '--target', f.target, '--', process.execPath, '-e', 'setTimeout(() => {}, 600)'], { env: f.env, stdio: 'ignore' });
   const done = new Promise((resolve) => holder.once('exit', resolve));
   while (!fs.existsSync(lock)) await new Promise((resolve) => setTimeout(resolve, 5));
-  assert.deepEqual(lines(f.list()), ['fix-old.json']);
+  assert.deepEqual(lines(f.list()), ['record-old.json']);
   assert.equal(await done, 0);
 });
 
 test('a virus scanner that briefly opens the lock does not leave the store locked', (t) => {
   const f = fixture(t);
-  lines(f.write('fix-old.json'));
+  lines(f.write('record-old.json'));
   // Windows refuses to rename a folder while a file inside it is open.
   const scanner = path.join(f.root, 'scanner.cjs');
   fs.writeFileSync(scanner, `const fs = require('node:fs'); const real = fs.renameSync; const refusals = {};
@@ -110,14 +110,14 @@ fs.renameSync = (from, to) => {
   return real(from, to);
 };
 require('node:module').syncBuiltinESMExports();`);
-  assert.deepEqual(lines(f.run(['list', '--target', f.target, '--area', 'state'], ['--require', scanner])), ['fix-old.json']);
-  assert.deepEqual(lines(f.list()), ['fix-old.json']);
+  assert.deepEqual(lines(f.run(['list', '--target', f.target, '--area', 'state'], ['--require', scanner])), ['record-old.json']);
+  assert.deepEqual(lines(f.list()), ['record-old.json']);
 });
 
 // A store whose lock is held by the given owner record.
 function locked(t, owner) {
   const f = fixture(t);
-  lines(f.write('fix-old.json'));
+  lines(f.write('record-old.json'));
   const lock = path.join(f.context().target_dir, '.storage-lock');
   fs.mkdirSync(lock);
   fs.writeFileSync(path.join(lock, 'owner.json'), owner);
@@ -140,14 +140,14 @@ test('a lock nobody holds is recovered and kept for inspection', async (t) => {
     if (owner.includes(gone)) assert.ok(Date.now() - started < 1500, 'nobody will free it, so there is nothing to wait for');
     const { preserved } = lines(await f.start(f.recover));
     assert.equal(fs.readFileSync(path.join(preserved, 'owner.json'), 'utf8'), owner);
-    assert.deepEqual(lines(await f.start(f.list)), ['fix-old.json']);
+    assert.deepEqual(lines(await f.start(f.list)), ['record-old.json']);
     assert.deepEqual(lines(await f.start(f.recover)), { preserved: null });
   }));
 });
 
 test('stopping a locked child command stops the child and frees the lock', { skip: process.platform === 'win32' }, async (t) => {
   const f = fixture(t);
-  lines(f.write('fix-old.json'));
+  lines(f.write('record-old.json'));
   const pidFile = path.join(f.root, 'child.pid');
   const holder = spawn(process.execPath, [helper, 'lock', '--target', f.target, '--', process.execPath, '-e',
     `require('fs').writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); setInterval(() => {}, 1000)`], { env: f.env, stdio: 'ignore' });
@@ -158,13 +158,14 @@ test('stopping a locked child command stops the child and frees the lock', { ski
   holder.kill('SIGTERM');
   await done;
   assert.throws(() => process.kill(child, 0), { code: 'ESRCH' });
-  assert.deepEqual(lines(f.list()), ['fix-old.json']);
+  assert.deepEqual(lines(f.list()), ['record-old.json']);
 });
 
-// Builds the store an earlier boot left behind, when the same disk had another device number.
-function storeFrom(context, change, name) {
+// Builds the store that an earlier boot, an earlier version or another folder left behind.
+function storeFrom(context, change, name, changeIdentity = () => {}) {
   const identity = structuredClone(context.identity);
   for (const signature of [identity.target_signature, identity.git_dir?.signature]) if (signature) change(signature);
+  changeIdentity(identity);
   const key = crypto.createHash('sha256').update(JSON.stringify(identity)).digest('hex');
   const dir = path.join(context.root, 'targets', key);
   fs.mkdirSync(path.join(dir, 'state'), { recursive: true, mode: 0o700 });
@@ -181,17 +182,42 @@ test('records survive a new device number for the same folder', { skip: process.
   fs.writeFileSync(path.join(f.target, '.git/touched'), '');
   const context = f.context();
   const renumber = (by) => (signature) => { signature.dev = String(BigInt(signature.dev) + by); };
-  const older = storeFrom(context, renumber(1n), 'fix-older.json');
-  const latest = storeFrom(context, renumber(2n), 'fix-latest.json');
+  const older = storeFrom(context, renumber(1n), 'record-older.json');
+  const latest = storeFrom(context, renumber(2n), 'record-latest.json');
+  storeFrom(context, (signature) => { signature.birthtime_ns = '1'; }, 'record-other-folder.json');
   fs.utimesSync(path.join(older, 'state'), new Date('2026-01-01'), new Date('2026-01-01'));
-  assert.deepEqual(lines(f.list()), ['fix-latest.json'], 'the store used last is the one that continues');
-  assert.equal(path.dirname(path.dirname(JSON.parse(f.write('fix-new.json').stdout).path)), latest);
-  assert.deepEqual(lines(f.list()), ['fix-latest.json', 'fix-new.json']);
+  assert.deepEqual(lines(f.list()), ['record-latest.json'], 'the store used last is the one that continues');
+  assert.equal(path.dirname(path.dirname(JSON.parse(f.write('record-new.json').stdout).path)), latest);
+  assert.deepEqual(lines(f.list()), ['record-latest.json', 'record-new.json']);
+});
+
+test('records survive git init, and a session that cannot run Git', (t) => {
+  const f = fixture(t);
+  lines(f.write('record-1.json'));
+  assert.equal(spawnSync('git', ['init', '-q', f.target]).status, 0);
+  assert.deepEqual(lines(f.list()), ['record-1.json']);
+
+  // The other way round: a store made for a checkout, used where Git is missing.
+  const checkout = path.join(f.root, 'checkout');
+  assert.equal(spawnSync('git', ['init', '-q', checkout]).status, 0);
+  lines(f.run(['write', '--target', checkout, '--area', 'state', '--relative', 'record-2.json', '--source', f.source]));
+  f.env.PATH = f.root;
+  assert.deepEqual(lines(f.list(checkout)), ['record-2.json']);
+});
+
+test('a checkout whose .git was replaced starts empty', (t) => {
+  const f = fixture(t);
+  const init = () => assert.equal(spawnSync('git', ['init', '-q', f.target]).status, 0);
+  init();
+  lines(f.write('record-1.json'));
+  fs.renameSync(path.join(f.target, '.git'), path.join(f.root, 'old.git'));
+  init();
+  assert.deepEqual(lines(f.list()), []);
 });
 
 test('a folder re-created at the same path starts empty and says where the old records are', { skip: process.platform !== 'linux' }, (t) => {
   const f = fixture(t);
-  const old = path.dirname(path.dirname(JSON.parse(f.write('fix-old.json').stdout).path));
+  const old = path.dirname(path.dirname(JSON.parse(f.write('record-old.json').stdout).path));
   fs.renameSync(f.target, path.join(f.root, 'aside'));
   makeCheckout(f.target);
   const again = f.list();
@@ -204,10 +230,62 @@ test('a folder re-created at the same path starts empty and says where the old r
   assert.ok(moved.stderr.includes(old) && moved.stderr.includes(f.target), moved.stderr);
 });
 
+test('a folder that a script just made keeps its records', { skip: process.platform !== 'linux' }, (t) => {
+  const f = fixture(t);
+  const target = path.join(f.root, 'new');
+  const write = (name) => f.run(['write', '--target', target, '--area', 'state', '--relative', name, '--source', f.source]);
+  fs.writeFileSync(f.source, REVIEW);
+  fs.mkdirSync(target);
+  const { birthtimeNs, ctimeNs } = fs.statSync(target, { bigint: true });
+  assert.equal(birthtimeNs, ctimeNs, 'a folder nobody changed shows its creation time as its change time');
+  lines(write('record-1.json'));
+  assert.deepEqual(lines(f.list(target)), ['record-1.json']);
+  do fs.writeFileSync(path.join(target, `${Math.random()}`), ''); while (fs.statSync(target, { bigint: true }).ctimeNs === birthtimeNs);
+  assert.deepEqual(lines(f.list(target)), ['record-1.json']);
+
+  // Deleted and made again, often with the same inode number, it is another folder.
+  fs.rmSync(target, { recursive: true });
+  fs.mkdirSync(target);
+  const again = f.list(target);
+  assert.deepEqual(lines(again), []);
+  assert.match(again.stderr, /STORAGE_RELATED: .* an earlier folder/);
+});
+
+test('a folder without a creation time keeps its records', { skip: process.platform !== 'linux' }, (t) => {
+  // Network, container and WSL mounts often report none. /sys never does.
+  const f = fixture(t);
+  assert.equal(fs.statSync('/sys/kernel', { bigint: true }).birthtimeNs, 0n);
+  fs.writeFileSync(f.source, REVIEW);
+  lines(f.run(['write', '--target', '/sys/kernel', '--area', 'state', '--relative', 'record-1.json', '--source', f.source]));
+  assert.deepEqual(lines(f.list('/sys/kernel')), ['record-1.json']);
+
+  // An equal inode number elsewhere means nothing.
+  const context = JSON.parse(f.run(['resolve', '--target', '/sys/kernel']).stdout);
+  storeFrom(context, () => {}, 'record-2.json', (identity) => { identity.target = '/some/other/mount'; });
+  fs.rmSync(path.join(context.state_dir, 'record-1.json'));
+  const empty = f.list('/sys/kernel');
+  assert.deepEqual(lines(empty), []);
+  assert.doesNotMatch(empty.stderr, /STORAGE_RELATED/);
+});
+
+test('records that an earlier version put into a one-time store are found again', { skip: process.platform !== 'linux' }, (t) => {
+  const f = fixture(t);
+  const store = storeFrom(f.context(), (signature) => Object.assign(signature, { birthtime_ns: '0', reliable: false }), 'record-lost.json',
+    (identity) => Object.assign(identity, { reliable: false, session_nonce: crypto.randomUUID() }));
+  assert.deepEqual(lines(f.list()), ['record-lost.json']);
+
+  // A store older than the folder was made for another folder at this path.
+  fs.utimesSync(path.join(store, 'target.json'), new Date('2026-01-01'), new Date('2026-01-01'));
+  const older = f.list();
+  assert.deepEqual(lines(older), []);
+  assert.ok(older.stderr.includes(`STORAGE_RELATED: ${store}`), older.stderr);
+});
+
 test('importing a moved project\'s own store makes its records active again', { skip: process.platform !== 'linux' }, (t) => {
   const f = fixture(t);
   const log = JSON.stringify({ id: 'f1', target_project: f.target });
-  const old = path.dirname(JSON.parse(f.write('fix-f1.json', log).stdout).path);
+  const old = lines(f.run(['ensure', '--target', f.target])).state_dir;
+  fs.writeFileSync(path.join(old, 'fix-f1.json'), log);
   const moved = path.join(f.root, 'moved');
   fs.renameSync(f.target, moved);
   const importer = (...args) => spawnSync(process.execPath, [path.join(tools, 'state-import.mjs'), ...args], { encoding: 'utf8', env: f.env });

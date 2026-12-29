@@ -5,21 +5,21 @@ Part of [.aivv/standards/ux-heuristics/laws-of-ux/](README.md). 7 rules covering
 ### HEU-LUX-millers: Miller's Law
 
 **Severity**: MINOR
-**Rationale**: Working memory holds approximately 7 ± 2 items (Miller, 1956). Lists, menus, and grouped controls beyond this limit incur cognitive load and increase error rate.
-**Source**: https://lawsofux.com/millers-law/
+**Rationale**: People can hold only a few items in working memory (Miller, 1956). That limits what they must remember, not what they can see: a visible list of twelve options costs no memory.
+**Source**: https://lawsofux.com/millers-law/ ("Don't use the "magical number seven" to justify unnecessary design limitations.")
 
-**The rule**: chunk information into groups of 5–9 items. Long lists need pagination, search, or hierarchical grouping.
+**The rule**: do not make users hold information in memory between steps. Group long lists by meaning, not by count.
 
 **Code patterns to flag**:
-- Dropdown menus with > 9 ungrouped options
-- Form sections with > 7 fields not grouped into subsections
-- Phone-number / credit-card inputs as a single 16-character field (no chunking)
+- A long list of options with no order, groups or search
+- A long form with no sections
+- A card or phone field that rejects spaces
 
-**Correct pattern**: typeahead search for long enums; grouped form sections; chunked input format (4-4-4-4 for credit cards).
+**Correct pattern**: typeahead search for long enums; grouped form sections; one field that accepts spaces and groups digits by the card's own pattern.
 
-**Quick-fix hint**: count items. > 9 ungrouped → group, paginate, or chunk.
+**Quick-fix hint**: does the user have to remember this, or can they see it?
 
-**See also**: **UJ-DISC-04** (`user-journey.md`) — keyword recall without in-context hint. Miller's Law directly grounds UJ-DISC-04: command palettes and search bars that require keyword recall compete with the user's ~7±2 working memory capacity; in-context hints (suggestions, placeholder text) reduce that load.
+**See also**: **UJ-DISC-04** (`user-journey.md`) — keyword recall without in-context hint.
 
 ---
 
@@ -51,7 +51,7 @@ Part of [.aivv/standards/ux-heuristics/laws-of-ux/](README.md). 7 rules covering
 **The rule**: long sequences of digits/characters/items are chunked into meaningful groups (phone numbers, credit cards, IDs).
 
 **Code patterns to flag**:
-- 16-digit credit card input as a single field (no auto-formatting to 4-4-4-4)
+- A card number shown as one block of digits instead of the card's own groups (4-4-4-4, or 4-6-5 on American Express)
 - License plates / verification codes shown as unbroken strings
 - Long IDs (UUIDs, transaction codes) shown without chunking when the user might need to read them aloud
 
@@ -76,7 +76,7 @@ Part of [.aivv/standards/ux-heuristics/laws-of-ux/](README.md). 7 rules covering
 
 **Correct pattern**: progressive disclosure; conditional rendering of dependent fields; one purpose per screen.
 
-**Quick-fix hint**: count the active decisions on this screen. > 3? Split.
+**Quick-fix hint**: name the one decision this screen is for. Can the others move?
 
 ---
 

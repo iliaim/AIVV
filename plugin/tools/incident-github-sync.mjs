@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { spawnSync } from "node:child_process";
-import { sha256, validateLocalIssueRecord } from "./incident-state.mjs";
+import { atomicWriteJson, redactText, sha256, validateLocalIssueRecord } from "./incident-state.mjs";
 
 const DEFAULT_CONFIG = {
   issue_sync_mode: "confirm-github",
@@ -20,10 +20,7 @@ const CLOSURE_RECOMMENDATION_HASH_PREFIX = "AIVV-Closure-Recommendation-Hash:";
 const KNOWN_REPO_VISIBILITIES = new Set(["PUBLIC", "PRIVATE", "INTERNAL"]);
 const MAX_REMOTE_MATCHES = 20;
 const MAX_REMOTE_COMMENTS = 20;
-const GITHUB_LABEL_ALLOWLIST = new Set([
-  "incident-followup", "problem", "corrective-action", "preventive-action",
-  "detection-action", "blocked", "security-sensitive", "provider", "viewer", "runtime"
-]);
+const CONFLICT_DETAIL = "The GitHub issue is not what AIVV last wrote, so AIVV will not overwrite it. Change it on GitHub.";
 
 function parseArgs(argv) {
   const parsed = { _: [] };
@@ -54,8 +51,13 @@ function readJsonFile(file) {
   return JSON.parse(fs.readFileSync(file, "utf8"));
 }
 
+// Everything sent to GitHub goes through this.
+function publicText(text) {
+  return redactText(text, Infinity).redacted_excerpt;
+}
+
 function renderIssueBody(issue) {
-  return [
+  return publicText([
     `${EXTERNAL_ID_MARKER_PREFIX} ${issue.external_id}`,
     "",
     issue.title,
@@ -75,7 +77,7 @@ function renderIssueBody(issue) {
     "## Sync Metadata",
     `- Local issue: ${issue.id}`,
     `- External id: ${issue.external_id}`
-  ].join("\n");
+  ].join("\n"));
 }
 
 function bodyHash(body) {
@@ -90,9 +92,18 @@ function issueIsSensitive(issue) {
   );
 }
 
-function resolveConfig(configJsonText) {
-  let parsed = {};
-  if (configJsonText) parsed = JSON.parse(configJsonText);
+function readConfig(dir) {
+  const file = path.join(dir, ".aivv", "config.json");
+  try {
+    return readJsonFile(file);
+  } catch (error) {
+    if (error.code === "ENOENT") return {};
+    throw new Error(`cannot read ${file}: ${error.message}`);
+  }
+}
+
+function resolveConfig(target) {
+  const parsed = { ...readConfig(os.homedir()), ...readConfig(target) };
   const config = {
     issue_sync_mode: parsed.issue_sync_mode || DEFAULT_CONFIG.issue_sync_mode,
     issue_sync_public_repo_policy: parsed.issue_sync_public_repo_policy || DEFAULT_CONFIG.issue_sync_public_repo_policy
@@ -115,6 +126,10 @@ function runGh(args, input = "") {
     return { ok: false, status: result.status, stderr: result.stderr, stdout: result.stdout };
   }
   return { ok: true, stdout: result.stdout, stderr: result.stderr };
+}
+
+function ghFailure(reason, result) {
+  return { status: "blocked", reason, detail: publicText(String(result.stderr ?? "")).trim().slice(0, 500) };
 }
 
 function assertGhAvailable() {
@@ -206,6 +221,11 @@ function likelyDuplicateIssues(issue, issues) {
 }
 
 function findRemoteIssue(issue, repo) {
+  // Once synced, the recorded number is the issue, even if someone removed our marker from its text.
+  const { owner, repo: name, number } = issue.sync.github ?? {};
+  if (number && `${owner}/${name}`.toLowerCase() === `${repo.owner}/${repo.repo}`.toLowerCase()) {
+    return { ok: true, operation: "update", issue: { number, url: `https://github.com/${owner}/${name}/issues/${number}` } };
+  }
   const byExternalId = ghIssueList(repo, issue.external_id);
   if (!byExternalId.ok) return byExternalId;
   const marked = byExternalId.issues.filter((candidate) => String(candidate.body || "").includes(exactMarker(issue)));
@@ -245,7 +265,8 @@ function updateConflict(issue, repo, number) {
   if (!remoteView.body.includes(exactMarker(issue))) {
     return { ok: true, blocked: true, reason: "external-id-marker-missing" };
   }
-  if (issue.sync?.status === "synced" && issue.sync.sync_hash && issue.sync.sync_hash !== bodyHash(remoteView.body)) {
+  // Without a recorded sync, only the text AIVV would write now is known to be its own.
+  if (bodyHash(remoteView.body) !== (issue.sync?.sync_hash ?? bodyHash(renderIssueBody(issue)))) {
     return { ok: true, blocked: true, reason: "remote-body-conflict" };
   }
   return { ok: true, remote_body_hash: bodyHash(remoteView.body), comments: remoteView.comments };
@@ -253,7 +274,7 @@ function updateConflict(issue, repo, number) {
 
 function planIssue(issue, options) {
   const body = renderIssueBody(issue);
-  const config = resolveConfig(options["config-json"]);
+  const config = resolveConfig(options.target);
   const base = {
     status: "planned",
     operation: "none",
@@ -306,10 +327,10 @@ function planIssue(issue, options) {
   const remote = findRemoteIssue(issue, repo);
   if (!remote.ok) return { ...base, status: remote.blocked ? "blocked" : "blocked", reason: remote.reason };
   if (remote.blocked) return { ...base, status: "blocked", reason: remote.reason, matches: remote.matches };
-  if (remote.operation === "update" && issue.sync?.status === "synced") {
+  if (remote.operation === "update") {
     const conflict = updateConflict(issue, repo, remote.issue?.number);
     if (!conflict.ok) return { ...base, status: "blocked", reason: conflict.reason };
-    if (conflict.blocked) return { ...base, status: "blocked", reason: conflict.reason };
+    if (conflict.blocked) return { ...base, status: "blocked", reason: conflict.reason, detail: CONFLICT_DETAIL };
   }
 
   return {
@@ -319,10 +340,6 @@ function planIssue(issue, options) {
     requires_confirmation: config.issue_sync_mode === "confirm-github",
     remote_allowed: true
   };
-}
-
-function issueLabels(issue) {
-  return (issue.labels || []).filter((label) => GITHUB_LABEL_ALLOWLIST.has(label));
 }
 
 function tempFile(prefix, content) {
@@ -346,7 +363,7 @@ function persistSyncStatus(issue, issueFile, status, stateDir) {
   if (validation.status !== "valid") {
     return { ok: false, validation };
   }
-  fs.writeFileSync(issueFile, `${JSON.stringify(next, null, 2)}\n`);
+  atomicWriteJson(issueFile, next);
   return { ok: true, issue: next };
 }
 
@@ -355,7 +372,7 @@ function closureRecommendationId(issue) {
 }
 
 function closureRecommendationBodyWithoutHash(issue) {
-  return [
+  return publicText([
     "## AIVV Closure Recommendation",
     "",
     closureRecommendationId(issue),
@@ -366,7 +383,7 @@ function closureRecommendationBodyWithoutHash(issue) {
     "",
     "Closure rationale:",
     issue.closure_decision?.rationale || ""
-  ].join("\n");
+  ].join("\n"));
 }
 
 function closureRecommendationBody(issue) {
@@ -417,7 +434,7 @@ function applyClosureRecommendation(issue, issueFile, options, repo, plan) {
     const result = runGh(["issue", "comment", String(issue.sync.github.number), "--repo", `${repo.owner}/${repo.repo}`, "--body-file", commentFile]);
     if (!result.ok) {
       persistSyncStatus(issue, issueFile, "sync-failed", options["state-dir"]);
-      return { result: { status: "blocked", reason: "gh-comment-failed", operation: "closure-recommendation" }, status: 0 };
+      return { result: { ...ghFailure("gh-comment-failed", result), operation: "closure-recommendation" }, status: 0 };
     }
   } finally {
     fs.rmSync(commentFile, { force: true });
@@ -458,35 +475,33 @@ function applyIssue(issue, issueFile, options) {
   }
   const body = renderIssueBody(issue);
   const bodyFile = tempFile("aivv-issue-body", body);
-  const labels = issueLabels(issue).flatMap((label) => ["--label", label]);
+  const labels = issue.labels.flatMap((label) => ["--label", label]); // The schema lists the ones allowed.
   let number = plan.github_issue?.number ?? issue.sync.github?.number ?? null;
 
   try {
     if (plan.operation === "create") {
-      const result = runGh(["issue", "create", "--repo", `${repo.owner}/${repo.repo}`, "--title", issue.title, "--body-file", bodyFile, ...labels]);
+      const result = runGh(["issue", "create", "--repo", `${repo.owner}/${repo.repo}`, "--title", publicText(issue.title), "--body-file", bodyFile, ...labels]);
       if (!result.ok) {
         persistSyncStatus(issue, issueFile, "sync-failed", options["state-dir"]);
-        return { result: { status: "blocked", reason: "gh-create-failed" }, status: 0 };
+        return { result: ghFailure("gh-create-failed", result), status: 0 };
       }
       number = parseIssueNumberFromUrl(result.stdout);
       if (!number) return { result: { status: "blocked", reason: "gh-create-number-unresolved" }, status: 0 };
     } else if (plan.operation === "update") {
       if (!number) return { result: { status: "blocked", reason: "github-issue-number-missing" }, status: 0 };
-      if (issue.sync?.status === "synced") {
-        const conflict = updateConflict(issue, repo, number);
-        if (!conflict.ok) {
-          persistSyncStatus(issue, issueFile, "sync-failed", options["state-dir"]);
-          return { result: { status: "blocked", reason: conflict.reason || "sync-failed" }, status: 0 };
-        }
-        if (conflict.blocked) {
-          persistSyncStatus(issue, issueFile, "conflict", options["state-dir"]);
-          return { result: { status: "blocked", reason: conflict.reason }, status: 0 };
-        }
+      const conflict = updateConflict(issue, repo, number);
+      if (!conflict.ok) {
+        persistSyncStatus(issue, issueFile, "sync-failed", options["state-dir"]);
+        return { result: { status: "blocked", reason: conflict.reason || "sync-failed" }, status: 0 };
       }
-      const result = runGh(["issue", "edit", String(number), "--repo", `${repo.owner}/${repo.repo}`, "--title", issue.title, "--body-file", bodyFile]);
+      if (conflict.blocked) {
+        persistSyncStatus(issue, issueFile, "conflict", options["state-dir"]);
+        return { result: { status: "blocked", reason: conflict.reason, detail: CONFLICT_DETAIL }, status: 0 };
+      }
+      const result = runGh(["issue", "edit", String(number), "--repo", `${repo.owner}/${repo.repo}`, "--title", publicText(issue.title), "--body-file", bodyFile]);
       if (!result.ok) {
         persistSyncStatus(issue, issueFile, "sync-failed", options["state-dir"]);
-        return { result: { status: "blocked", reason: "gh-edit-failed" }, status: 0 };
+        return { result: ghFailure("gh-edit-failed", result), status: 0 };
       }
     }
   } finally {
@@ -503,7 +518,7 @@ function applyIssue(issue, issueFile, options) {
   issue.sync.sync_hash = issue.body_hash;
   const validation = validateLocalIssueRecord(issue, validationOptions(options, issueFile));
   if (validation.status !== "valid") return { result: { status: "blocked", reason: "local-issue-invalid-after-sync", validation }, status: 0 };
-  fs.writeFileSync(issueFile, `${JSON.stringify(issue, null, 2)}\n`);
+  atomicWriteJson(issueFile, issue);
   return { result: { ...plan, status: "applied", operation: plan.operation, github_issue: { number } }, status: 0 };
 }
 
@@ -536,12 +551,13 @@ async function main() {
   }
 
   try {
+    const context = args.context ? readStorageContext(args.context) : resolveStorage({ target: args.target });
+    if (args.target && canonicalPath(args.target) !== context.target) throw new Error("storage-context-target-mismatch");
+    args.target = context.target;
     if (command === "plan") {
       writeJson(planIssue(issue, args));
     }
     if (command === "apply") {
-      const context = args.context ? readStorageContext(args.context) : resolveStorage({ target: args.target });
-      if (args.target && canonicalPath(args.target) !== context.target) throw new Error("storage-context-target-mismatch");
       if (args["state-dir"] && path.resolve(args["state-dir"]) !== context.state_dir) throw new Error("state-dir-does-not-match-target");
       validateContainedPath(path.resolve(args.issue), context.state_dir);
       if (!isImportPathVisible(context, path.resolve(args.issue))) throw new Error("import-pending");

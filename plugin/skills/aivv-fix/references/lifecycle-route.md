@@ -1,5 +1,7 @@
 # Lifecycle selectors: routing and write-back
 
+These options continue work on an incident, problem or issue record that is already in AIVV's state folder. AIVV has no command that creates one; a record is a JSON file written to its [schema](../../../.aivv/schemas/README.md).
+
 Read only when `--incident`, `--problem`, `--issue`, or `--github-issue` was extracted (Step 1), and again before any lifecycle write-back (Step 5). Flag syntax is in [fix-flags.md](fix-flags.md).
 
 ## Contents
@@ -20,7 +22,7 @@ If any lifecycle selector was extracted, route it before ordinary source parsing
    node "$AIVV_ROOT/tools/incident-lifecycle-route.mjs" --context "$storage_context_file" --target "<target>" --issue "<id>"
    node "$AIVV_ROOT/tools/incident-lifecycle-route.mjs" --context "$storage_context_file" --target "<target>" --github-issue "<url|owner/repo#N>"
    ```
-4. If the helper exits non-zero, halt before Step 2 and surface its JSON `reason` and `detail`. State is kept per checkout: `lifecycle-target-missing` or `github-issue-mirror-missing` from a fresh worktree means the record lives in another checkout's store (named in `state_dir`), not that it was lost.
+4. If the helper exits non-zero, halt before Step 2 and surface its JSON `reason` and `detail`. State is kept per checkout: `lifecycle-target-missing` or `github-issue-mirror-missing` means there is no such record for this checkout in `state_dir`. It may be in another checkout's store, or nobody may have written one.
 5. Bind `lifecycle_context = route.lifecycle_context` in session state and carry it unchanged into `session_changes.lifecycle_context` at the first fix-log write (Step 4.4).
 6. Bind `FixSession.source` from `route.source_mode`:
    - `review-sourced` and `finding-sourced` → `FixSession.source = "review_id"` and `source_review_id = route.source_review_id`.
@@ -39,14 +41,14 @@ When `lifecycle_context` is present, initialize `session_changes.lifecycle_conte
 Lifecycle write-back rules:
 - Incident and problem RCA/prevention updates may write only schema-backed fields: `root_cause_analysis`, `incident_context`, `prevention_plan`, `rca_status`, `updated_at` when the record schema supports it, and `links`.
 - Local issue workflow updates may write only schema-backed fields: `status`, `updated_at` when the record schema supports it, `links`, `closure_decision` when `status: "closed"`, `timeline`, and `sync.status`.
-- Verifier failure reopens RCA investigation by moving the lifecycle record back to an investigation state and adding a `fix_log` link to the failed fix log.
+- Verifier failure reopens the investigation: move a local issue from `fix-implemented` back to `rca-pending`, set `rca_status: "draft"` on an incident or problem, and add a `fix_log` link to the failed fix log.
 - The convergence cap writes a problem-level or architecture-level recommendation into the lifecycle record rather than looping silently.
-- GitHub updates are drafted through the sync helper:
+- GitHub issues are written only by the sync helper, never with `gh` directly. It follows the saved `issue_sync_mode` and removes secrets, e-mail addresses and home folders from what it sends:
   ```bash
   node "$AIVV_ROOT/tools/incident-github-sync.mjs" plan --context "$storage_context_file" --issue "<issue-record>" --repo "<owner>/<repo>"
-  node "$AIVV_ROOT/tools/incident-github-sync.mjs" apply --context "$storage_context_file" --issue "<issue-record>" --repo "<owner>/<repo>" --confirm
+  node "$AIVV_ROOT/tools/incident-github-sync.mjs" render-body --issue "<issue-record>"
   ```
-- `/aivv-fix` must not directly invoke `gh`; remote issue edits go through `tools/incident-github-sync.mjs`.
+  When `plan` reports `requires_confirmation`, show the user the repository, the title and the rendered text, and ask. Only after they agree, run `apply` with the arguments of `plan` and `--confirm`. Never add `--confirm` on your own.
 - After every lifecycle record write, validate the record:
   ```bash
   node "$AIVV_ROOT/tools/incident-state.mjs" validate --file "<record-file>" --state-dir "<state_dir>" --kind "<incident|problem|local-issue>"

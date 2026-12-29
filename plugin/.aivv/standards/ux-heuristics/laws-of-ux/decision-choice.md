@@ -4,21 +4,20 @@ Part of [.aivv/standards/ux-heuristics/laws-of-ux/](README.md). 4 rules covering
 
 ### HEU-LUX-hicks: Hick's Law
 
-**Severity**: MAJOR
-**Rationale**: Decision time grows logarithmically with the number of choices. Surfaces with too many options at one decision moment overwhelm the user and dilute conversion.
+**Severity**: MINOR
+**Rationale**: Decision time grows with the number of choices (Hick's Law), so a user who must choose needs the likely choice to stand out. The law gives no maximum number of items.
 **Source**: https://lawsofux.com/hicks-law/
 
-**The rule**: limit the number of competing primary actions at a single decision moment. Use progressive disclosure or grouping when more options are needed.
+**The rule**: make the main action at each decision moment obvious, and group or defer the rest. For several primary buttons on one screen, cite [MC-009](../../microcopy/buttons-ctas.md).
 
 **Code patterns to flag**:
-- Dialogs with > 1 `variant="primary"` button competing for attention
 - Forms with all fields required and visible at once when staged disclosure would work
-- Navigation menus with > 7 top-level items
-- Settings screens with > 10 ungrouped toggles
+- Navigation whose labels overlap or are ungrouped, so users cannot tell which one leads to their goal
+- Settings screens with a long, ungrouped list of toggles
 
-**Correct pattern**: 1 primary CTA per screen/dialog; progressive disclosure for advanced; group settings by domain.
+**Correct pattern**: progressive disclosure for advanced options; settings grouped by domain.
 
-**Quick-fix hint**: count the things the user could click. If more than 5–7 compete for primary attention, you've overshot.
+**Quick-fix hint**: name the one thing most users come here to do. Is it the easiest thing to find?
 
 ---
 
@@ -44,7 +43,7 @@ Part of [.aivv/standards/ux-heuristics/laws-of-ux/](README.md). 4 rules covering
 ### HEU-LUX-pareto: Pareto Principle (80/20)
 
 **Severity**: POLISH
-**Rationale**: Roughly 80% of effects come from 20% of causes. In UX, 80% of usage comes from 20% of features.
+**Rationale**: For many events, roughly 80% of the effects come from 20% of the causes. A few features often get most of the use.
 **Source**: https://lawsofux.com/pareto-principle/
 
 **The rule**: prioritize the surfaces and flows that drive most of the user's value; deprioritize the long tail.
@@ -54,7 +53,7 @@ Part of [.aivv/standards/ux-heuristics/laws-of-ux/](README.md). 4 rules covering
 - Onboarding that surfaces seldom-used capabilities before primary use cases
 - Settings screens grouping rare and common toggles in the same list
 
-**Correct pattern**: primary nav for 20% of features driving 80% of usage; settings sorted by frequency.
+**Correct pattern**: primary navigation for the features that get most of the use; settings sorted by frequency.
 
 **Quick-fix hint**: instrument feature usage. Front-of-house should reflect real frequency.
 

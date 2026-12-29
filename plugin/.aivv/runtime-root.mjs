@@ -58,6 +58,7 @@ const PREFLIGHT_FILES = {
     "tools/dispatch.mjs",
     "tools/runtime-evidence.mjs",
     "tools/incident-state.mjs",
+    "tools/schema-check.mjs",
     "tools/provider-trust.mjs",
     "tools/redact-secrets.mjs",
     "tools/provider-registry.mjs",
@@ -73,9 +74,6 @@ const PREFLIGHT_FILES = {
     "skills/aivv/references/help-text.md",
     "skills/aivv/references/lens-composition.md",
     "skills/aivv/references/multi-model-dispatch.md",
-    "skills/aivv/references/non-native-provider-commands/claude.json",
-    "skills/aivv/references/non-native-provider-commands/codex.json",
-    "skills/aivv/references/non-native-provider-commands/gemini.json",
     "skills/aivv/references/orchestration-workflow.md",
     "skills/aivv/references/preferences.md",
     "skills/aivv/references/result-rendering-policy.md",
@@ -137,6 +135,7 @@ const PREFLIGHT_FILES = {
     "tools/state-import.mjs",
     "tools/incident-lifecycle-route.mjs",
     "tools/incident-state.mjs",
+    "tools/schema-check.mjs",
     "tools/incident-github-sync.mjs",
     "tools/standards-lookup.mjs",
     "tools/state-compat-index.mjs",
@@ -188,7 +187,6 @@ const PREFLIGHT_FILES = {
     ".aivv/schemas/fix-log.json",
     ".aivv/schemas/decisions.json",
     ".aivv/schemas/remediation-request.json",
-    ".aivv/schemas/state-compat-index.json",
     ".aivv/schemas/incident.json",
     ".aivv/schemas/problem.json",
     ".aivv/schemas/local-issue.json",
@@ -200,6 +198,7 @@ const PREFLIGHT_FILES = {
     "tools/pre-write-validator.mjs",
     "tools/runtime-evidence.mjs",
     "tools/incident-state.mjs",
+    "tools/schema-check.mjs",
     "tools/redact-secrets.mjs",
     "skills/aivv-view/references/humanize.md",
     "skills/aivv-view/references/loader-warnings.md",
@@ -285,6 +284,12 @@ function canonicalSkillDir(candidate) {
   }
 }
 
+// Other tools use these variable names too, so the folder must contain this resolver.
+function namedPluginRoot(name) {
+  const candidate = process.env[name]?.trim();
+  return candidate && fs.existsSync(path.join(candidate, ".aivv", "runtime-root.mjs")) ? canonicalCandidate(candidate) : "";
+}
+
 function resolveRuntimeRoot(skillDir) {
   const requestedRoot = process.env.AIVV_ROOT;
   if (requestedRoot) {
@@ -294,11 +299,8 @@ function resolveRuntimeRoot(skillDir) {
     return canonicalCandidate(requestedRoot);
   }
 
-  const claudeRoot = process.env.CLAUDE_PLUGIN_ROOT?.trim();
-  if (claudeRoot) return canonicalCandidate(claudeRoot);
-
-  const pluginRoot = process.env.PLUGIN_ROOT?.trim();
-  if (pluginRoot) return canonicalCandidate(pluginRoot);
+  const pluginRoot = namedPluginRoot("CLAUDE_PLUGIN_ROOT") || namedPluginRoot("PLUGIN_ROOT");
+  if (pluginRoot) return pluginRoot;
 
   const resolverOverride = process.env.AIVV_RUNTIME_ROOT_HELPER?.trim();
   if (resolverOverride) {

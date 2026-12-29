@@ -18,7 +18,6 @@
   ],
   "extensions": {
     "com.openai": {
-      "hooks": "./hooks/hooks.json",
       "requires_local_executor": true,
       "interface": {
         "displayName": "AIVV",

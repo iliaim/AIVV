@@ -3,20 +3,12 @@ import crypto from "node:crypto";
 import { canonicalPath, withExistingStorageReadLock, resolveStorage, readStorageContext, ensureStorage, withStorageLock, validateContainedPath, ensurePrivateDirectory } from "./storage-paths.mjs";
 import { isImportPathVisible } from "./state-import.mjs";
 import { redactSecrets } from "./redact-secrets.mjs";
+import { loadSchema, schemaProblems } from "./schema-check.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-// Dual-path schema resolution: sibling-first (`<root>/.aivv/schemas`, correct when this
-// script lives at `<ship-root>/tools/` — plugin payload and Codex aivv-runtime bundle),
-// falling back to the legacy repo-root layout (`<repo>/plugin/.aivv/schemas`).
-const SCHEMA_DIR_CANDIDATES = [
-  path.join(REPO_ROOT, ".aivv", "schemas"),
-  path.join(REPO_ROOT, "plugin", ".aivv", "schemas")
-];
-const SCHEMA_DIR = SCHEMA_DIR_CANDIDATES.find((dir) => fs.existsSync(dir)) || SCHEMA_DIR_CANDIDATES[0];
 const INCIDENT_ID_RE = /^INC-[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}-[0-9]{2}-[0-9]{2}-[A-Za-z0-9][A-Za-z0-9-]*$/;
 const PROBLEM_ID_RE = /^PROB-[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const LOCAL_ISSUE_ID_RE = /^ISS-[A-Za-z0-9][A-Za-z0-9._-]*$/;
@@ -41,7 +33,7 @@ const ALLOWED_TRANSITIONS = new Set([
   "actions-open->closed"
 ]);
 const PROBLEM_TRANSITIONS = new Set(["null->candidate", "candidate->investigating", "candidate->prevention-active", "investigating->prevention-active", "prevention-active->monitoring", "monitoring->closed"]);
-const LOCAL_ISSUE_TRANSITIONS = new Set(["null->drafted", "drafted->rca-pending", "rca-pending->rca-reviewed", "rca-reviewed->fix-planned", "fix-planned->fix-implemented", "fix-implemented->prevention-verified", "prevention-verified->closed"]);
+const LOCAL_ISSUE_TRANSITIONS = new Set(["null->drafted", "drafted->rca-pending", "rca-pending->rca-reviewed", "rca-reviewed->fix-planned", "fix-planned->fix-implemented", "fix-implemented->rca-pending", "fix-implemented->prevention-verified", "prevention-verified->closed"]);
 const PROBLEM_CLOSURE_GATES = ["linked_incidents_closed", "retirement_criteria_met", "recurrence_monitoring_documented"];
 const LOCAL_ISSUE_CLOSURE_GATES = ["acceptance_criteria_met", "verification_evidence", "linked_lifecycle_records_current"];
 const LINK_TYPES = new Set([
@@ -112,191 +104,10 @@ function parseJsonFile(file) {
   }
 }
 
-const schemaCache = new Map();
-
-function loadJsonSchema(name) {
-  if (!schemaCache.has(name)) {
-    schemaCache.set(name, JSON.parse(fs.readFileSync(path.join(SCHEMA_DIR, name), "utf8")));
-  }
-  return schemaCache.get(name);
-}
-
-function decodeJsonPointerPart(part) {
-  return part.replace(/~1/g, "/").replace(/~0/g, "~");
-}
-
-function resolveJsonPointer(root, pointer) {
-  if (pointer === "#") return root;
-  if (!pointer.startsWith("#/")) throw new Error(`Unsupported schema ref: ${pointer}`);
-  return pointer
-    .slice(2)
-    .split("/")
-    .map(decodeJsonPointerPart)
-    .reduce((value, key) => value?.[key], root);
-}
-
-function schemaTypeMatches(value, type) {
-  if (type === "null") return value === null;
-  if (type === "array") return Array.isArray(value);
-  if (type === "object") return isObject(value);
-  if (type === "integer") return Number.isInteger(value);
-  if (type === "number") return typeof value === "number" && Number.isFinite(value);
-  return typeof value === type;
-}
-
-function schemaValueEquals(left, right) {
-  return JSON.stringify(left) === JSON.stringify(right);
-}
-
-const RFC3339_DATE_TIME_RE = /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?([Zz]|[+-]\d{2}:\d{2})$/;
-
-function isLeapYear(year) {
-  return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
-}
-
-function daysInMonth(year, month) {
-  if (month === 2) return isLeapYear(year) ? 29 : 28;
-  if ([4, 6, 9, 11].includes(month)) return 30;
-  return 31;
-}
-
-export function isStrictRfc3339DateTime(value) {
-  const match = RFC3339_DATE_TIME_RE.exec(value);
-  if (!match) return false;
-
-  const [, yearText, monthText, dayText, hourText, minuteText, secondText, offsetText] = match;
-  const year = Number(yearText);
-  const month = Number(monthText);
-  const day = Number(dayText);
-  const hour = Number(hourText);
-  const minute = Number(minuteText);
-  const second = Number(secondText);
-
-  if (month < 1 || month > 12) return false;
-  if (day < 1 || day > daysInMonth(year, month)) return false;
-  if (hour > 23 || minute > 59) return false;
-  // Incident timestamps intentionally reject leap seconds; generated values use ordinary ISO seconds.
-  if (second > 59) return false;
-
-  if (!/^[Zz]$/.test(offsetText)) {
-    const offsetHour = Number(offsetText.slice(1, 3));
-    const offsetMinute = Number(offsetText.slice(4, 6));
-    if (offsetHour > 23 || offsetMinute > 59) return false;
-  }
-  return true;
-}
-
-function validateStringFormat(value, format, dataPath) {
-  if (format === "date-time" && !isStrictRfc3339DateTime(value)) {
-    return `${dataPath} must be a valid date-time`;
-  }
-  if (format === "uri") {
-    try {
-      new URL(value);
-    } catch {
-      return `${dataPath} must be a valid uri`;
-    }
-  }
-  return null;
-}
-
-function resolveSchemaRef(ref, rootSchema) {
-  const hashIndex = ref.indexOf("#");
-  const filePart = hashIndex === -1 ? ref : ref.slice(0, hashIndex);
-  const pointer = hashIndex === -1 ? "#" : `#${ref.slice(hashIndex + 1)}`;
-  if (!filePart) {
-    return { schema: resolveJsonPointer(rootSchema, pointer), rootSchema };
-  }
-  const externalRoot = loadJsonSchema(path.basename(filePart));
-  return { schema: resolveJsonPointer(externalRoot, pointer), rootSchema: externalRoot };
-}
-
-function validateSchemaValue(value, schema, dataPath, rootSchema) {
-  if (!isObject(schema)) return [];
-  if (schema.$ref) {
-    const resolved = resolveSchemaRef(schema.$ref, rootSchema);
-    return validateSchemaValue(value, resolved.schema, dataPath, resolved.rootSchema);
-  }
-
-  const errors = [];
-  if (schema.allOf) {
-    for (const subschema of schema.allOf) {
-      errors.push(...validateSchemaValue(value, subschema, dataPath, rootSchema));
-    }
-  }
-  if (schema.if) {
-    const ifErrors = validateSchemaValue(value, schema.if, dataPath, rootSchema);
-    if (ifErrors.length === 0 && schema.then) {
-      errors.push(...validateSchemaValue(value, schema.then, dataPath, rootSchema));
-    }
-  }
-  if (schema.anyOf) {
-    const anyOfResults = schema.anyOf.map((subschema) => validateSchemaValue(value, subschema, dataPath, rootSchema));
-    if (!anyOfResults.some((result) => result.length === 0)) {
-      errors.push(`${dataPath} must match at least one allowed schema`);
-    }
-  }
-
-  if (schema.const !== undefined && !schemaValueEquals(value, schema.const)) {
-    errors.push(`${dataPath} must equal ${JSON.stringify(schema.const)}`);
-  }
-  if (Array.isArray(schema.enum) && !schema.enum.some((entry) => schemaValueEquals(value, entry))) {
-    errors.push(`${dataPath} must be one of ${schema.enum.map((entry) => JSON.stringify(entry)).join(", ")}`);
-  }
-  if (schema.type !== undefined) {
-    const types = Array.isArray(schema.type) ? schema.type : [schema.type];
-    if (!types.some((type) => schemaTypeMatches(value, type))) {
-      errors.push(`${dataPath} must be ${types.join("|")}`);
-      return errors;
-    }
-  }
-
-  if (typeof value === "string") {
-    if (schema.minLength !== undefined && value.length < schema.minLength) {
-      errors.push(`${dataPath} must be at least ${schema.minLength} characters`);
-    }
-    if (schema.pattern !== undefined && !new RegExp(schema.pattern).test(value)) {
-      errors.push(`${dataPath} must match ${schema.pattern}`);
-    }
-    if (schema.format !== undefined) {
-      const formatError = validateStringFormat(value, schema.format, dataPath);
-      if (formatError) errors.push(formatError);
-    }
-  }
-  if (typeof value === "number" && schema.minimum !== undefined && value < schema.minimum) {
-    errors.push(`${dataPath} must be >= ${schema.minimum}`);
-  }
-  if (Array.isArray(value) && schema.items) {
-    for (const [index, item] of value.entries()) {
-      errors.push(...validateSchemaValue(item, schema.items, `${dataPath}[${index}]`, rootSchema));
-    }
-  }
-  if (isObject(value)) {
-    const properties = isObject(schema.properties) ? schema.properties : {};
-    if (Array.isArray(schema.required)) {
-      for (const key of schema.required) {
-        if (!Object.hasOwn(value, key)) errors.push(`${dataPath}.${key} is required`);
-      }
-    }
-    if (schema.additionalProperties === false) {
-      for (const key of Object.keys(value)) {
-        if (!Object.hasOwn(properties, key)) errors.push(`${dataPath}.${key} is not allowed`);
-      }
-    }
-    for (const [key, propertySchema] of Object.entries(properties)) {
-      if (Object.hasOwn(value, key)) {
-        errors.push(...validateSchemaValue(value[key], propertySchema, `${dataPath}.${key}`, rootSchema));
-      }
-    }
-  }
-  return errors;
-}
-
 function validateSchemaShape(record, schemaName) {
-  const schema = loadJsonSchema(schemaName);
-  const errors = validateSchemaValue(record, schema, "$", schema);
-  if (errors.length > 0) return invalid("schema-shape-invalid", errors[0]);
-  return null;
+  const problems = schemaProblems(loadSchema(schemaName), record);
+  if (problems.length === 0) return null;
+  return invalid("schema-shape-invalid", problems.map(({ at, text }) => `${at}: ${text}`).join("\n"));
 }
 
 function evidenceIdsFor(record) {
@@ -711,7 +522,7 @@ export function incidentTimestamp(date = new Date()) {
   return date.toISOString().replace(/\.[0-9]{3}Z$/, "Z").replace(/:/g, "-").replace(/Z$/, "");
 }
 
-function atomicWriteJson(file, value) {
+export function atomicWriteJson(file, value) {
   const dir = path.dirname(file);
   fs.mkdirSync(dir, { recursive: true });
   const tmp = path.join(dir, `.${path.basename(file)}.${crypto.randomUUID()}.tmp`);

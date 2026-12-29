@@ -80,15 +80,15 @@ The lens-name controls the reviewer's *search frame*, not the *severity output*.
 
 Improvement opportunities — articulate or drop. These patterns commonly produce POLISH findings when the change set exercises them. Each requires the full three-part articulation and proportional-remediation gates to actually emit:
 
-- **Microcopy upgrades**: generic button labels (OK/Submit/Cancel/Yes/No), placeholder-as-label, empty-state without next-action prompt, error message without recovery prose
-- **Inconsistent variant usage**: `<Button variant="primary">` count > 1 in a form/screen (Hick's law) — articulate which one is the actual primary
+- **Microcopy upgrades**: generic button labels (OK/Submit/Yes/No), placeholder-as-label, empty-state without next-action prompt, error message without recovery prose
+- **Inconsistent variant usage**: `<Button variant="primary">` count > 1 in a form/screen (MC-009) — articulate which one is the actual primary
 - **Loading-state polish**: spinner used where skeleton would communicate structure better; debounce missing on search input; SWR-stale state not surfaced visually
 - **Default-state polish**: form pre-population from URL params, last-used values, sensible sort orders — articulate the value of the default
 - **Empty-state polish**: bare "No data" → "No projects yet — create your first one" with a CTA
 - **Navigation polish**: breadcrumb trail missing in nested flows, back button unclear about destination
 - **Animation polish**: `transition: all 0.3s ease` (generic) → tuned curve + duration appropriate to the gesture; missing `prefers-reduced-motion` honoring
 - **Spacing/typographic polish**: arbitrary `[123px]` Tailwind values where the design system has a token; non-baseline-grid-aligned vertical rhythm
-- **API ergonomics**: positional args > 3, boolean flags that should be enums, errors thrown rather than returned as Result/Either when the codebase uses Result/Either elsewhere
+- **API ergonomics**: more than four positional args (CQ-011), boolean flags that should be enums, errors thrown rather than returned as Result/Either when the codebase uses Result/Either elsewhere
 - **Code-structure polish**: extracted helper that would clarify a 30-line inline block; duplicated literal across ≥3 sites (the SECOND-of-three rule promotes to extract in some codebases — articulate that the codebase already shows the pattern)
 
 ## Standards to consult
@@ -116,6 +116,6 @@ The `polish` lens runs against the same artifacts the reviewer is already lookin
 
 **No-content case**: pure formatting-only diffs (whitespace, file moves) produce zero polish findings. Polish targets the substance, not the diff mechanics.
 
-**Cross-lens overlap**: the `polish` lens often fires alongside `ux` or `visual` — the same surface produces a MAJOR finding under `ux` (e.g., "missing label") AND a POLISH finding under `polish` (e.g., "label could be more specific"). This is intentional: the orchestrator's consensus synthesis (when N reviewers run with mixed lenses) deduplicates only on rule-ID + summary equivalence, not on lens-overlap. Polish suggestions are additive value.
+**Cross-lens overlap**: `ux` or `visual` may report a defect (e.g., "missing label") where `polish` sees a possible improvement (e.g., "label could be more specific"). Report the improvement anyway; [De-duplication](../../skills/aivv-fix/references/finding-collection.md#de-duplication) decides which findings are merged.
 
 **When --reviewers=N runs all-polish**: emitting only polish findings is acceptable and not a degraded review — it is a *focused* review. The user invoked `--lens=polish` deliberately. Do not pad with non-polish findings.

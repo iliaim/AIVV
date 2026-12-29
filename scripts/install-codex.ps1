@@ -32,10 +32,6 @@ $PluginSourceRoot = if ($env:AIVV_PLUGIN_SOURCE_ROOT) {
   Join-Path $RepoRoot "plugin"
 }
 
-if (-not (Test-Path (Join-Path $PluginSourceRoot "skills")) -or -not (Test-Path (Join-Path $PluginSourceRoot ".aivv"))) {
-  throw "AIVV plugin source root is incomplete: $PluginSourceRoot"
-}
-
 $RequiredSourceDirectories = @(
   "skills/aivv",
   "skills/aivv-fix",
@@ -77,15 +73,20 @@ function Test-AivvRuntime {
 
 Test-AivvRuntime $PluginSourceRoot
 
-if ($Scope -eq "user" -and $env:CODEX_HOME) {
-  $CodexRoot = $env:CODEX_HOME
-} elseif ($Scope -eq "user") {
-  $CodexRoot = Join-Path $HOME ".codex"
-} else {
-  $CodexRoot = Join-Path $RepoRoot ".codex"
-}
 if ($env:AIVV_CODEX_ROOT_OVERRIDE) {
   $CodexRoot = $env:AIVV_CODEX_ROOT_OVERRIDE
+} elseif ($Scope -eq "project") {
+  $ProjectRoot = (Get-Location).ProviderPath
+  for ($Folder = $ProjectRoot; $Folder; $Folder = Split-Path -Parent $Folder) {
+    if (Test-Path -LiteralPath (Join-Path $Folder "plugin/.aivv/runtime-root.mjs")) {
+      throw "This is an AIVV checkout. Run -Scope project from the top folder of your own project."
+    }
+  }
+  $CodexRoot = Join-Path $ProjectRoot ".codex"
+} elseif ($env:CODEX_HOME) {
+  $CodexRoot = $env:CODEX_HOME
+} else {
+  $CodexRoot = Join-Path $HOME ".codex"
 }
 
 $SkillsDest = Join-Path $CodexRoot "skills"
@@ -149,61 +150,27 @@ if ($Conflicts.Count -gt 0) {
   throw "Existing AIVV destinations found; no files were changed:`n$ConflictList`nRerun with -Force to back up and replace them."
 }
 
+# Windows PowerShell 5.1 does not read and write UTF-8 the way PowerShell 7 does, and Codex does not
+# load a skill that starts with a byte-order mark. The [System.IO.File] calls below behave the same in both.
 function Copy-CodexSkill {
   param(
     [string] $SourceName,
-    [string] $DestName,
-    [string] $Description,
-    [string[]] $ToolDependencies,
-    [switch] $RenameFrontmatter
+    [string] $DestName
   )
 
-  $Source = Join-Path $StagedRuntime "skills\$SourceName"
   $Dest = Join-Path $StagedSkills $DestName
-
-  Copy-Item -Recurse -Force -LiteralPath $Source -Destination $Dest
-  Copy-Item -Recurse -Force -LiteralPath (Join-Path $StagedRuntime ".aivv") -Destination (Join-Path $Dest ".aivv")
-
-  if (-not (Test-Path -LiteralPath (Join-Path $Dest "SKILL.md") -PathType Leaf) -or
-      -not (Test-Path -LiteralPath (Join-Path $Dest ".aivv/runtime-root.mjs") -PathType Leaf)) {
-    throw "Incomplete staged Codex skill: $Dest"
+  Copy-Item -Recurse -Force -LiteralPath (Join-Path $StagedRuntime "skills\$SourceName") -Destination $Dest
+  # With these two files a skill finds aivv-runtime. It reads everything else there.
+  New-Item -ItemType Directory -Path (Join-Path $Dest ".aivv") | Out-Null
+  foreach ($File in "runtime-root.md", "runtime-root.mjs") {
+    Copy-Item -LiteralPath (Join-Path $StagedRuntime ".aivv\$File") -Destination (Join-Path $Dest ".aivv\$File")
   }
 
-  if ($RenameFrontmatter) {
+  if ($SourceName -ne $DestName) {
     $SkillFile = Join-Path $Dest "SKILL.md"
-    $Text = Get-Content -LiteralPath $SkillFile -Raw
+    $Text = [System.IO.File]::ReadAllText($SkillFile)
     $Text = $Text -replace "(?m)^name:\s+methodology\s*$", "name: aivv-methodology"
-    Set-Content -LiteralPath $SkillFile -Value $Text -Encoding utf8
-  }
-
-  $MetaDir = Join-Path $Dest "agents"
-  New-Item -ItemType Directory -Force -Path $MetaDir | Out-Null
-
-  $Yaml = @(
-    "name: $DestName",
-    "description: $Description",
-    "invocation_policy: explicit",
-    "tool_dependencies:"
-  ) + ($ToolDependencies | ForEach-Object { "  - $_" })
-
-  Set-Content -LiteralPath (Join-Path $MetaDir "openai.yaml") -Value $Yaml -Encoding utf8
-}
-
-function Remove-LegacySupportDirectory {
-  param(
-    [string] $Path,
-    [string] $Marker
-  )
-
-  if (-not (Test-Path $Path)) {
-    return
-  }
-
-  $MarkerPath = Join-Path $Path $Marker
-  if (Test-Path $MarkerPath) {
-    Remove-Item -Recurse -Force -LiteralPath $Path
-  } else {
-    Write-Warning "Skipping non-AIVV-looking legacy support path: $Path"
+    [System.IO.File]::WriteAllText($SkillFile, $Text)
   }
 }
 
@@ -215,7 +182,7 @@ function New-CodexAgentToml {
     [string] $OutPath
   )
 
-  $Prompt = Get-Content -LiteralPath $PromptPath -Raw
+  $Prompt = [System.IO.File]::ReadAllText($PromptPath)
 
   if ($Prompt.Contains("'''")) {
     throw "Cannot embed triple-single-quote sequence in TOML developer_instructions: $PromptPath"
@@ -236,6 +203,7 @@ Portable role definition:
 $Prompt
 "@
 
+  # Codex before 0.149 applies sandbox_mode. Newer versions keep the sandbox of the session.
   $Toml = @"
 name = "$Name"
 description = "$Description"
@@ -243,9 +211,10 @@ sandbox_mode = "read-only"
 developer_instructions = '''
 $Body
 '''
+
 "@
 
-  Set-Content -LiteralPath $OutPath -Value $Toml -Encoding utf8
+  [System.IO.File]::WriteAllText($OutPath, $Toml)
 }
 
 function Remove-OldVerifiedBackups {
@@ -302,13 +271,13 @@ function Remove-OldVerifiedBackups {
 }
 
 # Assemble and validate the replacement before backing up or replacing live paths.
-New-Item -ItemType Directory -Force -Path $CodexRoot | Out-Null
+$CodexRoot = (New-Item -ItemType Directory -Force -Path $CodexRoot).FullName
 $StageId = [Guid]::NewGuid().ToString('N')
 $StagingRoot = Join-Path $CodexRoot ".aivv-install-stage-$StageId"
 New-Item -ItemType Directory -Path $StagingRoot | Out-Null
 $BackupRoot = $null
 $SwapInProgress = $false
-$ReplacedRelativePaths = [System.Collections.Generic.List[string]]::new()
+$PlacedRelativePaths = [System.Collections.Generic.List[string]]::new()
 try {
   $StagedRuntime = Join-Path $StagingRoot "aivv-runtime"
   $StagedSkills = Join-Path $StagingRoot "skills"
@@ -326,36 +295,11 @@ try {
   Test-AivvRuntime $StagedRuntime
 
   if (-not $AgentsOnly) {
-    Copy-CodexSkill `
-      -SourceName "aivv" `
-      -DestName "aivv" `
-      -Description "AIVV IV&V review orchestration skill" `
-      -ToolDependencies @("apply_patch", "shell_command", "spawn_agent")
-
-    Copy-CodexSkill `
-      -SourceName "aivv-fix" `
-      -DestName "aivv-fix" `
-      -Description "AIVV finding investigation and remediation skill" `
-      -ToolDependencies @("apply_patch", "shell_command", "spawn_agent")
-
-    Copy-CodexSkill `
-      -SourceName "aivv-calibrate" `
-      -DestName "aivv-calibrate" `
-      -Description "AIVV calibration corpus visualization skill (read-only)" `
-      -ToolDependencies @("shell_command")
-
-    Copy-CodexSkill `
-      -SourceName "aivv-view" `
-      -DestName "aivv-view" `
-      -Description "AIVV read-only findings viewer skill" `
-      -ToolDependencies @("shell_command")
-
-    Copy-CodexSkill `
-      -SourceName "methodology" `
-      -DestName "aivv-methodology" `
-      -Description "AIVV methodology support skill" `
-      -ToolDependencies @("shell_command") `
-      -RenameFrontmatter
+    Copy-CodexSkill -SourceName "aivv" -DestName "aivv"
+    Copy-CodexSkill -SourceName "aivv-fix" -DestName "aivv-fix"
+    Copy-CodexSkill -SourceName "aivv-calibrate" -DestName "aivv-calibrate"
+    Copy-CodexSkill -SourceName "aivv-view" -DestName "aivv-view"
+    Copy-CodexSkill -SourceName "methodology" -DestName "aivv-methodology"
   }
 
   New-CodexAgentToml `
@@ -370,26 +314,6 @@ try {
     -PromptPath (Join-Path $StagedRuntime ".aivv\prompts\investigator-role.md") `
     -OutPath (Join-Path $StagedAgents "aivv-investigator.toml")
 
-  if ($BackupRelativePaths.Count -gt 0) {
-    $BackupId = "$([DateTime]::UtcNow.ToString('yyyyMMddTHHmmss'))-$PID-$([Guid]::NewGuid().ToString('N'))"
-    $BackupRoot = Join-Path $CodexRoot ".aivv-install-backup-$BackupId"
-    New-Item -ItemType Directory -Path $BackupRoot | Out-Null
-
-    foreach ($RelativePath in $BackupRelativePaths) {
-      $Source = Join-Path $CodexRoot $RelativePath
-      $BackupDestination = Join-Path (Join-Path $BackupRoot "previous") $RelativePath
-      New-Item -ItemType Directory -Force -Path (Split-Path -Parent $BackupDestination) | Out-Null
-      Copy-Item -Recurse -Force -LiteralPath $Source -Destination $BackupDestination
-    }
-
-    @(
-      "Original Codex root: $CodexRoot",
-      "Each entry under previous/ mirrors its original relative path under the Codex root.",
-      "To restore an entry, copy it back to that same relative path."
-    ) | Set-Content -LiteralPath (Join-Path $BackupRoot "README.txt") -Encoding utf8
-    Write-Host "Backed up existing AIVV destinations to $BackupRoot"
-  }
-
   if ($AgentsOnly) {
     New-Item -ItemType Directory -Force -Path $AgentsDest | Out-Null
   } else {
@@ -397,59 +321,69 @@ try {
   }
 
   $SwapInProgress = $true
+  if ($BackupRelativePaths.Count -gt 0) {
+    # Keep this name short: in Windows PowerShell 5.1 a path has at most 260 characters.
+    $BackupId = "$([DateTime]::UtcNow.ToString('yyyyMMddTHHmmssZ'))-$([Guid]::NewGuid().ToString('N').Substring(0, 6))"
+    $BackupRoot = Join-Path $CodexRoot ".aivv-install-backup.$BackupId"
+    New-Item -ItemType Directory -Path (Join-Path $BackupRoot "previous") | Out-Null
+    [System.IO.File]::WriteAllLines((Join-Path $BackupRoot "README.txt"), [string[]] @(
+      "Original Codex root: $CodexRoot",
+      "Each entry under previous/ mirrors its original relative path under the Codex root.",
+      "To restore an entry, copy it back to that same relative path."
+    ))
+    foreach ($RelativePath in $BackupRelativePaths) {
+      $Previous = Join-Path $BackupRoot "previous/$RelativePath"
+      New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Previous) | Out-Null
+      Move-Item -Force -LiteralPath (Join-Path $CodexRoot $RelativePath) -Destination $Previous
+    }
+  }
   foreach ($RelativePath in $ReplacementRelativePaths) {
     $Destination = Join-Path $CodexRoot $RelativePath
     if (Test-Path -LiteralPath $Destination) {
-      if (-not $Force) {
-        throw "Destination exists: $Destination (rerun with -Force to replace)"
-      }
-      $ReplacedRelativePaths.Add($RelativePath)
-      Remove-Item -Recurse -Force -LiteralPath $Destination
-    } else {
-      $ReplacedRelativePaths.Add($RelativePath)
+      throw "Destination exists: $Destination (rerun with -Force to replace)"
     }
+    $PlacedRelativePaths.Add($RelativePath)
     Move-Item -Force -LiteralPath (Join-Path $StagingRoot $RelativePath) -Destination $Destination
   }
   $SwapInProgress = $false
-
-  if (-not $AgentsOnly) {
-    if ($Force) {
-      Remove-LegacySupportDirectory -Path (Join-Path $SkillsDest ".aivv") -Marker "methodology.md"
-      Remove-LegacySupportDirectory -Path (Join-Path $SkillsDest "skills") -Marker "aivv/SKILL.md"
-      Remove-LegacySupportDirectory -Path (Join-Path $SkillsDest "tools") -Marker "dispatch.mjs"
-    }
-
-    if ($RemoveLegacyMethodology -and (Test-Path -LiteralPath $LegacyMethodology)) {
-      Remove-Item -Recurse -Force -LiteralPath $LegacyMethodology
-    }
+  if ($BackupRoot) {
+    Write-Host "Backed up existing AIVV destinations to $BackupRoot"
   }
 
   if ($KeepBackupsSet) {
     Remove-OldVerifiedBackups -Root $CodexRoot -Keep $KeepBackupsCount -CurrentBackup $BackupRoot
   }
-} catch {
-  if ($SwapInProgress -and $ReplacedRelativePaths.Count -gt 0) {
-    Write-Warning "Install failed during replacement; attempting rollback"
-    foreach ($RelativePath in $ReplacedRelativePaths) {
+} finally {
+  # Ctrl+C skips catch blocks but not this one. An unfinished swap is undone: new files go back to
+  # staging, old ones to their place.
+  if ($SwapInProgress) {
+    Write-Warning "The install did not finish. Putting everything back as it was."
+    foreach ($RelativePath in $PlacedRelativePaths) {
       $Destination = Join-Path $CodexRoot $RelativePath
-      $BackupSource = if ($BackupRoot) { Join-Path (Join-Path $BackupRoot "previous") $RelativePath } else { $null }
-      try {
-        if ($BackupSource -and (Test-Path -LiteralPath $BackupSource)) {
-          if (Test-Path -LiteralPath $Destination) {
-            Remove-Item -Recurse -Force -LiteralPath $Destination
+      if (Test-Path -LiteralPath $Destination) {
+        Move-Item -Force -LiteralPath $Destination -Destination (Join-Path $StagingRoot $RelativePath) -ErrorAction Continue
+      }
+    }
+    if ($BackupRoot) {
+      $Restored = $true
+      foreach ($RelativePath in $BackupRelativePaths) {
+        $Destination = Join-Path $CodexRoot $RelativePath
+        $Previous = Join-Path $BackupRoot "previous/$RelativePath"
+        if (Test-Path -LiteralPath $Previous) {
+          if (-not (Test-Path -LiteralPath $Destination)) {
+            Move-Item -Force -LiteralPath $Previous -Destination $Destination -ErrorAction Continue
           }
-          New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Destination) | Out-Null
-          Copy-Item -Recurse -Force -LiteralPath $BackupSource -Destination $Destination
-        } elseif (Test-Path -LiteralPath $Destination) {
-          Remove-Item -Recurse -Force -LiteralPath $Destination
+          if (Test-Path -LiteralPath $Previous) {
+            Write-Warning "Could not restore $Destination; compare it with $Previous"
+            $Restored = $false
+          }
         }
-      } catch {
-        Write-Warning "Failed to restore $Destination"
+      }
+      if ($Restored) {
+        Remove-Item -Recurse -Force -LiteralPath $BackupRoot
       }
     }
   }
-  throw
-} finally {
   if (Test-Path -LiteralPath $StagingRoot) {
     Remove-Item -Recurse -Force -LiteralPath $StagingRoot
   }

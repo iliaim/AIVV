@@ -10,7 +10,6 @@ import crypto from 'node:crypto';
 import { execFileSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const sessionNonce = crypto.randomUUID();
 function fail(code, message) { throw Object.assign(new Error(`${code}: ${message}`), { code }); }
 function git(cwd, args) {
   try { return execFileSync('git', ['-C', cwd, 'rev-parse', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); }
@@ -19,14 +18,23 @@ function git(cwd, args) {
 /** The one spelling of an existing path: links resolved, letter case as stored on disk. */
 export function canonicalPath(p) { return fs.realpathSync.native(path.resolve(p)); }
 const instanceKeyOf = (identity) => crypto.createHash('sha256').update(JSON.stringify(identity)).digest('hex');
-export function signatureForStats(stats, platform = process.platform) {
+// Some Linux hosts report the change time as the creation time of everything. One folder on the
+// same device where the two differ shows that this host does not.
+function reportsCreationTimes(folder, stat) {
+  const { dev } = stat(folder);
+  for (let dir = folder; ; dir = path.dirname(dir)) {
+    const stats = stat(dir);
+    if (stats.dev !== dev) return false;
+    if (stats.birthtimeNs > 0n && stats.birthtimeNs !== stats.ctimeNs) return true;
+    if (dir === path.dirname(dir)) return false;
+  }
+}
+function signatureOf(folder, stat, platform) {
+  const stats = stat(folder);
   const value = key => String(stats[key] ?? 0);
   const birth = value('birthtimeNs');
-  // Some hosts synthesize birthtime from ctime/epoch. Darwin/Windows expose
-  // creation time natively; elsewhere equality cannot establish provenance.
   const reliable = value('dev') !== '0' && value('ino') !== '0' && BigInt(birth) > 0n
-    && (['darwin', 'win32', 'linux'].includes(platform))
-    && (['darwin', 'win32'].includes(platform) || birth !== value('ctimeNs'));
+    && (['darwin', 'win32'].includes(platform) || (platform === 'linux' && reportsCreationTimes(folder, stat)));
   return { dev: value('dev'), ino: value('ino'), birthtime_ns: reliable ? birth : '0', reliable };
 }
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -37,7 +45,7 @@ function observeIdentity(target, gitDir, options = {}, version) {
   const platform = options.identityPlatform ?? process.platform;
   const stat = options.stat ?? (p => fs.statSync(p, { bigint: true }));
   const paths = [...new Set([target, ...(gitDir ? [gitDir] : [])])];
-  const before = new Map(paths.map(p => [p, signatureForStats(stat(p), platform)]));
+  const before = new Map(paths.map(p => [p, signatureOf(p, stat, platform)]));
   const signatures = new Map(before);
   let reliable = [...before.values()].every(value => value.reliable);
   const useVolumes = version === 2 || (version === undefined && platform === 'darwin');
@@ -64,31 +72,33 @@ function observeIdentity(target, gitDir, options = {}, version) {
       }
     } catch (error) {
       // A slow lookup says the host is busy, not that the volume is untrustworthy.
-      // Downgrading here would silently bind a different, invocation-only store
-      // (or report a reliable context as no longer trustworthy), so ask for a retry.
+      // Downgrading here would silently bind a different store (or report a
+      // reliable context as no longer trustworthy), so ask for a retry.
       if (error?.code === 'ETIMEDOUT') fail('STORAGE_BUSY', 'volume identity lookup timed out; retry when the host is less busy');
       reliable = false;
     }
     // A volume lookup is not an atomic filesystem observation. Refuse replacement
     // during discovery rather than binding the UUID to a stale inode signature.
     for (const p of paths) {
-      if (JSON.stringify(before.get(p)) !== JSON.stringify(signatureForStats(stat(p), platform))) fail('STORAGE_IDENTITY_MISMATCH', 'filesystem instance changed during volume discovery');
+      if (JSON.stringify(before.get(p)) !== JSON.stringify(signatureOf(p, stat, platform))) fail('STORAGE_IDENTITY_MISMATCH', 'filesystem instance changed during volume discovery');
     }
   }
   // Discovery failure must not silently attach the former reliable v1 store.
   const selected = useVolumes && reliable ? signatures : before;
-  const identity = {
+  return {
     version: useVolumes && reliable ? 2 : 1, target, target_signature: selected.get(target),
     git_dir: gitDir ? { path: gitDir, signature: selected.get(gitDir) } : null,
     reliable,
   };
-  if (!reliable) identity.session_nonce = sessionNonce;
-  return identity;
 }
 // Linux numbers many devices at mount time (btrfs, overlay, LVM, network), so a reboot can
 // change `dev` for an untouched folder. Elsewhere the volume is part of a folder's identity.
-const sameFolder = (a, b, platform) => a.ino === b.ino && a.birthtime_ns === b.birthtime_ns && BigInt(a.birthtime_ns) > 0n
-  && a.volume_uuid === b.volume_uuid && (platform === 'linux' || a.dev === b.dev);
+const sameInode = (a, b, platform) => a.ino === b.ino && a.volume_uuid === b.volume_uuid && (platform === 'linux' || a.dev === b.dev);
+const sameFolder = (a, b, platform) => sameInode(a, b, platform) && a.birthtime_ns === b.birthtime_ns && BigInt(a.birthtime_ns) > 0n;
+/** Whether a path still leads to the folder a store was made for. Where no creation time was known then,
+ * the inode number has to do, and a folder younger than the store is another one. */
+const stillFolder = (saved, now, platform, storeMade) => sameFolder(saved, now, platform)
+  || (sameInode(saved, now, platform) && saved.birthtime_ns === '0' && BigInt(now.birthtime_ns) <= storeMade);
 /** Stores made for this path or for this very folder. `current` ones belong to both. */
 function relatedStores(root, identity, platform) {
   const dir = path.join(root, 'targets');
@@ -96,12 +106,17 @@ function relatedStores(root, identity, platform) {
   return (fs.existsSync(dir) ? fs.readdirSync(dir) : []).flatMap((name) => {
     try {
       const store = path.join(dir, name);
-      const { identity: saved } = JSON.parse(fs.readFileSync(path.join(store, 'target.json'), 'utf8'));
+      const metadata = path.join(store, 'target.json');
+      const { identity: saved } = JSON.parse(fs.readFileSync(metadata, 'utf8'));
       if (!validIdentity(saved) || instanceKeyOf(saved) !== name) return [];
-      const same = sameFolder(saved.target_signature, identity.target_signature, platform);
-      if (!same && saved.target !== target) return [];
-      const current = same && saved.target === target && saved.version === identity.version && saved.reliable
-        && saved.git_dir?.path === git?.path && (!git || sameFolder(saved.git_dir.signature, git.signature, platform));
+      const here = saved.target === target;
+      const made = fs.statSync(metadata, { bigint: true }).mtimeNs;
+      const same = here ? stillFolder(saved.target_signature, identity.target_signature, platform, made)
+        : sameFolder(saved.target_signature, identity.target_signature, platform);
+      if (!same && !here) return [];
+      // A folder keeps its store when it gets a Git folder, and where Git cannot run.
+      const current = same && here && saved.version === identity.version
+        && (!git || !saved.git_dir || (saved.git_dir.path === git.path && stillFolder(saved.git_dir.signature, git.signature, platform, made)));
       return [{ store, identity: saved, same, current, used: fs.statSync(path.join(store, 'state')).mtimeMs }];
     } catch { return []; } // Not a readable store.
   });
@@ -136,9 +151,8 @@ export function resolveStorage(options = {}) {
   const gitPath = git(target, ['--absolute-git-dir']);
   const gitDir = gitPath ? canonicalPath(gitPath) : null;
   const observed = observeIdentity(target, gitDir, options);
-  // Linux may have numbered the device differently last time. Continue the store this folder used then.
-  const last = platform === 'linux' && observed.reliable
-    ? relatedStores(roots.root, observed, platform).filter(({ current }) => current).sort((a, b) => b.used - a.used)[0] : undefined;
+  // This folder may have looked different last time: another device number, no Git folder yet. Continue the store it used then.
+  const last = relatedStores(roots.root, observed, platform).filter(({ current }) => current).sort((a, b) => b.used - a.used)[0];
   const identity = last?.identity ?? observed;
   const instanceKey = instanceKeyOf(identity);
   const join = platform === 'win32' ? path.win32.join : path.join;
@@ -201,7 +215,7 @@ export function ensurePrivateDirectory(dir, boundary = dir) {
   return destination;
 }
 function compareObservedSignature(expected, observed, platform) {
-  for (const key of [...(platform === 'linux' && expected.reliable ? [] : ['dev']), 'volume_uuid', 'ino', 'birthtime_ns']) {
+  for (const key of [...(platform === 'linux' ? [] : ['dev']), 'volume_uuid', 'ino', 'birthtime_ns']) {
     if (expected[key] && expected[key] !== '0' && expected[key] !== observed[key]) fail('STORAGE_IDENTITY_MISMATCH', 'target filesystem instance changed since context resolution');
   }
   if (expected.reliable && !observed.reliable) fail('STORAGE_IDENTITY_MISMATCH', 'target instance signals are no longer trustworthy');
@@ -220,22 +234,20 @@ function validateObservedIdentity(identity, options = {}) {
   if (canonicalPath(identity.target) !== identity.target) fail('STORAGE_IDENTITY_MISMATCH', 'target path changed since context resolution');
   const observedGit = git(identity.target, ['--absolute-git-dir']);
   const gitDir = observedGit ? canonicalPath(observedGit) : null;
-  if (gitDir !== (identity.git_dir?.path ?? null)) fail('STORAGE_IDENTITY_MISMATCH', 'Git directory changed since context resolution');
+  if (gitDir && identity.git_dir && gitDir !== identity.git_dir.path) fail('STORAGE_IDENTITY_MISMATCH', 'Git directory changed since context resolution');
   const observed = observeIdentity(identity.target, gitDir, options, identity.version);
   if (identity.version === 2 && observed.version !== 2) fail('STORAGE_IDENTITY_MISMATCH', 'volume identity is no longer trustworthy');
   const platform = options.identityPlatform ?? process.platform;
   compareObservedSignature(identity.target_signature, observed.target_signature, platform);
-  if (identity.git_dir) compareObservedSignature(identity.git_dir.signature, observed.git_dir.signature, platform);
+  if (identity.git_dir && observed.git_dir) compareObservedSignature(identity.git_dir.signature, observed.git_dir.signature, platform);
 }
 /** Carry one invocation's context across CLI child processes. Standard roots are
- * recomputed, never trusted from the file. Uncertain contexts require an explicit
- * supplied handle and are never discovered automatically from a target path. */
+ * recomputed, never trusted from the file. */
 export function readStorageContext(file, options = {}) {
   if (fs.lstatSync(file).isSymbolicLink()) fail('STORAGE_SYMLINK', 'context file must not be a symlink');
   const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
   const identity = saved.identity;
   if (!validIdentity(identity)) fail('STORAGE_CONTEXT_INVALID', 'invalid invocation context');
-  if (!identity.reliable && !/^[0-9a-f-]{36}$/.test(identity.session_nonce ?? '')) fail('STORAGE_CONTEXT_INVALID', 'uncertain context requires its invocation nonce');
   validateObservedIdentity(identity, options);
   const current = resolveStorage({ ...options, target: identity.target });
   const instanceKey = instanceKeyOf(identity);
@@ -379,10 +391,11 @@ function listStorageFiles(boundary, prefix, archive) {
   return names.sort();
 }
 
-function isReviewDestination(relative) {
-  const parts = relative.split(path.sep).map(part => part.toLowerCase());
-  const name = parts.at(-1);
-  return (parts.length === 1 || parts[0] === 'archive') && name.startsWith('review-') && name.endsWith('.json');
+/** REVIEW or FIX_LOG when a state file is one of the logs that are checked before they are saved. */
+function logKind(relative) {
+  const parts = relative.toLowerCase().split(path.sep);
+  if (parts.length > 1 && parts[0] !== 'archive') return undefined;
+  return { review: 'REVIEW', fix: 'FIX_LOG' }[/^(review|fix)-.*\.json$/.exec(parts.at(-1))?.[1]];
 }
 
 function atomicStorageWrite(destination, bytes, { createOnly = false, onCleanupError } = {}) {
@@ -419,55 +432,60 @@ function checkedRecord(name, bytes) {
   } catch (error) { fail('STORAGE_RECORD_INVALID', `${name} was not written: ${error.message}`); }
 }
 
-async function mutateReview(command, context, source, relative) {
+async function publishLog(command, context, source, relative) {
+  const kind = command === 'publish-fix-log' ? 'FIX_LOG' : 'REVIEW';
+  const accept = ({ status, reason, detail }) => { if (status !== 'pass') fail(`STORAGE_${kind}_INVALID`, detail ? `${reason}\n${detail}` : reason); };
   const bytes = fs.readFileSync(source);
   let candidate;
   try { candidate = decodeJson(bytes); }
-  catch { fail('STORAGE_REVIEW_INVALID', 'review-log-json-invalid'); }
-  // The validator also uses storage helpers; load it only on review mutation.
-  const { validateReviewLogNewWrite, verifyReviewLogBackfill } = await import('./pre-write-validator.mjs');
+  catch (error) { accept({ reason: kind === 'REVIEW' ? 'review-log-json-invalid' : 'fix-log-json-invalid', detail: error.message }); }
+  // The validator also uses storage helpers; load it only when a log is saved.
+  const { validateFixLogTransition, validateReviewLogNewWrite, verifyReviewLogBackfill } = await import('./pre-write-validator.mjs');
   const boundary = context.state_dir;
+  const read = selected => decodeJson(readStorageFile(boundary, selected));
+  let createOnly = command !== 'backfill-review';
+  if (command === 'publish-review') accept(validateReviewLogNewWrite(candidate, { requirePublishable: true, storageContext: context }));
+  if (createOnly) relative = `${kind === 'REVIEW' ? 'review' : 'fix'}-${candidate?.id}.json`;
+  else {
+    const nativeRelative = process.platform === 'win32' ? relative.replaceAll('/', path.sep) : relative;
+    if (path.isAbsolute(relative) || path.relative(boundary, path.resolve(boundary, relative)) !== nativeRelative ||
+        logKind(nativeRelative) !== 'REVIEW') fail('STORAGE_REVIEW_INVALID', 'review-log-backfill-location-invalid');
+  }
   // Once link/rename succeeds, failed cleanup must not turn the saved record
   // into a failed publication. Warnings are included only on a success receipt.
   const warnings = [];
-  const onCleanupError = () => warnings.push('STORAGE_REVIEW_STAGING_CLEANUP_FAILED');
-  const onReleaseError = () => warnings.push('STORAGE_REVIEW_LOCK_CLEANUP_FAILED');
-  if (command === 'publish-review') {
-    const verdict = validateReviewLogNewWrite(candidate, { requireBoundScopeConfirmation: true, requirePublishable: true, storageContext: context });
-    if (verdict.status !== 'pass') fail('STORAGE_REVIEW_INVALID', verdict.reason);
-    relative = `review-${candidate.id}.json`;
-    await withStorageLock(context, () => {
-      const destination = validateContainedPath(path.join(boundary, relative), boundary);
-      const duplicate = () => fail('STORAGE_REVIEW_EXISTS', `review ${candidate.id} already exists`);
-      if (fs.lstatSync(destination, { throwIfNoEntry: false }) || listStorageFiles(boundary, '', true)
-        .some(file => path.basename(file).toLowerCase() === relative.toLowerCase())) duplicate();
-      try { atomicStorageWrite(destination, bytes, { createOnly: true, onCleanupError }); }
-      catch (error) { if (error.code === 'EEXIST') duplicate(); throw error; }
-    }, { onReleaseError });
-  } else {
-    const destination = path.resolve(boundary, relative);
-    const nativeRelative = process.platform === 'win32' ? relative.replaceAll('/', path.sep) : relative;
-    if (path.isAbsolute(relative) || path.relative(boundary, destination) !== nativeRelative ||
-        !isReviewDestination(nativeRelative)) fail('STORAGE_REVIEW_INVALID', 'review-log-backfill-location-invalid');
-    await withStorageLock(context, () => {
-      const verdict = verifyReviewLogBackfill(candidate, relative, {
-        read: selected => decodeJson(readStorageFile(boundary, selected)),
-        listFixes: () => listStorageFiles(boundary, 'fix-', true),
-      });
-      if (verdict.status !== 'pass') fail('STORAGE_REVIEW_INVALID', verdict.reason);
-      atomicStorageWrite(destination, bytes, { onCleanupError });
-    }, { onReleaseError });
-  }
+  const onCleanupError = () => warnings.push(`STORAGE_${kind}_STAGING_CLEANUP_FAILED`);
+  const onReleaseError = () => warnings.push(`STORAGE_${kind}_LOCK_CLEANUP_FAILED`);
+  await withStorageLock(context, () => {
+    if (command === 'backfill-review') {
+      accept(verifyReviewLogBackfill(candidate, relative, { read, listFixes: () => listStorageFiles(boundary, 'fix-', true) }));
+    } else if (command === 'publish-fix-log') {
+      let previous;
+      createOnly = !listStorageFiles(boundary, 'fix-', false).includes(relative);
+      if (!createOnly) {
+        // Object(): a saved null must not look like a run without a log.
+        try { previous = Object(read(relative)); }
+        catch (error) { fail('STORAGE_RECORD_INVALID', `the saved ${relative} cannot be read: ${error.message}`); }
+      }
+      accept(validateFixLogTransition(candidate, previous, { read, storageContext: context }));
+    }
+    const destination = validateContainedPath(path.join(boundary, relative), boundary);
+    const duplicate = () => fail(`STORAGE_${kind}_EXISTS`, `${relative} already exists`);
+    if (createOnly && (fs.lstatSync(destination, { throwIfNoEntry: false }) || listStorageFiles(boundary, '', true)
+      .some(file => path.basename(file).toLowerCase() === relative.toLowerCase()))) duplicate();
+    try { atomicStorageWrite(destination, bytes, { createOnly, onCleanupError }); }
+    catch (error) { if (error.code === 'EEXIST') duplicate(); throw error; }
+  }, { onReleaseError });
   console.log(JSON.stringify({ id: candidate.id, relative, ...(warnings.length ? { warnings } : {}) }));
 }
 
 async function main(argv) {
   const command = argv.shift() ?? 'resolve'; let target; let child = []; let area = 'state'; let relative; let source; let contextFile; let append = false; let prefix = ''; let archive = false;
-  const reviewMutation = ['publish-review', 'backfill-review'].includes(command);
-  const reviewFlags = new Set(['--context', '--source', ...(command === 'backfill-review' ? ['--relative'] : [])]);
+  const publishes = ['publish-review', 'backfill-review', 'publish-fix-log'].includes(command);
+  const publishFlags = new Set(['--context', '--source', ...(command === 'backfill-review' ? ['--relative'] : [])]);
   while (argv.length) {
     const arg = argv.shift();
-    if (reviewMutation && !reviewFlags.delete(arg)) fail('STORAGE_USAGE', `unexpected option for ${command}: ${arg}`);
+    if (publishes && !publishFlags.delete(arg)) fail('STORAGE_USAGE', `unexpected option for ${command}: ${arg}`);
     if (arg === '--target' && argv.length) target = argv.shift();
     else if (arg === '--context' && argv.length) contextFile = argv.shift();
     else if (arg === '--area' && argv.length) area = argv.shift();
@@ -477,9 +495,9 @@ async function main(argv) {
     else if (arg === '--prefix' && argv.length) prefix = argv.shift();
     else if (arg === '--archive') archive = true;
     else if (arg === '--') { child = argv; break; }
-    else fail('STORAGE_USAGE', 'usage: storage-paths.mjs resolve|ensure|ensure-cache|read|list|write|publish-review|backfill-review|lock|recover-lock [--target directory|--context invocation.json] [--area state|calibration --relative path --source file] [-- command args...]');
+    else fail('STORAGE_USAGE', 'usage: storage-paths.mjs resolve|ensure|ensure-cache|read|list|write|publish-review|backfill-review|publish-fix-log|lock|recover-lock [--target directory|--context invocation.json] [--area state|calibration --relative path --source file] [-- command args...]');
   }
-  if (reviewMutation && (reviewFlags.size || !contextFile || !source || (command === 'backfill-review' && !relative))) {
+  if (publishes && (publishFlags.size || !contextFile || !source || (command === 'backfill-review' && !relative))) {
     fail('STORAGE_USAGE', `usage: storage-paths.mjs ${command} --context invocation.json --source file${command === 'backfill-review' ? ' --relative stored-review-path' : ''}`);
   }
   const context = contextFile ? readStorageContext(contextFile) : resolveStorage({ ...(target ? { target } : {}) });
@@ -518,14 +536,14 @@ async function main(argv) {
     const preserved = path.join(context.target_dir, `.abandoned-lock-${crypto.randomUUID()}`);
     fs.renameSync(lock, preserved); console.log(JSON.stringify({ preserved }));
   }
-  else if (reviewMutation) await mutateReview(command, context, source, relative);
+  else if (publishes) await publishLog(command, context, source, relative);
   else if (command === 'write' && relative && source && ['state', 'calibration'].includes(area)) {
     if (path.isAbsolute(relative)) fail('STORAGE_PATH_ESCAPE', 'write path must be relative');
     const boundary = area === 'state' ? context.state_dir : context.calibration_dir;
     const resolved = path.resolve(boundary, relative);
-    if (area === 'state' && isReviewDestination(path.relative(boundary, resolved))) {
-      fail('STORAGE_REVIEW_WRITE_REQUIRED', 'use publish-review for new reviews or backfill-review for predecessor links');
-    }
+    const kind = area === 'state' && logKind(path.relative(boundary, resolved));
+    if (kind === 'REVIEW') fail('STORAGE_REVIEW_WRITE_REQUIRED', 'use publish-review for new reviews or backfill-review for predecessor links');
+    if (kind) fail('STORAGE_FIX_LOG_WRITE_REQUIRED', 'use publish-fix-log, for a new fix log and for every change to it');
     await withStorageLock(context, async () => {
       const destination = validateContainedPath(resolved, boundary);
       if (destination === boundary) fail('STORAGE_PATH_ESCAPE', 'write requires a file path');

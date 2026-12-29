@@ -75,9 +75,10 @@ Historical incompatible state must not block fresh `/aivv` or `/aivv-fix` invoca
 On authorized stateful routes, inspect only external `fix-*.json` with
 `status: "in-progress"`. Missing/invalid `invoked_at` emits
 `reaper-skip-missing-invoked_at` / `reaper-skip-invalid-invoked_at`.
-When older than seven days, write `status: "abandoned"`, `completed_at`, and a
-`{"code":"reaped-stale","ts":"<now>"}` warning through the shared mutation
-helper. Never reap a legacy original or an incomplete imported record.
+When older than seven days, set `status: "abandoned"`, `completed_at`, and a
+`{"code":"reaped-stale","ts":"<now>"}` warning, change nothing else, and save the
+log with `storage-paths.mjs publish-fix-log`. Never reap a legacy original or an
+incomplete imported record.
 
 ## Maintenance route (`/aivv --maintenance`)
 

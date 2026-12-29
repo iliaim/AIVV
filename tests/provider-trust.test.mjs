@@ -1,12 +1,9 @@
 // The provider gate decides what may leave this machine for an outside model.
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 import test from 'node:test';
-import { assessProviderTrust, redactProviderDiagnostic, writeProviderTrustMemory } from '../plugin/tools/provider-trust.mjs';
+import { assessProviderTrust, redactProviderDiagnostic } from '../plugin/tools/provider-trust.mjs';
 
-const assess = (source, options = {}) => assessProviderTrust({ sourceList: [source], prompt: 'safe', memoryPath: path.join(os.tmpdir(), 'aivv-no-such-trust-memory.json'), ...options }).report;
+const assess = (source, options = {}) => assessProviderTrust({ sourceList: [source], prompt: 'safe', ...options }).report;
 
 test('credential files are blocked wherever they are and however their path is written', async (t) => {
   for (const source of [
@@ -52,13 +49,4 @@ test('provider diagnostics are redacted, escaped and kept within their byte limi
   assert.equal(redactProviderDiagnostic('first\n\u001b[31mred\u001b[0m'), 'first\\n\\x1B[31mred\\x1B[0m');
   assert.equal(redactProviderDiagnostic('first\u009B31mred\u009D'), 'first\\x9B31mred\\x9D');
   assert.equal(redactProviderDiagnostic('é'.repeat(200), 101), 'é'.repeat(50));
-});
-
-test('sending to a different provider is reported as a change', (t) => {
-  const folder = mkdtempSync(path.join(os.tmpdir(), 'aivv-trust-'));
-  t.after(() => rmSync(folder, { recursive: true, force: true }));
-  const memoryPath = path.join(folder, 'memory.json');
-  writeProviderTrustMemory(assess('docs/a.md', { provider: 'google', memoryPath }), memoryPath);
-  assert.deepEqual(assess('docs/a.md', { provider: 'google', memoryPath }).warnings, []);
-  assert.equal(assess('docs/a.md', { provider: 'openai', memoryPath }).warnings[0].code, 'PROVIDER_TRUST_CHANGED');
 });

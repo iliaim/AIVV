@@ -3,13 +3,13 @@
 **Platform:** Anthropic Claude Code CLI
 **Status:** Active
 **Runtime contract:** [.aivv/runtime-contract.md](../runtime-contract.md)
-**Shell requirement:** Unix-like shell (bash, zsh, Git Bash on Windows, WSL). Claude Code's `Bash` tool ships a Git Bash environment on Windows, so this is transparent in normal use.
+**Shell requirement:** Unix-like shell (bash, zsh, WSL). On Windows, Claude Code has a `Bash` tool only if Git for Windows is installed.
 **Runtime dependencies:**
-- **Required:** `git` and `node`. Resolve the installed runtime through [runtime-root.md](../runtime-root.md), then invoke its `tools/storage-paths.mjs` helper for the bound target’s external state/calibration paths. Use the shared storage read/write commands for active records; host-native file tools inspect source and explicit historical inputs. Python is not required.
+- **Required:** `git` and `node` 22 or later. Resolve the installed runtime through [runtime-root.md](../runtime-root.md), then invoke its `tools/storage-paths.mjs` helper for the bound target’s external state/calibration paths. Use the shared storage read/write commands for active records; host-native file tools inspect source and explicit historical inputs. Python is not required.
 - **Soft-required:** `jq` for the `/aivv-fix` Step 6 step 2 pre-evaluation gate (`warnings_count` extraction from the fix-log via `jq '.warnings | length' <fix_log>`) and the `--list-wont-fix` raw-registry inspection fallback when the registry schema-gate hard-errors. Not pre-installed on macOS / Windows Git Bash / most Linux distros — users install via package manager (`brew install jq`, `apt install jq`, `winget install jq`, etc.). When `jq` is absent, the `Bash` tool surface returns a `command not found` error and the gate's warnings branch is unevaluable; orchestrator falls back to gate's `heading_count >= 3` branch alone (loses warnings-only fire). A future release may replace this dependency with a pure-shell parser if the soft-required posture proves too much friction. Python is not required by the shipped runtime.
 - **Action Inbox:** uses the same required Node runtime for its short-lived loopback server and exclusive claim helper; opening the Inbox remains optional.
 
-This document maps AIVV's shared workflow concepts to Claude Code's concrete tool names, subagent-dispatch syntax, and installation flow. Codex has its own adapter in `codex.md`; other hosts should get a separate adapter rather than changing the shared workflow contract.
+This document maps AIVV's shared workflow concepts to Claude Code's concrete tool names, subagent-dispatch syntax, and packaging. Codex has its own adapter in `codex.md`; other hosts should get a separate adapter rather than changing the shared workflow contract.
 
 ---
 
@@ -125,48 +125,13 @@ Empirically confirmed 2026-04-21 via subprocess dispatch — a test agent with `
 
 ---
 
-## Repository validation
+## Packaging and installation
 
-From the repository root, validate the Claude Code plugin package with `claude plugin validate --profile directory plugin`.
+[INSTALL.md](https://github.com/iliaim/AIVV/blob/main/INSTALL.md#claude-code) has the commands to install, update and remove AIVV.
 
----
-
-## Plugin manifest
-
-**Location**: `.claude-plugin/plugin.json` (at plugin root)
-
-**Required fields for Claude Code**:
-- `name`: plugin identifier (`aivv`)
-- `description`: short user-facing description
-- `author.name`: plugin author
-- `license`: SPDX identifier (`MIT`)
-
-**Note — version field**: For relative-path plugins (`source: "./"`), the `version` field lives in `marketplace.json` (per-plugin entry), NOT in `plugin.json`. The plugin manifest's version would silently win over the marketplace version per Anthropic's docs, so for relative-path plugins the canonical approach is: omit `version` from `plugin.json`, set it in `marketplace.json`. AIVV follows this — `.claude-plugin/plugin.json` has no `version` field; the canonical version is at `.claude-plugin/marketplace.json` `plugins[0].version`.
-
-**Marketplace manifest**: `.claude-plugin/marketplace.json` at the plugin root. Required for local-directory installs; defines marketplace `name` (canonical: `aivv`), `owner`, `metadata.description`, and the `plugins[]` catalog. For relative-path plugins (`source: "./"`), plugin version lives in `marketplace.json` — not in `plugin.json` — per Anthropic docs ("plugin manifest always wins silently; for relative-path plugins, set version in marketplace entry").
-
-**Installation flow (CLI, empirically verified 2026-04-21):**
-
-```bash
-claude plugin validate /absolute/path/to/AIVV       # optional — pre-flight manifest check
-claude plugin marketplace add /absolute/path/to/AIVV
-claude plugin install aivv@aivv
-claude plugin list                                   # verify install
-```
-
-From a GitHub repo (future public distribution):
-
-```bash
-claude plugin marketplace add <author>/aivv-plugin
-claude plugin install aivv@aivv
-```
-
-The equivalent in-app slash-command form (`/plugin marketplace add`, `/plugin install`) also works. Both surfaces accept the same `<name>@<marketplace>` identifier pattern.
-
-**Verified install outcome (shipped version = whatever `.claude-plugin/marketplace.json` currently declares):**
-- Plugin surfaces as `aivv@aivv` at the declared version with scope `user`.
-- Skills surface as `aivv:aivv`, `aivv:aivv-fix`, `aivv:aivv-calibrate`, `aivv:aivv-view`, `aivv:methodology`. (The `aivv:aivv` form is because plugin name and `/aivv` skill name both happen to be `aivv` — user-facing slash command is still `/aivv`.)
-- Agents `aivv:reviewer` and `aivv:investigator` resolve as `subagent_type:` targets in a fresh subprocess.
+- **Manifests:** `plugin/.claude-plugin/plugin.json` describes the plugin. `.claude-plugin/marketplace.json` at the repository root lists it and holds its version. Do not add a `version` to `plugin.json`: Claude Code would use that one and ignore the version in the marketplace.
+- **Names:** the skills load as `aivv:aivv`, `aivv:aivv-fix`, `aivv:aivv-calibrate`, `aivv:aivv-view` and `aivv:methodology`, and the agents as `aivv:reviewer` and `aivv:investigator`.
+- **Validation:** run `claude plugin validate --profile directory plugin` from the repository root.
 
 ---
 
@@ -214,10 +179,3 @@ When adding another host adapter, re-verify each of these against the target pla
 4. **`Skill` tool for in-session skill invocation** — Claude Code-specific. Other platforms may auto-load all installed skills or require a different invocation.
 5. **`.claude-plugin/plugin.json` manifest** — Claude Code-only. Other platforms have their own manifest formats and locations.
 6. **User-scope permission model** (`~/.claude/settings.json` allowlists) — Claude Code-specific. Other platforms have different permission/sandbox models.
-7. **MCP server availability via `mcp plugin install`** — Claude Code integration. Other platforms may use different MCP distribution or have no MCP.
-
----
-
-## Versioning
-
-This adapter is versioned with the AIVV plugin (see `marketplace.json`'s `plugins[0].version` field — the canonical version for relative-path plugins). When Claude Code's plugin spec changes in a way that affects this adapter, update this document AND bump the marketplace version.

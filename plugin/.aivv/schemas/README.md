@@ -8,9 +8,10 @@ The evidence `kind` values used across findings, fixes, and lifecycle records ar
 
 | Schema | Purpose | Emitted by | Consumed by |
 |---|---|---|---|
-| [`finding.json`](finding.json) | Envelope for a single IV&V finding | `aivv:reviewer` (JSONL sidecar after prose review) | `/aivv-fix` Step 1 COLLECT, wont-fix registry fingerprinting, multi-reviewer consensus dedup |
+| [`finding.json`](finding.json) | Envelope for a single IV&V finding | `aivv:reviewer` (JSONL sidecar after prose review; format in [`reviewer-role.md`](../prompts/reviewer-role.md)) | `/aivv-fix` Step 1 COLLECT, wont-fix registry fingerprinting, multi-reviewer consensus dedup |
 | [`review-log.json`](review-log.json) | Session record for a completed `/aivv` run (reviewers, lens, finding refs, status) | `/aivv` orchestrator | `/aivv-fix` Step 1 COLLECT, session index queries |
 | [`fix-log.json`](fix-log.json) | Session record for a completed `/aivv-fix` run (findings addressed, dispositions, wont-fix entries) | `/aivv-fix` orchestrator | Session index queries, audit trail |
+| [`decisions.json`](decisions.json) | User decisions on the findings of one saved review | The user, by copying them from a static `/aivv-view` report | `/aivv-fix --resume` and `--resolve` |
 | [`index.json`](index.json) | Manifest of all AIVV session logs under `.aivv/state/` | `/aivv` + `/aivv-fix` orchestrators | Session lookup, cross-session dedup |
 | [`calibration.json`](calibration.json) | Envelope for a single calibration record (one JSONL line in a `.aivv/calibration/<lens>/<invocation-id>.jsonl` shard, or a legacy `<lens>.jsonl`) | `/aivv` Step 7 + `/aivv-fix` Step 7 | `/aivv-calibrate`, read-side analytics |
 | [`config.schema.json`](config.schema.json) | Golden additive user-preferences schema; current authoring target for config defaults and valid keys | `/aivv --config-init`, `/aivv --config-set`, `/aivv --setup`, first-run auto-create | `/aivv` Step 1.5 preference resolution |
@@ -20,7 +21,6 @@ The evidence `kind` values used across findings, fixes, and lifecycle records ar
 | [`lifecycle-evidence.json`](lifecycle-evidence.json) | Shared evidence object for lifecycle records | Incident/problem/local issue writers | Closure gates, RCA evidence refs, viewer lifecycle projection |
 | [`lifecycle-link.json`](lifecycle-link.json) | Shared relationship link object for lifecycle records | Incident/problem/local issue writers | Viewer lifecycle projection, future issue sync |
 | [`closure-gate.json`](closure-gate.json) | Shared closure gate object for lifecycle records | Incident/problem/local issue writers | Closure validation and viewer lifecycle projection |
-| [`state-compat-index.json`](state-compat-index.json) | Derived-index-only compatibility artifact for deterministic historical review/fix-log backfill proposals; original logs remain read-only | `tools/state-compat-index.mjs` | Future maintenance/viewer readers that need explicit historical compatibility data |
 | [`remediation-request.json`](remediation-request.json) | Immutable, user-selected local Action Inbox remediation request | `tools/aivv-action-inbox.mjs serve` | `/aivv-fix --action-request=<uuid>` claim-and-revalidate route |
 | [`remediation-claim.json`](remediation-claim.json) | Exclusive claim for one Action Inbox remediation request | `tools/aivv-action-inbox.mjs claim` | `/aivv-fix --action-request=<uuid>` audit trail |
 
@@ -37,36 +37,13 @@ Envelope-only ships first because:
 - It doesn't force the reviewer into template-filling mode — prose reasoning stays primary.
 - It's forward-compatible with the full investigator schema.
 
-## Emission contract (reviewer)
-
-`aivv:reviewer` emits findings as a trailing fenced block AFTER the prose review:
-
-````markdown
-(prose review here — the primary output)
-
-## Findings (machine-readable)
-
-```jsonl
-{"id":"F001","severity":"MAJOR","confidence":"HIGH","category":"code-bug","file":"src/api.py","line":42,"summary":"SQL concatenation in query builder","reviewer":"alpha","lens":"code"}
-{"id":"F002","severity":"MINOR","confidence":"MEDIUM","category":"documentation-gap","summary":"Missing docstring on public save_task() function","reviewer":"alpha","lens":"code"}
-```
-````
-
-One JSON object per line. Each MUST validate against [`finding.json`](finding.json). The fenced block is optional for sessions with no findings — emit a `(no findings)` comment line in the JSONL block or omit the block entirely.
-
 ## Validation
 
-```bash
-# Validate a single finding file (ajv-cli required)
-cat finding.json | ajv validate -s .aivv/schemas/finding.json -d -
+`storage-paths.mjs publish-review` and `publish-fix-log` check a log against its schema before they save it. The schema describes new and older logs; its definition `new_log` lists what a new log must have as well. The rules that compare fields or read other files are in `tools/pre-write-validator.mjs`. `tools/incident-state.mjs` checks incident, problem and local-issue records against their schemas.
 
-# Validate every line in a JSONL sidecar
-while IFS= read -r line; do
-  echo "$line" | ajv validate -s .aivv/schemas/finding.json -d -
-done < findings.jsonl
-```
+`tools/schema-check.mjs` is the checker for all of them. It differs from other JSON Schema validators in two ways: text of only spaces counts as empty, and the `$comment` of a rule is the message for a value that breaks it. It knows only the keywords that these schemas use; add support there before you use another one.
 
-`ajv-cli` is optional and not a dependency; AIVV's own tools validate the fields they rely on.
+To check one finding by hand, use any draft-07 validator, for example `ajv validate -s .aivv/schemas/finding.json -d finding.json`. `ajv-cli` is not a dependency.
 
 ## Config Schema
 

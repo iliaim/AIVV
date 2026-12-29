@@ -146,7 +146,7 @@ test('Antigravity manual fix and viewer outputs share the independent fresh-sess
   assert.match(gate, /Do not run remediation\s+just to establish that proof/);
   assert.match(gate, /preserves policy\s+lookup provenance; never carry over write approval/);
   assert.match(gate, /context in the current session is not that evidence/);
-  assert.match(gate, /`identity\.reliable` other than `true`[^.]*any required proof is missing, withhold the\s+command/);
+  assert.match(gate, /If any required proof is missing, withhold the\s+command/);
   assert.match(gate, /Do not offer an internal context handle or\s+`target\.json` as a supported portable handoff/);
 
   const handoff = read('skills/aivv/references/auto-chain-handoff.md');

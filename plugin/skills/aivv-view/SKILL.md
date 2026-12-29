@@ -41,7 +41,7 @@ bash "$AIVV_ROOT/skills/aivv-view/scripts/view.sh" <arguments>
 | nothing | `--browser --open` |
 | only a review ID | `<review-id> --summary` |
 | `--html` or `--browser` without `-o` | the same and `--open` |
-| `--inbox` | the same. Run it in the background: the page stays up for 15 minutes. |
+| `--inbox` | the same. Run it in the background: the page stays up for an hour. Show the whole address, because no shorter one works. |
 | `--tui` | Do not run it, because it needs a terminal of its own. Give the user the command with the real path. |
 | anything else, for example `--summary`, `--list`, `--json` or `--help` | the same |
 
@@ -96,12 +96,6 @@ The next report shows saved decisions as already chosen.
 
 The next eligible agent explicitly consumes the request with `/aivv-fix --action-request=<uuid> --target=<project>`. That route claims it once, rejects expiry/target/revision/workspace-snapshot drift, re-reads the review, and then follows ordinary triage, investigation, write-intent, and verification gates. A second request overlapping a queued finding from the same review revision is rejected across Inbox processes so two agents cannot remediate it concurrently. Static `--html` reports stay offline and clipboard-only.
 
-## Historical Compatibility Index
-
-Historical review/fix logs may lack deterministic fingerprints or canonical join keys. Compatibility is derived-index-only: use the `AIVV_ROOT` pinned and preflighted at viewer invocation start, then run `node "$AIVV_ROOT/tools/state-compat-index.mjs"` to scan the canonical external state store or an explicitly selected historical store, emit a schema-validated `.aivv/schemas/state-compat-index.json` artifact, and leave original logs unchanged.
-
-The helper proposes only deterministic values from existing fields and records ambiguous or non-backfillable gaps as `unsafe`. It rejects mutation flags such as `--apply` and `--in-place`; in-place historical migration requires a separate future plan and explicit authorization.
-
 ## Reference
 
 - [Fields of `--json` and `--list`](references/projection-table.md)
@@ -111,7 +105,6 @@ The helper proposes only deterministic values from existing fields and records a
 - [Decisions schema](../../.aivv/schemas/decisions.json) for the copied JSON
 - [Action Inbox request schema](../../.aivv/schemas/remediation-request.json)
 - [Action Inbox fix route](../aivv-fix/references/action-inbox.md): how `/aivv-fix` takes a request
-- [Compatibility index schema](../../.aivv/schemas/state-compat-index.json)
 
 ## Requirements
 

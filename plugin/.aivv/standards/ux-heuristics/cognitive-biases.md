@@ -73,9 +73,8 @@ The rules in this file apply cognitive-psychology principles that are **not** en
 **Code patterns to flag**:
 - Mutations whose effect appears only after a manual refresh
 - Settings changes that take effect on next login
-- Validation errors that surface only on form submit (no inline feedback)
 
-**Correct pattern**: optimistic UI; inline validation; immediate state reflection.
+**Correct pattern**: optimistic UI; immediate state reflection.
 
 **Quick-fix hint**: from action to observable consequence — under 1 second is great, over 3 seconds breaks the loop.
 

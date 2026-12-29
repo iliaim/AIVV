@@ -12,14 +12,14 @@
 
 | Priority | Method | Setup | Notes |
 |---|---|---|---|
-| 1 | **`claude` CLI subprocess** | Already logged in via Claude Code | Uses `claude --print --tools "" --no-session-persistence --system-prompt <schema-instruction>`. **NOT used inside Claude Code sessions** (CLAUDECODE=1) — use the Agent tool path instead (see Multi-model provider dispatch in `claude-code.md`). |
+| 1 | **`claude` CLI subprocess** | Already logged in via Claude Code | **NOT used inside Claude Code sessions** (CLAUDECODE=1) — use the Agent tool path instead (see Multi-model provider dispatch in `claude-code.md`). |
 | 2 | **`ANTHROPIC_API_KEY` env var** | `export ANTHROPIC_API_KEY=sk-ant-...` (get at [console.anthropic.com](https://console.anthropic.com/)) | REST Messages API; `dispatch.mjs` appends the JSON output contract to the prompt. |
 
 **No auth found:** exits with code 3 and prints guidance.
 
 Force API key only: `--auth-mode api_key`. Force the CLI login only: `--auth-mode cli`, which never falls back to the API key.
 
-For shared authentication settings, see [Configuration keys](../configuration.md#configuration-keys) and the [golden configuration schema](../schemas/config.schema.json) (config.schema.json:519-530).
+For shared authentication settings, see [Configuration keys](../configuration.md#configuration-keys) and the [golden configuration schema](../schemas/config.schema.json).
 
 ## Capability matrix
 
@@ -35,23 +35,16 @@ For shared authentication settings, see [Configuration keys](../configuration.md
 > **Claude Code note:** The CLI subprocess path is NOT used when running inside a Claude Code session (`CLAUDECODE=1`). Use the `Agent` tool with `subagent_type: aivv:reviewer` instead — see `claude-code.md` "Multi-model provider dispatch" section. The CLI path below applies to Codex and other non-Claude-Code hosts.
 
 ```bash
-# dispatch.mjs invokes (internal — user does not call this directly):
-printf '%s' "$prompt" | claude \
-  --print \
-  --output-format text \
-  --system-prompt 'You are an independent AI code reviewer. Return findings ONLY as a JSON object matching this structure: {"findings":[{"id":"F001","severity":"CRITICAL|MAJOR|MINOR|POLISH","confidence":"HIGH|MEDIUM|LOW","category":"code-bug|design-flaw|process-violation|documentation-gap|clarification-needed|improvement","summary":"..."}]}. No markdown, no explanation outside the JSON object. Empty findings array if no issues.' \
-  --tools "" \
-  --no-session-persistence \
-  --model <model-id>
+# Run by dispatch.mjs in a new, empty folder, with the prompt on stdin:
+claude --print --output-format text --system-prompt "$reviewer_and_json_instruction" \
+  --tools "" --no-session-persistence --model "$model"
 ```
 
-- `--tools ""` — disables all tool use (pure text generation; dispatch.mjs stays a readonly subprocess)
-- `--no-session-persistence` — clean ephemeral context, no session storage overhead
-- `--system-prompt` — injects the reviewer role + JSON output contract; overrides the host project's maintainer guidance context so project-specific instructions do not interfere with the cold reviewer role. **`--json-schema` is intentionally NOT used:** empirical testing found that `--json-schema` combined with `--print --output-format text` suppresses stdout (empty output). Structured output is instructed via `--system-prompt` instead.
-- `--output-format text` — raw text output; dispatch.mjs extracts JSON and validates it
-- `cwd` is set to `$HOME` (not the project directory) — speculative probe to prevent maintainer guidance auto-discovery in the spawned subprocess. Applies only on Codex/other non-CC hosts (dead code on Claude Code, where the CLAUDECODE guard fires in callAnthropic() before callAnthropicCLI is called). The hypothesis (maintainer guidance override causes wrong schema) is unverified on Codex.
+- `--tools ""`: no tools at all, so the reviewer only writes text.
+- `--system-prompt`: replaces the coding-agent instructions with the reviewer role and the JSON output contract. `--json-schema` is not used: with `--print --output-format text` it was found to suppress stdout.
+- The empty folder keeps the project's `CLAUDE.md` out of an independent review.
 
-**Schema adherence:** the `--system-prompt` path uses instruction-based schema adherence (best-effort), NOT structural enforcement. The model is instructed to return the correct JSON schema but is not structurally bound to it. Consequence: on rare occasions the model may return a differently-keyed JSON object (e.g. `{"review":{...}}`); dispatch.mjs detects this via schema-mismatch validation and falls back to the API key path (`ANTHROPIC_API_KEY`) if available.
+Checked offline on 2026-12-28 with Claude Code 2.1.358.
 
 **Output parsing:** parse the reply as JSON, or find the findings object inside surrounding prose or code fences. A reply that parses but fails validation is retried once with the validation error; a reply with no JSON object is a `parse` failure.
 

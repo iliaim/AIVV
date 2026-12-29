@@ -25,9 +25,9 @@ assert.equal(claudeMarketplace.plugins[0].name, claudePlugin.name);
 assert.equal(claudeMarketplace.plugins[0].source, './plugin');
 assert.equal(claudePlugin.version, undefined, 'relative Claude plugins take their version from the marketplace');
 assert.equal(claudeMarketplace.plugins[0].version, codexPlugin.version);
+assert.equal(codexPlugin.extensions['com.openai'].hooks, undefined, 'the command check knows only Claude Code agents; Codex users would be asked to trust a hook that does nothing');
 
 for (const relativePath of [
-  codexPlugin.extensions['com.openai'].hooks,
   codexPlugin.extensions['com.openai'].interface.composerIcon,
   codexPlugin.extensions['com.openai'].interface.logo,
   claudePlugin.icon,
@@ -59,8 +59,8 @@ assert.ok(hermesAdapter.split('\n').some((line) => line.includes('can_enforce_re
 
 const installGuide = readFileSync(path.join(repoRoot, 'INSTALL.md'), 'utf8');
 assert.match(installGuide, /agy plugin install/, 'installation guide should document Antigravity plugin install');
-assert.match(installGuide, /skills\.external_dirs/, 'installation guide should document Hermes external skill setup');
-assert.ok(installGuide.split('\n').some((line) => line.includes('git clone') && line.includes('github.com/iliaim/AIVV')
+assert.match(hermesAdapter, /skills\.external_dirs/, 'Hermes adapter should document Hermes external skill setup');
+assert.ok(hermesAdapter.split('\n').some((line) => line.includes('git clone') && line.includes('github.com/iliaim/AIVV')
   && /--branch main\b/.test(line)), 'Hermes setup should clone the canonical public repository at its main branch');
 
 for (const skill of ['aivv', 'aivv-fix', 'aivv-view', 'aivv-calibrate']) {

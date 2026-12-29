@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -40,14 +40,14 @@ try {
   writeFileSync(candidate, '{"smoke":"codex-persistence","findings":[]}\n');
 
   const storedPath = JSON.parse(run([
-    'write', '--context', contextFile, '--area', 'state', '--relative', 'fix-smoke.json', '--source', candidate,
+    'write', '--context', contextFile, '--area', 'state', '--relative', 'smoke.json', '--source', candidate,
   ])).path;
-  const readResult = spawnSync(process.execPath, [storageHelper, 'read', '--context', contextFile, '--area', 'state', '--relative', 'fix-smoke.json'], { encoding: 'utf8', env });
+  const readResult = spawnSync(process.execPath, [storageHelper, 'read', '--context', contextFile, '--area', 'state', '--relative', 'smoke.json'], { encoding: 'utf8', env });
   assert.equal(readResult.status, 0, readResult.stderr);
   writeFileSync(observed, readResult.stdout);
 
   assert.equal(readFileSync(observed, 'utf8'), readFileSync(candidate, 'utf8'));
-  assert.deepEqual(JSON.parse(run(['list', '--context', contextFile, '--area', 'state', '--prefix', 'fix-'])), ['fix-smoke.json']);
+  assert.deepEqual(JSON.parse(run(['list', '--context', contextFile, '--area', 'state', '--prefix', 'smoke'])), ['smoke.json']);
   assert.ok(storedPath.startsWith(context.state_dir + path.sep), 'state must be stored under the resolved external state directory');
   assert.equal(existsSync(path.join(target, '.aivv')), false, 'state writes must not create project-local AIVV history');
 
@@ -62,7 +62,7 @@ try {
   assert.match(emptyList.stderr, /STORAGE_EMPTY/);
   assert.ok(emptyList.stderr.includes(other.target) && emptyList.stderr.includes(other.target_dir),
     'the notice must name the target and the directory that was searched');
-  const populatedList = spawnSync(process.execPath, [storageHelper, 'list', '--context', contextFile, '--area', 'state', '--prefix', 'fix-'], { encoding: 'utf8', env });
+  const populatedList = spawnSync(process.execPath, [storageHelper, 'list', '--context', contextFile, '--area', 'state', '--prefix', 'smoke'], { encoding: 'utf8', env });
   assert.equal(populatedList.stderr, '', 'a lookup that finds records prints no notice');
   const missingRead = spawnSync(process.execPath, [storageHelper, 'read', '--context', contextFile, '--area', 'state', '--relative', 'review-absent.json'], { encoding: 'utf8', env });
   assert.equal(missingRead.status, 1);
@@ -73,32 +73,33 @@ try {
   const shouted = path.join(temporaryRoot, 'TARGET');
   if (existsSync(shouted)) {
     assert.equal(JSON.parse(run(['resolve', '--target', shouted])).target_dir, context.target_dir);
-    assert.deepEqual(JSON.parse(run(['list', '--context', contextFile, '--target', shouted, '--area', 'state', '--prefix', 'fix-'])), ['fix-smoke.json']);
+    assert.deepEqual(JSON.parse(run(['list', '--context', contextFile, '--target', shouted, '--area', 'state', '--prefix', 'smoke'])), ['smoke.json']);
   }
 
   // A volume lookup that times out on a busy host must not silently bind a
-  // different (invocation-only) store; it is a retryable STORAGE_BUSY instead.
+  // different store; it is a retryable STORAGE_BUSY instead.
   const volumeLookup = (error) => ({ target, home, identityPlatform: 'darwin', nativeCommand: () => { throw error; } });
   assert.throws(() => resolveStorage(volumeLookup(Object.assign(new Error('spawnSync diskutil ETIMEDOUT'), { code: 'ETIMEDOUT' }))),
     (error) => error.code === 'STORAGE_BUSY', 'a timed-out volume lookup is retryable, not a weaker identity');
   const unavailable = resolveStorage(volumeLookup(new Error('invalid volume UUID')));
-  assert.equal(unavailable.identity.reliable, false, 'a volume that cannot be identified still degrades to an invocation-bound identity');
+  assert.equal(unavailable.identity.reliable, false, 'a volume that cannot be identified does not pass for one that can');
 
-  // On Linux a directory created and never changed reports birth time == change
-  // time, so its identity is unreliable and bound to one invocation by design. Its
-  // context must still round-trip, also after the target changes; a context resolved
-  // as reliable must refuse a target that later reads as unreliable.
+  // Some Linux hosts report the change time as the creation time. It then changes with the
+  // folder, so it must not take part in the identity.
   const identityContext = path.join(temporaryRoot, 'identity-context.json');
-  const linux = (ctimeNs) => ({ home, env, platform: 'linux', identityPlatform: 'linux',
-    stat: () => ({ dev: 1n, ino: 2n, birthtimeNs: 5n, ctimeNs }) });
-  const invocationBound = resolveStorage({ target, ...linux(5n) });
-  assert.equal(invocationBound.identity.reliable, false);
-  writeFileSync(identityContext, JSON.stringify(invocationBound));
-  assert.equal(readStorageContext(identityContext, linux(5n)).instance_key, invocationBound.instance_key);
-  assert.equal(readStorageContext(identityContext, linux(6n)).instance_key, invocationBound.instance_key,
-    'a later change to the target does not orphan an invocation-bound context');
-  writeFileSync(identityContext, JSON.stringify(resolveStorage({ target, ...linux(6n) })));
-  assert.throws(() => readStorageContext(identityContext, linux(5n)), (error) => error.code === 'STORAGE_IDENTITY_MISMATCH');
+  const linux = (birthtimeNs, ctimeNs, above = {}) => ({ home, env, platform: 'linux', identityPlatform: 'linux',
+    stat: (p) => ({ dev: 1n, ino: 2n, birthtimeNs, ctimeNs, ...(p === realpathSync(target) ? {} : above) }) });
+  const copied = resolveStorage({ target, ...linux(5n, 5n) });
+  assert.equal(copied.identity.reliable, false);
+  assert.equal(resolveStorage({ target, ...linux(6n, 6n) }).instance_key, copied.instance_key, 'the folder changed and is still the same');
+  writeFileSync(identityContext, JSON.stringify(copied));
+  assert.equal(readStorageContext(identityContext, linux(6n, 6n)).instance_key, copied.instance_key);
+  // A folder above it with two different times proves the creation time real, on the same device only.
+  assert.equal(resolveStorage({ target, ...linux(5n, 5n, { ctimeNs: 6n }) }).identity.reliable, true);
+  assert.equal(resolveStorage({ target, ...linux(5n, 5n, { ctimeNs: 6n, dev: 9n }) }).identity.reliable, false);
+  assert.equal(resolveStorage({ target, ...linux(5n, 5n, { birthtimeNs: 0n }) }).identity.reliable, false);
+  writeFileSync(identityContext, JSON.stringify(resolveStorage({ target, ...linux(5n, 6n) })));
+  assert.throws(() => readStorageContext(identityContext, linux(5n, 5n)), (error) => error.code === 'STORAGE_IDENTITY_MISMATCH');
 
   if (process.platform !== 'win32') {
     assert.equal(statSync(storedPath).mode & 0o777, 0o600, 'state records must be private files');

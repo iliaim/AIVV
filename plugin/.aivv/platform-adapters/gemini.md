@@ -1,12 +1,12 @@
 # Gemini Platform Adapter
 
 > Provider adapter: this document describes provider/backend behavior (model dispatch via `dispatch.mjs` subprocess), not host execution capabilities. Host capabilities are owned by the active host adapter (`claude-code.md` / `codex.md`).
-**Status:** Shipped — implemented in `tools/dispatch.mjs`; legacy Gemini CLI live run confirmed 2026-05-21; Antigravity CLI print-mode smoke test confirmed 2026-06-04
+**Status:** Implemented in `tools/dispatch.mjs`
 **Probe command:** use the `AIVV_ROOT` pinned and preflighted at the current AIVV invocation's start, then run `node "$AIVV_ROOT/tools/dispatch.mjs" --probe --provider gemini --provider-egress-consent`
 
 ## Auth strategy (`--auth-mode auto`, the default)
 
-`dispatch.mjs` is a standalone Node script — it is NOT inside an MCP transport context. API keys are therefore NOT required by default when a supported Google CLI is installed and authenticated. Google announced that Gemini CLI stops serving consumer/free Google AI Pro/Ultra/individual requests on June 18, 2026 ([Google Developers Blog](https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/)); AIVV therefore prefers Antigravity CLI (`agy`) before the legacy `gemini` binary.
+`dispatch.mjs` is a standalone Node script — it is NOT inside an MCP transport context. API keys are therefore NOT required by default when a supported Google CLI is installed and authenticated. Gemini CLI stopped serving consumer/free Google AI Pro/Ultra/individual requests on June 18, 2026 ([Google Developers Blog](https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/)); AIVV therefore prefers Antigravity CLI (`agy`) before the legacy `gemini` binary.
 
 **Resolution order (auto mode):**
 
@@ -20,7 +20,7 @@
 
 Force API key only: `--auth-mode api_key`. Force the CLI login only: `--auth-mode cli`, which never falls back to the API key.
 
-For shared authentication settings, see [Configuration keys](../configuration.md#configuration-keys) and the [golden configuration schema](../schemas/config.schema.json) (config.schema.json:519-530). In `cli` mode, AIVV tries supported Google CLI subprocesses in order (`agy`, then legacy `gemini`); it does not force one binary.
+For shared authentication settings, see [Configuration keys](../configuration.md#configuration-keys) and the [golden configuration schema](../schemas/config.schema.json). In `cli` mode, AIVV tries supported Google CLI subprocesses in order (`agy`, then legacy `gemini`); it does not force one binary.
 
 ## Capability matrix
 
@@ -29,24 +29,31 @@ For shared authentication settings, see [Configuration keys](../configuration.md
 | `can_spawn_cold_agents` | Available via dispatch.mjs subprocess | Provider subprocesses are not host cold agents; host dispatch isolation is owned by the active host adapter. |
 | `can_structured_output` | Available — API: `responseMimeType: application/json` + validation; CLI: instructed JSON + validation | One retry when a reply fails validation |
 | `can_parallel_dispatch` | Available — run N dispatch.mjs subprocesses | Practical max 3 (provider quota) |
-| `can_enforce_readonly` | API: enforced, pure HTTP client. CLI: not enforced by AIVV | Google CLIs are agentic; what they may do unattended follows their own permission settings. Host read-only enforcement remains a host-adapter capability. |
+| `can_enforce_readonly` | Enforced — CLI: empty working folder, everything else needs an approval nobody can give; API: pure HTTP client | Host read-only enforcement remains a host-adapter capability. |
 
 ## CLI subprocess invocation
 
 ```bash
-# Non-interactive invocation (auto-detected from PATH)
-printf '%s' "$packed_prompt" | agy --print "$json_suffix" --model "$model" --print-timeout "${timeout_secs}s"
+# Run by dispatch.mjs in a new, empty folder that is also the CLI's temporary folder:
+printf '%s' "$prompt_with_json_suffix" | agy --print-timeout "${timeout_secs}s" --mode accept-edits [--model "$model"]
 # legacy fallback:
-printf '%s' "$packed_prompt" | gemini -p "$json_suffix" -o text
+printf '%s' "$prompt" | GEMINI_CLI_TRUST_WORKSPACE=true gemini -p "$json_suffix" -o text [--model "$model"]
 ```
 
-The packed AIVV review prompt is sent on stdin; the JSON-only response instruction is passed as the CLI print/prompt argument. JSON output is obtained via **instructed-JSON** (see "Structured output — CLI path" below). This avoids any dependency on structured-output flags that may behave differently across Google CLI versions.
+Both CLIs are agents. Started in the project, they would follow its `GEMINI.md` and start the MCP servers it names. A review needs only the text in the prompt, so they get an empty folder.
+
+- `agy` gets everything on stdin. Since 1.1.1 it [does not read stdin](https://antigravity.google/docs/changelog/?tab=cli) when a prompt is on the command line, so the review would not reach the model.
+- `--mode accept-edits`: an unattended run otherwise [starts in `auto`](https://antigravity.google/docs/cli/headless), which reads files anywhere on the computer without asking. In this mode, commands and files outside the empty folder need an approval that nobody can give. `agy` then ends without an answer, and the dispatch fails; it never counts as a clean review.
+- `GEMINI_CLI_TRUST_WORKSPACE=true`: the Gemini CLI [refuses to run unattended in an untrusted folder](https://geminicli.com/docs/cli/trusted-folders/).
+- `--model`: passed only when the user chose a model; `agy models` lists the names `agy` accepts. Otherwise the CLI uses its own setting, and the result says `"model": null, "model_source": "cli-default"`. The catalog model applies to the API path.
+
+Checked offline on 2026-12-28 with `agy` 1.6.4 and Gemini CLI 0.20.0, 0.40.0, 0.60.0 and 0.74.1.
 
 ## API endpoint (API key path)
 
 `https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent`
 
-**Auth path:** API key via `?key=$GEMINI_API_KEY` query parameter.
+**Auth header:** `x-goog-api-key: $GEMINI_API_KEY`
 
 ## Structured output — API path
 
@@ -56,7 +63,7 @@ The request sets only `generationConfig.responseMimeType: "application/json"`; n
 
 ## Structured output — CLI path
 
-The response-format instruction (`JSON_RESPONSE_SUFFIX` in `dispatch.mjs`) is passed as the print argument. It asks for only a JSON object of the form `{"findings":[...]}` and lists the finding fields.
+The response-format instruction (`JSON_RESPONSE_SUFFIX` in `dispatch.mjs`) follows the prompt, or is the `-p` argument for the legacy `gemini` CLI. It asks for only a JSON object of the form `{"findings":[...]}` and lists the finding fields.
 
 **Parse + validate:**
 1. Parse the reply as JSON, or find the findings object inside surrounding prose or code fences.

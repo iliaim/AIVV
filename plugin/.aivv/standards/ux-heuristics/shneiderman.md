@@ -1,11 +1,11 @@
-# UX Heuristics — Schneiderman's 8 Golden Rules (HEU-SCH1..SCH8)
+# UX Heuristics — Shneiderman's 8 Golden Rules (HEU-SCH1..SCH8)
 
 Part of [.aivv/standards/ux-heuristics/](README.md).
 
 ### HEU-SCH1: Strive for consistency
 
 **Severity**: MINOR
-**Rationale**: Schneiderman's first rule is the most-cited HCI consistency principle. Identical sequences of actions in similar contexts; identical terminology in prompts, menus, and help; consistent commands.
+**Rationale**: Shneiderman's first rule is the most-cited HCI consistency principle. Identical sequences of actions in similar contexts; identical terminology in prompts, menus, and help; consistent commands.
 **Source**: https://www.cs.umd.edu/~ben/goldenrules.html
 
 **The rule**: vocabulary, control placement, and command sequences match across related surfaces. Where the product spans multiple touchpoints (web, mobile, email), maintain consistency or document the deliberate divergence.
@@ -23,18 +23,17 @@ Part of [.aivv/standards/ux-heuristics/](README.md).
 
 ### HEU-SCH2: Seek universal usability
 
-**Severity**: MAJOR
-**Rationale**: Surfaces should accommodate novice through expert users, varying age, ability, and device classes. Schneiderman's principle aligns with WCAG (legal/safety floor) but extends to plasticity — the surface adapts to the user's level.
+**Severity**: POLISH
+**Rationale**: Surfaces should accommodate novice through expert users, varying age, ability, and device classes. Shneiderman's principle aligns with WCAG (legal/safety floor) but extends to plasticity — the surface adapts to the user's level.
 **Source**: https://www.cs.umd.edu/~ben/goldenrules.html
 
 **The rule**: provide both novice scaffolding (guided flows, tooltips, defaults) and expert accelerators (shortcuts, bulk operations, dense modes). Avoid forcing a single skill level.
 
 **Code patterns to flag**:
-- Power-user flows that require GUI navigation only (no keyboard shortcuts)
 - Onboarding-only tooltips that disappear permanently after first dismissal (no way to re-trigger)
 - Dense data tables without a "comfortable / compact" density toggle
 
-**Correct pattern**: density toggle, optional onboarding replay, keyboard map.
+**Correct pattern**: density toggle, optional onboarding replay. For shortcuts and bulk operations see HEU-NN7.
 
 **Quick-fix hint**: imagine 1st-day and 1000th-day usage of this surface. Does it serve both?
 
@@ -81,37 +80,23 @@ Part of [.aivv/standards/ux-heuristics/](README.md).
 ### HEU-SCH5: Prevent errors
 
 **Severity**: MAJOR
-**Rationale**: Same intent as HEU-NN5; Schneiderman's framing is broader: *prevent serious errors* through input constraints, expert-level confirmation gates, and forgiveness mechanisms.
+**Rationale**: Same intent as HEU-NN5; Shneiderman's framing is broader: *prevent serious errors* through input constraints, expert-level confirmation gates, and forgiveness mechanisms.
 **Source**: https://www.cs.umd.edu/~ben/goldenrules.html
 
-**The rule**: high-stakes operations are gated by intent confirmation; low-stakes operations are gated by constraint.
+**The rule**: inputs are constrained so that mistakes are hard to make. For destructive actions cite UX-012 (`ui-ux/feedback-confirmation.md`).
 
 **Code patterns to flag**:
-- Single-click destructive operations (delete account, send irreversible message) without typed-confirm or dwell
 - Auto-save mutations on form fields without explicit save intent for fields with user-visible consequences
 
-**Correct pattern**: typed-confirm for critical; opt-in auto-save for low-stakes.
+**Correct pattern**: opt-in auto-save for low-stakes fields; an explicit save for the rest.
 
 **Quick-fix hint**: a misclick happens — what's the worst that can result? Calibrate the gate to that worst case.
 
 ---
 
-### HEU-SCH6: Permit easy reversal of actions
+### HEU-SCH6: Permit easy reversal of actions (see UX-012)
 
-**Severity**: MAJOR
-**Rationale**: Reversibility removes the need for prevention dialogs in many cases. If a user knows they can always undo, they're free to explore.
-**Source**: https://www.cs.umd.edu/~ben/goldenrules.html
-
-**The rule**: every action that can be reversed should be — undo toast, version history, trash bin with restoration period.
-
-**Code patterns to flag**:
-- `await deleteItem(id)` with hard-delete semantics (no soft-delete column, no recovery path)
-- Edit flows without revision history when the data has audit-log requirements
-- Bulk operations with no per-item undo
-
-**Correct pattern**: soft-delete + 30-day trash, undo toasts, revision history.
-
-**Quick-fix hint**: every destructive verb gets paired with an inverse verb. If the inverse is "no recovery", the action needs a much stronger gate.
+Same rule as [UX-012](../ui-ux/feedback-confirmation.md); use and cite that one.
 
 ---
 
@@ -126,7 +111,6 @@ Part of [.aivv/standards/ux-heuristics/](README.md).
 **Code patterns to flag**:
 - `setInterval` auto-refreshing a list the user is reading (content jumps mid-read)
 - Modals appearing on time-based triggers (after N seconds idle, on first scroll)
-- Auto-redirect on form completion without user click
 - Server-pushed full-screen overlays interrupting current task
 
 **Correct pattern**: "1 new item — refresh" affordance instead of auto-refresh; user-clicked submit triggers redirect.

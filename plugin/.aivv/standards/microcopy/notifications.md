@@ -2,40 +2,26 @@
 
 Part of [.aivv/standards/microcopy/](README.md) (MC-033..035).
 
-### MC-033: Toasts auto-dismiss; persistent notifications remain until acknowledged
+### MC-033: Toasts auto-dismiss; persistent notifications remain until acknowledged (see UX-013)
 
-**Severity**: MINOR
-**Rationale**: Confirmation toasts ("Saved!") are transient — they confirm a recent action and disappear. Important state changes (errors, warnings, system messages) are persistent — they remain until acknowledged. Mixing the conventions (auto-dismissing errors, persistent confirmations) is the classic notification anti-pattern.
-**Source**: https://www.atlassian.design/components/flag/usage
-
-**The rule**: Toast = confirmation of a user-initiated action (auto-dismiss 4-7s, with optional manual close). Persistent notification = system-initiated info that the user did not trigger and may need to act on (no auto-dismiss; explicit close).
-
-**Code patterns to flag**:
-- Error toasts that auto-dismiss before the user can read them
-- "Saved" confirmations that require manual close
-
-**Correct pattern**: Save → auto-dismissing toast "Changes saved." Permission-denied → persistent banner with "Dismiss" button.
-
-**Quick-fix hint**: If a user might miss this and the consequence matters, it can't auto-dismiss.
+Same rule as [UX-013](../ui-ux/feedback-confirmation.md); use and cite that one.
 
 ---
 
 ### MC-034: Notifications include a dismiss control
 
-**Severity**: MAJOR
-**Rationale**: Cross-references heuristic NN3 (user control). Even auto-dismissing toasts should offer manual close — users with cognitive disabilities, screen-reader users, and users on slow displays may need more time to read.
-**Source**: https://www.w3.org/WAI/WCAG21/Understanding/timing-adjustable.html
+**Severity**: MINOR
+**Rationale**: Some users want the message gone at once; others need longer to read it. This is good practice. What WCAG requires of a timer is in UX-013.
+**Source**: https://atlassian.design/components/flag/usage
 
-**The rule**: Every notification (toast, banner, in-app message) has a dismiss control with `aria-label="Dismiss"` or equivalent. Auto-dismiss timing pauses on hover/focus per WCAG 2.2.1 (Timing Adjustable).
+**The rule**: A banner or toast that the user can ignore has a close button with an accessible name. One that reports an unsolved problem may stay until the problem is solved. The timer of a toast pauses while the pointer or focus is on it.
 
 **Code patterns to flag**:
-- Toasts with no close button
-- Banners that take focus but offer no dismiss key (Escape) or button
-- Auto-dismiss timers that don't pause on hover
+- A banner or toast that stays on screen and has no close button, although it asks nothing of the user
+- Toasts with no close button that hold information shown nowhere else
+- Auto-dismiss timers that don't pause on hover or focus
 
 **Correct pattern**: Toast component renders a close `<button aria-label="Dismiss">×</button>` and pauses dismiss on hover/focus.
-
-**Quick-fix hint**: Can the user close this without waiting? If no, it's not WCAG-compliant.
 
 ---
 

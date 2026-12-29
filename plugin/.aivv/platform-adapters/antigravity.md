@@ -9,27 +9,17 @@
 - **Viewer:** Bash and `jq` (1.6+) are required. In `/aivv-fix` Step 6 only, the warnings-count check is optional and falls back to `heading_count >= 3` without `jq`.
 - **Action Inbox:** uses the same required Node runtime for its short-lived loopback server and exclusive claim helper; opening the Inbox remains optional.
 
-This document maps AIVV's shared workflow concepts to Antigravity's native tool names, subagent-dispatch semantics, capability boundaries, and portable plugin installation flow. Shared methodology, state formats, schemas, and provider adapters remain in their existing AIVV locations.
+This document maps AIVV's shared workflow concepts to Antigravity's native tool names, subagent-dispatch semantics, and capability boundaries. Shared methodology, state formats, schemas, and provider adapters remain in their existing AIVV locations.
 
-## Verified workflow and limits
+## Tested behavior and limits
 
-An installed `/aivv` run on a disposable macOS checkout dispatched two native
-`research` conversations. Both independently reported the planted finding, the
-host confirmed handle cleanup, and a fresh viewer process reopened the result.
-The source was unchanged. The baseline run saved a log that failed AIVV's strict
-validator; the new publisher validates before saving. The run did not test
-enforced denial of child writes or network calls.
+Tested with `agy` 1.5.22 on macOS and an earlier version of AIVV:
 
-A fresh sandboxed `/aivv-fix --dry-run` passed package preflight, then stopped on
-`EPERM` resolving the external store under `~/Library/Application Support/AIVV`.
-A separate fresh sandboxed run with the exact saved review ID and target selected
-a different namespace and returned `REVIEW_NOT_FOUND` without falling back to
-conversation. Git observations can differ across sessions. An operator-assisted
-run with the original invocation context reached the Step 4.3 plan halt and
-closed its consumed investigator handle. The fixture and durable store bytes
-were unchanged, but the storage reads took a transient lock and the invocation
-used private scratch. This is not evidence of a supported fresh-session fix
-handoff or a zero-filesystem-write route.
+- `/aivv` ran two separate `research` reviewers and saved the review. A new viewer process opened it. The project was unchanged.
+- In a sandboxed session, `/aivv-fix --dry-run` stopped with `EPERM`, because the terminal sandbox blocks AIVV's data folder, `~/Library/Application Support/AIVV`.
+- Another sandboxed session did not find the saved review (`REVIEW_NOT_FOUND`).
+
+Not tested: whether reviewers are kept from writing or using the network, whether this version finds a saved review in a sandboxed session, and a complete fix in a new session.
 
 ### Fresh-session command gate
 
@@ -42,10 +32,8 @@ lookup provenance; never carry over write approval.
 A saved review, matching target path, or successful read using the original
 context in the current session is not that evidence.
 
-If the bound context has `identity.reliable` other than `true`, is only usable
-in the current invocation, or any required proof is missing, withhold the
-command. Report the saved review ID and the blocker; an already generated
-report path can still be shown. Do not offer an internal context handle or
+If any required proof is missing, withhold the command. Report the saved review
+ID and the blocker; an already generated report path can still be shown. Do not offer an internal context handle or
 `target.json` as a supported portable handoff. Report storage denials as
 blockers; do not switch stores, escalate, or claim the handoff completed.
 Reverse chaining on this host uses manual resume.
@@ -102,7 +90,7 @@ Antigravity's `invoke_subagent` tool launches each subagent in a fresh, isolated
 
 Use the built-in `research` role and explicitly forbid edits and out-of-scope tools. Treat write enforcement as partial for AIVV's capability rules: apply the shared workspace-drift checks and do not claim an independently tested denial boundary. An unchanged checkout is evidence of observed behavior, not proof of enforced permissions.
 
-- **`agents/reviewer.md`, `agents/investigator.md`, and `hooks/hooks.json` are Claude Code-specific and unused by Antigravity.** On `agy` 1.5.22 the validator exited nonzero with two frontmatter errors (Claude Code's comma-separated `tools:` string) and a warning about the nested hooks path. The enabled plugin listed all five canonical skills, but this is not a clean validator pass.
+- **Unused files:** `agents/reviewer.md`, `agents/investigator.md` and `hooks/hooks.json` are for Claude Code only. Because of them, `agy plugin validate` exits nonzero on `agy` 1.5.22, with two errors about the agents' `tools:` lines and a warning about the hook path. The installed plugin still lists all five skills. Look into any other message.
 - **Visibility note (`methodology`):** Like Hermes Agent, Antigravity loads all `skills/*/SKILL.md` directories in the plugin, so `methodology` appears in the skill list alongside `aivv`, `aivv-fix`, `aivv-view`, and `aivv-calibrate`. `methodology` remains shared support material and is not a standalone workflow.
 
 ---
@@ -147,19 +135,9 @@ Declared against the canonical vocabulary in [runtime-contract.md](../runtime-co
 
 ---
 
-## Installation and validation
+## Installation
 
-Install the portable plugin package into Antigravity from a local checkout of AIVV:
-
-```bash
-git clone --branch main https://github.com/iliaim/AIVV.git AIVV
-agy plugin validate ./AIVV/plugin --json
-agy plugin install ./AIVV/plugin
-agy plugin enable aivv
-agy plugin list
-```
-
-See [INSTALL.md](https://github.com/iliaim/AIVV/blob/main/INSTALL.md) for update and uninstall steps. After installation, start a new Antigravity session (or reload plugins) and start with `/aivv`.
+[INSTALL.md](https://github.com/iliaim/AIVV/blob/main/INSTALL.md#antigravity-cli) has the commands to install, update and remove AIVV.
 
 ---
 
