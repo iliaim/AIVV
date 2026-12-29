@@ -21,7 +21,6 @@ The evidence `kind` values used across findings, fixes, and lifecycle records ar
 | [`lifecycle-evidence.json`](lifecycle-evidence.json) | Shared evidence object for lifecycle records | Incident/problem/local issue writers | Closure gates, RCA evidence refs, viewer lifecycle projection |
 | [`lifecycle-link.json`](lifecycle-link.json) | Shared relationship link object for lifecycle records | Incident/problem/local issue writers | Viewer lifecycle projection, future issue sync |
 | [`closure-gate.json`](closure-gate.json) | Shared closure gate object for lifecycle records | Incident/problem/local issue writers | Closure validation and viewer lifecycle projection |
-| [`state-compat-index.json`](state-compat-index.json) | Derived-index-only compatibility artifact for deterministic historical review/fix-log backfill proposals; original logs remain read-only | `tools/state-compat-index.mjs` | Future maintenance/viewer readers that need explicit historical compatibility data |
 | [`remediation-request.json`](remediation-request.json) | Immutable, user-selected local Action Inbox remediation request | `tools/aivv-action-inbox.mjs serve` | `/aivv-fix --action-request=<uuid>` claim-and-revalidate route |
 | [`remediation-claim.json`](remediation-claim.json) | Exclusive claim for one Action Inbox remediation request | `tools/aivv-action-inbox.mjs claim` | `/aivv-fix --action-request=<uuid>` audit trail |
 
