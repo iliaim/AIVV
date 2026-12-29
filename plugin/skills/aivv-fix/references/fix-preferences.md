@@ -1,6 +1,6 @@
 # `/aivv-fix`-specific preference bindings
 
-The shared resolution mechanism (W9 golden-schema dispatch + precedence + L1-source forced-override) lives in [`.aivv/configuration.md`](../../../.aivv/configuration.md#resolution-algorithm). This reference is the canonical home for the fix-only key catalog: the `fix_apply_policy` per-category map, the `apply_polish_mode` legacy mapping, the `--apply-all-polish` / `--dangerously-auto-apply` binding rules, and the one-time `auto_apply_v1` notice.
+The shared resolution mechanism (W9 golden-schema dispatch + precedence + L1-source forced-override) lives in [`.aivv/configuration.md`](../../../.aivv/configuration.md#which-value-wins). This reference is the canonical home for the fix-only key catalog: the `fix_apply_policy` per-category map, the `apply_polish_mode` legacy mapping, the `--apply-all-polish` / `--dangerously-auto-apply` binding rules, and the one-time `auto_apply_v1` notice.
 
 These bindings sit on top of the shared core (CLI > project config > user config > schema defaults, validated against `.aivv/schemas/config.schema.json` regardless of `schema_version`).
 
@@ -13,7 +13,7 @@ These bindings sit on top of the shared core (CLI > project config > user config
 - Else if all findings are scoped (`scope_ref` only), skip finding-driven detection and use `git_toplevel(cwd)` with cwd fallback.
 - Else use `git_toplevel(cwd)` with cwd fallback.
 
-**Resolution algorithm:** reuse the shared resolution algorithm (W9 golden-schema dispatch + precedence + L1-source forced-override) defined in [`.aivv/configuration.md`](../../../.aivv/configuration.md#resolution-algorithm): CLI > project config > user config > schema defaults, validated against `.aivv/schemas/config.schema.json` regardless of `schema_version`. `/aivv-fix`-specific bindings on top of that core: do not route ordinary `/aivv-fix` preference reads through legacy `config.vN.schema.json` files; do not auto-create config files from `/aivv-fix` except for the minimal user-scope `~/.aivv/config.json` creation needed to persist the one-time `auto_apply_v1` notice marker on non-`--dry-run` invocations.
+**Resolution algorithm:** reuse the shared resolution algorithm (W9 golden-schema dispatch + precedence + L1-source forced-override) defined in [`.aivv/configuration.md`](../../../.aivv/configuration.md#which-value-wins): CLI > project config > user config > schema defaults, validated against `.aivv/schemas/config.schema.json` regardless of `schema_version`. `/aivv-fix`-specific bindings on top of that core: do not route ordinary `/aivv-fix` preference reads through legacy `config.vN.schema.json` files; do not auto-create config files from `/aivv-fix` except for the minimal user-scope `~/.aivv/config.json` creation needed to persist the one-time `auto_apply_v1` notice marker on non-`--dry-run` invocations.
 
 **Malformed / unreadable config handling:** If preferences cannot be read because a config file is malformed, preserve the original file and follow the warning/fall-through behavior of `/aivv` Step 1.5. Never move or rewrite malformed optional config during reads. If the read is impossible because the host cannot access the file, warn and fall through to schema defaults; do not fail the fix workflow solely because an optional preference file is unavailable.
 

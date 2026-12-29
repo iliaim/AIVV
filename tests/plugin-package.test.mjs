@@ -69,4 +69,10 @@ for (const skill of ['aivv', 'aivv-fix', 'aivv-view', 'aivv-calibrate']) {
   assert.match(content, /HERMES-AGENT-SPECIFIC/, `${skill} should point Hermes users to its host adapter`);
 }
 
+const settingsPage = readFileSync(path.join(pluginRoot, '.aivv/configuration.md'), 'utf8');
+for (const setting of Object.keys(readJson('plugin/.aivv/schemas/config.schema.json').properties)) {
+  const name = setting.startsWith('auth_mode_') ? 'auth_mode_<provider ID>' : setting;
+  assert.ok(settingsPage.includes(`\`${name}\``), `${setting} is missing on the settings page (.aivv/configuration.md)`);
+}
+
 console.log('plugin package: host-adapter assets and canonical skills are present; Claude/Codex marketplaces resolve the shared package');
