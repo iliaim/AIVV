@@ -52,6 +52,7 @@ A change that fits a [VVT-* rule](../standards/visual-verification-triggers/READ
 - Breakpoints and media queries: VVT-004
 - Flex and grid structure: VVT-005
 - Swapped layout or wrapper component: VVT-010
+- New major version of a CSS framework, component library, icon set or font package: VVT-074
 
 For any other change, find the ID in the files that the README names; do not guess.
 

@@ -185,7 +185,7 @@ Rules in this subfile are conversion-rate-and-UX-oriented (cart abandonment, fri
 
 **Quick-fix hint**: Replace `type="number"` with `type="text" inputmode="numeric"` on card-number and CVV inputs; allow spaces in `pattern`.
 
-**See also**: UX-034 (shipping/billing mode prefix + `autocomplete="off"` anti-pattern); A11Y-061 (cc-* token enumeration authority per WCAG 1.3.5); **VVT-055** (`visual-verification-triggers/state-interaction.md`) — runtime-verification trigger for `inputmode` changes broadly; this rule defines the payment-specific policy, VVT-055 flags when code changes warrant runtime verification (real-device virtual-keyboard layout test, paste-path validation gap, type-vs-inputmode separation).
+**See also**: UX-034 (shipping/billing mode prefix + `autocomplete="off"` anti-pattern); A11Y-061 (cc-* token enumeration authority per WCAG 1.3.5); **VVT-055** (`visual-verification-triggers/state-interaction.md`) — runtime-verification trigger for `inputmode` changes broadly; this rule defines the payment-specific policy, VVT-055 flags when code changes warrant runtime verification (real-device virtual-keyboard layout test, paste-path validation gap).
 
 ---
 

@@ -10,7 +10,7 @@ If your prompt names results of a run, such as a screenshot or a test report, us
 
 ## What Someone Has to Look At
 
-A change to markup, styles, images, icons, forms, states or navigation can look wrong although the code reads well. If one of the [triggers](../../../.aivv/standards/visual-verification-triggers/README.md) fits, say what to look at, where, and the ID of the trigger. For example:
+A change to markup, styles, images, icons, forms, states or navigation, or a new major version of a package for them, can look wrong although the code reads well. If one of the [triggers](../../../.aivv/standards/visual-verification-triggers/README.md) fits, say what to look at, where, and the ID of the trigger. For example:
 
 > How the header behaves while scrolling and under an open dialog, on a phone and on a desktop (`src/Navbar.module.css`, VVT-001, VVT-002)
 

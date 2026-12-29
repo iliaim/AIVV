@@ -271,4 +271,4 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 **Quick-fix hint**: global focus styles — verify visibility across multiple surface colors.
 
-**See also**: **VVT-063** (`visual-verification-triggers/state-interaction.md`) — runtime-verification trigger when code adds or modifies `:focus-visible` rules; this rule defines the design-token policy for theme-aware focus-ring color, VVT-063 flags when code changes warrant runtime check (per-surface contrast verification, UA heuristic behavior, fallback rendering).
+**See also**: **VVT-063** (`visual-verification-triggers/state-interaction.md`) — runtime-verification trigger when code adds or modifies `:focus-visible` rules; this rule defines the design-token policy for theme-aware focus-ring color, VVT-063 flags when code changes warrant runtime check (per-surface contrast verification, UA heuristic behavior).

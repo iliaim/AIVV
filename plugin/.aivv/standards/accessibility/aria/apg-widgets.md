@@ -445,7 +445,7 @@ Patterns were selected from the APG catalog by frequency in production codebases
 
 **Runtime caveat**: 1.4.13 dismissability + hoverability behaviors require runtime testing.
 
-**See also**: **VVT-073** (`visual-verification-triggers/css-styling.md`, "CSS Anchor Positioning") — runtime-verification trigger when code adopts native CSS Anchor Positioning (`anchor-name` / `position-anchor` / `anchor()` / `position-area`) for tooltip surfaces (a primary use case named in VVT-073's diff-observable Pattern). When tooltip layout migrates from JS-positioned (Floating UI / Popper.js) to native CSS anchor positioning, verify this rule's WCAG 1.4.13 dismissability + persistence + hoverability + 2.1.1 keyboard + 2.4.7 focus-visible requirements still hold on the anchored render path (anchor positioning resolves at layout time, NOT during hydration — verify SSR-rendered tooltips do not flash mis-positioned during the hydration window where keyboard activation may be ambiguous).
+**See also**: **VVT-073** (`visual-verification-triggers/css-styling.md`, "CSS Anchor Positioning") — runtime-verification trigger when code adopts native CSS Anchor Positioning (`anchor-name` / `position-anchor` / `anchor()` / `position-area`) for tooltip surfaces. When tooltip layout migrates from JS-positioned (Floating UI / Popper.js) to native CSS anchor positioning, verify this rule's WCAG 1.4.13 dismissability + persistence + hoverability + 2.1.1 keyboard + 2.4.7 focus-visible requirements still hold on the anchored render path (anchor positioning resolves at layout time, NOT during hydration — verify SSR-rendered tooltips do not flash mis-positioned during the hydration window where keyboard activation may be ambiguous).
 
 ---
 

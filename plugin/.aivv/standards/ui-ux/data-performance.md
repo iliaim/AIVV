@@ -46,7 +46,7 @@ const status = params.get("status") ?? "all";
 
 **Quick-fix hint**: Reserve `loading="lazy"` for off-screen images; add `fetchpriority="high"` to the LCP image.
 
-**See also**: **VVT-051** (`visual-verification-triggers/assets.md`) — runtime-verification trigger for `loading="lazy"` / `loading="eager"` changes, including viewport-position, CLS, JS-disabled, and browser-threshold behavior. **VVT-052** (same file) — runtime-verification trigger for `decoding` / `fetchpriority` hints, including resource-waterfall and LCP attribution checks.
+**See also**: **VVT-051** (`visual-verification-triggers/assets.md`) — runtime-verification trigger for `loading="lazy"` / `loading="eager"` changes, including viewport position and CLS. **VVT-052** (same file) — runtime-verification trigger for `decoding` / `fetchpriority` hints, including resource-waterfall and LCP attribution checks.
 
 ---
 
