@@ -58,7 +58,7 @@ For a defect, recommend the smallest correction that restores what is required. 
 
 ## Impact × likelihood and project context
 
-Only when your prompt names the severity model `impact_likelihood`: decide first whether it is a defect or an improvement. It is an improvement (`category: improvement`) only if the change keeps the behavior, nothing can plausibly go wrong today, and no standard or contract is broken. Missing tests do not prove that the behavior stays the same. Everything else, a case you cannot decide included, is a defect. Give it `impact_tier` and `likelihood` and take the severity from [this table](../../../.aivv/methodology.md#impact--likelihood-cell-map-defect-track-under-severity_model-impact_likelihood). A `Severity cell map` in your prompt replaces the cells it names.
+Only when your prompt names the severity model `impact_likelihood`: decide first whether it is a defect or an improvement. It is an improvement (`category: improvement`) only if the change keeps the behavior, nothing can plausibly go wrong today, and no standard or contract is broken. Missing tests do not prove that the behavior stays the same. Everything else, a case you cannot decide included, is a defect. Give it `impact_tier` and `likelihood` and take the severity from [this table](../../../.aivv/methodology.md#impact--likelihood-cell-map). A `Severity cell map` in your prompt replaces the cells it names.
 
 When your prompt gives a project context:
 

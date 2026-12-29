@@ -59,7 +59,7 @@ The first value is the default.
 | Setting | Values | What it does |
 |---|---|---|
 | `project_context` | `{}`, or facts about the project | See below |
-| `severity_model` | `legacy_4pass`, `impact_likelihood` | Whether reviewers judge the harm, or look the severity up in a [table of impact and likelihood](methodology.md). The second one is experimental. |
+| `severity_model` | `legacy_4pass`, `impact_likelihood` | Whether reviewers judge the harm, or look the severity up in a [table of impact and likelihood](methodology.md#impact--likelihood-cell-map). The second one is experimental. |
 | `severity_cell_map` | `{}`, or other values for some cells | Changes that table, for example `{"SEVERE": {"UNLIKELY": "MAJOR"}}` |
 
 Tell reviewers who uses the project and which laws apply, so that they do not have to guess:

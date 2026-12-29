@@ -16,9 +16,7 @@ Keep review methodology, prompts, schemas, lenses, and state behavior in the sha
 6. If the change alters what users get, raise `version` in both `plugin/plugin.json` and `.claude-plugin/marketplace.json` and describe the change in `RELEASE_NOTES.md`. Claude Code skips an update when the version is unchanged.
 7. Do not include credentials, private project data, or review artifacts from real repositories.
 
-For native solo changes, `node --test tests/review-publication.test.mjs`
-also runs the documented Case A JSON and shell blocks against an isolated store,
-without launching a reviewer or calling a provider.
+The tests start no AI model and call no provider. `tests/review-publication.test.mjs` runs the commands of a plain review as [its page](plugin/skills/aivv/references/native-solo.md) shows them.
 
 Please describe behavior changes and any limitations in the pull request. Maintainers may ask for revisions, defer the change, or close it without merging.
 

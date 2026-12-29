@@ -27,7 +27,7 @@
 /plugin install aivv@aivv
 ```
 
-**Check:** `/plugin list` shows AIVV as enabled. Open a project and run `/aivv`. AIVV says what it will review, then starts.
+**Check:** `/plugin list` shows AIVV as enabled. Open a project and run `/aivv README.md`, or name another file. AIVV says what it will review, then starts.
 
 **Update:** run this in a terminal, then restart Claude Code.
 
@@ -57,7 +57,7 @@ powershell -ExecutionPolicy Bypass -File "$HOME\.codex\.tmp\marketplaces\aivv\sc
 
 The last line adds AIVV's reviewer and investigator, because a Codex plugin cannot contain agents. Without them, the agent that did the work reviews itself, and the review is marked `same_agent_review`. If the first command printed a different `Installed marketplace root`, use that folder.
 
-**Check:** `codex plugin list` shows `aivv@aivv` as installed and enabled. Open a project and ask: `Review the changes in this repository with AIVV.` AIVV says what it will review, then starts.
+**Check:** `codex plugin list` shows `aivv@aivv` as installed and enabled. Open a project and ask: `Review README.md with AIVV.` You can name another file. AIVV says what it will review, then starts.
 
 **Update:** run this in a terminal, then restart Codex. On Windows, the last line is the PowerShell line above with `-Force` at the end.
 
@@ -109,7 +109,7 @@ agy plugin install ./AIVV/plugin
 agy plugin enable aivv
 ```
 
-**Check:** `agy plugin list` shows AIVV. Start a new session in a project and run `/aivv`. AIVV says what it will review, then starts.
+**Check:** `agy plugin list` shows AIVV. Start a new session in a project and run `/aivv README.md`, or name another file. AIVV says what it will review, then starts.
 
 **Update:** run this in a terminal, then start a new session.
 

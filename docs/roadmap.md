@@ -12,7 +12,7 @@ AIVV evolves through evidence-gated changes. The roadmap describes possible futu
 ## Under consideration
 
 - A performance-focused review lens, if repeated evaluations show a gap in current coverage.
-- Runtime visual review, after its evidence and safety requirements are met.
+- Runtime visual review that AIVV runs itself, after its evidence and safety requirements are met. Today `--runtime` only writes browser tests, which you run.
 - Additional workflow integrations, based on maintainer capacity and user demand.
 
 Issues and pull requests are considered on a best-effort basis. See [CONTRIBUTING.md](../CONTRIBUTING.md).
