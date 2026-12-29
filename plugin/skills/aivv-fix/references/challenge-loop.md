@@ -54,8 +54,8 @@ Before each one, add one entry to `rework_retry_history` and save the log:
   `architecture-check` or `plan-readiness` (the user corrected the plan).
 - Rework needs a named defect, evidence for it and a correction inside the scope. Doubt alone is no
   reason: report the finding as it stands.
-- Not counted: a new try after an error in the transport, an answer that is not valid JSON, a repaired
-  test, and corrections of the log.
+- Not counted: a new try after an error in the transport, an answer that is not valid JSON, a test that is
+  repaired at Step 4.4.5, and corrections of the log.
 - The limit is soft. Beyond it, one more try needs one more line in its entry, `beyond_limit_reason`:
   what new evidence the last try gave, and why the next one should hold. Do not ask the user for this.
   Without such a reason, stop and report the finding with everything that was tried.
@@ -64,7 +64,8 @@ Before each one, add one entry to `rework_retry_history` and save the log:
 
 When a plan was rejected or its fix did not hold, set its `status` to `superseded`, and write into
 `superseded_because` what was planned or tried, what showed that it is wrong, and the better way if
-somebody named one. Then add a new entry at the end of `fix_plans` and start at Step 3:
+somebody named one. Remove its fix from `write_intents` if it is still there. Then add a new entry at the
+end of `fix_plans` and start at Step 3:
 
 ```json
 { "finding_id": "F001", "status": "proposed", "summary": "Second attempt", "dry_run": false }

@@ -32,6 +32,8 @@ challenger judges these bytes and the tools check them. What is not there is not
   taken back: when you delete something, keep a line next to it in both.
 - List the intents in the order in which you will write them. An intent sees what the earlier ones
   made of its file.
+- To correct a test that is in the project already, leave its intent as it is and add another one
+  after it, an `edit` of the same file.
 
 The bytes do what `fix_proposal.description` says and nothing more, in `files_to_modify` and
 nowhere else. The reproduction test and the similar places are the exception. Do not reformat,
