@@ -50,14 +50,10 @@ A review with one of these needs `native-solo.md` and the page named here:
 
 ## Before Any of These
 
-Every request except `--help` starts by finding the installed AIVV files once. Step 1
-of `native-solo.md` does that. Where its block does not fit, such as in PowerShell, set
-`SKILL_BASE_DIR` to the folder of this file and use the block under **Helper
-resolution** in [runtime-root.md](../../.aivv/runtime-root.md#helper-resolution) with
-the profile `aivv` (`--preflight aivv`). In a standalone installation that page is
-`.aivv/runtime-root.md` in this folder. Reuse the result as `AIVV_ROOT`. If it fails,
-show its `AIVV_INSTALLATION_INCOMPLETE` line once and stop. Do not try another
-installation.
+Every request except `--help` starts by finding AIVV's own files once: the first block in
+`native-solo.md` does that. It is for a Unix shell; for PowerShell, see
+[runtime-root.md](../../.aivv/runtime-root.md#find-the-folder), which is also in the folder
+`.aivv` beside this file if AIVV was installed for Codex with the installer.
 
 <!-- ANTIGRAVITY-SPECIFIC --> In Antigravity, also read
 [antigravity.md](../../.aivv/platform-adapters/antigravity.md) for the tool names and for

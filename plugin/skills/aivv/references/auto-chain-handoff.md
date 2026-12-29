@@ -52,24 +52,17 @@ the review found nothing, start it only when the user typed `--fix`. Give it:
 - `--root-review-id=<id>`: the one you received, else the ID of this review;
 - `--outer-cycle=<N>`, if you received it.
 
-Nothing else: the saved review holds the findings, the scope and the user's choice. The
-`--target` only says where the review is saved. Settings still come from where this review
-took them, and permission to change files is never handed over.
+Nothing else: the saved review holds the findings, the scope and the user's choice.
+Permission to change files is never handed over.
 
 Write no HTML report now; `/aivv-fix` writes one at its end. After `--dry-run` it does
-not. Then offer the command for the report if the
-[manual viewer command rules](viewer-hook.md#manual-viewer-command) allow it.
+not, so give the user the command for it: `/aivv-view <id> --html`.
 
 <!-- CLAUDE-CODE-SPECIFIC --> Claude Code uses `Skill` with `skill: "aivv:aivv-fix"` and
 these options. In Codex, go on yourself with the `aivv-fix` skill.
 
-<!-- ANTIGRAVITY-SPECIFIC --> Antigravity has no `Skill` tool, so the user starts the fix.
-First apply the
-[fresh-session command gate](../../../.aivv/platform-adapters/antigravity.md#fresh-session-command-gate).
-If it passes, give the command with the full review ID, the same `--target` (or the
-checkout to run it in, if the user gave none), and `--dry-run`, `--root-review-id` and
-`--outer-cycle` where they apply. Otherwise withhold
-the command and say why.
+<!-- ANTIGRAVITY-SPECIFIC --> Antigravity has no tool that starts another skill, so the user
+starts the fix. Give them the whole command with the options above.
 
 ## Stale-Cache Canary
 
@@ -79,7 +72,5 @@ copy would ignore `--target`. Ask the user to restart Claude Code and run the co
 
 ## Fix Safety Gates Still Apply
 
-`--fix` skips none of the checks in `/aivv-fix`. If it cannot be started, say so and do not
-try again silently.
-Suggest manual `/aivv-fix` only if the host's handoff rules allow it, with the check for
-Antigravity above.
+`--fix` skips none of the checks in `/aivv-fix`. If it cannot be started, say so, give the
+user the whole command and do not try again silently.

@@ -149,107 +149,70 @@ try {
   assert.equal(symlinkedPreflight.stdout.trim(), vendoredRoot,
     'a symlinked skills folder should resolve the installation the skill belongs to before CODEX_HOME');
 
-  // The bootstrap an agent copies from the skill text must find the resolver
-  // through the same symlinked skills folder. Node resolves "<skill>/../.."
-  // without following the link, so a lexical form lands in .claude/.aivv.
-  const shellEnv = {
-    ...process.env,
-    AIVV_ROOT: '',
-    AIVV_RUNTIME_ROOT_HELPER: '',
-    CLAUDE_PLUGIN_ROOT: '',
-    PLUGIN_ROOT: '',
-    SKILL_BASE_DIR: '',
-    CODEX_HOME: staleCodexHome,
-  };
-  const linkedSkillDir = (skillName) => path.join(vendoredProject, '.claude', 'skills', skillName);
-  const bootstrapCopies = [
-    ['plugin/.aivv/platform-adapters/antigravity.md', /^(node "\$\(cd -P .*--preflight aivv .*)$/m, '<skill_dir>', 'aivv'],
-    ['plugin/.aivv/platform-adapters/hermes-agent.md', /^(node "\$\(cd -P .*--preflight aivv .*)$/m, '${HERMES_SKILL_DIR}', 'aivv'],
-  ];
-  for (const [file, pattern, placeholder, skillName] of bootstrapCopies) {
-    const match = readFileSync(path.join(root, file), 'utf8').match(pattern);
-    assert.ok(match, `${file} should give a symlink-safe preflight command`);
-    const command = match[1].replaceAll(placeholder, linkedSkillDir(skillName));
-    const result = spawnSync('sh', ['-c', command], { encoding: 'utf8', env: shellEnv });
-    assert.equal(result.status, 0, `${file} preflight failed through a symlinked skills folder: ${result.stderr}`);
-    assert.equal(result.stdout.trim(), vendoredRoot, `${file} preflight should select the vendored installation`);
-  }
-
-  // Run the documented bootstrap from an unrelated cwd. Read the export in
-  // a child shell so a local assignment alone cannot satisfy the check.
-  function bootstrap(skillDir, contract, env = {}) {
-    const skill = readFileSync(path.join(skillDir, 'SKILL.md'), 'utf8');
-    const profile = path.basename(skillDir);
-    assert.ok(skill.includes(`\`--preflight ${profile}\``));
-    assert.ok(skill.includes('SKILL_BASE_DIR') && skill.includes(contract));
-    assert.ok(skill.includes('`.aivv/runtime-root.md`'));
-    if (profile === 'aivv') assert.doesNotMatch(skill, /node [^\n]*runtime-root\.mjs/, 'keep one executable bootstrap in runtime-root.md');
-    const snippet = readFileSync(path.join(realpathSync(skillDir), contract), 'utf8')
-      .match(/```bash\n([\s\S]*?AIVV_SKILL_BASE_DIR[\s\S]*?)```/)[1]
-      .replace('<profile>', profile);
-    return spawnSync('bash', ['-c', `${snippet}\nsh -c 'echo "$AIVV_ROOT"'`], {
-      cwd: temporaryRoot, encoding: 'utf8',
-      env: { ...shellEnv, AIVV_ROOT: undefined, SKILL_BASE_DIR: skillDir, ...env },
-    });
-  }
-
-  // /aivv-fix begins with a shorter block of its own, which must find the same installation or stop.
-  // Every later command starts with the last line that it prints.
-  function firstBlock(skillDir, env = {}) {
-    const block = /```bash\n([\s\S]*?)```/.exec(readFileSync(path.join(skillDir, 'SKILL.md'), 'utf8'))[1]
-      .replace('<folder of SKILL.md>', skillDir).replace('P="";', `P="${temporaryRoot}";`).replace('T=""', `T="${temporaryRoot}"`);
-    const shell = (commands) => spawnSync('bash', ['-c', commands], { cwd: temporaryRoot, encoding: 'utf8', env: { ...shellEnv, AIVV_ROOT: undefined, HOME: temporaryRoot, ...env } });
-    const first = shell(block);
-    return first.status === 0 ? shell(`${first.stdout.trimEnd().split('\n').at(-1)}\nprintf %s "$AIVV_ROOT"`) : first;
-  }
-
+  // Codex gets each skill with only the two files that find the runtime, which is beside it.
   cpSync(vendoredRoot, standaloneRuntime, { recursive: true });
-  for (const profile of ['aivv', 'aivv-fix']) {
-    const local = path.join(standaloneBase, 'skills', profile);
-    mkdirSync(path.join(local, '.aivv'), { recursive: true });
-    copyFileSync(path.join(vendoredRoot, 'skills', profile, 'SKILL.md'), path.join(local, 'SKILL.md'));
-    for (const file of ['.aivv/runtime-root.md', '.aivv/runtime-root.mjs']) {
-      copyFileSync(path.join(vendoredRoot, file), path.join(local, file));
-    }
-    const unrelated = { CLAUDE_PLUGIN_ROOT: unrelatedRoot, PLUGIN_ROOT: unrelatedRoot };
-    for (const [result, expected] of [
-      [bootstrap(linkedSkillDir(profile), '../../.aivv/runtime-root.md'), vendoredRoot],
-      [bootstrap(local, '.aivv/runtime-root.md'), standaloneRuntime],
-      [bootstrap(local, '.aivv/runtime-root.md', unrelated), standaloneRuntime],
-      ...(profile === 'aivv-fix' ? [
-        [firstBlock(linkedSkillDir(profile)), vendoredRoot],
-        [firstBlock(local), standaloneRuntime],
-        [firstBlock(local, unrelated), standaloneRuntime],
-      ] : []),
-    ]) {
-      assert.equal(result.status, 0, result.stderr);
-      assert.equal(result.stdout.trim(), expected);
+  for (const skill of ['aivv', 'aivv-fix', 'aivv-view', 'aivv-calibrate']) {
+    const installed = path.join(standaloneBase, 'skills', skill);
+    cpSync(path.join(vendoredRoot, 'skills', skill), installed, { recursive: true });
+    mkdirSync(path.join(installed, '.aivv'), { recursive: true });
+    for (const file of ['runtime-root.md', 'runtime-root.mjs']) {
+      copyFileSync(path.join(vendoredRoot, '.aivv', file), path.join(installed, '.aivv', file));
     }
   }
+  const env = { ...process.env, AIVV_ROOT: '', CLAUDE_PLUGIN_ROOT: '', PLUGIN_ROOT: '', SKILL_BASE_DIR: '', CODEX_HOME: staleCodexHome };
+  const linked = path.join(vendoredProject, '.claude', 'skills');
+  const standalone = path.join(standaloneBase, 'skills');
 
-  for (const missingFixHelper of [
-    bootstrap(linkedSkillDir('aivv-fix'), '../../.aivv/runtime-root.md', { AIVV_ROOT: staleRuntime }),
-    firstBlock(linkedSkillDir('aivv-fix'), { AIVV_ROOT: staleRuntime }),
-  ]) {
-    assert.equal(missingFixHelper.status, 3);
-    assert.equal(missingFixHelper.stdout, '');
-    assert.match(missingFixHelper.stderr, /aivv-fix-records\.mjs/);
+  // Run the commands of each page as an agent would, from an unrelated folder.
+  function find(page, skillDir, changed = {}) {
+    const [, block] = readFileSync(path.join(root, 'plugin', page), 'utf8').match(/```bash\n([\s\S]*?--preflight[^\n]*)/);
+    const commands = block.replace('<folder of SKILL.md>', skillDir).replace('<profile>', path.basename(skillDir));
+    assert.doesNotMatch(commands, /<[a-z]/, `${page}: every placeholder is filled in`);
+    return spawnSync('bash', ['-c', `${commands}\nprintf %s "$AIVV_ROOT"`], { cwd: temporaryRoot, encoding: 'utf8', env: { ...env, ...changed } });
   }
+  const pages = {
+    aivv: 'skills/aivv/references/native-solo.md',
+    'aivv-fix': 'skills/aivv-fix/SKILL.md',
+    'aivv-calibrate': 'skills/aivv-calibrate/SKILL.md',
+  };
+  for (const [skill, page] of Object.entries(pages)) {
+    const otherTools = { CLAUDE_PLUGIN_ROOT: unrelatedRoot, PLUGIN_ROOT: unrelatedRoot };
+    for (const [skills, changed, expected] of [[linked, {}, vendoredRoot], [standalone, {}, standaloneRuntime], [standalone, otherTools, standaloneRuntime]]) {
+      const result = find(page, path.join(skills, skill), changed);
+      assert.equal(result.status, 0, `${page}: ${result.stderr}`);
+      assert.equal(result.stdout, expected, page);
+    }
+    for (const [override, diagnostic] of [[bootstrapDir, /AIVV_ROOT.*\.aivv/], [incompleteRoot, /missing required files/]]) {
+      const failed = find(page, path.join(standalone, skill), { AIVV_ROOT: override });
+      assert.equal(failed.status, 3);
+      assert.equal(failed.stdout, '', 'a failed check must stop before the next command');
+      assert.match(failed.stderr, /AIVV_INSTALLATION_INCOMPLETE/);
+      assert.match(failed.stderr, diagnostic);
+      assert.equal(failed.stderr.trim().split(/\r?\n/).length, 1);
+    }
+  }
+  const missingHelper = find(pages['aivv-fix'], path.join(linked, 'aivv-fix'), { AIVV_ROOT: staleRuntime });
+  assert.equal(missingHelper.status, 3);
+  assert.equal(missingHelper.stdout, '');
+  assert.match(missingHelper.stderr, /aivv-fix-records\.mjs/);
 
-  for (const [override, diagnostic] of [
-    [bootstrapDir, /AIVV_ROOT.*\.aivv/],
-    [incompleteRoot, /missing required files/],
-  ]) {
-    const failed = bootstrap(standaloneSkill, '.aivv/runtime-root.md', { AIVV_ROOT: override });
-    assert.equal(failed.status, 3);
-    assert.equal(failed.stdout, '', 'a failed preflight must stop before the next helper');
-    assert.match(failed.stderr, /AIVV_INSTALLATION_INCOMPLETE/);
-    assert.match(failed.stderr, diagnostic);
-    assert.equal(failed.stderr.trim().split(/\r?\n/).length, 1);
+  // The viewer needs no such commands: its own script finds the rest, the Inbox included.
+  const saved = path.join(temporaryRoot, 'saved');
+  const id = '2026-12-04T10-00-00-abcd';
+  mkdirSync(saved);
+  writeFileSync(path.join(saved, `review-${id}.json`), JSON.stringify({ schema_version: 2, id, status: 'completed', findings: [] }));
+  const [, viewCommand] = readFileSync(path.join(root, 'plugin/skills/aivv-view/SKILL.md'), 'utf8').match(/```bash\n(bash [^\n]*)/);
+  for (const [skills, expected] of [[linked, vendoredRoot], [standalone, standaloneRuntime]]) {
+    const inbox = path.join(expected, 'tools/aivv-action-inbox.mjs');
+    writeFileSync(inbox, 'console.log(process.argv[1]);\n');
+    const command = viewCommand.replace('<folder of SKILL.md>', path.join(skills, 'aivv-view')).replace('<arguments>', `--inbox --state-dir "${saved}"`);
+    const shown = spawnSync('bash', ['-c', command], { cwd: temporaryRoot, encoding: 'utf8', env });
+    assert.equal(shown.status, 0, shown.stderr);
+    assert.equal(shown.stdout.trim(), inbox);
   }
 
   const viewerResult = spawnSync('bash', ['-c', 'source "$1/_lib.sh" && aivv_view_runtime_root "$1"', 'bash',
-    path.join(linkedSkillDir('aivv-view'), 'scripts')], { encoding: 'utf8', env: shellEnv });
+    path.join(linked, 'aivv-view', 'scripts')], { encoding: 'utf8', env });
   assert.equal(viewerResult.status, 0, `aivv-view runtime lookup failed through a symlinked skills folder: ${viewerResult.stderr}`);
   assert.equal(viewerResult.stdout.trim(), vendoredRoot);
 

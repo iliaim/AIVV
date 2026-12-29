@@ -1,110 +1,103 @@
-# Platform Adapter: Hermes Agent
+# Hermes Agent
 
-**Host:** Hermes Agent
-**Status:** Experimental. Hermes finds AIVV's skills. No review or fix has been tested.
-**Runtime:** Local terminal only; Docker, SSH and other remote terminals are not supported. Hermes and its terminal must be able to read the same AIVV clone and run Node.js 22 or later. `/aivv-view` also needs Bash and `jq` 1.6 or later.
+What is special about AIVV on [Hermes Agent](https://hermesagent.com/docs). **Experimental:** the parts were
+tried one by one, but nobody has run a whole review or fix. See
+[What Was Tested](#what-was-tested).
 
-## Discovery and invocation
-
-The canonical AIVV skill tree contains `/aivv`, `/aivv-fix`, `/aivv-view`, `/aivv-calibrate`, and `methodology`. Hermes discovers them through `skills.external_dirs`; it does not use the old Hermes plugin, adapter JSON, or proof artifacts.
-
-Hermes does not implement Claude Code's `user-invocable: false` frontmatter. Pointing the external directory at the complete AIVV skill root therefore also exposes `/methodology` as a user-visible command. This is a known visibility difference; `methodology` remains shared support material and is not a separate AIVV workflow.
-
-Hermes resolves same-named skills from project, profile-local, and other higher-priority roots before external directories. Check for collisions or shadowing when verifying discovery; do not assume the AIVV copy wins merely because the path is configured.
-
-## Runtime root and reference loading
-
-AIVV requires Node.js on `PATH` and one canonical `AIVV_ROOT` per invocation. Hermes substitutes `${HERMES_SKILL_DIR}` inside `SKILL.md` body text only when `skills.template_vars: true` (the default). It is substituted text, not an exported shell variable, and support-file content returned by `read_file` or `skill_view` is not template-expanded. Before executing an example from this adapter or another support file, replace `${HERMES_SKILL_DIR}` with the concrete absolute skill directory already shown in the expanded calling `SKILL.md`; never pass the literal token to the terminal. If the token remains literal in the active `SKILL.md` body, stop with the installation diagnostic; do not enable inline-shell expansion as a workaround.
-
-When a shared skill example passes `${SKILL_BASE_DIR:-}` to the resolver, substitute the concrete calling-skill directory in that argument. Hermes does not export `SKILL_BASE_DIR` or `HERMES_SKILL_DIR` as shell variables.
-
-Run the selected route's resolver directly, quoting the substituted skill path:
-
-```bash
-node "$(cd -P "${HERMES_SKILL_DIR}/../.." && pwd)/.aivv/runtime-root.mjs" --preflight aivv "${HERMES_SKILL_DIR}"
-```
-
-`cd -P` resolves symlinks before going two levels up, so a skill reached through a linked skills folder finds the installation it physically belongs to; `node` would resolve an unresolved `${HERMES_SKILL_DIR}/../..` path without following the link.
-
-Use the matching route name for `/aivv-fix`, `/aivv-view`, or `/aivv-calibrate`. Capture the absolute package root printed by preflight, then pass that same root explicitly to all helpers in the invocation. Do not assume a shell variable survives between separate Hermes terminal calls or re-resolve from the reviewed project's working directory. A preflight failure is terminal for the invocation; surface its one `AIVV_INSTALLATION_INCOMPLETE` diagnostic and stop.
-
-Hermes `skill_view` only serves support files inside the selected skill directory, rejects `..` traversal and absolute paths, and does not template-expand returned support-file content. Therefore:
-
-- Use `skill_view(name, file_path="references/...")` for references inside that skill directory.
-- Use `skill_view(name="aivv")` to load another AIVV skill by name.
-- Use Hermes `read_file` with an absolute path derived from the substituted `${HERMES_SKILL_DIR}` for sibling `.aivv/` contracts and adapters. Do not try to open `../../.aivv/...` with `skill_view`.
-
-## Hermes tool mapping
-
-| AIVV operation | Hermes surface | Boundary |
-|---|---|---|
-| List/load a skill | `skills_list`, `skill_view` | Loader discovery only; it does not establish operational capability. |
-| Read source or shared contract | `read_file` | Use absolute AIVV paths for files outside the loaded skill directory. |
-| Search source | `search_files` | Scope searches to the confirmed AIVV root or user-authorized target. |
-| Run Node/Git/Bash helpers | `terminal` | Local backend only until another backend's path/Node access is verified. |
-| Create/edit files | `write_file`, `patch`, `terminal` | Follow AIVV's existing scope, write-intent, pre-write validation, and verification gates. Do not infer that Hermes skill-write approval protects general file or shell writes. |
-| Track progress | `todo_list` | Optional host progress surface; absence does not change AIVV safety gates. Its list semantics are unverified: follow `.aivv/session-continuity.md` and use text updates when the existing list cannot be preserved. |
-| Delegate work | `delegate_task` | The tool exists, but isolation and read-only properties are not established by its presence. Do not use it for AIVV reviewer/investigator dispatch until the capability gate is passed. |
-
-## Initial capability status
-
-The only initial capability claim is conditional asset resolution: the selected profile must load the canonical external skill root, template variables must resolve, the local terminal must reach that path and Node, and the route preflight must pass. Every operational capability below remains `unverified` until its own probe is documented. Skill discovery alone is not evidence for these claims.
-
-| Runtime-contract capability | Initial status | Consequence |
-|---|---|---|
-| `can_resolve_skill_assets` | `conditional` | Require the path/template/Node preflight above. |
-| `can_spawn_cold_agents` | `unverified` | Do not dispatch review or investigation agents. |
-| `can_isolate_reviewer_context` | `unverified` | Make no reviewer-independence claim. |
-| `can_hide_peer_outputs_until_synthesis` | `unverified` | Do not claim independent consensus. |
-| `can_parallelize_agents` | `unverified` | Do not infer safe parallel review from delegation availability. |
-| `can_read_conversation_history` | `unverified` | Mark missing session fields unavailable. |
-| `can_read_tool_history` | `unverified` | Do not infer files touched from incomplete history. |
-| `can_enforce_readonly` | `unverified` | No strong read-only claim; `skills.write_approval` only gates `skill_manage` writes and is not a filesystem sandbox. |
-| `can_write_project_state` | `unverified` | Do not claim AIVV persistence works until shared-helper writes and readback are tested. |
-| `can_invoke_peer_skill` | `unverified` | Do not auto-chain; provide a manual next-command handoff only after the relevant workflow is validated. |
-| `can_emit_runtime_probe_scaffolds` | `unverified` | Do not claim runtime probe generation. |
-| `can_ingest_runtime_results` | `unverified` | Do not claim runtime-result ingestion. |
-| `can_invoke_playwright_mcp` | `unverified` | Optional host-specific capability; no default assumption. |
-| `can_persist_screenshot_artifacts` | `unverified` | Do not claim screenshot-baseline support. |
-| `can_receive_remediation_request` | `unverified` | Do not claim Action Inbox handoff support. |
-
-Complete host-specific probes before promoting any status. Keep shared methodology, state formats, schemas, and provider adapters in their existing AIVV locations; add Hermes-specific behavior here rather than forking shared workflows.
+**Needs:** Git and Node.js 22 or later. The viewer and parts of `/aivv-fix` also need Bash and
+`jq` 1.6 or later. The terminal of Hermes must run on the computer that has the clone of AIVV, not
+in Docker or over SSH.
 
 ## Setup
 
-Hermes reads the skills directly from a clone of AIVV. These commands use the Hermes profile `default`; `hermes profile list` shows the others.
-
-1. Clone AIVV and look up the skill folders that Hermes already uses:
+1. Get AIVV:
 
    ```bash
    git clone --branch main https://github.com/iliaim/AIVV.git
-   hermes -p default config get skills.external_dirs
    ```
 
-2. Add the full path of `plugin/skills` in the clone. The second command replaces the whole list, so include the folders from step 1:
+2. Open the settings of Hermes with `hermes config edit`. Add the full path of `plugin/skills` in the
+   clone:
+
+   ```yaml
+   skills:
+     external_dirs:
+       - /absolute/path/to/AIVV/plugin/skills
+   ```
+
+   Do not use `hermes config set` for this: version 0.19.0 stores the list as plain text and then
+   finds no skills.
+
+3. **Check:** this shows `aivv`, `aivv-calibrate`, `aivv-fix`, `aivv-view` and `methodology`. Then
+   start a new session, open a project and run `/aivv`.
 
    ```bash
-   hermes -p default config set skills.template_vars true
-   hermes -p default config set skills.external_dirs '["/absolute/path/to/AIVV/plugin/skills"]'
+   hermes skills list --source local --enabled-only
    ```
 
-3. Check that each command finds its files:
+With several profiles, add `-p <profile>` to both `hermes` commands. If AIVV's old plugin for Hermes is
+still there, turn it off: `hermes plugins disable aivv`.
 
-   ```bash
-   AIVV_PLUGIN="/absolute/path/to/AIVV/plugin"
-   for skill in aivv aivv-fix aivv-view aivv-calibrate; do
-     node "$AIVV_PLUGIN/.aivv/runtime-root.mjs" --preflight "$skill" "$AIVV_PLUGIN/skills/$skill" || break
-   done
-   ```
+**Update:** run `git pull` in the clone, then start a new session. **Remove:** delete the path from
+the settings.
 
-4. Start a new Hermes session or run `/reload-skills`. This command should then list five AIVV skills as external and enabled:
+Hermes uses the clone itself, not a copy, and can change it. `skills.write_approval` covers only its
+own skill editor. If you want to be sure, make the clone read-only for Hermes.
 
-   ```bash
-   hermes -p default skills list --source local --enabled-only
-   ```
+## Files and Commands
 
-If an older AIVV plugin for Hermes is still active, disable it now: `hermes -p default plugins disable aivv`.
+- Hermes replaces `${HERMES_SKILL_DIR}` by the folder of the skill, but only in a `SKILL.md` and only
+  while `skills.template_vars` is on, as it is by default. It is no shell variable. If you still see it
+  with the dollar sign, stop with `AIVV_INSTALLATION_INCOMPLETE`.
+- `skill_view` opens the pages in the folder of one skill. It refuses paths with `..`, so open AIVV's
+  other pages with `read_file` and their full path.
+- `terminal` keeps the folder and exported variables from one command to the next, but no plain shell
+  variables. So put the line that the first step of a run printed (`AIVV_ROOT=…`) in front of
+  every command.
+- A skill of the same name in the project or in `~/.hermes/skills` hides the one of AIVV.
+- `/methodology` shows up as a command, but it is only a support page of `/aivv`.
 
-To update, run `git pull` in the clone and start a new session. To remove AIVV, take its path out of `skills.external_dirs`.
+## Other Agents
 
-Hermes uses the clone itself, not a copy, so it can change AIVV's files if it may write there. `skills.write_approval` covers only Hermes's own skill editor. Make the clone read-only for Hermes if you need protection.
+Start them with `delegate_task`. Give the text of AIVV's pages as `goal`, and add this
+sentence, because Hermes asks every agent for a short summary:
+
+```text
+Your final answer must be exactly what this task asks for, not a summary.
+```
+
+- They do not see the conversation. Newer versions give them the instruction files of the project, such
+  as `AGENTS.md`.
+- Several work at the same time in one call with `tasks`: three in 0.19.0, more in newer versions.
+- Do not wait or ask. End your turn: the answer comes back as a new message. If that message says
+  `[SUMMARY TRUNCATED]`, it names a file with the whole answer. Use that file.
+- Newer versions can ask an agent again with `action: "continue"`. In 0.19.0, an agent that has answered
+  is gone.
+- They have tools that write. Only their instructions forbid it. AIVV compares the project before and
+  after a review and reports what changed. Never tell the user that a reviewer could not have
+  changed anything.
+
+## Progress and Questions
+
+`todo_list` (`todo` in 0.19.0) with `merge: true` changes the steps that you name and keeps the others.
+Follow [session-continuity.md](../session-continuity.md). `clarify` asks the user a question with up
+to four choices.
+
+## What Is Not Available or Not Known
+
+The names are explained in [runtime-contract.md](../runtime-contract.md#what-a-host-can-do). The others are `available`.
+
+| Name | Status | Why |
+|---|---|---|
+| `can_enforce_readonly` | `unsupported` | See [Other Agents](#other-agents). |
+| `can_invoke_peer_skill` | `unverified` | `skill_view` can load `aivv-fix`, and you could go on with it yourself. Until somebody has tried that, let the user start `/aivv-fix`. |
+| `can_emit_runtime_probe_scaffolds`, `can_ingest_runtime_results`, `can_invoke_playwright_mcp`, `can_persist_screenshot_artifacts`, `can_receive_remediation_request` | `unverified` | Nobody has tried them. |
+
+## What Was Tested
+
+**Hermes Agent 0.19.0 on Linux, with this version of AIVV.** The program was the real one, but a script answered in place
+of the model. The setup above, how skills and pages are opened, what another agent gets to see, the
+task list, and saving a review work as this page says. What it says about newer versions comes from
+their documentation.
+
+Not tested: a review or fix with a real model, and Hermes on macOS and Windows.

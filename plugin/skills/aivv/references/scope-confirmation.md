@@ -20,7 +20,7 @@ Show it before anything is sent.
 Write the open question and the real choices into the chat, then ask one short question
 with those choices and room for another answer. Use the question tool of the host if there
 is one. For how it shows text, see
-[Codex](../../../.aivv/platform-adapters/codex.md#native-question-formatting) or your
+[Codex](../../../.aivv/platform-adapters/codex.md#questions) or your
 host's adapter page. Unless you know better, use plain lines and no tables.
 
 - Offer only subjects that you can see in the conversation or the files. Do not make up

@@ -1,69 +1,23 @@
-# Anthropic Platform Adapter
+# Anthropic
 
-> Provider adapter: this document describes provider/backend behavior (model dispatch via `dispatch.mjs` subprocess), not host execution capabilities. Host capabilities are owned by the active host adapter (`claude-code.md` / `codex.md`).
-**Status:** Implemented in `tools/dispatch.mjs`
-**Probe command:** use the `AIVV_ROOT` pinned and preflighted at the current AIVV invocation's start, then run `node "$AIVV_ROOT/tools/dispatch.mjs" --probe --provider anthropic --provider-egress-consent`
+[Every provider](README.md#what-is-the-same-for-every-provider) has the common rules. Inside a Claude
+Code session, `dispatch.mjs` does not start `claude`; see
+[Claude Code](claude-code.md#reviewers-of-other-providers).
 
-## Auth strategy (`--auth-mode auto`, the default)
-
-`dispatch.mjs` is a standalone Node subprocess. In `auto` mode, it tries the `claude` CLI first — which reuses the existing Claude Code OAuth session. No API key is required if `claude` is in PATH and you are already logged in.
-
-**Resolution order (auto mode):**
-
-| Priority | Method | Setup | Notes |
-|---|---|---|---|
-| 1 | **`claude` CLI subprocess** | Already logged in via Claude Code | **NOT used inside Claude Code sessions** (CLAUDECODE=1) — use the Agent tool path instead (see Multi-model provider dispatch in `claude-code.md`). |
-| 2 | **`ANTHROPIC_API_KEY` env var** | `export ANTHROPIC_API_KEY=sk-ant-...` (get at [console.anthropic.com](https://console.anthropic.com/)) | REST Messages API; `dispatch.mjs` appends the JSON output contract to the prompt. |
-
-**No auth found:** exits with code 3 and prints guidance.
-
-Force API key only: `--auth-mode api_key`. Force the CLI login only: `--auth-mode cli`, which never falls back to the API key.
-
-To set this once, see `provider_auth_modes` in [Settings](../configuration.md#reviewers-of-other-providers).
-
-## Capability matrix
-
-| Capability | Status | Notes |
-|---|---|---|
-| `can_spawn_cold_agents` | Available via dispatch.mjs subprocess | Provider subprocesses are not host cold agents; host dispatch isolation is owned by the active host adapter. |
-| `can_structured_output` | Available — CLI: `--system-prompt` schema instruction + extraction; API: prompt-instructed JSON, parsed and validated | `--json-schema` is NOT used: empirically found to suppress stdout when combined with `--print --output-format text` |
-| `can_parallel_dispatch` | Available — run N dispatch.mjs subprocesses | Practical max 3 |
-| `can_enforce_readonly` | Enforced — `--tools ""` in CLI path; pure HTTP client in API path | Provider path has no host tools; host read-only enforcement remains a host-adapter capability. |
-
-## CLI subprocess invocation
-
-> **Claude Code note:** The CLI subprocess path is NOT used when running inside a Claude Code session (`CLAUDECODE=1`). Use the `Agent` tool with `subagent_type: aivv:reviewer` instead — see `claude-code.md` "Multi-model provider dispatch" section. The CLI path below applies to Codex and other non-Claude-Code hosts.
+**Program:** `claude`, signed in with `claude auth login`.
 
 ```bash
-# Run by dispatch.mjs in a new, empty folder, with the prompt on stdin:
-claude --print --output-format text --system-prompt "$reviewer_and_json_instruction" \
-  --tools "" --no-session-persistence --model "$model"
+claude --print --output-format text --system-prompt "$role_and_form_of_the_answer" \
+  --tools "" --no-session-persistence --model "$model" < prompt
 ```
 
 - `--tools ""`: no tools at all, so the reviewer only writes text.
-- `--system-prompt`: replaces the coding-agent instructions with the reviewer role and the JSON output contract. `--json-schema` is not used: with `--print --output-format text` it was found to suppress stdout.
-- The empty folder keeps the project's `CLAUDE.md` out of an independent review.
+- `--system-prompt`: replaces the instructions for a coding agent.
+- `--json-schema` is not used: with `--print --output-format text`, `claude` printed nothing.
+- The empty folder keeps the project's `CLAUDE.md` out of the review.
 
 Checked offline on 2026-12-28 with Claude Code 2.1.358.
 
-**Output parsing:** parse the reply as JSON, or find the findings object inside surrounding prose or code fences. A reply that parses but fails validation is retried once with the validation error; a reply with no JSON object is a `parse` failure.
-
-## API endpoint (API key path)
-
-`https://api.anthropic.com/v1/messages`
-
-**Auth header:** `x-api-key: $ANTHROPIC_API_KEY`
-
-## Structured output — API path
-
-The request sends only `model`, `max_tokens` (16,000), and the prompt as a user message; there is no tool forcing or schema parameter. `dispatch.mjs` appends the JSON output contract to the prompt.
-
-**Response extraction:** the first `text` content block is parsed and validated like every other provider response. Adherence is instruction-based, not structurally enforced. A reply cut off at `max_tokens` is reported as cut off.
-
-## Error handling (API path)
-
-| HTTP status | Action |
-|---|---|
-| 429 | Retry with exponential backoff and jitter (3× max, base=500ms, cap=60s) |
-| 401/403 | Fail-fast, exit code 2 |
-| ≥500 | Retry |
+**API:** `POST https://api.anthropic.com/v1/messages`, with `ANTHROPIC_API_KEY` in the header
+`x-api-key`. Keys are at [platform.claude.com](https://platform.claude.com/). The request holds the
+model, `max_tokens` (16,000) and the prompt. The first `text` block is the answer.

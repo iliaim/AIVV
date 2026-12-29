@@ -268,6 +268,8 @@ export function readStorageContext(file, options = {}) {
 const hasMetadata = (file) => Boolean(fs.lstatSync(file, { throwIfNoEntry: false })?.size);
 export function validateStorage(context, options = {}) {
   validateObservedIdentity(context.identity, options);
+  // Where the system refuses to show the store there is nothing to check, and every use of it fails.
+  try { fs.accessSync(context.target_dir); } catch ({ code }) { if (code !== 'ENOENT') return context; }
   for (const item of [context.target_dir, context.state_dir, context.calibration_dir]) validateContainedPath(item, context.root);
   if (hasMetadata(context.metadata_path)) {
     validateContainedPath(context.metadata_path, context.root);
@@ -277,11 +279,25 @@ export function validateStorage(context, options = {}) {
   }
   return context;
 }
+/** Fails where AIVV cannot write to one of its folders. A sandbox may then also hide the folder, so
+ * "nothing is saved here" would be a guess. */
+export function requireWritable(folder, root) {
+  for (let nearest = folder; ; nearest = path.dirname(nearest)) {
+    try { fs.accessSync(nearest, fs.constants.W_OK); return; }
+    catch ({ code }) {
+      if (code !== 'ENOENT' || nearest === path.dirname(nearest)) {
+        fail('STORAGE_NOT_WRITABLE', `AIVV cannot write to ${root} (${code}). A sandbox may block or hide this folder. Approve this command outside the sandbox, or let the sandbox use AIVV's folders: https://github.com/iliaim/AIVV/blob/main/INSTALL.md#when-a-sandbox-blocks-aivv`);
+      }
+    }
+  }
+}
 export function ensureReportCache(context) {
+  requireWritable(context.reports_dir, context.cache_root);
   if (context.cache_root.startsWith(`${context.root}${path.sep}`)) validateContainedPath(context.cache_root, context.root);
   ensurePrivateDirectory(context.reports_dir, context.cache_root); return context;
 }
 export function ensureStorage(context) {
+  requireWritable(context.target_dir, context.root);
   validateStorage(context);
   ensurePrivateDirectory(context.state_dir, context.root);
   ensurePrivateDirectory(context.calibration_dir, context.root);
@@ -357,6 +373,7 @@ export async function withStorageLock(context, fn, { allowPendingImport = false,
  * Callback must synchronously read all data it returns; do not return a Promise.
  */
 export function withExistingStorageReadLock(context, fn) {
+  requireWritable(context.target_dir, context.root ?? context.target_dir); // Reading takes a lock.
   validateContainedPath(context.target_dir, context.root ?? context.target_dir);
   if (!fs.existsSync(context.target_dir)) return undefined;
   const metadata = path.join(context.target_dir, 'target.json');

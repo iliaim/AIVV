@@ -1,173 +1,89 @@
-# Platform Adapter: Claude Code
+# Claude Code
 
-**Platform:** Anthropic Claude Code CLI
-**Status:** Active
-**Runtime contract:** [.aivv/runtime-contract.md](../runtime-contract.md)
-**Shell requirement:** Unix-like shell (bash, zsh, WSL). On Windows, Claude Code has a `Bash` tool only if Git for Windows is installed.
-**Runtime dependencies:**
-- **Required:** `git` and `node` 22 or later. Resolve the installed runtime through [runtime-root.md](../runtime-root.md), then invoke its `tools/storage-paths.mjs` helper for the bound target’s external state/calibration paths. Use the shared storage read/write commands for active records; host-native file tools inspect source and explicit historical inputs. Python is not required.
-- **Viewer:** `/aivv-view` and the HTML reports need Bash and `jq` 1.6 or later (`brew install jq`, `apt install jq`, `winget install jqlang.jq`).
-- **Action Inbox:** uses the same required Node runtime for its short-lived loopback server and exclusive claim helper; opening the Inbox remains optional.
+What is special about AIVV on Claude Code.
 
-This document maps AIVV's shared workflow concepts to Claude Code's concrete tool names, subagent-dispatch syntax, and packaging. Codex has its own adapter in `codex.md`; other hosts should get a separate adapter rather than changing the shared workflow contract.
+**Needs:** Git and Node.js 22 or later. The viewer and parts of `/aivv-fix` also need Bash and
+`jq` 1.6 or later (`brew install jq`, `apt install jq`, `winget install jqlang.jq`). On Windows,
+Claude Code has a `Bash` tool only if Git for Windows is installed.
 
----
-
-## Tool name mapping
-
-AIVV workflows refer to abstract actions; Claude Code implements them via these tools.
-
-| Abstract action in AIVV prose | Claude Code tool |
-|---|---|
-| Read a file | `Read` |
-| Modify an existing file | `Edit` |
-| Create a new file | `Write` |
-| Run a shell command | `Bash` |
-| Search file contents by pattern | `Grep`, or `grep` in `Bash` where Claude Code has no such tool (macOS, Linux and WSL) |
-| Find files by glob | `Glob`, or `find` in `Bash` where Claude Code has no such tool |
-| Track task progress during a workflow | Whichever progress tool the session exposes: the Task tools (`TaskCreate`, `TaskUpdate`, `TaskList`, `TaskGet`) create or update one item at a time; `TodoWrite`, where enabled, sends the whole list each call; the desktop app's plan tool sends the whole list, caps its length, and allows one in-progress item. Follow `.aivv/session-continuity.md`. |
-| Spawn a subagent | `Agent` (or `Task` — alias depending on Claude Code version) |
-| Browse the web | `WebFetch`, `WebSearch` |
-| Load a skill in-session | `Skill` |
-
-Some existing skills still contain host-specific tool references. Keep those references explicitly labeled, and migrate them into the active adapter when touching that workflow. New shared workflow instructions should use abstract operations from the runtime contract.
-
----
-
-## Read-only enforcement
-
-AIVV reviewer and investigator agents are intended to be read-only outside explicit fix/execution phases.
-
-**Bash pattern allowlists are not sufficient enforcement by themselves.** Empirically verified 2026-10-30 (Claude Code v2.1.309): a probe agent with `tools: Bash(git log:*)` successfully ran `pwd` when permission checks were bypassed. `tools:` also blocked the investigator's `Write` tool in the same version. The AIVV plugin now adds a bundled `PreToolUse` hook for both read-only agents. It reads each command as the shell will and accepts one simple command from the agent's read-only allowlist.
-
-Read-only enforcement in Claude Code comes from:
-- The plugin's `PreToolUse` Bash guard and the declared tool surfaces.
-- Agent body prose explicitly forbidding writes.
-- Claude Code's interactive permission system as defense in depth.
-- The orchestrator's workspace snapshot guard.
-
-The agent files list the exact commands that pass. Git commands need fixed opening flags so that
-repository configuration cannot start a pager, file-system monitor, external diff or text
-converter. DNS clients such as `dig` are rejected because caller-controlled queries can transmit
-inspected data.
-
-**The guard is not a sandbox.** Two limits matter:
-
-- Git has no switch for some programs a repository can configure: filters, signature checks,
-  submodule diffs and a post-index-change hook. The top of `tools/investigator-bash-guard.mjs`
-  lists them. Review a checkout you do not trust in a container or virtual machine.
-- The hook runs with `node`. If Claude Code cannot find `node`, the hook fails and Claude Code
-  runs the command unchecked.
-
----
-
-## Multi-model provider dispatch (Case D — `multi_model_enabled: true`)
-
-[multi-model-dispatch.md](../../skills/aivv/references/multi-model-dispatch.md) has the steps. On Claude Code, a reviewer from Anthropic is a normal separate reviewer, started with the **Agent tool** instead of a `dispatch.mjs` subprocess. This is a platform-specific adaptation — on Codex/other hosts, every provider goes through `aivv-prompt-bundle.mjs`, which packs the prompt and calls `dispatch.mjs`.
-
-**Why Agent tool for Anthropic on Claude Code:**
-Spawning `claude --print` as a Node.js subprocess from within an active Claude Code session is unreliable. The subprocess inherits `CLAUDECODE=1` and `CLAUDE_CODE_SESSION_ID` and can interact pathologically with the parent session (manifesting as ~285s hangs or wrong-schema output). The Agent tool bypasses this by using Claude Code's native in-process subagent dispatch — the same path Cases A/B/C already use successfully.
-
-**Gemini + OpenAI on Claude Code:**
-Use the `AIVV_ROOT` pinned and preflighted at the current AIVV invocation's start, then run `node "$AIVV_ROOT/tools/aivv-prompt-bundle.mjs"` (which packs the prompt and calls `dispatch.mjs`) via Bash background jobs, as in [multi-model-dispatch.md](../../skills/aivv/references/multi-model-dispatch.md). No session conflict — Google CLI subprocesses (`agy` or legacy `gemini`) and `codex` are unrelated binaries.
-
-**Probe behavior on Claude Code:**
-`dispatch.mjs --probe --provider anthropic --provider-egress-consent` exits 0 with a "native Agent tool path available" message when `CLAUDECODE=1`. This correctly signals availability without triggering the CLI-subprocess path. A machine-parseable JSON line is also written to stderr: `{"aivv_capability":"anthropic","dispatch_path":"agent-tool","reason":"claude-code-session-detected"}`.
-
-**Session detection (`isInsideClaudeCodeSession`):**
-The guard checks `CLAUDECODE` or `CLAUDE_CODE_SESSION_ID` env vars. Known edge cases where the guard may fire incorrectly:
-- Shell sessions that inherited `CLAUDECODE` from a previously-exited Claude Code process (env vars persist in shell rc-sourced contexts)
-- CI environments where `CLAUDECODE=1` is set for unrelated reasons
-- Future Claude Code versions that rename these env vars
-
-**Override:** set `AIVV_FORCE_CLI_DISPATCH=1` to bypass the CLAUDECODE guard and use the CLI subprocess path. Useful for debugging, testing the CLI path from outside Claude Code, or working around false-positive detection.
-
----
-
-## Subagent dispatch
-
-AIVV spawns subagents for independent review, investigation, and verification. Claude Code's `Agent`/`Task` tool handles this.
-
-**Plugin-namespaced subagent references:**
-
-| Abstract agent role | Claude Code `subagent_type:` |
-|---|---|
-| Review agent (for `/aivv` with any `--reviewers=N` and any `--lens=X`) | `aivv:reviewer` |
-| Investigator (for `/aivv-fix` Step 3) | `aivv:investigator` |
-
-**Dispatch semantics:**
-- Parallel spawning: up to 3 subagents launched in a single message with multiple tool calls
-- Sequential spawning: one at a time for CRITICAL findings (full attention)
-- Cold spawn (per methodology.md invariant): subagent receives no conversation history from the parent
-
-**Empirical verification of namespacing syntax**: Confirmed 2026-04-21 via `claude -p` subprocess dispatch in a fresh session. `subagent_type: aivv-test:hello` resolved; bare `hello` failed with "Agent type not found"; slash form `aivv-test/hello` was rejected.
-
----
-
-## Preloaded skills (agent frontmatter)
-
-Agent definitions declare preloaded methodology via `skills:` frontmatter. Plugin-namespaced references:
-
-| Agent | Preloaded skills (`skills:` frontmatter values) |
-|---|---|
-| `aivv:reviewer` | `aivv:methodology` (merged — includes review methodology + project-context discovery) |
-| `aivv:investigator` | (none — the agent reads `.aivv/prompts/investigator-role.md`) |
-
-Empirically confirmed 2026-04-21 via subprocess dispatch — a test agent with `skills: - aivv-test:test-methodology` in its frontmatter correctly accessed the plugin's bundled skill content.
-
----
-
-## Packaging and installation
+## Installation
 
 [INSTALL.md](https://github.com/iliaim/AIVV/blob/main/INSTALL.md#claude-code) has the commands to install, update and remove AIVV.
 
-- **Manifests:** `plugin/.claude-plugin/plugin.json` describes the plugin. `.claude-plugin/marketplace.json` at the repository root lists it and holds its version. Do not add a `version` to `plugin.json`: Claude Code would use that one and ignore the version in the marketplace.
-- **Names:** the skills load as `aivv:aivv`, `aivv:aivv-fix`, `aivv:aivv-calibrate`, `aivv:aivv-view` and `aivv:methodology`, and the agents as `aivv:reviewer` and `aivv:investigator`.
-- **Validation:** run `claude plugin validate --profile directory plugin` from the repository root.
-
----
-
-## Slash commands
-
-AIVV skills expose slash commands via SKILL.md frontmatter's `description:` field. Claude Code auto-triggers skills based on description matching; users can also invoke explicitly.
-
-| AIVV skill | Slash command (user-invocable) |
+| Command | Skill |
 |---|---|
-| `aivv` | `/aivv` (supports `--reviewers=N` or bare-integer shorthand; `--lens=general` default, with `--lens=code` and other specialist lenses available) |
-| `aivv-fix` | `/aivv-fix` |
-| `methodology` | (not user-invocable — preload only; merged review methodology + project-context) |
+| `/aivv` | `aivv:aivv` |
+| `/aivv-fix` | `aivv:aivv-fix` |
+| `/aivv-view` | `aivv:aivv-view` |
+| `/aivv-calibrate` | `aivv:aivv-calibrate` |
+| none, it is loaded into the reviewer | `aivv:methodology` |
 
-Lenses are defined by files in `.aivv/lenses/<name>.md`; [the lens catalog](../lenses/README.md) lists the shipped choices. `general` is the default for intent-driven review across artifact types; specialist lenses remain selectable. B3 runtime evidence is externalized by default through generated Playwright probe scaffolds plus user-run JSON ingest; host browser drivers are optional gated adapters.
+`plugin/.claude-plugin/plugin.json` describes the plugin. `.claude-plugin/marketplace.json` at the
+root of the repository lists it and holds its version. Do not add a `version` to
+`plugin.json`: Claude Code would use that one and ignore the version in the marketplace.
+`claude plugin validate plugin` checks the first file, and
+`claude plugin validate .claude-plugin/marketplace.json` the second.
 
----
+## Other Agents
 
-## MCP integrations
+Start them with the `Agent` tool (`Task` in older versions):
 
-AIVV itself has no MCP dependencies. Runtime evidence does not require Playwright MCP: AIVV can emit probe scaffolds and ingest user-run Playwright JSON. Playwright MCP or Chrome DevTools MCP may be declared by a future host adapter for read-only enrichment, but they are not required for the default B3 path.
+| Role | `subagent_type` |
+|---|---|
+| Reviewer, for every lens and any number of reviewers | `aivv:reviewer` |
+| Investigator for `/aivv-fix` | `aivv:investigator` |
 
-When an AIVV skill declares an MCP dependency, the dependency is on the MCP server itself — not on the user having a specific plugin installed. Users install the MCP server separately; AIVV gracefully degrades with a clear error if the MCP is absent.
+Without `aivv:` in front, Claude Code does not find them. They do not see the conversation.
+Claude Code does give them the `CLAUDE.md` files of the project and of the user, and the state
+of the Git repository when they start. To go from `/aivv` to `/aivv-fix`, use the `Skill` tool.
 
----
+## Progress
 
-## Session persistence and host access
+Use the progress tool that the session has. `TaskCreate` and `TaskUpdate` change one item at a
+time. `TodoWrite` and the plan tool of the desktop app send the whole list each time, and the
+plan tool limits its length and allows one item in progress. Follow
+[session-continuity.md](../session-continuity.md).
 
-Resolve storage using the installed `tools/storage-paths.mjs` helper after using the `AIVV_ROOT` pinned and preflighted at invocation start; do not construct paths from the consuming CWD. The helper selects a per-target-instance directory under the user’s platform state root, with report cache separate from durable history. See [runtime-contract.md](../runtime-contract.md) for the shared storage contract and [state-maintenance.md](../state-maintenance.md) for explicit legacy import.
+## Read-Only Agents
 
-Legacy `.aivv/state/`, `.aivv/calibration/` and `.claude/sessions/` history stays readable and unchanged. Ordinary invocations do not create or update these consuming-project directories. Existing tracked history remains intact; new generated history is personal. Explicit configuration, report output and runtime-probe artifacts retain their documented project-output behavior. Provider trust remains installation-owned.
+Reviewers and investigators are told to change nothing, and three things back that up:
 
-**Permissions are host-dependent.** External state writes and helper shell commands may require Claude Code permission approval or sandbox access. Do not infer permission-free behavior from an unrestricted shell test, a bypass-permissions session, or the old project-directory allowlist. If access is denied, report the resolved path and denied operation; grant narrowly scoped access through the host’s supported permission UI/settings and retry. Do not fall back to project, plugin or temporary storage. Read-only queries must not initialize a store merely to test write access.
+- They have no `Edit` and no `Write` tool.
+- A hook of the plugin (`PreToolUse`) reads each `Bash` command as the shell will, and lets only
+  one simple command from a short list pass. The agent files name the commands. Git needs fixed
+  opening flags, so that the settings of a repository cannot start another program. `dig` and
+  similar programs are refused, because a query can carry data out.
+- AIVV compares the project before and after a review and reports what changed.
 
-The author-side packaging fixture installs a disposable Codex fixture and invokes shipped helpers directly from outside a consuming project. This proves packaging/helper discovery in that shell, not Claude Code’s interactive sandbox or permission prompts. An end-to-end Claude Code probe must record its actual permission mode and access outcome separately.
+The list of tools in an agent file is not enough on its own: in a test with Claude Code
+2.1.309, an agent with `tools: Bash(git log:*)` could run `pwd` when permission checks were off.
 
----
+**The hook is not a sandbox.** It has two limits:
 
-## Assumptions specific to Claude Code (cross-agent portability flags)
+- Git has no switch for some programs that a repository can configure: filters, signature
+  checks, diffs of submodules and a hook that runs after a change of the index. The top of
+  `tools/investigator-bash-guard.mjs` lists them. Review a checkout that you do not trust in a
+  container or a virtual machine.
+- The hook runs with `node`. If Claude Code cannot find `node`, the hook fails and Claude Code
+  runs the command unchecked.
 
-When adding another host adapter, re-verify each of these against the target platform:
+## Reviewers of Other Providers
 
-1. **Plugin-agent namespacing as `<plugin>:<agent>`** — Claude Code convention (empirically verified via throwaway test plugin). Other platforms may use different separators (slash, dot) or no namespacing.
-2. **Subagent `Agent` / `Task` tool with `subagent_type:` parameter** — Claude Code-specific. Other platforms have different parallel/subagent patterns (or none).
-3. **Skill auto-triggering via `description:` field** — Claude Code convention. Other platforms may require explicit invocation or different trigger syntax.
-4. **`Skill` tool for in-session skill invocation** — Claude Code-specific. Other platforms may auto-load all installed skills or require a different invocation.
-5. **`.claude-plugin/plugin.json` manifest** — Claude Code-only. Other platforms have their own manifest formats and locations.
-6. **User-scope permission model** (`~/.claude/settings.json` allowlists) — Claude Code-specific. Other platforms have different permission/sandbox models.
+[multi-model-dispatch.md](../../skills/aivv/references/multi-model-dispatch.md) has the steps. On
+Claude Code, a reviewer from Anthropic is a normal separate reviewer, started with the `Agent`
+tool. `claude --print` inside a Claude Code session is not reliable: it can hang for minutes or
+answer in the wrong form. So `dispatch.mjs` refuses it there, and `--probe` says that the `Agent`
+tool is available.
+
+`dispatch.mjs` takes `CLAUDECODE` or `CLAUDE_CODE_SESSION_ID` in the environment as the sign of a
+session. If they are left over from another program, set `AIVV_FORCE_CLI_DISPATCH=1`.
+
+## Records and Permissions
+
+AIVV's records are [outside the project](../target-resolution.md), so saving them and running
+AIVV's programs may need the user's permission. If something is denied, say what it was and for
+which folder, so that the user can allow it in Claude Code's settings. Do not save the records
+anywhere else.
+
+If the user has turned on [Claude Code's sandbox](https://code.claude.com/docs/en/sandboxing), AIVV says `STORAGE_NOT_WRITABLE` when it wants to use its
+folders. The user can [open them once](https://github.com/iliaim/AIVV/blob/main/INSTALL.md#when-a-sandbox-blocks-aivv). This was tested with Claude Code 2.1.358 on Linux.

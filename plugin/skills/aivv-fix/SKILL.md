@@ -87,11 +87,10 @@ printf 'AIVV_ROOT=%q; D=%q; P=%q\n' "$AIVV_ROOT" "$D" "$P"
   do about a message that begins with `STORAGE_`, here or later, is in
   [target-resolution.md](../../.aivv/target-resolution.md#messages), unless the page with the command
   says it.
-- Where the block does not fit, such as in PowerShell, set `SKILL_BASE_DIR` to the folder of this
-  file and use the one under **Helper resolution** in
-  [runtime-root.md](../../.aivv/runtime-root.md#helper-resolution) with the profile `aivv-fix`
-  (`--preflight aivv-fix`). In a standalone installation, that page is `.aivv/runtime-root.md` in
-  this folder.
+- Where the block does not fit, such as in PowerShell, find `AIVV_ROOT` with the commands in
+  [runtime-root.md](../../.aivv/runtime-root.md#find-the-folder) and the profile `aivv-fix`, and do the
+  rest of the block with your own commands. In a standalone installation, that page is
+  `.aivv/runtime-root.md` in this folder.
 - Read every page that this one names in the folder `AIVV_ROOT/skills/aivv-fix/` or
   `AIVV_ROOT/.aivv/`. If one is missing, stop with `AIVV_INSTALLATION_INCOMPLETE`.
 - The block prints the settings of the project and of the user. An option in the request

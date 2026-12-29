@@ -49,7 +49,7 @@ test('fix native and standalone read contract uses only the preflighted runtime 
       encoding: 'utf8',
       env: {
         ...process.env,
-        AIVV_ROOT: '', CLAUDE_PLUGIN_ROOT: '', PLUGIN_ROOT: '', AIVV_RUNTIME_ROOT_HELPER: '',
+        AIVV_ROOT: '', CLAUDE_PLUGIN_ROOT: '', PLUGIN_ROOT: '',
         SKILL_BASE_DIR: '', CODEX_HOME: '',
       },
     });
@@ -91,9 +91,9 @@ test('prepare review decisions before publishing; clean up and preserve handoff 
   assert.match(workflow, /Do not open the viewer or chain to fix on a lock-cleanup warning/);
   const handoff = readReview('auto-chain-handoff.md');
   assert.match(handoff, /no fix handoff requested, record\n`required: false`/);
-  const manual = handoff.split('<!-- ANTIGRAVITY-SPECIFIC -->')[1].split('## Stale-Cache Canary')[0];
-  for (const flag of ['--target', '--dry-run', '--root-review-id', '--outer-cycle']) assert.ok(manual.includes(flag));
-  assert.match(manual, /withhold\nthe command/);
+  const command = handoff.split('## Durable Handoff')[1].split('## Stale-Cache Canary')[0];
+  for (const flag of ['--review-id', '--target', '--dry-run', '--root-review-id', '--outer-cycle']) assert.ok(command.includes(flag), flag);
+  assert.match(command, /Permission to change files is never handed over/);
   const solo = readReview('review-dispatch-lifecycle.md').split('## Case A: N = 1')[1].split('## Case B')[0];
   assertOrdered(solo, ['Set `output_consumed:true` when the result is integrated', 'publication attempt, including on halt']);
 });

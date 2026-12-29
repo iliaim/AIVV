@@ -166,8 +166,6 @@ const PREFLIGHT_FILES = {
   ],
   "aivv-view": [
     "skills/aivv-view/SKILL.md",
-    ".aivv/platform-adapters/antigravity.md",
-    ".aivv/platform-adapters/hermes-agent.md",
     ".aivv/runtime-root.md",
     ".aivv/runtime-contract.md",
     ".aivv/target-resolution.md",
@@ -209,8 +207,6 @@ const PREFLIGHT_FILES = {
   ],
   "aivv-calibrate": [
     "skills/aivv-calibrate/SKILL.md",
-    ".aivv/platform-adapters/antigravity.md",
-    ".aivv/platform-adapters/hermes-agent.md",
     "skills/aivv/SKILL.md",
     "skills/aivv-fix/SKILL.md",
     ".aivv/runtime-root.md",
@@ -288,11 +284,6 @@ function resolveRuntimeRoot(skillDir) {
 
   const pluginRoot = namedPluginRoot("CLAUDE_PLUGIN_ROOT") || namedPluginRoot("PLUGIN_ROOT");
   if (pluginRoot) return pluginRoot;
-
-  const resolverOverride = process.env.AIVV_RUNTIME_ROOT_HELPER?.trim();
-  if (resolverOverride) {
-    return resolveStandaloneSkillRoot(contractRoot) || contractRoot;
-  }
 
   const skillRoot = canonicalSkillDir(skillDir);
   const standaloneRoot = resolveStandaloneSkillRoot(skillRoot);

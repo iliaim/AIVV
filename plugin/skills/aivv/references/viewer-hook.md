@@ -20,12 +20,4 @@ bash "$AIVV_ROOT/skills/aivv-view/scripts/view.sh" --storage-context "$storage_c
   not open anything.
 - If the command fails, say `AIVV HTML viewer skipped:` and why. The review stays saved.
 
-### Manual viewer command
-
 To open the report later: `/aivv-view <id> --html`.
-
-On Antigravity, apply the
-[fresh-session command gate](../../../.aivv/platform-adapters/antigravity.md#fresh-session-command-gate)
-before you print such a command for the user. That this run can open the review does not
-prove that a new session can. If the gate fails, withhold the command;
-show the saved review ID and blocker, plus the report path if one already exists.

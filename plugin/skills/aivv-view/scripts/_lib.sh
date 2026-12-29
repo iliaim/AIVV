@@ -2,48 +2,17 @@
 AIVV_VIEWER_VERSION="0.2.0"
 
 aivv_view_runtime_root() {
-  local script_dir="${1:-}"
-  local skill_dir="${2:-}"
-  local runtime_root_helper=""
-
-  if [ -z "$script_dir" ]; then
-    echo "aivv-view: runtime-root resolution requires the script directory." >&2
-    return 64
-  fi
-  if [ -z "$skill_dir" ]; then
-    skill_dir="$script_dir/.."
-  fi
-  # Use the real path: node resolves "../.." without following a linked
-  # skills folder, so a symlinked skill would miss its own installation.
-  skill_dir="$(cd -P "$skill_dir" 2>/dev/null && pwd)" || return 1
-
-  # Other tools set these names too. A folder without this resolver is not AIVV's, and the resolver
-  # must not read its name either.
-  [ -f "${CLAUDE_PLUGIN_ROOT:-}/.aivv/runtime-root.mjs" ] || unset CLAUDE_PLUGIN_ROOT
-  [ -f "${PLUGIN_ROOT:-}/.aivv/runtime-root.mjs" ] || unset PLUGIN_ROOT
-
-  local codex_home="${CODEX_HOME:-${HOME:-}/.codex}"
-  if [ -n "${AIVV_ROOT:-}" ]; then
-    runtime_root_helper="$AIVV_ROOT/.aivv/runtime-root.mjs"
-  elif [ -n "${CLAUDE_PLUGIN_ROOT:-}" ]; then
-    runtime_root_helper="$CLAUDE_PLUGIN_ROOT/.aivv/runtime-root.mjs"
-  elif [ -n "${PLUGIN_ROOT:-}" ]; then
-    runtime_root_helper="$PLUGIN_ROOT/.aivv/runtime-root.mjs"
-  elif [ -n "${AIVV_RUNTIME_ROOT_HELPER:-}" ]; then
-    runtime_root_helper="$AIVV_RUNTIME_ROOT_HELPER"
-  elif [ -f "$skill_dir/../../plugin.json" ]; then
-    runtime_root_helper="$skill_dir/../../.aivv/runtime-root.mjs"
-  elif [ -d "$skill_dir/.aivv" ]; then
-    runtime_root_helper="$skill_dir/.aivv/runtime-root.mjs"
-  else
-    runtime_root_helper="$codex_home/aivv-runtime/.aivv/runtime-root.mjs"
-  fi
-
-  if [ ! -f "$runtime_root_helper" ]; then
-    echo "[AIVV] AIVV_INSTALLATION_INCOMPLETE: runtime-root resolver not found in the selected installation. Repair or reinstall this AIVV installation, restart the host, and retry in a new invocation." >&2
-    return 3
-  fi
-  node "$runtime_root_helper" --preflight aivv-view "$skill_dir"
+  local skill_dir folder
+  # The real path: a skill in a linked folder belongs to the installation that the link leads to.
+  skill_dir="$(cd -P "$1/.." 2>/dev/null && pwd)" || return 1
+  for folder in "$skill_dir/.aivv" "$skill_dir/../../.aivv" "$skill_dir/../../aivv-runtime/.aivv"; do
+    if [ -f "$folder/runtime-root.mjs" ]; then
+      node "$folder/runtime-root.mjs" --preflight aivv-view "$skill_dir"
+      return
+    fi
+  done
+  echo "[AIVV] AIVV_INSTALLATION_INCOMPLETE: runtime-root.mjs is missing. Install AIVV again, restart the program and try once more." >&2
+  return 3
 }
 
 require_jq() {

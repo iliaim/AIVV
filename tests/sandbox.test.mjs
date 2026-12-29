@@ -1,0 +1,110 @@
+// Codex, Antigravity and Claude Code can run commands in a sandbox. AIVV's data folder may then be
+// read-only, or look as if it were not there. No command may answer as if nothing had been saved.
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { skipWithout } from './support/skip-without.mjs';
+
+const plugin = fileURLToPath(new URL('../plugin', import.meta.url));
+const tool = (name) => path.join(plugin, 'tools', `${name}.mjs`);
+const skip = process.platform === 'win32' ? 'the simulated sandbox needs POSIX paths' : skipWithout('jq');
+
+const SIMULATED = {
+  // Codex, Claude Code: everything can be read. Antigravity on Linux: the folder looks as if it were not there.
+  'read-only': (folder) => `
+    const writes = (name, file, mode) => name === 'accessSync' ? mode & fs.constants.W_OK
+      : name === 'mkdirSync' ? !fs.existsSync(file) : ['writeFileSync', 'renameSync', 'unlinkSync'].includes(name);
+    refuse(${JSON.stringify(folder)}, 'EROFS', writes);`,
+  // Antigravity on macOS and Windows: whatever is asked about the folder is refused.
+  hidden: (folder) => `refuse(${JSON.stringify(`${folder}/state/aivv`)}, 'EPERM', () => true);
+    const exists = fs.existsSync;
+    fs.existsSync = (file) => { try { fs.accessSync(file); return exists(file); } catch { return false; } };`,
+};
+const preload = (body) => `
+const fs = require('node:fs');
+const refuse = (folder, code, applies) => {
+  for (const name of ['accessSync', 'lstatSync', 'mkdirSync', 'readdirSync', 'readFileSync', 'renameSync', 'statSync', 'unlinkSync', 'writeFileSync']) {
+    const real = fs[name];
+    fs[name] = (file, ...rest) => {
+      if (\`\${file}/\`.startsWith(folder + '/') && applies(name, file, ...rest)) {
+        throw Object.assign(new Error(\`\${code}: \${name} '\${file}'\`), { code });
+      }
+      return real(file, ...rest);
+    };
+  }
+};
+${body}
+require('node:module').syncBuiltinESMExports();
+`;
+
+function sandbox(t) {
+  const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'aivv-sandbox-')));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const at = (...names) => path.join(root, ...names);
+  mkdirSync(at('project'));
+  mkdirSync(at('home'));
+  writeFileSync(at('record'), '{}');
+  for (const [name, body] of Object.entries(SIMULATED)) writeFileSync(at(`${name}.cjs`), preload(body(at('home'))));
+  const env = { ...process.env, HOME: at('home'), XDG_STATE_HOME: at('home', 'state'), XDG_CACHE_HOME: at('home', 'cache'), NODE_OPTIONS: '' };
+  const run = (command, args, more = {}) => spawnSync(command, args, { cwd: at('project'), encoding: 'utf8', env: { ...env, ...more } });
+  return {
+    at,
+    outside: (...call) => run(...call),
+    inside: (kind, ...call) => run(...call, { NODE_OPTIONS: `--require=${at(`${kind}.cjs`)}` }),
+  };
+}
+
+const viewer = path.join(plugin, 'skills/aivv-view/scripts/view.sh');
+const storage = (command, ...args) => ['node', [tool('storage-paths'), command, '--area', 'state', ...args]];
+const COMMANDS = {
+  'list the records': () => storage('list'),
+  'read a record': () => storage('read', '--relative', 'note.json'),
+  'save a record': (at) => storage('write', '--relative', 'note.json', '--source', at('record')),
+  'list the reviews': () => ['bash', [viewer, '--list']],
+  'show the latest review': () => ['bash', [viewer]],
+  'show one review': () => ['bash', [viewer, '1']],
+  'show the page of all reviews': () => ['bash', [viewer, '--browser']],
+  'report the calibration': () => ['node', [tool('aivv-calibrate')]],
+};
+
+for (const [name, kind, code, saved] of [
+  ['that is not there and cannot be made', 'read-only', 'EROFS', false],
+  ['that is there but read-only', 'read-only', 'EROFS', true],
+  ['that the system refuses to show', 'hidden', 'EPERM', true],
+]) {
+  test(`every command names a data folder ${name}`, { skip }, async (t) => {
+    const box = sandbox(t);
+    if (saved) {
+      const { status, stderr } = box.outside(...COMMANDS['save a record'](box.at));
+      assert.equal(status, 0, stderr);
+    }
+    const before = readdirSync(box.at('home'), { recursive: true });
+    for (const [purpose, command] of Object.entries(COMMANDS)) await t.test(purpose, () => {
+      const { status, stdout, stderr } = box.inside(kind, ...command(box.at));
+      assert.notEqual(status, 0, stdout + stderr);
+      assert.equal(stdout, '', 'nothing that looks like an answer');
+      assert.ok(stderr.includes(`AIVV cannot write to ${box.at('home/state/aivv')} (${code})`), stderr);
+      assert.match(stderr, /sandbox/);
+    });
+    await t.test('a review can still start, because that needs only the paths', () => {
+      const first = box.inside(kind, 'node', [tool('storage-paths'), 'resolve']);
+      assert.equal(first.status, 0, first.stderr);
+      assert.equal(JSON.parse(first.stdout).root, box.at('home/state/aivv'));
+      writeFileSync(box.at('context.json'), first.stdout);
+      const next = box.inside(kind, 'node', [tool('storage-paths'), 'resolve', '--context', box.at('context.json')]);
+      assert.deepEqual([next.status, next.stdout], [0, first.stdout], next.stderr);
+    });
+    assert.deepEqual(readdirSync(box.at('home'), { recursive: true }), before);
+  });
+}
+
+test('a folder for reports that cannot be written is named too', { skip }, (t) => {
+  const box = sandbox(t);
+  const { status, stdout, stderr } = box.inside('read-only', 'node', [tool('storage-paths'), 'ensure-cache']);
+  assert.deepEqual([status, stdout], [1, '']);
+  assert.ok(stderr.includes(`AIVV cannot write to ${box.at('home/cache/aivv')} (EROFS)`), stderr);
+});
