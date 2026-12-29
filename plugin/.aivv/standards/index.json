@@ -1044,7 +1044,7 @@
       "rule_id": "DP-CONSENT-03",
       "title": "\"Necessary\" cookie misclassification",
       "file": ".aivv/standards/dark-patterns/consent-privacy.md",
-      "line": 41,
+      "line": 42,
       "family": "dark-patterns"
     },
     {
@@ -1084,7 +1084,7 @@
     },
     {
       "rule_id": "DP-CONSENT-09",
-      "title": "Withdrawal at least as hard as consent",
+      "title": "Withdrawal harder than giving consent",
       "file": ".aivv/standards/dark-patterns/consent-privacy.md",
       "line": 149,
       "family": "dark-patterns"
@@ -1212,63 +1212,63 @@
       "rule_id": "DP-LEGAL-05",
       "title": "GDPR Article 7 — Active Consent",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 95,
+      "line": 96,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-06",
       "title": "GDPR Cookie Consent",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 118,
+      "line": 119,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-07",
       "title": "EU DSA Article 25 — Online Interface Design",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 141,
+      "line": 143,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-08",
       "title": "GDPR Article 13 — Transparency at Collection",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 162,
+      "line": 164,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-09",
       "title": "GDPR Article 7(3) — Withdrawal as Easy as Consent",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 183,
+      "line": 185,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-10",
       "title": "FTC Endorsement Guides — Sponsored Disclosure",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 205,
+      "line": 207,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-11",
       "title": "FTC Green Guides — Environmental Claims",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 227,
+      "line": 229,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-12",
       "title": "FTC Health Claims Disclosure",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 247,
+      "line": 249,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-13",
       "title": "US state unfair and deceptive practices laws",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 268,
+      "line": 270,
       "family": "dark-patterns"
     },
     {
@@ -1359,56 +1359,56 @@
       "rule_id": "DP-PRICE-05",
       "title": "Per-unit price obfuscation",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 83,
+      "line": 82,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-06",
       "title": "Currency / unit switching mid-flow",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 101,
+      "line": 100,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-07",
       "title": "Tax-inclusive vs tax-exclusive inconsistency",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 119,
+      "line": 118,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-08",
       "title": "Trial-to-paid price obscured",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 138,
+      "line": 137,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-09",
       "title": "Renewal price hike without notice",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 156,
+      "line": 155,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-10",
       "title": "Free / freemium with credit-card-required",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 174,
+      "line": 173,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-11",
       "title": "Bait-and-switch pricing across devices",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 192,
+      "line": 191,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-12",
       "title": "Coupon-code field as friction lever",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 210,
+      "line": 209,
       "family": "dark-patterns"
     },
     {

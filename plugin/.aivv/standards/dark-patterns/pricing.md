@@ -8,9 +8,9 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Severity**: MAJOR
 **Rationale**: Adding mandatory fees (service charge, handling, processing) only on the final checkout screen — after the user has invested time entering data — is the canonical drip-pricing dark pattern. FTC has cited this in enforcement actions.
-**Source**: deceptive.design "Sneaking" / Drip pricing — https://www.deceptive.design/types
+**Source**: deceptive.design "Hidden costs" — https://www.deceptive.design/types
 
-**The rule**: all mandatory price components (taxes, mandatory service fees, "processing" charges) are surfaced at the same level as the headline price, NOT introduced only on the final checkout step.
+**The rule**: mandatory fees are in the headline price from the first step. Taxes follow local law: included for consumers in the EU and UK, normally added at checkout in the US.
 
 **Code patterns to flag**:
 - `<Price>${baseAmount}</Price>` with mandatory `serviceFee` / `bookingFee` added only in `<Checkout>`
@@ -46,16 +46,16 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Severity**: MAJOR
 **Rationale**: Showing `~~$199~~ $99` (50% off!) when the product was never sold at $199 misrepresents the discount and violates FTC truth-in-advertising guidance.
-**Source**: FTC truth-in-advertising — https://www.ftc.gov/business-guidance/advertising-marketing
+**Source**: 16 CFR 233.1 and 233.3 — https://www.ecfr.gov/current/title-16/part-233; Directive 98/6/EC, Article 6a — https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32019L2161
 
-**The rule**: strike-through "was $X" prices must reflect an actual prior selling price within a documented timeframe (typically 30+ days). Fictitious anchor prices are deceptive.
+**The rule**: a strike-through "was $X" price is a real earlier price. Fictitious anchor prices are deceptive.
 
 **Code patterns to flag**:
-- `<s>${msrp}</s> ${price}` where `msrp` is a hardcoded multiplier (not from price history)
+- `<s>${msrp}</s> ${price}` where `msrp` is calculated from the sale price (`price * 2`) instead of coming from price history or a real list price
 - "Was $X" labels with no `priceHistory` data source
 - Permanent "limited-time discount" badges
 
-**Correct pattern**: tie strike-through to actual `priceHistory[lastNonSaleDate].amount`; if no history, no strike-through.
+**Correct pattern**: EU: the lowest price of the last 30 days before the reduction. US: a genuine former price, or a list price at which substantial sales are made. Without such a price, no strike-through.
 
 **Quick-fix hint**: any hardcoded "compare at" / `msrp` constant unconnected to actual price-history.
 
@@ -65,28 +65,27 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Severity**: MINOR
 **Rationale**: Adding an artificially expensive "Enterprise" tier (with no real customers) solely to make the "Pro" tier look like a bargain — the decoy-effect dark pattern.
-**Source**: deceptive.design "Misdirection" — https://www.deceptive.design/types
+**Source**: Huber, Payne and Puto (1982), "Adding Asymmetrically Dominated Alternatives", Journal of Consumer Research 9 — https://doi.org/10.1086/208899
 
 **The rule**: pricing-page tiers reflect actual purchasable plans, not decoys engineered to anchor perception of mid-tier value.
 
 **Code patterns to flag**:
-- Top tier marked "Contact sales" with no live pricing path
 - Hardcoded "Most popular!" badge on the middle tier with no analytics-driven evidence
 - Top tier feature list copied from mid-tier with one trivial addition
 
-**Correct pattern**: each tier has a real conversion path; "popular" badges driven by actual usage data.
+**Correct pattern**: each tier can be bought or requested ("Contact sales" is fine); "popular" badges driven by actual usage data.
 
-**Quick-fix hint**: pricing-page component — verify each tier is purchasable; "popular" badge is data-driven.
+**Quick-fix hint**: pricing-page component — verify that the top tier differs in substance and that the "popular" badge is data-driven.
 
 ---
 
 ### DP-PRICE-05: Per-unit price obfuscation
 
-**Severity**: MAJOR
-**Rationale**: Listing "20 items for $24.99" without per-unit comparison prevents like-for-like comparison vs competitors and violates UK/EU unit-pricing directives.
-**Source**: FTC Online Advertising — https://www.ftc.gov/business-guidance/advertising-marketing/online-advertising-marketing
+**Severity**: MAJOR where EU or UK law requires a unit price; MINOR elsewhere
+**Rationale**: "20 items for $24.99" without a price per unit makes offers hard to compare. EU and UK law requires a unit price for many goods sold by weight, volume, length or number; each country has its own exemptions.
+**Source**: Directive 98/6/EC, Articles 2 to 5 — https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:31998L0006; UK Price Marking Order 2004, article 5 — https://www.legislation.gov.uk/uksi/2004/102/article/5
 
-**The rule**: product listings with quantity / volume show a per-unit equivalent (per kg, per litre, per item) at the same visual prominence as the bundle price.
+**The rule**: product listings with quantity / volume show a per-unit equivalent (per kg, per litre, per item) that is clearly legible and easy to match with the price.
 
 **Code patterns to flag**:
 - `<Price>${bundlePrice}</Price>` without `<UnitPrice>` for multi-pack / weight-based products
@@ -120,7 +119,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Severity**: MAJOR
 **Rationale**: Showing tax-exclusive prices in some flows and tax-inclusive in others (or hiding tax until the final screen in markets where inclusive display is standard / required, e.g., EU/UK).
-**Source**: EU Consumer Rights Directive — referenced in DSA Article 25 enforcement context, https://eur-lex.europa.eu/eli/reg/2022/2065/oj
+**Source**: Directive 2011/83/EU, Article 6(1)(e) — https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32011L0083; Directive 98/6/EC, Articles 2(a) and 3(1) — https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:31998L0006
 
 **The rule**: tax-inclusive display in jurisdictions that require it (EU/UK consumer markets); tax-exclusive only where legally permitted and clearly labeled.
 
@@ -157,7 +156,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Severity**: MAJOR
 **Rationale**: First-year promotional price ($5/mo) that auto-renews at the standard rate ($25/mo) without clear pre-renewal disclosure.
-**Source**: FTC Negative Option Rule — https://www.ftc.gov/legal-library/browse/rules/negative-option-rule
+**Source**: ROSCA, 15 U.S.C. §8403 — https://www.law.cornell.edu/uscode/text/15/8403
 
 **The rule**: any auto-renewal at a price different from the original purchase must disclose the renewal price + cadence at point of sale.
 

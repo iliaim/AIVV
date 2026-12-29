@@ -78,13 +78,14 @@ Each rule says who the law covers. Where that depends on something a code review
 **Rationale**: The FTC has enforced disclosure requirements for free-trial-to-paid conversions, principally under ROSCA (clear disclosure of material terms and express informed consent before charging) and FTC Act §5; state automatic-renewal laws add their own disclosure and reminder rules.
 **Source**: ROSCA, 15 U.S.C. §§8401-8405 — https://www.ftc.gov/legal-library/browse/statutes/restore-online-shoppers-confidence-act
 
-**Who it covers**: sellers that turn an online trial for US consumers into a recurring charge (ROSCA), and sellers to consumers in a state with its own automatic-renewal law.
+**Who it covers**: sellers that charge US consumers again after an online trial or through automatic renewal (ROSCA), and sellers to consumers in a state with its own automatic-renewal law.
 
 **The rule**: disclose the price after the trial and how often it is charged, clearly, at the point of sale; get express informed consent before charging; and offer a simple way to cancel. A reminder before the charge is good practice. Only some state laws require one (California: 3 to 21 days before a free or discounted period of more than 31 days ends).
 
 **Code patterns to flag**:
 - Trial signup without post-trial price disclosed at same prominence (DP-PRICE-08 compliance variant)
 - Charge after the trial without express consent to the later price
+- Automatic renewal that is pre-selected or not disclosed at the order button (DP-SUB-05 compliance variant)
 
 **Correct pattern**: prominent disclosure and express consent at signup, simple cancellation, and a reminder at least 3 days before the charge (good practice).
 
@@ -119,16 +120,17 @@ Each rule says who the law covers. Where that depends on something a code review
 
 **Severity**: CRITICAL
 **Rationale**: Storing or reading non-essential information on a user's device needs prior consent (ePrivacy Directive, Article 5(3)) that meets the GDPR standard: no pre-ticked boxes and no tracking before consent. Most EU authorities also expect a way to refuse on every layer that has a consent button. They agree that no single colour or contrast standard can be imposed on all banners.
-**Source**: Directive 2002/58/EC, Article 5(3) — https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32002L0058; EDPB Cookie Banner Taskforce report, paragraphs 8 and 17 — https://www.edpb.europa.eu/system/files/2023-01/edpb_20230118_report_cookie_banner_taskforce_en.pdf
+**Source**: Directive 2002/58/EC, Article 5(3) — https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32002L0058; EDPB Cookie Banner Taskforce report, paragraphs 8, 14, 17 and 18 — https://www.edpb.europa.eu/system/files/2023-01/edpb_20230118_report_cookie_banner_taskforce_en.pdf
 
 **Who it covers**: sites and apps that store or read non-essential information on the devices of users in the EU, or in the UK (PECR). Each Member State has its own implementing law.
 
-**The rule**: cookie consent meets GDPR / ePrivacy standards. (Compliance variant of DP-CONSENT-01.)
+**The rule**: cookie consent meets GDPR / ePrivacy standards. (Compliance variant of DP-CONSENT-01 to -04 and -08.)
 
 **Code patterns to flag**:
 - Non-essential cookies pre-checked (DP-CONSENT-01)
 - Tracking scripts before consent (DP-CONSENT-08)
 - "Necessary" misclassification (DP-CONSENT-03)
+- Consent button without a refusal on the same layer (DP-CONSENT-04), or with one that users do not see or cannot read (DP-CONSENT-02)
 
 **Correct pattern**: a banner that offers refusal wherever it offers consent, and loads tracking only after consent.
 
