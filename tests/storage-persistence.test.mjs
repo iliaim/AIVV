@@ -40,14 +40,14 @@ try {
   writeFileSync(candidate, '{"smoke":"codex-persistence","findings":[]}\n');
 
   const storedPath = JSON.parse(run([
-    'write', '--context', contextFile, '--area', 'state', '--relative', 'fix-smoke.json', '--source', candidate,
+    'write', '--context', contextFile, '--area', 'state', '--relative', 'smoke.json', '--source', candidate,
   ])).path;
-  const readResult = spawnSync(process.execPath, [storageHelper, 'read', '--context', contextFile, '--area', 'state', '--relative', 'fix-smoke.json'], { encoding: 'utf8', env });
+  const readResult = spawnSync(process.execPath, [storageHelper, 'read', '--context', contextFile, '--area', 'state', '--relative', 'smoke.json'], { encoding: 'utf8', env });
   assert.equal(readResult.status, 0, readResult.stderr);
   writeFileSync(observed, readResult.stdout);
 
   assert.equal(readFileSync(observed, 'utf8'), readFileSync(candidate, 'utf8'));
-  assert.deepEqual(JSON.parse(run(['list', '--context', contextFile, '--area', 'state', '--prefix', 'fix-'])), ['fix-smoke.json']);
+  assert.deepEqual(JSON.parse(run(['list', '--context', contextFile, '--area', 'state', '--prefix', 'smoke'])), ['smoke.json']);
   assert.ok(storedPath.startsWith(context.state_dir + path.sep), 'state must be stored under the resolved external state directory');
   assert.equal(existsSync(path.join(target, '.aivv')), false, 'state writes must not create project-local AIVV history');
 
@@ -62,7 +62,7 @@ try {
   assert.match(emptyList.stderr, /STORAGE_EMPTY/);
   assert.ok(emptyList.stderr.includes(other.target) && emptyList.stderr.includes(other.target_dir),
     'the notice must name the target and the directory that was searched');
-  const populatedList = spawnSync(process.execPath, [storageHelper, 'list', '--context', contextFile, '--area', 'state', '--prefix', 'fix-'], { encoding: 'utf8', env });
+  const populatedList = spawnSync(process.execPath, [storageHelper, 'list', '--context', contextFile, '--area', 'state', '--prefix', 'smoke'], { encoding: 'utf8', env });
   assert.equal(populatedList.stderr, '', 'a lookup that finds records prints no notice');
   const missingRead = spawnSync(process.execPath, [storageHelper, 'read', '--context', contextFile, '--area', 'state', '--relative', 'review-absent.json'], { encoding: 'utf8', env });
   assert.equal(missingRead.status, 1);
@@ -73,7 +73,7 @@ try {
   const shouted = path.join(temporaryRoot, 'TARGET');
   if (existsSync(shouted)) {
     assert.equal(JSON.parse(run(['resolve', '--target', shouted])).target_dir, context.target_dir);
-    assert.deepEqual(JSON.parse(run(['list', '--context', contextFile, '--target', shouted, '--area', 'state', '--prefix', 'fix-'])), ['fix-smoke.json']);
+    assert.deepEqual(JSON.parse(run(['list', '--context', contextFile, '--target', shouted, '--area', 'state', '--prefix', 'smoke'])), ['smoke.json']);
   }
 
   // A volume lookup that times out on a busy host must not silently bind a

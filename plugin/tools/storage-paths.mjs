@@ -391,10 +391,11 @@ function listStorageFiles(boundary, prefix, archive) {
   return names.sort();
 }
 
-function isReviewDestination(relative) {
-  const parts = relative.split(path.sep).map(part => part.toLowerCase());
-  const name = parts.at(-1);
-  return (parts.length === 1 || parts[0] === 'archive') && name.startsWith('review-') && name.endsWith('.json');
+/** REVIEW or FIX_LOG when a state file is one of the logs that are checked before they are saved. */
+function logKind(relative) {
+  const parts = relative.toLowerCase().split(path.sep);
+  if (parts.length > 1 && parts[0] !== 'archive') return undefined;
+  return { review: 'REVIEW', fix: 'FIX_LOG' }[/^(review|fix)-.*\.json$/.exec(parts.at(-1))?.[1]];
 }
 
 function atomicStorageWrite(destination, bytes, { createOnly = false, onCleanupError } = {}) {
@@ -431,55 +432,60 @@ function checkedRecord(name, bytes) {
   } catch (error) { fail('STORAGE_RECORD_INVALID', `${name} was not written: ${error.message}`); }
 }
 
-async function mutateReview(command, context, source, relative) {
+async function publishLog(command, context, source, relative) {
+  const kind = command === 'publish-fix-log' ? 'FIX_LOG' : 'REVIEW';
+  const accept = ({ status, reason, detail }) => { if (status !== 'pass') fail(`STORAGE_${kind}_INVALID`, detail ? `${reason}\n${detail}` : reason); };
   const bytes = fs.readFileSync(source);
   let candidate;
   try { candidate = decodeJson(bytes); }
-  catch { fail('STORAGE_REVIEW_INVALID', 'review-log-json-invalid'); }
-  // The validator also uses storage helpers; load it only on review mutation.
-  const { validateReviewLogNewWrite, verifyReviewLogBackfill } = await import('./pre-write-validator.mjs');
+  catch (error) { accept({ reason: kind === 'REVIEW' ? 'review-log-json-invalid' : 'fix-log-json-invalid', detail: error.message }); }
+  // The validator also uses storage helpers; load it only when a log is saved.
+  const { validateFixLogTransition, validateReviewLogNewWrite, verifyReviewLogBackfill } = await import('./pre-write-validator.mjs');
   const boundary = context.state_dir;
+  const read = selected => decodeJson(readStorageFile(boundary, selected));
+  let createOnly = command !== 'backfill-review';
+  if (command === 'publish-review') accept(validateReviewLogNewWrite(candidate, { requirePublishable: true, storageContext: context }));
+  if (createOnly) relative = `${kind === 'REVIEW' ? 'review' : 'fix'}-${candidate?.id}.json`;
+  else {
+    const nativeRelative = process.platform === 'win32' ? relative.replaceAll('/', path.sep) : relative;
+    if (path.isAbsolute(relative) || path.relative(boundary, path.resolve(boundary, relative)) !== nativeRelative ||
+        logKind(nativeRelative) !== 'REVIEW') fail('STORAGE_REVIEW_INVALID', 'review-log-backfill-location-invalid');
+  }
   // Once link/rename succeeds, failed cleanup must not turn the saved record
   // into a failed publication. Warnings are included only on a success receipt.
   const warnings = [];
-  const onCleanupError = () => warnings.push('STORAGE_REVIEW_STAGING_CLEANUP_FAILED');
-  const onReleaseError = () => warnings.push('STORAGE_REVIEW_LOCK_CLEANUP_FAILED');
-  if (command === 'publish-review') {
-    const verdict = validateReviewLogNewWrite(candidate, { requireBoundScopeConfirmation: true, requirePublishable: true, storageContext: context });
-    if (verdict.status !== 'pass') fail('STORAGE_REVIEW_INVALID', verdict.reason);
-    relative = `review-${candidate.id}.json`;
-    await withStorageLock(context, () => {
-      const destination = validateContainedPath(path.join(boundary, relative), boundary);
-      const duplicate = () => fail('STORAGE_REVIEW_EXISTS', `review ${candidate.id} already exists`);
-      if (fs.lstatSync(destination, { throwIfNoEntry: false }) || listStorageFiles(boundary, '', true)
-        .some(file => path.basename(file).toLowerCase() === relative.toLowerCase())) duplicate();
-      try { atomicStorageWrite(destination, bytes, { createOnly: true, onCleanupError }); }
-      catch (error) { if (error.code === 'EEXIST') duplicate(); throw error; }
-    }, { onReleaseError });
-  } else {
-    const destination = path.resolve(boundary, relative);
-    const nativeRelative = process.platform === 'win32' ? relative.replaceAll('/', path.sep) : relative;
-    if (path.isAbsolute(relative) || path.relative(boundary, destination) !== nativeRelative ||
-        !isReviewDestination(nativeRelative)) fail('STORAGE_REVIEW_INVALID', 'review-log-backfill-location-invalid');
-    await withStorageLock(context, () => {
-      const verdict = verifyReviewLogBackfill(candidate, relative, {
-        read: selected => decodeJson(readStorageFile(boundary, selected)),
-        listFixes: () => listStorageFiles(boundary, 'fix-', true),
-      });
-      if (verdict.status !== 'pass') fail('STORAGE_REVIEW_INVALID', verdict.reason);
-      atomicStorageWrite(destination, bytes, { onCleanupError });
-    }, { onReleaseError });
-  }
+  const onCleanupError = () => warnings.push(`STORAGE_${kind}_STAGING_CLEANUP_FAILED`);
+  const onReleaseError = () => warnings.push(`STORAGE_${kind}_LOCK_CLEANUP_FAILED`);
+  await withStorageLock(context, () => {
+    if (command === 'backfill-review') {
+      accept(verifyReviewLogBackfill(candidate, relative, { read, listFixes: () => listStorageFiles(boundary, 'fix-', true) }));
+    } else if (command === 'publish-fix-log') {
+      let previous;
+      createOnly = !listStorageFiles(boundary, 'fix-', false).includes(relative);
+      if (!createOnly) {
+        // Object(): a saved null must not look like a run without a log.
+        try { previous = Object(read(relative)); }
+        catch (error) { fail('STORAGE_RECORD_INVALID', `the saved ${relative} cannot be read: ${error.message}`); }
+      }
+      accept(validateFixLogTransition(candidate, previous, { read, storageContext: context }));
+    }
+    const destination = validateContainedPath(path.join(boundary, relative), boundary);
+    const duplicate = () => fail(`STORAGE_${kind}_EXISTS`, `${relative} already exists`);
+    if (createOnly && (fs.lstatSync(destination, { throwIfNoEntry: false }) || listStorageFiles(boundary, '', true)
+      .some(file => path.basename(file).toLowerCase() === relative.toLowerCase()))) duplicate();
+    try { atomicStorageWrite(destination, bytes, { createOnly, onCleanupError }); }
+    catch (error) { if (error.code === 'EEXIST') duplicate(); throw error; }
+  }, { onReleaseError });
   console.log(JSON.stringify({ id: candidate.id, relative, ...(warnings.length ? { warnings } : {}) }));
 }
 
 async function main(argv) {
   const command = argv.shift() ?? 'resolve'; let target; let child = []; let area = 'state'; let relative; let source; let contextFile; let append = false; let prefix = ''; let archive = false;
-  const reviewMutation = ['publish-review', 'backfill-review'].includes(command);
-  const reviewFlags = new Set(['--context', '--source', ...(command === 'backfill-review' ? ['--relative'] : [])]);
+  const publishes = ['publish-review', 'backfill-review', 'publish-fix-log'].includes(command);
+  const publishFlags = new Set(['--context', '--source', ...(command === 'backfill-review' ? ['--relative'] : [])]);
   while (argv.length) {
     const arg = argv.shift();
-    if (reviewMutation && !reviewFlags.delete(arg)) fail('STORAGE_USAGE', `unexpected option for ${command}: ${arg}`);
+    if (publishes && !publishFlags.delete(arg)) fail('STORAGE_USAGE', `unexpected option for ${command}: ${arg}`);
     if (arg === '--target' && argv.length) target = argv.shift();
     else if (arg === '--context' && argv.length) contextFile = argv.shift();
     else if (arg === '--area' && argv.length) area = argv.shift();
@@ -489,9 +495,9 @@ async function main(argv) {
     else if (arg === '--prefix' && argv.length) prefix = argv.shift();
     else if (arg === '--archive') archive = true;
     else if (arg === '--') { child = argv; break; }
-    else fail('STORAGE_USAGE', 'usage: storage-paths.mjs resolve|ensure|ensure-cache|read|list|write|publish-review|backfill-review|lock|recover-lock [--target directory|--context invocation.json] [--area state|calibration --relative path --source file] [-- command args...]');
+    else fail('STORAGE_USAGE', 'usage: storage-paths.mjs resolve|ensure|ensure-cache|read|list|write|publish-review|backfill-review|publish-fix-log|lock|recover-lock [--target directory|--context invocation.json] [--area state|calibration --relative path --source file] [-- command args...]');
   }
-  if (reviewMutation && (reviewFlags.size || !contextFile || !source || (command === 'backfill-review' && !relative))) {
+  if (publishes && (publishFlags.size || !contextFile || !source || (command === 'backfill-review' && !relative))) {
     fail('STORAGE_USAGE', `usage: storage-paths.mjs ${command} --context invocation.json --source file${command === 'backfill-review' ? ' --relative stored-review-path' : ''}`);
   }
   const context = contextFile ? readStorageContext(contextFile) : resolveStorage({ ...(target ? { target } : {}) });
@@ -530,14 +536,14 @@ async function main(argv) {
     const preserved = path.join(context.target_dir, `.abandoned-lock-${crypto.randomUUID()}`);
     fs.renameSync(lock, preserved); console.log(JSON.stringify({ preserved }));
   }
-  else if (reviewMutation) await mutateReview(command, context, source, relative);
+  else if (publishes) await publishLog(command, context, source, relative);
   else if (command === 'write' && relative && source && ['state', 'calibration'].includes(area)) {
     if (path.isAbsolute(relative)) fail('STORAGE_PATH_ESCAPE', 'write path must be relative');
     const boundary = area === 'state' ? context.state_dir : context.calibration_dir;
     const resolved = path.resolve(boundary, relative);
-    if (area === 'state' && isReviewDestination(path.relative(boundary, resolved))) {
-      fail('STORAGE_REVIEW_WRITE_REQUIRED', 'use publish-review for new reviews or backfill-review for predecessor links');
-    }
+    const kind = area === 'state' && logKind(path.relative(boundary, resolved));
+    if (kind === 'REVIEW') fail('STORAGE_REVIEW_WRITE_REQUIRED', 'use publish-review for new reviews or backfill-review for predecessor links');
+    if (kind) fail('STORAGE_FIX_LOG_WRITE_REQUIRED', 'use publish-fix-log, for a new fix log and for every change to it');
     await withStorageLock(context, async () => {
       const destination = validateContainedPath(resolved, boundary);
       if (destination === boundary) fail('STORAGE_PATH_ESCAPE', 'write requires a file path');

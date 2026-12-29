@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 
 // Builds a schema-v2 /aivv review log from compact orchestrator inputs and validates it
-// against pre-write-validator.mjs (validateReviewLogNewWrite with bound scope confirmation).
+// with pre-write-validator.mjs (validateReviewLogNewWrite).
 
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { readFileSync, realpathSync } from 'node:fs';
-import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { incidentTimestamp } from './incident-state.mjs';
-import { renderBoundReviewMethodDisplay, validateReviewLogNewWrite } from './pre-write-validator.mjs';
+import { renderBoundReviewMethodDisplay, replicationOf, reviewFindingFingerprint, validateReviewLogNewWrite } from './pre-write-validator.mjs';
+
+export { reviewFindingFingerprint };
 
 const USAGE = [
   'Usage: node aivv-review-log.mjs <request.json | ->',
@@ -37,39 +37,19 @@ function isObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-export function reviewFindingFingerprint(finding, targetProject) {
-  const file = finding.file?.replaceAll('\\', '/');
-  const scope = finding.scope_ref;
-  let location = `${scope?.kind?.trim() ?? 'session'}:${scope?.ref?.trim() ?? 'session'}`;
-  if (file) {
-    const filePath = path.win32.isAbsolute(file) && !file.startsWith('/') ? path.win32 : path.posix;
-    location = filePath.isAbsolute(file) && targetProject
-      ? filePath.relative(targetProject.replaceAll('\\', '/'), file)
-      : file;
-    location = location.replaceAll('\\', '/').replace(/^\.\//, '');
-  }
-  const description = String(finding.description || finding.summary || '').toLowerCase().replace(/\r\n|[\r\n]/g, ' ');
-  const bytes = Buffer.from(`${location}:${description}\n`);
-  return createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
-}
-
 function normalizeFinding(finding, index, targetProject) {
   if (!isObject(finding)) throw new Refusal('review-log-finding-object-invalid', `findings[${index}] must be an object`);
-  const ref = finding.ref || `F${String(index + 1).padStart(3, '0')}`;
-  const fingerprint = finding.fingerprint || reviewFindingFingerprint(finding, targetProject);
-  return {
-    ...finding,
-    id: finding.id || ref,
-    ref,
-    quality_profile: finding.quality_profile || 'modern',
-    fingerprint,
-  };
+  // A log leaves out a field that has no value; reviewer output can hold null or empty text.
+  const given = JSON.parse(JSON.stringify(finding, (_, value) => (value === null || value === '' ? undefined : value)));
+  const ref = given.ref ?? (/^F[0-9]{3,}$/.test(given.id) ? given.id : `F${String(index + 1).padStart(3, '0')}`);
+  const normal = { id: ref, ref, quality_profile: 'modern', description: given.summary, ...given };
+  return { ...normal, fingerprint: reviewFindingFingerprint(normal, targetProject) };
 }
 
 export function buildReviewLog(request, now = new Date()) {
   if (!isObject(request)) throw new Refusal('request-invalid', 'request must be a JSON object');
   const nowIso = now.toISOString();
-  const id = request.id ?? request.invocation_id ?? `${incidentTimestamp(now)}-${randomBytes(2).toString('hex')}`;
+  const id = request.id ?? request.invocation_id ?? `${nowIso.slice(0, 19).replaceAll(':', '-')}-${randomBytes(2).toString('hex')}`;
   const status = request.status ?? 'completed';
   const lenses = Array.isArray(request.lens) ? request.lens : [request.lens ?? 'general'];
   const reviewerCount = request.reviewers ?? (Array.isArray(request.reviewer_roster) ? request.reviewer_roster.length : 1);
@@ -93,12 +73,11 @@ export function buildReviewLog(request, now = new Date()) {
         const m = { ...sc.resolved_method };
         m.review_mode = m.review_mode ?? reviewMode;
         m.reviewer_count = m.reviewer_count ?? reviewerCount;
-        const uniqueLenses = [...new Set(lenses)];
-        m.lenses = m.lenses ?? uniqueLenses;
+        m.lenses = m.lenses ?? [...new Set(lenses)];
         m.thoroughness = m.thoroughness ?? 'balanced';
         m.direction_enabled = m.direction_enabled ?? false;
         m.severity_model = m.severity_model ?? 'legacy_4pass';
-        m.replication_count = m.replication_count ?? Math.max(1, Math.floor(reviewerCount / Math.max(1, uniqueLenses.length)));
+        m.replication_count = m.replication_count ?? replicationOf(Array.isArray(request.lens) ? lenses : Array(reviewerCount).fill(lenses[0]));
         if (!Array.isArray(m.reviewers) && roster) {
           m.reviewers = roster.map((r) => ({
             label: r.label,
@@ -128,7 +107,7 @@ export function buildReviewLog(request, now = new Date()) {
         agreement: defaultAgreement,
         capability_degradations: request.capability_degradations ?? [],
         filtering: { hidden_count: 0, forced_show_count: 0 },
-        evidence_posture: ['session-activity'],
+        evidence_posture: [],
       };
 
   const checkpoint = isObject(request.decision_checkpoint)
@@ -180,6 +159,7 @@ export function buildReviewLog(request, now = new Date()) {
     ...(promptProfile !== undefined ? { review_prompt_profile: promptProfile } : {}),
     ...(request.reviewer_evidence_packet !== undefined ? { reviewer_evidence_packet: request.reviewer_evidence_packet } : {}),
     ...(roster !== undefined ? { reviewer_roster: roster } : {}),
+    ...(request.provider_trust !== undefined ? { provider_trust: request.provider_trust } : {}),
     ...(request.lens_detection !== undefined ? { lens_detection: request.lens_detection } : {}),
     ...(request.severity_calibration !== undefined ? { severity_calibration: request.severity_calibration } : {}),
     ...provenance,
@@ -187,10 +167,8 @@ export function buildReviewLog(request, now = new Date()) {
     warnings: request.warnings ?? [],
   };
 
-  const verdict = validateReviewLogNewWrite(log, { requireBoundScopeConfirmation: true });
-  if (verdict.status !== 'pass') {
-    throw new Refusal(verdict.reason, `review log failed pre-write validation: ${verdict.reason}`);
-  }
+  const verdict = validateReviewLogNewWrite(log);
+  if (verdict.status !== 'pass') throw new Refusal(verdict.reason, `the review log cannot be saved:\n${verdict.detail}`);
   return log;
 }
 

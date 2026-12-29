@@ -25,13 +25,10 @@ Step 1.9 and these shared retry fields:
   finding IDs, evidenced defect, and evidence locator; an entry past the limit also carries
   `beyond_limit_reason`.
 
-Before each durable full-object update, validate the candidate against the exact
-prior persisted fix log using the invocation's `storage_context_file`. The first
-write uses `--new`; every subsequent write uses `--update`, which reads the live
-prior log through `storage-paths.mjs` under its read lock. The validator requires
-the same invocation ID and structurally identical `authorized_scope`, a
-nondecreasing retry count that can advance by at most one, and an unchanged
-append-only history prefix. A legacy
+Save every version of the log with `storage-paths.mjs publish-fix-log`
+([write semantics](#per-fix-execution-and-the-session-log)). It compares the new
+version with the saved one: `authorized_scope` must be the same, earlier history
+entries must be unchanged, and at most one retry may be new. A legacy
 in-progress log without this baseline cannot be resumed as if its retry count
 were zero; stop that resume and offer a fresh top-level invocation from the
 original selected findings.
@@ -121,7 +118,7 @@ Choice: approve writes | dry-run only | revise plan | stop | defer
 
 `stop` exits without adding a finding disposition. `defer` records a durable `deferred` final disposition with rationale and reopen trigger in `final_dispositions[]`.
 
-Each `closed`, `closed_with_residual_risk` or `false_positive` disposition names its own evidence in `evidence_refs`. Every `required: true` check in `required_verification` must be proven once for the run: some evidence entry joined to such a finding lists the check's `id` in `satisfies`. A finding does not need copies of the checks that prove the other findings.
+Each `closed`, `closed_with_residual_risk` or `false_positive` disposition names its own evidence in `evidence_refs`. The `outcome` of an evidence entry is `pass`, `fail`, `refuted` or `inconclusive`. `closed` needs a `pass` and no `fail` among its evidence; `false_positive` needs a `refuted`. Every `required: true` check in `required_verification` must be proven once for the run: a passing evidence entry of such a finding lists the check's `id` in `satisfies`. For a finding that is `closed_with_residual_risk`, that entry may have any outcome. A finding does not need copies of the checks that prove the other findings.
 
 ### Step 5.0 — Target resolution and pre-write banner
 
@@ -230,16 +227,30 @@ For each approved fix (in priority order: CRITICAL first):
    ```json
    {
      "schema_version": 2,
-     "id": "<fix-id>",
+     "id": "2026-12-06T09-00-00-c3d4",
      "command": "aivv-fix",
      "status": "completed",
-     "invoked_at": "2026-04-21T14:00:00Z",
-     "completed_at": "2026-04-21T14:05:00Z",
+     "invoked_at": "2026-12-06T09:00:00Z",
+     "completed_at": "2026-12-06T09:05:00Z",
      "target_project": "/absolute/path/resolved/at/Step/5.0",
+     "storage_context": {
+       "instance_key": "<instance_key in the storage context file>",
+       "target_project": "/absolute/path/resolved/at/Step/5.0",
+       "policy_target": "/absolute/path/resolved/at/Step/5.0"
+     },
      "source": "review_id",
-     "source_review_id": "<review-id>",
-     "source_review_relative_path": "<review-relative-path-from-Step-1.05>",
+     "source_review_id": "2026-12-06T08-00-00-a1b2",
+     "source_review_relative_path": "review-2026-12-06T08-00-00-a1b2.json",
      "source_argument": "<task-ID | quoted-text | blank>",
+     "authorized_scope": {
+       "source": "review_id",
+       "goal": "Fix the missing input check that the review found.",
+       "finding_ids": ["F001"],
+       "included": ["The /search route"],
+       "excluded": [],
+       "included_paths": ["src/api"],
+       "excluded_paths": []
+     },
      "lifecycle_context": {
        "selector_type": "issue",
        "selector": "ISS-2026-06-04-0001",
@@ -247,7 +258,7 @@ For each approved fix (in priority order: CRITICAL first):
        "record_id": "ISS-2026-06-04-0001",
        "record_path": "<state_dir>/issues/issue-slice-3-review-linked.json",
        "source_mode": "review-sourced",
-       "source_review_id": "<review-id>",
+       "source_review_id": "2026-12-06T08-00-00-a1b2",
        "finding_id": "F001"
      },
      "write_boundary_shown": true,
@@ -295,6 +306,9 @@ For each approved fix (in priority order: CRITICAL first):
        }
      ],
      "cycle_count": 1,
+     "rework_retry_count": 0,
+     "max_rework_retries": 3,
+     "rework_retry_history": [],
      "fix_plans": [
        {
          "finding_id": "F001",
@@ -364,17 +378,19 @@ For each approved fix (in priority order: CRITICAL first):
    **Write semantics** (full-object publication, not literal append-to-entries):
 
    ```bash
-   node "$AIVV_ROOT/tools/storage-paths.mjs" write --context "$storage_context_file" \
-     --area state --relative "fix-$invocation_id.json" --source "$candidate"
+   node "$AIVV_ROOT/tools/storage-paths.mjs" publish-fix-log --context "$storage_context_file" \
+     --source "$candidate"
    ```
 
-   - Initialize only after the Step 4.3 dry-run halt, through the shared storage mutation helper. A plan-stage log has no `changes_summary` entries and no `findings_addressed` yet; a review-sourced log must gain both before it can be marked `completed`.
+   - The command checks the complete log and saves it as `<state_dir>/fix-<id>.json`. If something is wrong, it exits 1, prints every problem with its field and leaves the saved log as it was; correct the candidate and run it again.
+   - Initialize only after the Step 4.3 dry-run halt. A plan-stage log has no `changes_summary` entries and no `findings_addressed` yet.
+   - Before a file is written, save its path in `files_modified` or `files_created`. Add its `changes_summary` entry after the write; from then on the log needs `write_boundary_shown: true` and `change_readiness`. `objective_evidence` and `final_dispositions` may be missing until the run ends.
    - Reuse the invocation ID bound after Step 1.0 recovery selection and create the session file with `status: "in-progress"` and `cycle_count: 1`. Include any evidence-backed rework retries already consumed in memory before this first durable write; the first persisted snapshot becomes the transition baseline.
-   - After every in-memory `session_changes` mutation, stage the complete candidate in private scratch and validate it with `node "$AIVV_ROOT/tools/pre-write-validator.mjs" --fix-log <candidate> --context "$storage_context_file" --new` for the first write or `--update` thereafter. The validator reads the exact persisted record itself; do not supply a model-authored or stale prior snapshot. Then publish to `<state_dir>/fix-<invocation_id>.json` under the shared target operation lock. Never write active state with a host Write/apply_patch operation outside the helper; this would race import. Invocation-specific names preserve the existing independent-session model.
+   - After every in-memory `session_changes` mutation, write the complete candidate to private scratch and save it with the command above. Never write active state with a host Write/apply_patch operation outside the helper; this would race import. Invocation-specific names preserve the existing independent-session model.
    - **JSON emission canonical form:** to ensure byte-stable output across orchestrator agent invocations and across hosts, follow the same canonical-form rules as the `/aivv` review log ([Canonical JSON Form](../../aivv/references/review-log-schema.md#canonical-json-form)). Briefly: 2-space indent, key order matches the **Schema** example above (top-to-bottom), exactly one trailing `\n`, raw UTF-8 (no `\u` escapes for non-ASCII), absent optional fields are OMITTED (not `null`), empty arrays as `[]`, all timestamps in UTC `Z` form, paths in POSIX forward-slash form even on Windows. Maintainer-side schema-fixture validation (run by AIVV's own pre-release validator) embodies the canonical form for fix-log shape; if your output differs from a freshly-emitted fix log's shape (modulo per-invocation ID/timestamp/finding values), you have drifted from canonical.
    - The first Step 6 verifier dispatch uses `cycle_count: 1`. When an evidence-backed verifier defect qualifies for re-entry, increment `rework_retry_count`, append its `verification` retry event, and increment `cycle_count` together in one validated update before returning to Step 3. The next Step 6 verifier uses that already-incremented value; do not increment it again at dispatch. The shared `rework_retry_count` is the sole semantic rework cap.
-   - Set `status: "completed"` and `completed_at` at the end of Step 7.
-   - **Later decisions on a finished log.** A `completed` or `failed` log accepts one kind of `--update`: recording a decision made after the run on a finding it left `deferred` or `needs_evidence` (for example, the owner approves a deferred deletion days later and it is done). Change that entry in place: new `disposition`, `decided_by`, `rationale`, `decided_at`, and `supersedes` holding an exact copy of the entry it replaces. Add any new evidence after the existing `objective_evidence` entries, with new IDs, for that finding only; a `closed`, `closed_with_residual_risk` or `false_positive` decision needs it (`false_positive` needs a `refuted` outcome, and `closed_with_residual_risk` also needs `residual_risk`). `status`, `completed_at` and every other field stay as they were. Validate with `--update` and publish through the storage helper as usual. Anything else, such as reopening a closed finding, is a new invocation.
+   - Set `status: "completed"` and `completed_at` at the end of Step 7. By then each selected finding has exactly one result: it is in `findings_addressed`, in `findings_deferred`, or, when nothing was changed for it, only in `final_dispositions`. Each addressed finding, and each derived finding with a change, also has one entry in `final_dispositions`. A run that changed nothing ends as `completed` too.
+   - **Later decisions on a finished log.** A `completed` or `failed` log accepts one kind of change: recording a decision made after the run on a finding it left `deferred` or `needs_evidence` (for example, the owner approves a deferred deletion days later and it is done). Change that entry in place: new `disposition`, `decided_by`, `rationale`, `decided_at`, and `supersedes` holding an exact copy of the entry it replaces. Add any new evidence after the existing `objective_evidence` entries, with new IDs, for that finding only; a `closed`, `closed_with_residual_risk` or `false_positive` decision needs it, with the outcomes given under [Change Readiness Gate](#change-readiness-gate) (`closed_with_residual_risk` also needs `residual_risk`). `status`, `completed_at` and every other field stay as they were. Save it with `publish-fix-log`. Anything else, such as reopening a closed finding, is a new invocation.
    - Set `status: "failed"` if Step 6 stops with unresolved findings because the shared retry budget is exhausted, or because a regression stop fires without resolution. `cycle_count` alone never fails or extends the invocation.
 
    **Recovery on re-invocation**:
@@ -382,7 +398,7 @@ For each approved fix (in priority order: CRITICAL first):
    1. Find the most recent file by `invoked_at`.
    2. If `status: "in-progress"` and its immutable `authorized_scope` plus retry state validate: present to the user: *"A prior `/aivv-fix` invocation at {invoked_at} did not complete. Files modified: {files_modified}; files created: {files_created}. Options: (a) Resume — continue from the last logged change using the same invocation ID, scope, and retry count; (b) Restart — start fresh, review currently-modified files manually; (c) Discard — mark the prior session as abandoned (`status: "abandoned"`) and start fresh. Which?"*
       - On "Resume": restore `decision_ledger[]`, `write_intents[]`, and `fix_plans[]` from the log and continue from the first gate the ledger does not show as settled. Re-check each restored intent that has not been written against the current preimage (stale-intent rule) before relying on it; for a test intent whose path is already in `files_created` or `files_modified`, confirm the file still holds the content this run wrote (the intent's postimage) instead, and if it does not, treat the intent as stale and leave the file as the undo rule in [red-green-gate.md](red-green-gate.md) says; do not re-investigate a finding whose ledger entry, intents, and `fix_plans[]` investigator result are still valid. On Restart or Discard, first undo the early test write of any finding whose fix has no `changes_summary` entry, per [red-green-gate.md](red-green-gate.md); its path is the `target_file` of the intent named by the ledger's `red_run.test_intent_id`, or of the finding's test intent when a listed path has no `red_run` yet. The same applies after a context compaction within one invocation.
-   3. If `status: "in-progress"` but its scope/retry baseline is missing or invalid, do not offer Resume: report that the old record cannot safely continue and offer only Restart from the original selected findings or Discard, listing the record's modified and created files for manual review (an invalid record is not trusted to drive an undo). Do not initialize its retry count to zero or infer a broader scope.
+   3. If `status: "in-progress"` but its scope/retry baseline is missing or invalid, do not offer Resume: report that the old record cannot safely continue and offer only Restart from the original selected findings or Discard, listing the record's modified and created files for manual review (an invalid record is not trusted to drive an undo). To discard it, change only `status`, `completed_at` and `warnings`; the save then needs nothing else from the record. Do not initialize its retry count to zero or infer a broader scope.
    4. If `status: "failed" | "completed"`: no recovery prompt; the file is read only for the scan boundary (see Step 1). A later decision may still be recorded on it, as described under write semantics.
 
    5. If `status: "abandoned"` AND the session was auto-reaped (has a `warnings` entry with `code: "reaped-stale"`) and its scope/retry baseline validates: present to the user: *"A prior `/aivv-fix` invocation at {invoked_at} was auto-reaped after 7 days of inactivity. Files modified: {files_modified}; files created: {files_created}. Options: (a) Resume — restore status to in-progress and continue with the same invocation ID, scope, and retry count; (b) Restart — start fresh, review currently-modified files manually; (c) Ignore — leave as abandoned and start a new session. Which?"*

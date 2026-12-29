@@ -2,15 +2,15 @@
 
 // Emits the records an /aivv-fix run otherwise hand-builds: the invocation ID, write-intent
 // hashes, the plan-stage fix-log skeleton, a retry-history entry, and filled, fenced prompts.
-// It only produces records. pre-write-validator.mjs remains the gate for every write.
+// It only produces records. pre-write-validator.mjs decides whether a fix may be written, and
+// storage-paths.mjs publish-fix-log checks and saves the fix log.
 
 import { randomBytes } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { incidentTimestamp } from './incident-state.mjs';
 import { newNonce, wrapUntrusted } from './native-prompt-boundary.mjs';
-import { editFrame, intentContent, multiEditSha, sha256 } from './pre-write-validator.mjs';
+import { editFrame, intentSha, sha256 } from './pre-write-validator.mjs';
 import { readStorageContext, withExistingStorageReadLock } from './storage-paths.mjs';
 
 const REFERENCES = path.join(path.dirname(fileURLToPath(import.meta.url)), '../skills/aivv-fix/references');
@@ -34,7 +34,7 @@ const USAGE = [
   '                    target whose fix logs changed any of files, newest first (report only)',
   '                    context: this run\'s storage context file; files: the finding\'s or this run\'s planned paths;',
   '                    needs invocation_id; a storage failure is returned as prior_repairs.error',
-  '  Prints one JSON object. Validate fix-log writes with pre-write-validator.mjs as before.',
+  '  Prints one JSON object. Save fix_log with storage-paths.mjs publish-fix-log.',
 ].join('\n');
 
 class Refusal extends Error {
@@ -62,20 +62,18 @@ function hashIntent(intent, index) {
   if (!intent || typeof intent !== 'object' || Array.isArray(intent)) {
     throw new Refusal('write-intent-invalid', `${label} must be an object`);
   }
-  const hashed = { source_step: 'Step 4.4', ...intent };
+  const hashed = { source_step: 'Step 4.4', pre_write_assertions: [], ...intent };
   if (Array.isArray(intent.proposed_edits) && intent.proposed_edits.length > 0) {
     if (!intent.proposed_edits.every((edit) => edit && typeof edit === 'object' &&
         typeof edit.old_string === 'string' && typeof edit.new_string === 'string')) {
       throw new Refusal('write-intent-invalid', `${label}: every proposed_edits[] entry needs string old_string and new_string`);
     }
     hashed.proposed_edits = intent.proposed_edits.map((edit) => ({ ...edit, content_sha: sha256(editFrame(edit)) }));
-    hashed.content_sha = multiEditSha(intent.proposed_edits);
-  } else if (typeof intent.exact_content === 'string' || typeof intent.exact_content_or_patch === 'string') {
-    hashed.content_sha = sha256(intentContent(intent));
-  } else {
+  } else if (typeof intent.exact_content_or_patch !== 'string') {
     throw new Refusal('write-intent-has-no-bytes',
       `${label} needs proposed_edits[] (old_string/new_string) or exact_content_or_patch; a hash cannot be made without the exact bytes`);
   }
+  hashed.content_sha = intentSha(intent);
   return hashed;
 }
 
@@ -274,7 +272,7 @@ function priorRepairs(request, currentId) {
 function build(request, now = new Date()) {
   requireObject(request, 'the request');
   const out = {
-    invocation_id: request.invocation_id ?? `${incidentTimestamp(now)}-${randomBytes(2).toString('hex')}`,
+    invocation_id: request.invocation_id ?? `${now.toISOString().slice(0, 19).replaceAll(':', '-')}-${randomBytes(2).toString('hex')}`,
   };
   if (request.write_intents !== undefined) {
     if (!Array.isArray(request.write_intents)) throw new Refusal('write-intent-invalid', 'write_intents must be an array');

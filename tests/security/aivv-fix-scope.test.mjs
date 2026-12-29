@@ -16,6 +16,7 @@ import {
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const STORAGE_HELPER = path.join(REPO_ROOT, 'plugin/tools/storage-paths.mjs');
 const validator = path.join(REPO_ROOT, 'plugin/tools/pre-write-validator.mjs');
+const PASS = { status: 'pass', reason: 'pass' };
 // macOS commonly exposes the temp root through /var while realpath resolves /private/var.
 const TEMP_ROOT = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'aivv-fix-scope-')));
 const TARGET = path.join(TEMP_ROOT, 'target');
@@ -55,11 +56,17 @@ function storage(args) {
   return result.stdout;
 }
 
-function storeJson(relative, value) {
-  const source = path.join(TEMP_ROOT, `source-${path.basename(relative)}`);
-  writeFileSync(source, `${JSON.stringify(value)}\n`);
-  storage(['write', '--context', CONTEXT_FILE, '--area', 'state', '--relative', relative, '--source', source]);
+// Saves a log with the command that an agent runs. Gives the receipt, or the error with its reason and detail.
+function publish(command, log, extra = []) {
+  const source = path.join(TEMP_ROOT, 'candidate.json');
+  writeFileSync(source, typeof log === 'string' ? log : `${JSON.stringify(log)}\n`);
+  const result = spawnSync(process.execPath, [STORAGE_HELPER, command, '--context', CONTEXT_FILE, '--source', source, ...extra], { encoding: 'utf8', env });
+  if (result.status === 0) return JSON.parse(result.stdout);
+  const [first, ...detail] = result.stderr.trimEnd().split('\n');
+  const [code, reason] = first.split(': ');
+  return { code, reason, detail: detail.join('\n') };
 }
+const publishFixLog = (log) => publish('publish-fix-log', log);
 
 function scope() {
   return {
@@ -73,6 +80,14 @@ function scope() {
   };
 }
 
+function intent(targetFile, id = 'WI-1') {
+  const edits = [{ old_string: 'old', new_string: 'new' }];
+  return {
+    id, finding_id: 'F001', branch: 'A', kind: 'generated_patch', operation: 'edit', target_file: targetFile,
+    source_step: 'Step 4.4', pre_write_assertions: [], proposed_edits: edits, content_sha: multiEditSha(edits),
+  };
+}
+
 function fixture(targetFile = 'src/change.js') {
   return {
     command: 'aivv-fix',
@@ -81,16 +96,7 @@ function fixture(targetFile = 'src/change.js') {
     authorized_scope: scope(),
     rework_retry_count: 0,
     max_rework_retries: 3,
-    challenge_budget_remaining: 1,
-    write_intents: [{
-      id: 'WI-1',
-      finding_id: 'F001',
-      branch: 'A',
-      kind: 'generated_patch',
-      target_file: targetFile,
-      detection_confidence: 'high',
-      proposed_edits: [{ old_string: 'old', new_string: 'new' }],
-    }],
+    write_intents: [intent(targetFile)],
   };
 }
 
@@ -122,6 +128,7 @@ try {
   // (birth time equal to change time), which makes it invocation-bound.
   makeCheckout(TARGET);
   mkdirSync(path.join(TARGET, 'src'), { recursive: true });
+  writeFileSync(path.join(TARGET, 'src/change.js'), 'old\n');
   mkdirSync(path.join(TARGET, 'private'), { recursive: true });
   mkdirSync(HOME, { recursive: true });
   const context = JSON.parse(storage(['ensure', '--target', TARGET]));
@@ -137,13 +144,31 @@ try {
   baseline.storage_context = {
     instance_key: context.instance_key,
     target_project: context.target,
-    policy_target: context.policy_target,
+    policy_target: context.target,
   };
-  storeJson(`fix-${INVOCATION_ID}.json`, baseline);
+  const literalRoute = 'src/app/[roomId]/route.ts';
+  mkdirSync(path.join(TARGET, path.dirname(literalRoute)), { recursive: true });
+  writeFileSync(path.join(TARGET, literalRoute), 'old');
+  baseline.write_intents = [intent('src/change.js'), intent(literalRoute, 'WI-2')];
+  assert.deepEqual(publishFixLog(baseline), { id: INVOCATION_ID, relative: `fix-${INVOCATION_ID}.json` });
 
-  assert.deepEqual(validateFixture(fixture(), { contextFile: CONTEXT_FILE }),
-    { status: 'pass', reason: 'pass' },
+  assert.deepEqual(validateFixture(fixture(), { contextFile: CONTEXT_FILE }), PASS,
     'a write fixture passes only when its scope matches the persisted invocation snapshot');
+  // What is written is what was saved, and so what was approved.
+  for (const [change, difference] of [
+    [{ id: 'WI-9' }, 'WI-9 is not in the saved fix log'],
+    [{ operation: 'replace' }, 'WI-1 differs from the saved fix log in operation'],
+    [{ proposed_edits: [{ old_string: 'old', new_string: 'other' }], content_sha: multiEditSha([{ old_string: 'old', new_string: 'other' }]) },
+      'WI-1 differs from the saved fix log in content_sha'],
+  ]) {
+    const unsaved = fixture();
+    Object.assign(unsaved.write_intents[0], change);
+    assert.deepEqual(validateFixture(unsaved, { contextFile: CONTEXT_FILE }), {
+      status: 'halt', reason: 'write-intent-not-in-persisted-plan',
+      detail: `$.write_intents[0]: ${difference}; save the plan with storage-paths.mjs publish-fix-log first`,
+    });
+    assert.equal(validateFixture(unsaved, { contextFile: CONTEXT_FILE, proposalOnly: true }).status, 'pass', 'a proposal may still change');
+  }
 
   // Through the CLI, a write batch must also carry every required Step 4.4
   // intent field; content_sha in particular is what the staleness check binds.
@@ -153,30 +178,13 @@ try {
     const result = spawnSync(process.execPath, [validator, '--fixture', cliFixture, '--context', CONTEXT_FILE, ...extra], { encoding: 'utf8', env });
     return { status: result.status, verdict: JSON.parse(result.stdout) };
   };
-  const completeFixture = () => {
-    const value = fixture();
-    Object.assign(value.write_intents[0], {
-      operation: 'edit',
-      source_step: 'Step 4.4',
-      pre_write_assertions: [],
-      content_sha: multiEditSha(value.write_intents[0].proposed_edits),
-    });
-    return value;
-  };
-  assert.deepEqual(runCli(completeFixture()), { status: 0, verdict: { status: 'pass', reason: 'pass' } },
+  assert.deepEqual(runCli(fixture()), { status: 0, verdict: PASS },
     'a complete write batch passes the CLI gate');
-  assert.equal(runCli(completeFixture(), ['--proposal-only']).verdict.proposal_only, true,
+  assert.equal(runCli(fixture(), ['--proposal-only']).verdict.proposal_only, true,
     'the CLI keeps the proposal-only marker on a pass');
 
-  const literalRoute = 'src/app/[roomId]/route.ts';
-  mkdirSync(path.join(TARGET, path.dirname(literalRoute)), { recursive: true });
-  writeFileSync(path.join(TARGET, literalRoute), 'old');
-  const routeFixture = (target) => {
-    const result = completeFixture();
-    result.write_intents[0].target_file = target;
-    return result;
-  };
-  assert.deepEqual(runCli(routeFixture(literalRoute)), { status: 0, verdict: { status: 'pass', reason: 'pass' } },
+  const routeFixture = (target) => ({ ...fixture(), write_intents: [intent(target, 'WI-2')] });
+  assert.deepEqual(runCli(routeFixture(literalRoute)), { status: 0, verdict: PASS },
     'bound pre-write validation accepts a literal Next.js route directory');
   const literalLog = baseLog();
   literalLog.authorized_scope.included_paths = ['src/app/[roomId]'];
@@ -197,18 +205,26 @@ try {
       'unsupported-risky-path', 'literal bracketed directories still receive the symlink check');
   }
   for (const field of ['content_sha', 'source_step', 'operation', 'pre_write_assertions', 'finding_id']) {
-    const missing = completeFixture();
+    const missing = fixture();
     delete missing.write_intents[0][field];
     const { status, verdict } = runCli(missing);
     assert.equal(status, 1, `a write intent without ${field} must halt`);
     assert.equal(verdict.reason, 'write-intent-required-field-missing', `${field}: ${JSON.stringify(verdict)}`);
     assert.match(verdict.detail, new RegExp(field));
   }
-  const noBytes = completeFixture();
+  const noBytes = fixture();
   Object.assign(noBytes.write_intents[0], { branch: 'B', kind: 'verbatim_doc_content' });
   delete noBytes.write_intents[0].proposed_edits;
   assert.equal(runCli(noBytes).verdict.reason, 'no-pre-write-inspectable-intent',
     'an intent with no proposed bytes cannot bind content_sha and must halt');
+
+  for (const boundary of ['private/', './private//', 'PRIVATE', 'private/change.js']) {
+    assert.equal(validateFixLogNewWrite({ ...baseLog(), authorized_scope: { ...scope(), excluded_paths: [boundary] }, files_modified: ['private/change.js'] }).reason,
+      'fix-log-write-target-explicitly-excluded', `${boundary} covers private/change.js`);
+    assert.deepEqual(validateFixLogNewWrite({ ...baseLog(), authorized_scope: { ...scope(), included_paths: [boundary], excluded_paths: [] }, files_modified: ['private/change.js'] }), PASS);
+  }
+  assert.equal(validateFixLogNewWrite({ ...baseLog(), authorized_scope: { ...scope(), included_paths: ['src/**'] } }).detail,
+    '$.authorized_scope.included_paths[0]: must be a path inside the project or ".", without ".." or wildcards, got "src/**"');
 
   const narrowedBoundary = fixture('private/change.js');
   narrowedBoundary.authorized_scope.excluded_paths = [];
@@ -285,7 +301,7 @@ try {
   const planIntent = {
     id: 'WI-1', finding_id: 'F001', branch: 'A', target_file: 'src/change.js', operation: 'edit',
     kind: 'generated_patch', content_sha: 'a'.repeat(64), source_step: 'Step 4.4',
-    pre_write_assertions: [], detector_result: { verdict: 'pass', content_shapes: [], detection_confidence: 'high' },
+    pre_write_assertions: [],
     proposed_edits: [{ old_string: 'old', new_string: 'new', content_sha: 'b'.repeat(64) }],
   };
   const planLog = { ...baseLog(), write_intents: [planIntent], decision_ledger: [{ finding_id: 'F001', challenge_status: 'not-triggered' }] };
@@ -360,6 +376,103 @@ try {
   assert.equal(validateFixLogNewWrite(noOwnEvidence).reason, 'fix-log-final-disposition-evidence-missing',
     'a closed finding still needs evidence of its own; another finding\'s evidence does not join');
 
+  const finishedWith = (mutate) => {
+    const log = finishedLog();
+    mutate(log);
+    return validateFixLogNewWrite(log);
+  };
+  // A finding is closed by a check that passed.
+  for (const outcomes of [['fail'], ['inconclusive'], ['pass', 'fail']]) {
+    assert.deepEqual(finishedWith((log) => {
+      log.objective_evidence.push(...outcomes.map((outcome, index) => ({ id: `ev-${index}`, finding_id: 'F001', kind: 'test-output', ref: 'node a.test.js', outcome })));
+      log.final_dispositions[0].evidence_refs = outcomes.map((_, index) => `ev-${index}`);
+    }).detail.split('\n')[0],
+    '$.final_dispositions[0].evidence_refs: must name entries of objective_evidence for F001: at least one check with the outcome "pass", and none with "fail", because F001 is closed',
+    outcomes.join());
+  }
+  assert.deepEqual(finishedWith((log) => { log.objective_evidence[0].outcome = 'passed'; }), {
+    status: 'halt', reason: 'fix-log-objective-evidence-invalid',
+    detail: '$.objective_evidence[0].outcome: must be one of "pass", "fail", "refuted", "inconclusive", got "passed"',
+  });
+  assert.equal(finishedWith((log) => { log.final_dispositions[0].disposition = 'false_positive'; }).reason, 'fix-log-final-disposition-evidence-missing',
+    'a false positive needs a check that refutes it');
+  assert.deepEqual(finishedWith((log) => {
+    log.final_dispositions[0].disposition = 'false_positive';
+    log.objective_evidence[0].outcome = 'refuted';
+  }), PASS);
+  assert.deepEqual(finishedWith((log) => {
+    Object.assign(log.final_dispositions[0], { disposition: 'closed_with_residual_risk', residual_risk: 'One old browser still fails.', decided_by: 'user' });
+    log.objective_evidence[0].outcome = 'fail';
+  }), PASS, 'a person may accept what a required check still shows');
+
+  // A completed log says once what became of each selected finding.
+  assert.deepEqual(finishedWith((log) => { log.final_dispositions.pop(); }), {
+    status: 'halt', reason: 'fix-log-findings-addressed-invalid',
+    detail: '$.findings_addressed: F003 was selected and has no result; add it here, to findings_deferred or to final_dispositions',
+  });
+  assert.deepEqual(finishedWith((log) => { log.findings_deferred = ['F003']; }), PASS, 'deferred, with its decision');
+  assert.deepEqual(finishedWith((log) => { log.final_dispositions.pop(); log.findings_wont_fix = [{ finding_id: 'F003', reason: 'Out of date.' }]; }), PASS);
+  assert.equal(finishedWith((log) => { log.findings_deferred = ['F003', 'F001']; }).detail.split('\n')[0],
+    '$.findings_addressed: F001 is in findings_addressed and in findings_deferred; keep one');
+  assert.deepEqual(finishedWith((log) => {
+    log.findings_deferred = ['F003'];
+    log.final_dispositions[2] = { ...log.final_dispositions[0], finding_id: 'F003', evidence_refs: ['ev-c'] };
+    log.objective_evidence.push({ ...log.objective_evidence[0], id: 'ev-c', finding_id: 'F003' });
+    log.final_dispositions.push(structuredClone(log.final_dispositions[2]));
+  }), {
+    status: 'halt', reason: 'fix-log-final-dispositions-invalid',
+    detail: '$.final_dispositions[2]: F003 is closed, but it is also listed as deferred or not to be fixed\n' +
+      '$.final_dispositions[3]: F003 already has an entry; keep one\n' +
+      '$.final_dispositions[3]: F003 is closed, but it is also listed as deferred or not to be fixed',
+  });
+
+  // Findings derived from a selected one are its own work, each with its own decision.
+  assert.deepEqual(finishedWith((log) => {
+    for (const suffix of ['cls1', 'cls2', 'cls-overflow', 'sib1']) {
+      const finding_id = `F001-${suffix}`;
+      log.changes_summary.push({ finding_id, file: 'src/a.js', summary: 'Guard it here too.' });
+      log.final_dispositions.push({ finding_id, disposition: 'needs_rework' });
+    }
+  }), PASS);
+  assert.deepEqual(finishedWith((log) => { log.changes_summary.push({ finding_id: 'F003', file: 'src/a.js' }, { finding_id: 'F001-cls1', file: 'src/a.js' }); }), {
+    status: 'halt', reason: 'fix-log-change-finding-id-unjoinable',
+    detail: '$.changes_summary[2].finding_id: F003 is not in findings_addressed\n$.final_dispositions: needs an entry for F001-cls1',
+  });
+
+  // A run that is still going can save a change before its checks have run.
+  const going = (more) => {
+    const { completed_at: _, objective_evidence: __, final_dispositions: ___, ...log } = finishedLog();
+    return { ...log, status: 'in-progress', ...more };
+  };
+  assert.deepEqual(validateFixLogNewWrite(going()), PASS);
+  assert.deepEqual(validateFixLogNewWrite(going({ findings_addressed: undefined })), PASS, 'the summary of a change can come first');
+  assert.deepEqual(validateFixLogNewWrite(going({ write_boundary_shown: undefined, change_readiness: undefined })), {
+    status: 'halt', reason: 'fix-log-write-boundary-missing',
+    detail: '$.write_boundary_shown: must be true before a change is made\n$.change_readiness: is required before a change is made',
+  }, 'one save names everything that the first change needs');
+  assert.equal(validateFixLogNewWrite(going({ status: 'failed' })).reason, 'fix-log-final-disposition-coverage-missing', 'a failed run says what became of its changes');
+  assert.deepEqual(validateFixLogNewWrite(going({ status: 'abandoned', write_boundary_shown: undefined })), PASS);
+  for (const [change, reason] of [
+    [(readiness) => { readiness.go_no_go = 'no-go'; }, 'fix-log-change-readiness-approval-invalid'],
+    [(readiness) => { readiness.approval_mode = 'skipped'; }, 'fix-log-change-readiness-approval-invalid'],
+    [(readiness) => { Object.assign(readiness, { risk_tier: 'high', approval_mode: 'auto' }); }, 'fix-log-change-readiness-approval-invalid'],
+    [(readiness) => { Object.assign(readiness.generated_verification, { present: true, execution_allowed: true }); }, 'fix-log-change-readiness-generated-verification-invalid'],
+    [(readiness) => { Object.assign(readiness.generated_verification, { policy: 'external-ci-only' }); }, 'fix-log-change-readiness-generated-verification-invalid'],
+    [(readiness) => { readiness.risk_tier = 'high'; for (const check of readiness.required_verification) check.required = false; }, 'fix-log-change-readiness-high-risk-incomplete'],
+    [(readiness) => { readiness.approval_mode = 'dangerous-override'; }, 'fix-log-change-readiness-approval-invalid'],
+    [(readiness) => { readiness.rollback_plan = ' '; }, 'fix-log-change-readiness-invalid'],
+  ]) {
+    const log = going();
+    change(log.change_readiness);
+    assert.equal(validateFixLogNewWrite(log).reason, reason, String(change));
+  }
+  const dangerous = going({ dangerously_auto_apply: { confirmed: true, confirmation_source: 'interactive-exact-phrase', bypassed_gates: ['challenge'], applied_count: 1 } });
+  dangerous.change_readiness.approval_mode = 'dangerous-override';
+  Object.assign(dangerous.changes_summary[0], { dangerously_auto_apply: true, bypassed_gates: ['challenge'] });
+  assert.deepEqual(validateFixLogNewWrite(dangerous), PASS);
+  dangerous.dangerously_auto_apply.applied_count = 2;
+  assert.equal(validateFixLogNewWrite(dangerous).reason, 'fix-log-change-readiness-approval-invalid', 'the count is that of the changes made');
+
   // Issue #26 (Nov 15 report): a decision made after the run finished can be recorded on its log.
   const finished = finishedLog();
   const later = structuredClone(finished);
@@ -409,6 +522,7 @@ try {
   for (const field of ['findings_addressed', 'changes_summary', 'files_modified', 'change_readiness']) delete noChanges[field];
   noChanges.objective_evidence = [];
   noChanges.final_dispositions = [noChanges.final_dispositions[2]];
+  noChanges.authorized_scope.finding_ids = ['F003'];
   assert.deepEqual(validateFixLogNewWrite(noChanges), { status: 'pass', reason: 'pass' });
   const decideOnNoChanges = (fields) => validateFixLogTransition({
     ...structuredClone(noChanges),
@@ -541,41 +655,35 @@ try {
     source_review_relative_path: reviewRelative,
     authorized_scope: { ...scope(), source: 'review_id' },
   };
-  assert.deepEqual(validateFixLogTransition(reviewPlanLog, undefined, { contextFile: CONTEXT_FILE }),
-    { status: 'pass', reason: 'pass' },
-    'a review-sourced run can persist its plan before the first change');
-  // The same sequence through the command an agent runs: --new at Step 4.4, then
-  // --update recording the early test path and the red run at Step 4.4.5.
-  const cliLog = { ...reviewPlanLog, storage_context: { instance_key: context.instance_key, target_project: context.target, policy_target: context.target } };
-  const fixLogCli = (candidate, mode) => {
-    const file = path.join(TEMP_ROOT, 'fix-log-candidate.json');
-    writeFileSync(file, `${JSON.stringify(candidate)}\n`);
-    const result = spawnSync(process.execPath, [validator, '--fix-log', file, '--context', CONTEXT_FILE, mode], { encoding: 'utf8', env });
-    return JSON.parse(result.stdout);
-  };
-  assert.deepEqual(fixLogCli(cliLog, '--new'), { status: 'pass', reason: 'pass' });
-  storeJson(`fix-${cliLog.id}.json`, cliLog);
+  // The same sequence through the command an agent runs: the plan at Step 4.4, then
+  // the early test path and the red run at Step 4.4.5.
+  const cliLog = { ...reviewPlanLog, storage_context: baseline.storage_context };
+  const receipt = (log) => ({ id: log.id, relative: `fix-${log.id}.json` });
+  assert.deepEqual(publishFixLog(cliLog), receipt(cliLog), 'a review-sourced run can persist its plan before the first change');
   const cliRed = structuredClone(cliLog);
   cliRed.files_created = ['src/change.test.js'];
   cliRed.decision_ledger = [{ finding_id: 'F001', red_run: { status: 'failed-right-reason', test_intent_id: 'WI-1' } }];
-  assert.deepEqual(fixLogCli(cliRed, '--update'), { status: 'pass', reason: 'pass' },
+  assert.deepEqual(publishFixLog(cliRed), receipt(cliRed),
     'a review-sourced run can record its early test write and red run before any fix change');
-  assert.equal(fixLogCli({ ...cliRed, lifecycle_context: { selector_type: 'issue', selector: 'ISS-1', record_kind: 'issue', record_id: 'ISS-1', record_path: 'issues/x.json', source_mode: 'review-sourced' } }, '--update').reason,
-    'fix-log-lifecycle-context-mutated',
-    'identity fields must be in the first write; adding them later is rejected');
+  assert.deepEqual(publishFixLog({ ...cliRed, lifecycle_context: { selector_type: 'issue', selector: 'ISS-1', record_kind: 'issue', record_id: 'ISS-1', record_path: 'issues/x.json', source_mode: 'review-sourced' } }), {
+    code: 'STORAGE_FIX_LOG_INVALID', reason: 'fix-log-lifecycle-context-mutated',
+    detail: '$.lifecycle_context: must stay as it was in the first save',
+  }, 'identity fields must be in the first write; adding them later is rejected');
   // A later decision on a stored completed log, through the command an agent runs.
   const storedFinished = { ...finishedLog(), id: '2026-11-07T12-05-00-a005', storage_context: cliLog.storage_context };
-  storeJson(`fix-${storedFinished.id}.json`, storedFinished);
+  assert.equal(publishFixLog(storedFinished).reason, 'fix-log-initial-baseline-invalid', 'the first save of a run is its plan');
+  const { completed_at: _, ...storedGoing } = { ...storedFinished, status: 'in-progress' };
+  for (const log of [storedGoing, storedFinished]) assert.deepEqual(publishFixLog(log), receipt(log));
   const storedLater = { ...structuredClone(later), id: storedFinished.id, storage_context: cliLog.storage_context };
-  assert.deepEqual(fixLogCli(storedLater, '--update'), { status: 'pass', reason: 'pass' },
-    '--update on a completed log accepts a later decision on its deferred finding');
-  assert.equal(fixLogCli({ ...storedLater, status: 'in-progress' }, '--update').reason, 'fix-log-later-decision-invalid',
-    'a completed log cannot be reopened through --update');
+  assert.deepEqual(publishFixLog(storedLater), receipt(storedLater), 'a completed log accepts a later decision on its deferred finding');
+  assert.equal(publishFixLog({ ...storedLater, status: 'in-progress' }).reason, 'fix-log-later-decision-invalid',
+    'a completed log cannot be reopened');
 
-  assert.equal(validateFixLogNewWrite({ ...reviewPlanLog, status: 'completed' }, { contextFile: CONTEXT_FILE }).reason,
+  const readReview = { read: (relative) => JSON.parse(readFileSync(path.join(context.state_dir, relative), 'utf8')) };
+  assert.equal(validateFixLogNewWrite({ ...reviewPlanLog, status: 'completed' }, readReview).reason,
     'fix-log-findings-addressed-invalid',
     'a completed review-sourced log still has to join findings to changes');
-  assert.equal(validateFixLogNewWrite({ ...reviewPlanLog, findings_addressed: ['F001'] }, { contextFile: CONTEXT_FILE }).reason,
+  assert.equal(validateFixLogNewWrite({ ...reviewPlanLog, findings_addressed: ['F001'] }, readReview).reason,
     'fix-log-changes-summary-invalid',
     'a finding cannot be recorded as addressed without a change');
   const linkedFix = {
@@ -584,18 +692,10 @@ try {
     source_review_id: reviewId,
     source_review_relative_path: reviewRelative,
   };
-  storeJson(`fix-${linkedFix.id}.json`, linkedFix);
-  const backfillCandidate = path.join(TEMP_ROOT, 'review-backfill.json');
-  writeFileSync(backfillCandidate, `${JSON.stringify({ ...legacyReview, fix_invocation_id: linkedFix.id })}\n`);
-  const backfill = spawnSync(process.execPath, [
-    validator,
-    '--review-log-backfill', backfillCandidate,
-    '--context', CONTEXT_FILE,
-    '--relative', reviewRelative,
-  ], { encoding: 'utf8', env });
-  assert.equal(backfill.status, 0, backfill.stderr || backfill.stdout);
-  assert.deepEqual(JSON.parse(backfill.stdout), { status: 'pass', reason: 'pass' },
-    'backfill may link an unchanged valid legacy review without new-write finding fields');
+  writeFileSync(path.join(context.state_dir, `fix-${linkedFix.id}.json`), JSON.stringify(linkedFix), { flag: 'wx', mode: 0o600 });
+  assert.deepEqual(publish('backfill-review', { ...legacyReview, fix_invocation_id: linkedFix.id }, ['--relative', reviewRelative]),
+    { id: reviewId, relative: reviewRelative },
+    'backfill may link an unchanged legacy review without new-write finding fields');
 } finally {
   for (const [name, value] of Object.entries(originalEnvironment)) {
     if (value === undefined) delete process.env[name];
