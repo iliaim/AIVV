@@ -2535,14 +2535,14 @@
       "rule_id": "UX-035",
       "title": "Use `inputmode=\"numeric\"` on numeric-only payment inputs",
       "file": ".aivv/standards/ui-ux/checkout-payment.md",
-      "line": 157,
+      "line": 162,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-036",
       "title": "Preserve entered form data on validation failure",
       "file": ".aivv/standards/ui-ux/checkout-payment.md",
-      "line": 186,
+      "line": 192,
       "family": "ui-ux"
     },
     {

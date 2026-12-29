@@ -27,7 +27,7 @@ For exact rule IDs per file, run `node <plugin>/tools/standards-lookup.mjs --fam
 
 Findings emitted under IS-* rules should populate `rule_id` in the calibration entry per [.aivv/calibration/README.md](../../calibration/README.md). The aggregator can then track per-state-defect FP rate and calibration evolution.
 
-When a state defect aligns with an L1 source-class rule (WCAG focus order, focus visibility, keyboard accessibility), the L1 rule wins per the methodology's source-precedence layers — IS-005 / IS-019 / IS-020 / IS-021 / IS-022 are all WCAG-backed.
+Where a state rule and a WCAG criterion cover the same defect (focus order, visible focus, keyboard access), the criterion decides. IS-005 / IS-019 / IS-020 / IS-021 / IS-022 all rest on WCAG.
 
 ## Maintenance
 

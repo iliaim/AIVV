@@ -62,7 +62,7 @@ The COMP-APG-* rules describe patterns of the ARIA Authoring Practices Guide (AP
 
 ### Regulatory + statutory legal-risk subset (see `.aivv/standards/compliance/legal-risk.md`)
 
-The COMP-LEGAL-* rules cover L1 source-class patterns from primary statute, regulation, or regulator guidance. **Default handling:** forced-show always; CRITICAL/DISPOSITION floor only when declared or plausibly undeclared Project Context makes the cited authority applicable. If declared `project_context` makes the cited authority inapplicable, render the L1 citation as a context note / POLISH or lower-priority DISPOSITION rather than applying the hard-statute floor. Each rule says who the law covers; where code cannot show that, ask before raising the finding. Per-rule "Consult counsel" notes are mandatory inline.
+The COMP-LEGAL-* rules rest on a law or on the regulator's own guidance. Each one says who the law covers. Where the code cannot show that (size of the company, kind of business, legal basis), report the finding as a question, with the category `clarification-needed`. Keep the rule's "Consult counsel" note. The [project context](../../skills/methodology/references/severity-confidence.md#impact--likelihood-and-project-context) decides whether a legal finding keeps its `CRITICAL`.
 
 - COMP-LEGAL-01 GDPR Article 13 (Information at Collection)
 - COMP-LEGAL-02 GDPR Article 17 (Right to Erasure / Right to be Forgotten)
@@ -84,7 +84,7 @@ The COMP-LEGAL-* rules cover L1 source-class patterns from primary statute, regu
 
 ## Severity anchors
 
-When `severity_model: impact_likelihood` is active, use these anchors for compliance accessibility-conformance findings (WCAG AAA and ARIA APG). Otherwise, treat them as reviewer reasoning guidance, not an override of the configured shared severity model. Legal-risk COMP-LEGAL-* findings keep the context-gated policy in the section above; do not force GDPR/FTC/COPPA findings into the accessibility task-blocking taxonomy.
+When `severity_model: impact_likelihood` is active, use these anchors for compliance accessibility-conformance findings (WCAG AAA and ARIA APG). Otherwise, treat them as reviewer reasoning guidance, not an override of the configured shared severity model. They do not fit COMP-LEGAL-* findings about privacy, advertising or children: for those, see the section above.
 
 ### IMPACT: accessibility task-blocking harm
 
@@ -104,7 +104,7 @@ Runtime axe-core evidence remains deterministic when available: preserve RTV-AXE
 
 ## Trigger patterns
 
-These patterns produce findings that must be rendered. Apply the hard-statute CRITICAL/DISPOSITION floor when `project_context` makes the cited authority applicable, or when context is undeclared and the code pattern plausibly falls inside that authority. If declared context makes the authority inapplicable, render a context note / POLISH or lower-priority DISPOSITION instead of the legal floor:
+Always report these, with the severity that the project context allows:
 
 - Cookie consent that pre-checks marketing/analytics options
 - Subscription cancellation flow with materially more steps than the signup flow (ROSCA / state automatic-renewal laws: DP-LEGAL-01)
@@ -118,11 +118,11 @@ These patterns produce findings that must be rendered. Apply the hard-statute CR
 - [.aivv/standards/compliance/aria-apg-full.md](../standards/compliance/aria-apg-full.md) — COMP-APG-*
 - [.aivv/standards/compliance/legal-risk.md](../standards/compliance/legal-risk.md) — COMP-LEGAL-*
 - [.aivv/standards/accessibility/](../standards/accessibility/) — A11Y-*: a code-review subset of WCAG A and AA
-- [.aivv/standards/dark-patterns/legal.md](../standards/dark-patterns/legal.md) — DP-LEGAL-* (L1 dark-pattern subset; forced-show, context-gated legal floor)
+- [.aivv/standards/dark-patterns/legal.md](../standards/dark-patterns/legal.md) — DP-LEGAL-* (dark patterns that a law forbids)
 
 ## L1-source detection
 
-[polish-and-l1-source-policy.md](../../skills/aivv-fix/references/polish-and-l1-source-policy.md) defines which findings count as law (L1): all COMP-LEGAL-* and DP-LEGAL-* findings do, COMP-APG-* and COMP-WCAG-AAA-* findings only when they also cite a WCAG Level A or AA criterion or a law. L1 findings are shown whatever the `severity_threshold`. Forced-show does not itself decide applicability: use `project_context.data_classes`, `project_context.jurisdictions`, and `project_context.compliance_targets` to state whether the rule is applicable, inapplicable, or undeclared-context.
+[polish-and-l1-source-policy.md](../../skills/aivv-fix/references/polish-and-l1-source-policy.md) defines which findings count as law (L1): all COMP-LEGAL-* and DP-LEGAL-* findings do, COMP-APG-* and COMP-WCAG-AAA-* findings only when they also cite a WCAG Level A or AA criterion or a law. L1 findings are shown whatever the `severity_threshold`. That does not say that the law applies: say whether it does, does not, or cannot be told from what the project declares.
 
 ## Graceful degradation
 

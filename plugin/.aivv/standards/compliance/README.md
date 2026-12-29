@@ -14,7 +14,7 @@ Part of [.aivv/standards/](../README.md). The compliance catalog covers regulato
 
 - **WCAG AAA rules** default to MINOR severity (escalate to MAJOR when project declares AAA-conformance target). Rationale: AAA conformance is opt-in beyond the regulatory AA baseline.
 - **ARIA APG rules** default to MINOR severity. The APG is informative guidance with no conformance model. Raise to MAJOR only when the deviation also fails a WCAG Level A or AA criterion (usually 2.1.1 or 4.1.2) or a MUST in WAI-ARIA 1.2 or ARIA in HTML, and cite that requirement.
-- **Legal-risk rules** count as law (L1, defined in [polish-and-l1-source-policy.md](../../../skills/aivv-fix/references/polish-and-l1-source-policy.md)), so their findings are shown whatever the `severity_threshold`. The CRITICAL/DISPOSITION floor applies when Project Context makes the cited authority applicable, or when applicability is undeclared and the pattern plausibly falls inside that authority.
+- **Legal-risk rules** count as law (L1, defined in [polish-and-l1-source-policy.md](../../../skills/aivv-fix/references/polish-and-l1-source-policy.md)), so their findings are shown whatever the `severity_threshold`. The [project context](../../../skills/methodology/references/severity-confidence.md#impact--likelihood-and-project-context) decides whether they keep their `CRITICAL`.
 
 ## Lens routing
 

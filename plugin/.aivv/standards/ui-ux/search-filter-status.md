@@ -90,7 +90,7 @@ function ResultsList({ items, query }) {
 - All children checked → master is checked
 - Some children checked, some unchecked → master is `aria-checked="mixed"` (custom checkbox) or DOM `indeterminate = true` (native `<input type="checkbox">`).
 
-When the user activates a mixed-state master, behavior MUST be deterministic and reversible — either "check all" or "deselect all" is APG-sanctioned (the APG mixed example demonstrates "check all"; the inverse is equally valid as long as activation is predictable and reversible). What is NOT acceptable: silently toggling to an arbitrary remembered prior state, or no-op activation.
+When the user activates a mixed-state master, behavior MUST be deterministic and reversible — either "check all" or "deselect all" is APG-sanctioned (the APG mixed example demonstrates "check all"; the inverse is equally valid as long as activation is predictable and reversible). A third step that restores the last partial selection is allowed too ([APG](https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/)). Not acceptable: a click that does nothing, or a result that people cannot foresee.
 
 **Code patterns to flag**:
 - "Select all" checkbox bound to `checked = allSelected` — silently flat-binary; partial state is unrepresented
@@ -199,7 +199,7 @@ function SelectAllCheckbox({ rows, selected, setSelected }) {
 
 ## See also (cross-references)
 
-- **A11Y-008** (`accessibility/semantic-structure.md`) — `<table>` + `<caption>` + `<th scope>`; the static-table baseline that data-list filter panels often render against (pairs with UX-022 / UX-045 in faceted-search UIs).
+- **A11Y-008** (`accessibility/semantic-structure.md`) — `<table>` with `<th>` headers; the static-table baseline that data-list filter panels often render against (pairs with UX-022 / UX-045 in faceted-search UIs).
 - **A11Y-010** (`accessibility/forms.md`) — **Baseline mandate for grouping radio/checkbox/related-input clusters with `<fieldset>` + `<legend>`** (WCAG 1.3.1 Level A + 3.3.2 Level A). UX-045 layers filter-panel-specific UX framing on top of A11Y-010 — UX-045 is NOT a re-statement of the baseline mandate.
 - **A11Y-028** (`accessibility/aria/fundamentals.md`) — Live-region elements must exist BEFORE the first content change announces — owns the pre-existence requirement that UX-043's "Code patterns to flag" item 3 asserts. UX-043 layers the WCAG 4.1.3 filter-results mapping on top.
 - **A11Y-074** (`accessibility/aria/sr-divergence.md`) — Don't override `role="status"` implicit `aria-live="polite"` with `aria-live="assertive"`. UX-043's "Code patterns to flag" item 5 references the same anti-pattern.

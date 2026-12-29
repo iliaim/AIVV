@@ -136,8 +136,8 @@ Part of [.aivv/standards/ui-ux/](README.md) (UX-001..007).
 
 **Correct pattern**:
 ```jsx
-<input type="email" name="email" autoComplete="email" />
-<input type="password" name="password" autoComplete="current-password" />
+<label>Email <input type="email" name="email" autoComplete="email" /></label>
+<label>Password <input type="password" name="password" autoComplete="current-password" /></label>
 ```
 
 **Quick-fix hint**: Consult MDN's autocomplete token list; default to specific tokens over `off`.

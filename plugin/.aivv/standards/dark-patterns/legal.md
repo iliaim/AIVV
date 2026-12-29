@@ -1,10 +1,10 @@
-# Dark Patterns — Legal-risk subset (L1 forced-show, context-gated legal floor) (DP-LEGAL-01..13)
+# Dark Patterns — what a law forbids (DP-LEGAL-01..13)
 
 Part of [.aivv/standards/dark-patterns/](README.md).
 
-These rules cite a law or the body that enforces it, so their findings count as law (L1, defined in `skills/aivv-fix/references/polish-and-l1-source-policy.md`) and are shown whatever the severity threshold. Apply the CRITICAL/DISPOSITION floor when Project Context makes the cited authority applicable, or when applicability is undeclared and the pattern plausibly falls inside that authority; declared-inapplicable context renders as a context note / POLISH or lower-priority DISPOSITION rather than borrowing the hard legal floor.
+These rules cite a law or the body that enforces it, so their findings count as law (L1, defined in `skills/aivv-fix/references/polish-and-l1-source-policy.md`) and are shown whatever the severity threshold. The [project context](../../../skills/methodology/references/severity-confidence.md#impact--likelihood-and-project-context) decides whether a finding keeps its `CRITICAL`.
 
-Each rule says who the law covers. Where that depends on something a code review cannot see, such as company size, kind of service or legal basis, ask before raising the finding. Where the law does not apply, the DP-* rule for the same pattern still does.
+Each rule says who the law covers. Where that depends on something a code review cannot see, such as company size, kind of service or legal basis, report the finding as a question (`clarification-needed`). This is what "ask before raising this" means below. Where the law does not apply, the DP-* rule for the same pattern still does.
 
 ### DP-LEGAL-01: US easy-cancellation obligation (ROSCA / FTC Act §5 / state auto-renewal laws)
 

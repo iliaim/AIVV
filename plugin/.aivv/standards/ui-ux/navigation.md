@@ -28,7 +28,7 @@ Part of [.aivv/standards/ui-ux/](README.md) (UX-015..017).
 
 ### UX-016: Provide a skip-link to main content
 
-**Severity**: MAJOR
+**Severity**: as in A11Y-005: MINOR; MAJOR when the page also has no landmarks and no headings
 **Rationale**: Keyboard users shouldn't Tab through dozens of nav links on every page load.
 **Source**: https://webaim.org/techniques/skipnav/
 

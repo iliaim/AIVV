@@ -2,11 +2,11 @@
 
 Part of [.aivv/standards/ui-ux/](README.md). ARIA-APG and GOV.UK-pagination patterns for tabular data, sortable column headers, grid widgets, and pagination controls. Each rule cites a verified authoritative source.
 
-**Scope discipline (peer-overlap deferrals):** static table semantics (`<table>` + `<caption>` + `<th scope>`) live in **A11Y-008** (`accessibility/semantic-structure.md`) — rules here cover *interactive* / *navigational* concerns layered on top of that baseline.
+**Scope discipline (peer-overlap deferrals):** static table semantics (`<table>` with `<th>` headers) live in **A11Y-008** (`accessibility/semantic-structure.md`) — rules here cover *interactive* / *navigational* concerns layered on top of that baseline.
 
 ### UX-037: Sortable column headers communicate sort state via `aria-sort`
 
-**Severity**: MAJOR
+**Severity**: MAJOR when the screen shows the sort order but screen readers do not get it (WCAG 1.3.1 Level A), or when a header does not work by keyboard (2.1.1 Level A). Otherwise MINOR
 **Rationale**: Users who navigate with assistive technology cannot infer column sort state from visual chevrons / arrow icons alone. `aria-sort` exposes the current sort direction to screen readers; without it, sorted tables surface as undifferentiated columns to AT users. Only **one** column at a time may carry a non-`none` `aria-sort` value — multi-column sort state is not representable by this attribute.
 **Source**: https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-sort (WebFetch-verified 2026-05-11: "The `aria-sort` attribute should only be added to a single table or grid header at a time"; allowed values "`ascending`", "`descending`", "`none`", "`other`"; "Used in roles: `columnheader`, `rowheader`") + https://www.w3.org/WAI/ARIA/apg/patterns/grid/ (WebFetch-verified 2026-05-11: "If the grid provides sort functions, aria-sort is set to an appropriate value on the header cell element for the sorted column or row")
 
@@ -46,7 +46,7 @@ Part of [.aivv/standards/ui-ux/](README.md). ARIA-APG and GOV.UK-pagination patt
 
 ### UX-038: Use `role="grid"` only for interactive cell-navigation widgets; basic data tables use plain `<table>`
 
-**Severity**: MAJOR
+**Severity**: MAJOR when the role leaves cells or controls that people cannot reach or use by keyboard (WCAG 2.1.1 Level A). Otherwise MINOR: the APG is guidance
 **Rationale**: The ARIA APG distinguishes two patterns for tabular content: (a) **table** — a static structure (no internal keyboard navigation, every focusable cell content participates in the page tab sequence individually), and (b) **grid** — an interactive composite widget with internal cell navigation and a single page-level tab stop. Applying `role="grid"` to a static table activates an interaction contract the implementation does not satisfy — AT users will press Arrow keys expecting cell navigation and find nothing happens. Conversely, omitting `role="grid"` on a spreadsheet-style interactive widget hides the composite-widget semantics from AT.
 **Source**: https://www.w3.org/WAI/ARIA/apg/patterns/grid/ (WebFetch-verified 2026-05-11: "Only one of the focusable elements contained by the grid is included in the page tab sequence"; "using the `grid` role on an element does not necessarily imply that its visual presentation is tabular") + https://www.w3.org/WAI/ARIA/apg/patterns/table/ (WebFetch-verified 2026-05-11: "a WAI-ARIA table is a static tabular structure containing one or more rows that each contain one or more cells; it is not an interactive widget"; "All focusable elements contained in a table are included in the page tab sequence"; authors should use "a native HTML `table` element whenever possible")
 
@@ -86,7 +86,7 @@ Part of [.aivv/standards/ui-ux/](README.md). ARIA-APG and GOV.UK-pagination patt
 
 ### UX-039: Grid widgets follow the ARIA APG keyboard model — Arrow keys + Home/End + Ctrl+Home/End + single tab stop via roving tabindex
 
-**Severity**: MAJOR
+**Severity**: MAJOR when people cannot reach or use cells or their controls by keyboard (WCAG 2.1.1 Level A). Otherwise MINOR: the APG is guidance
 **Rationale**: A widget that announces `role="grid"` to AT but does not implement the canonical keyboard model is worse than a plain table — AT users press the expected keys, nothing happens, and the focus model is broken (they cannot escape the widget except by Tab back through every cell). The ARIA APG defines a precise key set; partial implementations consistently surface as severe usability defects in AT testing.
 **Source**: https://www.w3.org/WAI/ARIA/apg/patterns/grid/examples/data-grids/ (WebFetch-verified 2026-05-11: "Moves focus one cell to the right/left/up/down. If focus is on the right-most/left-most/bottom/top cell, focus does not move"; "Home moves focus to the first cell in the row that contains focus. End moves focus to the last cell in the row that contains focus"; "Control + Home moves focus to the first cell in the first row. Control + End moves focus to the last cell in the last row"; "the grid element is not focusable because it implements the practice described in the section on Managing Focus Within Components Using a Roving tabindex") + https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/ (APG-OPTIONAL note: the APG Keyboard Interface practice explicitly sanctions TWO strategies — "creating a roving `tabindex` and using the `aria-activedescendant` property" — for managing focus inside composite widgets; this rule's "Single tab stop" bullet accepts either)
 
@@ -226,13 +226,17 @@ function DataGrid({ rows }) {
 
 <!-- Numbered pagination: prev/next alongside page numbers -->
 <nav class="pagination" aria-label="Pagination">
-  <a href="?page=2" rel="prev" aria-label="Previous page">‹ Prev</a>
+  <a href="?page=2" rel="prev">
+    <span aria-hidden="true">‹</span> Previous<span class="visually-hidden"> page</span>
+  </a>
   <ol>
     <li><a href="?page=2" aria-label="Page 2">2</a></li>
     <li><a href="?page=3" aria-label="Page 3" aria-current="page">3</a></li>
     <li><a href="?page=4" aria-label="Page 4">4</a></li>
   </ol>
-  <a href="?page=4" rel="next" aria-label="Next page">Next ›</a>
+  <a href="?page=4" rel="next">
+    Next<span class="visually-hidden"> page</span> <span aria-hidden="true">›</span>
+  </a>
 </nav>
 ```
 
@@ -242,7 +246,7 @@ function DataGrid({ rows }) {
 
 ## See also (cross-references)
 
-- **A11Y-008** (`accessibility/semantic-structure.md`) — static table semantics (`<table>` + `<caption>` + `<th scope="col"/"row">`); the WCAG-baseline foundation that UX-037..039 build on.
+- **A11Y-008** (`accessibility/semantic-structure.md`) — static table semantics (`<table>` with `<th>` headers), the WCAG baseline that UX-037..039 build on.
 - **A11Y-067** (`accessibility/semantic-structure.md`) — `<nav aria-label="breadcrumb">` + `aria-current="page"`; sister pattern to UX-040 for breadcrumb navigation.
 - **UX-022** (`ui-ux/data-performance.md`) — when filter, sort and page state belongs in the URL.
 - **UX-025** (`ui-ux/data-performance.md`) — "Load more" over pure infinite scroll for task-oriented lists; complementary pagination pattern for cases where numbered pagination is not the right fit.

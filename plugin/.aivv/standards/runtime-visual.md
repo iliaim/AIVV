@@ -89,7 +89,7 @@ Part of [.aivv/standards/](README.md). RTV-* rule namespace. Opt-in via `/aivv -
 - ARIA states (`aria-expanded`, `aria-pressed`, `aria-checked`) declared but not bound to component state
 - `aria-labelledby` or `aria-describedby` whose target does not exist in the rendered page
 
-**See also**: A11Y-045..060 (static ARIA baseline); COMP-APG-01..15 (full APG widget conformance).
+**See also**: A11Y-045..060 (static ARIA baseline); COMP-APG-01..15 (ARIA APG widget patterns in full).
 
 ---
 
