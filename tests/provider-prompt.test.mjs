@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { runWithoutShutdown, skipNoShutdown } from './support/no-shutdown.mjs';
 
 const plugin = fileURLToPath(new URL('../plugin', import.meta.url));
 const windows = process.platform === 'win32';
@@ -21,7 +22,7 @@ function sandbox(t) {
     dir,
     project,
     // Asks for a review of `target`: a path, or { name, text } to create in the project first.
-    run(target, { request = {}, args = ['--render-prompt-only'], env = {} } = {}) {
+    run(target, { request = {}, args = ['--render-prompt-only'], env = {}, node = (...call) => spawnSync(process.execPath, ...call) } = {}) {
       if (typeof target !== 'string') {
         const file = path.join(project, target.name);
         mkdirSync(path.dirname(file), { recursive: true });
@@ -30,7 +31,7 @@ function sandbox(t) {
       }
       const requestPath = path.join(dir, 'request.json');
       writeFileSync(requestPath, JSON.stringify({ target_file: target, working_directory: project, review_scope: SCOPE, ...request }));
-      const result = spawnSync(process.execPath, [path.join(plugin, 'tools', 'aivv-prompt-bundle.mjs'),
+      const result = node([path.join(plugin, 'tools', 'aivv-prompt-bundle.mjs'),
         '--provider', 'openai', '--model', 'fixture-model', '--request', requestPath, ...args],
       { cwd: project, encoding: 'utf8', env: { ...process.env, ...env } });
       assert.ifError(result.error);
@@ -177,6 +178,11 @@ test('the provider receives the prompt that the preview showed', { skip: windows
   const [body, format] = withoutNonce(readFileSync(received, 'utf8')).split('\n\nRESPONSE FORMAT: ');
   assert.equal(body, withoutNonce(prompt));
   assert.match(format, /^Return ONLY a valid JSON object/);
+});
+
+test('the prompt is also passed on in a sandbox that refuses shutdown(2)', { skip: skipNoShutdown }, (t) => {
+  const { prompt } = sandbox(t).render({ name: 'src/seats.js', text: 'export const seats = 20;\n' }, { node: runWithoutShutdown });
+  assert.match(prompt, /export const seats = 20;/);
 });
 
 test('a prompt over the limit is refused with both sizes', (t) => {

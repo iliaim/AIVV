@@ -4,6 +4,7 @@
 import { spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual, parseArgs } from "node:util";
@@ -279,10 +280,27 @@ function coherenceTexts(schema) {
   return texts.concat(required.filter((name) => !Object.hasOwn(schema.properties, name)).map((name) => `requires ${name}, which is not in its properties`));
 }
 
+// The text comes from a file: in a sandbox that refuses shutdown(2), such as Codex's, a pipe to a
+// synchronous child never ends.
+function runOn(text, command, args, options) {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "aivv-check-"));
+  try {
+    fs.writeFileSync(path.join(folder, "text"), text);
+    const input = fs.openSync(path.join(folder, "text"));
+    try {
+      return spawnSync(command, args, { encoding: "utf8", stdio: [input, "pipe", "pipe"], ...options });
+    } finally {
+      fs.closeSync(input);
+    }
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+}
+
 // Null when the text is valid, undefined when this host has no checker for the language.
 function shellProblem(text, language, timeout) {
   for (const [command, ...args] of SHELL_CHECKERS[language] ?? []) {
-    const { error, status, stderr } = spawnSync(command, [...args, "-n"], { input: text, encoding: "utf8", timeout });
+    const { error, status, stderr } = runOn(text, command, [...args, "-n"], { timeout });
     if (error?.code === "ENOENT") continue;
     if (error?.code === "ETIMEDOUT") {
       return ["shell-checker-timeout", `was not checked: ${command} did not finish within ${timeout} ms; rerun the validator when the host is less busy`];
