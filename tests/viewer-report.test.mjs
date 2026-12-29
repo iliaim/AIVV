@@ -651,13 +651,15 @@ describe('saved reviews', { skip }, () => {
   });
 
   test('only the page of the Action Inbox can queue a fix', () => {
-    const render = (...args) => bash(path.join(runtime, 'skills/aivv-view/scripts/view-html.sh'), ['--file', path.join(store, `review-${OPEN}.json`), ...args]);
+    const render = (endpoint, AIVV_ACTION_TOKEN) => bash(path.join(runtime, 'skills/aivv-view/scripts/view-html.sh'),
+      ['--file', path.join(store, `review-${OPEN}.json`), '--action-endpoint', endpoint], { AIVV_ROOT: runtime, AIVV_ACTION_TOKEN });
     const token = 'a'.repeat(64);
-    const inbox = render('--action-endpoint', 'http://127.0.0.1:4100/v1/remediation-requests', '--action-token', token).stdout;
+    const inbox = render('http://127.0.0.1:4100/v1/remediation-requests', token).stdout;
     assert.ok(inbox.includes(`data-action-token="${token}"`));
     assert.ok(inbox.includes('id="queue-findings"'));
     assert.doesNotMatch(report(OPEN), /data-action-token=|id="queue-findings"/);
-    assert.equal(render('--action-endpoint', 'https://example.com/v1/remediation-requests', '--action-token', token).status, 64);
+    assert.equal(render('https://example.com/v1/remediation-requests', token).status, 64);
+    assert.equal(render('http://127.0.0.1:4100/v1/remediation-requests', '').status, 64);
   });
 
   test('another tool\'s plugin folder does not stop the viewer', () => {

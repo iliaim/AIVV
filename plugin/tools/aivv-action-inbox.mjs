@@ -152,9 +152,9 @@ function waitingRequest(inboxDir, record) {
 }
 
 function renderReport(args, endpoint, token) {
-  const commandArgs = [args.html_script, "--file", args.review_file, "--fix-dir", args.fix_dir ?? args.state_dir, "--action-endpoint", endpoint, "--action-token", token];
+  const commandArgs = [args.html_script, "--file", args.review_file, "--fix-dir", args.fix_dir ?? args.state_dir, "--action-endpoint", endpoint];
   if (args.wont_fix) commandArgs.push("--wont-fix", args.wont_fix);
-  const result = spawnSync("bash", commandArgs, { encoding: "utf8", maxBuffer: 8 * 1024 * 1024 });
+  const result = spawnSync("bash", commandArgs, { encoding: "utf8", maxBuffer: 8 * 1024 * 1024, env: { ...process.env, AIVV_ACTION_TOKEN: token } });
   if (result.status !== 0) fail("ACTION_INBOX_RENDER_FAILED", result.stderr.trim() || "HTML renderer failed", 70);
   return result.stdout;
 }

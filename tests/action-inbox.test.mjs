@@ -93,6 +93,24 @@ test('the page is shown only at its secret address, and only on this computer', 
   }
 });
 
+test('the secret of the page is in no command line, where other users of this computer could read it', posix, async (t) => {
+  const inbox = project(t);
+  const bin = path.join(inbox.env.HOME, 'bin');
+  const log = path.join(bin, 'command-lines.txt');
+  mkdirSync(bin);
+  for (const name of ['bash', 'jq']) {
+    const real = spawnSync('/bin/sh', ['-c', `command -v ${name}`], { encoding: 'utf8' }).stdout.trim();
+    writeFileSync(path.join(bin, name), `#!/bin/sh\nprintf '%s\\n' "$*" >> '${log}'\nexec '${real}' "$@"\n`, { mode: 0o755 });
+  }
+  inbox.env.PATH = `${bin}${path.delimiter}${process.env.PATH}`;
+  const { url, queue } = await open(inbox);
+  const commandLines = readFileSync(log, 'utf8');
+  assert.match(commandLines, /view-html\.sh/);
+  assert.match(commandLines, /^.*report\(\$assets.*$/m);
+  assert.ok(!commandLines.includes(url.pathname.slice(1)));
+  assert.equal((await queue(['F001'])).status, 201);
+});
+
 test('only the page can queue findings, only those of its review, and each only once', posix, async (t) => {
   const { queue } = await open(project(t));
   assert.equal((await queue(['F001'], { headers: { 'X-AIVV-Action-Token': '0'.repeat(64) } })).status, 403);
