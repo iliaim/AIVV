@@ -373,7 +373,7 @@ function outsideRequests(header, { method, session_context, project_context, mod
   const shared = { target_file: outsideMaterial(target, header.review_scope, names, base, path.join(scratch, 'review-material.txt')),
     working_directory: target, what_to_review: [final_scope, ...(dropped_scope ? [`Leave out: ${dropped_scope}`] : [])].join('\n'),
     review_scope: { subject_type, final_scope, approach: announce(header).split('\n').at(-1), confirmed: true },
-    session_context, project_context, model_selection, review_mode, thoroughness, direction, capability_degradations };
+    session_context: session_context && sessionText(session_context), project_context, model_selection, review_mode, thoroughness, direction, capability_degradations };
   const requests = reviewers.map(({ provider, label, lens }, index) => {
     if (!provider) return {};
     const file = path.join(scratch, `request-${index + 1}.json`);

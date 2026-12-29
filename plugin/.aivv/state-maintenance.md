@@ -1,122 +1,80 @@
-# AIVV Per-Invocation State Maintenance (Preamble)
+# Saved Records: Import and Tidy Up
 
-> `/aivv` Step 1.9 and `/aivv --maintenance` use this mechanism. `/aivv-fix` does no maintenance; it sends you here only to import an old record. Bind the context in [target-resolution.md](target-resolution.md) first. No provisional-cwd maintenance or second target pass.
-
-## External state only
-
-`<state_dir>` is the external target-instance directory returned by the shipped
-storage helper. Read-only routes and `/aivv-fix --dry-run` may inspect state but
-never initialize, import, reap, quarantine, archive, or clean it. A missing store
-is empty for a fresh invocation, not a reason to create a migration marker.
-Legacy `.aivv/state`, `.aivv/calibration`, and `.claude/sessions` files are
-read-only history, including malformed/newer records and archives. Never move,
-rename, normalize, delete, or rewrite them on normal invocation. Malformed
-configuration is preserved at its original location; warn and fall through.
+Reviews, fixes and calibration records are in one folder for each project and user, outside
+the project ([where](target-resolution.md)). A normal run only adds to it. This page has two
+jobs that do more. Do them only when the user asks. `AIVV_ROOT` and `D` are the ones that the
+first step of the run printed.
 
 ## Explicit history import
 
-Use the installed runtime's import helper, with an explicit source:
+Older records are missing after an update from a version that kept them in the project
+(`.aivv/state`, `.aivv/calibration`, `.claude/sessions`), and after a project was moved or
+made again at the same path. In the second case, `list` names the old folder in a
+`STORAGE_RELATED` message. AIVV can show records of the first kind, but it uses neither kind
+before an import.
+
+Look first, show the user what would happen, then import:
 
 ```bash
-node "$AIVV_ROOT/tools/state-import.mjs" preview --context "$storage_context_file" --source "<legacy-source>" > "$preview"
-node "$AIVV_ROOT/tools/state-import.mjs" import --context "$storage_context_file" --source "<legacy-source>" --preview "$preview"
+node "$AIVV_ROOT/tools/state-import.mjs" preview --context "$D/context.json" --source "<source>" > "$D/preview.json"
+node "$AIVV_ROOT/tools/state-import.mjs" import --context "$D/context.json" --source "<source>" --preview "$D/preview.json"
 ```
 
-Preview names source/destination, digests, target mismatches, and conflicts.
-Use `--choices "$choices"` for conflicted objects, with keys from preview
-`files[].key`, for example `{"state/wont-fix-registry.json":"keep-current",
-"state/review-id.json":"replace"}`. Preview binds source/destination digests;
-byte drift requires a new preview. Follow explicit choices; replacement must
-preserve the current version as history. Unresolved records are skipped without
-blocking unrelated fresh work. Exact repeats are no-ops; reimport cannot silently
-restore forgotten suppressions or deleted completed loops. Do not use ordinary
-host writes to bypass import validation or its exclusive operation lock.
+`<source>` is the old project folder, its `.aivv` folder, one `state` or `calibration`
+folder, or one record. From the folder named in `STORAGE_RELATED`, import `state` and
+`calibration` one after the other.
 
-Only completed import manifests make imported copies visible. Readers and crash
-recovery exclude pending/incomplete copies. Original source bytes remain
-unchanged. Corrupt/newer objects remain historical until their ordinary schema
-and route checks pass. Imported Inbox requests cannot be used: queue the findings again.
-An imported/moved target is not authorization to fix another checkout.
+For each file, the preview says:
 
-After import, only the external store supplies active mutable state. Subsequent
-old-client writes remain historical; explicit reconciliation is needed, not live
-merge or fallback. Legacy calibration shared files and shards remain readable,
-with covered imported files counted once by source identity and digest.
-When explicitly recovering another external namespace, select its `state/` and
-`calibration/` separately. Calibration source coverage can pass through completed,
-verified import journals within the selected source namespace; previews bind that
-provenance as well as file bytes. Coverage suppresses duplicate source reads, not
-repeated observation lines. Pending or malformed provenance supplies no coverage;
-original and later observations remain historical input under the same rules.
+- `classification`. An `eligible` record can be used afterwards. A `historical-only` one
+  cannot be read, or comes from a newer version. A `target-mismatch` one belongs to another
+  project. These two are kept, but not used.
+- `conflict`. If it is `true`, there is another record with this name, or the user removed
+  this one after an earlier import. It is left out unless the user decides. Write the
+  decisions to a file, with the `key` of each file, and add `--choices "$D/choices.json"`:
 
-## Schema-version gate (route-sensitive)
+  ```json
+  { "state/wont-fix-registry.json": "keep-current", "state/review-2026-10-05T14-22-00-a1b2.json": "replace" }
+  ```
 
-Inspect active/archived external records through the shared `list`/`read`
-commands in `target-resolution.md`, never a raw glob/host read that could expose
-incomplete imported copies. Inspect explicit legacy candidates as historical input.
-The supported state schema maximum is **2**, separate from config schema version 6.
-Missing state `schema_version` means 1; numeric values <=2 are not newer.
-Config files use a separate golden config schema and currently stamp `schema_version: 6`; config schema version does not affect this state gate.
-Historical incompatible state must not block fresh `/aivv` or `/aivv-fix` invocations that do not read it.
+The import never changes the source, and it keeps a copy of what it replaces. If a file
+changed after the preview, it stops: look again. While an interrupted import is unfinished,
+reads stop with `STORAGE_IMPORT_PENDING`. The next import undoes it first.
 
-- Selected `--review-id` / `--resume` / `--resolve`, selected outer-loop state,
-  and registry handlers fail closed on missing/corrupt/newer required records.
-  Preserve `REVIEW_SCHEMA_NEWER`, `SCHEMA_NEWER_REQUIRED`, `REVIEW_CORRUPT`,
-  and `STATE_CORRUPT_SELECTED` route diagnostics. Never edit/delete selected
-  history to bypass the check; upgrade or run without selecting it.
-- Unrelated newer/corrupt history emits `STATE_SCHEMA_NEWER_HISTORICAL` or
-  `STATE_CORRUPT_HISTORICAL` and does not block an independent fresh review.
-- A legacy selected object needed for mutation reports import-needed with exact
-  source and external destination before remediation; browsing remains allowed.
+An imported review does not permit a fix in another checkout than the one it was made for.
+Requests from the Action Inbox cannot be imported: the user has to queue the findings again.
 
-## Stale-session reaper (7-day threshold)
+## Tidy up (`/aivv --maintenance`)
 
-On authorized stateful routes, inspect only external `fix-*.json` with
-`status: "in-progress"`. Missing/invalid `invoked_at` emits
-`reaper-skip-missing-invoked_at` / `reaper-skip-invalid-invoked_at`.
-When older than seven days, set `status: "abandoned"`, `completed_at`, and a
-`{"code":"reaped-stale","ts":"<now>"}` warning, change nothing else, and save the
-log with `storage-paths.mjs publish-fix-log`. Never reap a legacy original or an
-incomplete imported record.
+No review and no calibration. Run the first step of
+[native-solo.md](../skills/aivv/references/native-solo.md#1-start), then list what is there,
+and read each record in the same way with `read` and `--relative "<name>"`:
 
-## Maintenance route (`/aivv --maintenance`)
+```bash
+node "$AIVV_ROOT/tools/storage-paths.mjs" list --context "$D/context.json" --area state
+```
 
-`/aivv --maintenance` runs this preamble plus the maintenance actions below,
-then returns. It does not run session extraction, reviewer dispatch, a
-review-log write, or calibration.
+1. A `review-*.json`, `fix-*.json` or `wont-fix-registry.json` that is not valid JSON goes to
+   `quarantine/`. If it is the registry, tell the user that the problems accepted in it will
+   be reported again.
+2. A `fix-*.json` with `"status": "in-progress"` that began (`invoked_at`) more than seven days
+   ago gets `"status": "abandoned"`, `completed_at` and
+   `{"code": "reaped-stale", "ts": "<now>"}` in `warnings`. Change nothing else. Save it with
+   `storage-paths.mjs publish-fix-log --context "$D/context.json" --source "<file>"`. The run can
+   still be taken up again.
+3. A review or fix that ended (`completed` or `abandoned`) more than 90 days ago, by
+   `completed_at` or else `invoked_at`, goes to `archive/`. AIVV still finds it there.
 
-- Through the shared target-lock mutation boundary, preserve unparsable external
-  `review-*.json`, `fix-*.json`, `index.json`, and `wont-fix-registry.json`
-  under `<state_dir>/quarantine/`. Warn `quarantine-overflow` when the
-  quarantine count exceeds 20.
-- Rebuild `<state_dir>/index.json` from parseable review/fix logs with
-  `schema_version: 2`, `rebuilt_at`, and metadata entries.
-- Apply the 90-day archival move below.
+Move a record with this command. It never overwrites one:
 
-Surface summaries: `index-rebuilt`, `periodic-quarantine`,
-`quarantine-overflow` and `reaped-stale`. Legacy originals are never modified.
-Publish index candidates with `storage-paths.mjs write --context "$storage_context_file" --area
-state --relative index.json --source "<candidate>"`; move external quarantined
-records only inside the shared `lock -- <executable> <argv...>` operation.
+```bash
+node "$AIVV_ROOT/tools/storage-paths.mjs" lock --context "$D/context.json" -- node -e '
+const fs = require("fs"), path = require("path"), [context, folder, name] = process.argv.slice(1);
+const state = JSON.parse(fs.readFileSync(context)).state_dir, to = path.join(state, folder, name);
+fs.mkdirSync(path.dirname(to), { recursive: true, mode: 0o700 });
+fs.linkSync(path.join(state, name), to); fs.unlinkSync(path.join(state, name));
+' "$D/context.json" archive "<name>"
+```
 
-### Archival
-
-Only explicit `/aivv --maintenance` may MOVE, never delete, external
-`review-*.json` / `fix-*.json` with completed/abandoned status and
-`completed_at` (fallback `invoked_at`) older than 90 days into
-`<state_dir>/archive/`. Never touch younger logs, registry, index, quarantine,
-or any legacy source. All readers union active/archive, including fix joins;
-active duplicate filename wins with one deterministic warning.
-
-## Scratch and warnings
-
-Dispatch uses unique private invocation temp directories and cleans its own
-scratch on ordinary success/error. No global orphan sweep or legacy `*.tmp-*`
-deletion. Preserve unparseable external records as private diagnostic history;
-never treat quarantine as eligible execution state.
-
-Surface warnings before continuing: `[aivv-fix preamble] N warning(s):
-<code> (×K), ...`, with affected paths (first five per code, then `(+M more)`).
-Selected-state hard errors halt before source parsing. Other warnings remain in
-the final summary. Maintenance writes use the shared storage mutation helper
-and cannot overlap an import; its pending diagnostic is retryable.
+Delete nothing, and leave records inside the project alone. At the end, say how many
+records you moved or closed and which ones you could not read.

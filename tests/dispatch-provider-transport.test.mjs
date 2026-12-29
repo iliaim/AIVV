@@ -38,7 +38,9 @@ function sandbox(t, clis = {}) {
     'const { appendFileSync } = require("node:fs");',
     'global.fetch = async (url, init) => {',
     '  appendFileSync(process.env.REQUESTS, JSON.stringify({ url, headers: init.headers, body: JSON.parse(init.body) }) + "\\n");',
-    '  return { ok: true, status: 200, json: async () => JSON.parse(process.env.API_RESPONSE) };',
+    '  const { API_STATUS = "200", API_RESPONSE } = process.env;',
+    '  if (API_STATUS === "none") return new Promise((_, fail) => { setTimeout(fail, 9000); init.signal.addEventListener("abort", () => fail(init.signal.reason)); });',
+    '  return new Response(API_RESPONSE, { status: Number(API_STATUS) });',
     '};',
   ].join('\n'));
   const env = {
@@ -69,6 +71,55 @@ function sandbox(t, clis = {}) {
 }
 
 const finding = (summary) => ({ id: 'F001', severity: 'MAJOR', confidence: 'HIGH', category: 'code-bug', summary });
+
+test('without a program or a key, the error names the commands that give access', { skip: windows }, (t) => {
+  // From the help of Claude Code 2.1.358, Codex 0.100.0 to 0.180.0 and agy 1.6.4.
+  const signIn = { anthropic: 'claude auth login', openai: 'codex login', gemini: 'agy login' };
+  const box = sandbox(t);
+  const explain = (provider, mode, extraArgs) => {
+    const { status, stderr } = box.run(provider, { mode, extraArgs, extraEnv: { PATH: path.join(box.dir, 'bin') } });
+    return { status, text: stderr.split('\n').find((line) => line.startsWith('[AIVV] ')) };
+  };
+  for (const [provider, command] of Object.entries(signIn)) {
+    for (const extraArgs of [['--probe'], []]) {
+      const auto = explain(provider, 'auto', extraArgs);
+      assert.equal(auto.status, 3);
+      assert.ok(auto.text.includes('`' + command + '`') && auto.text.includes(API_KEY[provider]), auto.text);
+
+      const cli = explain(provider, 'cli', extraArgs);
+      assert.equal(cli.status, 3);
+      assert.ok(cli.text.includes('`' + command + '`') && cli.text.includes('API key is not used'), cli.text);
+
+      const key = explain(provider, 'api_key', extraArgs);
+      assert.equal(key.status, 1);
+      assert.ok(key.text.includes(API_KEY[provider] + ' is not set'), key.text);
+    }
+  }
+});
+
+test('an error of the API reaches the user in the words of the provider', { skip: windows }, (t) => {
+  const box = sandbox(t);
+  // The key in the answer is a made-up one; joined here so that no scanner takes it for real.
+  const secret = ['sk', 'proj', 'a1B2c3D4e5F6g7H8i9J0k1L2m3N4'].join('-');
+  const API_RESPONSE = JSON.stringify({ error: { message: `The model fixture-model does not exist. You sent ${secret}` } });
+  for (const provider of Object.keys(API_KEY)) {
+    const result = box.run(provider, { mode: 'api_key', extraEnv: { [API_KEY[provider]]: 'fixture-key', API_STATUS: '404', API_RESPONSE } });
+    assert.equal(result.status, 9, result.stderr);
+    assert.match(result.stderr, /answered HTTP 404: .*The model fixture-model does not exist/);
+    assert.ok(!result.stderr.includes(secret) && !result.stdout.includes(secret), 'a key in the answer is not shown');
+  }
+  assert.equal(box.requested().length, 3, 'a request that the provider refuses is sent once');
+});
+
+test('a request that runs out of time ends then, and is not sent again', { skip: windows }, (t) => {
+  const box = sandbox(t);
+  const started = Date.now();
+  const result = box.run('openai', { mode: 'api_key', timeout: '1', extraEnv: { OPENAI_API_KEY: 'fixture-key', API_STATUS: 'none' } });
+  assert.equal(result.status, 9, result.stderr);
+  assert.equal(result.meta.failure_class, 'timeout');
+  assert.equal(box.requested().length, 1);
+  assert.ok(Date.now() - started < 3000, `it took ${Date.now() - started} ms`);
+});
 
 test('a provider CLI that quits before reading the prompt is handled, not a crash', { skip: windows }, async (t) => {
   for (const [provider, cli] of [['openai', 'codex'], ['gemini', 'agy'], ['gemini', 'gemini']]) {

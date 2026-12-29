@@ -30,8 +30,8 @@ node "$AIVV_ROOT/tools/dispatch.mjs" --probe --provider "$provider" --auth-mode 
 ```
 
 Exit code 0 means that it is ready. For any other, note the reason it prints. Do not
-look for keys yourself. If it prints `"dispatch_path":"agent-tool"`, this session runs
-on that provider: use a normal separate reviewer for it.
+look for keys yourself. If it says `use the Agent tool`, this session runs on that
+provider: use a normal separate reviewer for it.
 
 Tell the user now, before anything is sent, if the review cannot do what they expect:
 

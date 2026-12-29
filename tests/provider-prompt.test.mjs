@@ -84,15 +84,16 @@ test('what the orchestrator settled reaches the reviewer', (t) => {
       capability_degradations: ['the diff was cut at 2,000 lines'],
       what_to_review: 'Is the order of the steps safe?',
       review_scope: { ...SCOPE, subject_type: 'plan', final_scope: 'Steps 1 to 4', approach: 'Trace each step' },
-      session_context: { goals: ['No lost bookings'], current_state: 'Waiting for the review' },
+      session_context: '### Goals & Objectives\n- No lost bookings',
     },
   });
   const lines = prompt.split('\n');
   for (const line of [
     '- Reviewer label: beta', '- Thoroughness: exhaustive', '- Direction: off', '- Subject type: plan', '- Project context: {"deployment":"public"}',
     '- Capability degradations: the diff was cut at 2,000 lines', 'Is the order of the steps safe?', 'Final scope: Steps 1 to 4',
-    'Review approach: Trace each step', '- No lost bookings', '- Waiting for the review',
+    'Review approach: Trace each step', '### Goals & Objectives', '- No lost bookings',
   ]) assert.ok(lines.includes(line), `missing: ${line}`);
+  assert.match(sandbox(t).render({ name: 'plan.md', text: 'Move the bookings.\n' }).prompt, /<(AIVV_UNTRUSTED_SESSION_CONTEXT_\w+)>\nNot known\.\n<\/\1>/);
 });
 
 test('a diff that shows a credentials file is not sent', async (t) => {

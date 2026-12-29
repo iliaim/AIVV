@@ -128,28 +128,6 @@ try {
   assert.match(ideaPrompt, /## Session Activity \(SUPPORTING CONTEXT - clarify intent and constraints\)/);
   assert.match(ideaPrompt, /## Supplied Artifact \(PRIMARY - this is the review subject\)/);
 
-  const categoryPrompt = renderPrompt('session-categories', {
-    session_context: {
-      goals: ['Keep the original user goal in view.'],
-      decisions: [],
-      files_touched: ['src/selected-file.js'],
-      approaches: [],
-      problems: ['This partial summary belongs to excluded scope.'],
-      tradeoffs: [],
-      current_state: ['Waiting for the scoped review.'],
-      unavailable_fields: ['problems', 'tradeoffs'],
-    },
-  }).prompt;
-  assert.match(categoryPrompt, /### Goals & Objectives\nStatus: observed\n- Keep the original user goal in view\./);
-  assert.match(categoryPrompt, /### Decisions Made\nStatus: none/);
-  assert.match(categoryPrompt, /### Files Touched\nStatus: observed\n- src\/selected-file\.js/);
-  assert.match(categoryPrompt, /### Approaches Tried\nStatus: none/);
-  assert.match(categoryPrompt, /### Problems Encountered\nStatus: unavailable/);
-  assert.match(categoryPrompt, /### Trade-offs & Risks\nStatus: unavailable/);
-  assert.match(categoryPrompt, /### Current State\nStatus: observed\n- Waiting for the scoped review/);
-  assert.doesNotMatch(categoryPrompt, /This partial summary belongs to excluded scope/,
-    'unavailable categories must not leak partial or out-of-scope summaries');
-
   for (const reviewScope of [
     undefined,
     { subject_type: 'file', confirmed: false, final_scope: 'Check the note.', approach: 'Check clarity.' },

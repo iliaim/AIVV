@@ -82,7 +82,9 @@ printf 'AIVV_ROOT=%q; D=%q; P=%q\n' "$AIVV_ROOT" "$D" "$P"
 ```
 
 - A later command may run in a new shell, so put the last printed line in front of each one.
-- If the block fails, show its message once and stop. Do not look for another installation.
+- If the block fails, show its message once and stop. Do not look for another installation. What to
+  do about a message that begins with `STORAGE_`, here or later, is in
+  [target-resolution.md](../../.aivv/target-resolution.md#messages).
 - Where the block does not fit, such as in PowerShell, set `SKILL_BASE_DIR` to the folder of this
   file and use the one under **Helper resolution** in
   [runtime-root.md](../../.aivv/runtime-root.md#helper-resolution) with the profile `aivv-fix`
