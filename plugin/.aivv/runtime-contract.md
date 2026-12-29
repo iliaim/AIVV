@@ -280,7 +280,7 @@ AIVV uses a **single-writer orchestration model** for shared mutable state:
   clean up outer-loop files. This prevents independent `/aivv` steps from
   overwriting fields that the reverse-chain needs.
 
-- **Action Inbox files** (`action-inbox/<request-id>.json` and `action-inbox/claims/<request-id>.json`): immutable per-request and per-claim shards under the selected target-instance's external canonical `<state_dir>`. A short-lived atomic submission directory lock serializes overlap lookup and request creation across separate Inbox processes; a dead lock-owner PID is reclaimed, while malformed/live locks fail closed. The receiving `/aivv-fix` route creates its claim with exclusive-create semantics after validating target repository, exact current revision, workspace-state snapshot (`git status --porcelain=v1 -z` plus `git diff HEAD` SHA-256), and expiry. A request is never a command channel and no mutable queue index exists. A second request overlapping any queued finding in the same review revision is rejected, preventing competing remediation batches.
+- **Action Inbox files** (`action-inbox/<request-id>.json` and `action-inbox/claims/<request-id>.json` in `<state_dir>`): one file per request and one per claim, written under the target's storage lock and never changed. A request can be claimed once, within an hour, and only while the repository, its revision and the workspace snapshot are the ones it was queued with. The Inbox refuses a finding that is already part of a waiting request, so that two runs do not fix the same finding.
 
 **Storage mutation contract:** all state/calibration changes, including registry,
 outer-loop, lifecycle, quarantine, archival, and cleanup, must coordinate with
