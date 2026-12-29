@@ -439,6 +439,9 @@ test('a wrong call is refused in one line', (t) => {
   assert.equal(refusal(prompt('verifier')).reason, 'LOG_INVALID');
   const missing = spawnSync(process.execPath, [helper, 'start', path.join(root, 'missing.json'), files.request, files.log], { encoding: 'utf8' });
   assert.match(refusal(missing).detail, /missing\.json/);
+  // The pages say by its name what to do about a message of the store.
+  fs.writeFileSync(files.context, '{}');
+  assert.equal(refusal(start({ findings: [{ description: 'One.' }] })).reason, 'STORAGE_CONTEXT_INVALID');
   for (const args of [[], ['start'], ['unknown', 'x']]) {
     const usage = spawnSync(process.execPath, [helper, ...args], { encoding: 'utf8' });
     assert.equal(usage.status, 2);

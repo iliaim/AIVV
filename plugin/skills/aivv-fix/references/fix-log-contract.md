@@ -19,6 +19,10 @@ Save it with the three commands in
 target stay as they were, and at most one entry in `rework_retry_history` may be new. It prints
 every problem with its field. A dry run saves nothing.
 
+If the log cannot be saved, for example because a sandbox blocks the folder and the user does not
+open it, the work is not lost: it is in `$D/fix-log.json`. Write nothing more into the project, show
+the user the plan or the result, and name this file.
+
 ## What Each Step Adds
 
 | Step | Field |

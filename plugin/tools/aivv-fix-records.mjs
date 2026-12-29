@@ -378,7 +378,8 @@ function main([command, ...args]) {
     return 0;
   } catch (error) {
     // Every failure is one line: what went wrong, and what to do about it where that is known.
-    process.stderr.write(`${JSON.stringify({ status: 'error', reason: error instanceof Refusal ? error.reason : 'UNEXPECTED', detail: String(error?.message ?? error) })}\n`);
+    const reason = error instanceof Refusal ? error.reason : /^STORAGE_/.test(error?.code) ? error.code : 'UNEXPECTED';
+    process.stderr.write(`${JSON.stringify({ status: 'error', reason, detail: String(error?.message ?? error) })}\n`);
     return 1;
   }
 }

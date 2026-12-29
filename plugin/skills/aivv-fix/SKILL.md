@@ -127,8 +127,9 @@ Then write `request.json` in the folder `D`:
 node "$AIVV_ROOT/tools/aivv-fix-records.mjs" start "$D/context.json" "$D/request.json" "$D/fix-log.json"
 ```
 
-It writes the fix log of this run and prints what it found. An error says what to do. Show it
-and stop: when a review was asked for, never use the conversation in its place.
+It writes the fix log of this run and prints what it found. An error that does not begin with
+`STORAGE_` says what to do: show it and stop. When a review was asked for, never use the
+conversation in its place.
 
 - `findings`: what this run works on. If `id` is `null`, nothing is left to fix: say why and
   hand back.

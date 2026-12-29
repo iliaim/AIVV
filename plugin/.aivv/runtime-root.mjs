@@ -139,7 +139,6 @@ const PREFLIGHT_FILES = {
     "skills/aivv-fix/references/action-inbox.md",
     "skills/aivv-fix/references/apply-policy-and-gates.md",
     "skills/aivv-fix/references/challenge-loop.md",
-    "skills/aivv-fix/references/codex-dispatch-preflight.md",
     "skills/aivv-fix/references/containment.md",
     "skills/aivv-fix/references/document-and-calibration.md",
     "skills/aivv-fix/references/execution-branches.md",

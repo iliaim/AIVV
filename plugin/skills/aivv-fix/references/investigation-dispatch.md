@@ -28,8 +28,9 @@ that belong together into one call, with all their IDs. Give others an agent of 
 most three at the same time.
 
 - Claude Code: `Agent` with `subagent_type: "aivv:investigator"`.
-- Codex: `spawn_agent` with the agent `aivv-investigator`, then `wait_agent`. Before the first
-  one, read [codex-dispatch-preflight.md](codex-dispatch-preflight.md).
+- Codex: `spawn_agent` with `agent_type: "aivv-investigator"` and, if the tool has that option,
+  `fork_turns: "none"`. Without it, the agent gets this whole conversation. First read
+  [Other Agents](../../../.aivv/platform-adapters/codex.md#other-agents).
 - Antigravity: `invoke_subagent` with `TypeName: "research"`. End your turn without polling: the
   answer arrives as a message.
 - Another host: any new agent that can read files and cannot see this conversation.
