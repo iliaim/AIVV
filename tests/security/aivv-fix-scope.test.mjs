@@ -5,7 +5,6 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { makeCheckout } from '../support/checkout-fixture.mjs';
 import {
   validateFixture,
   validateFixLogNewWrite,
@@ -107,9 +106,6 @@ try {
     XDG_STATE_HOME: env.XDG_STATE_HOME,
     XDG_CACHE_HOME: env.XDG_CACHE_HOME,
   });
-  // A plain mkdir can leave the target's storage identity unreliable on Linux
-  // (birth time equal to change time), which makes it invocation-bound.
-  makeCheckout(TARGET);
   mkdirSync(path.join(TARGET, 'src'), { recursive: true });
   writeFileSync(path.join(TARGET, 'src/change.js'), 'old\n');
   mkdirSync(path.join(TARGET, 'private'), { recursive: true });

@@ -7,7 +7,6 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { makeCheckout } from './support/checkout-fixture.mjs';
 
 const tool = (name) => fileURLToPath(new URL(`../plugin/tools/${name}.mjs`, import.meta.url));
 const skip = process.platform === 'win32' && 'the stand-in for gh is a script';
@@ -48,7 +47,7 @@ function project(t, record = {}, extraEnv = {}) {
     ...process.env, HOME: at('home'), USERPROFILE: at('home'), LOCALAPPDATA: at('local'), XDG_STATE_HOME: at('state'), XDG_CACHE_HOME: at('cache'),
     AIVV_GH_BIN: at('gh'), FAKE_GH_STATE: at('github.json'), ...extraEnv,
   };
-  makeCheckout(at('checkout'));
+  mkdirSync(at('checkout'));
   mkdirSync(at('home', '.aivv'), { recursive: true });
   writeFileSync(at('gh'), FAKE_GH);
   chmodSync(at('gh'), 0o755);

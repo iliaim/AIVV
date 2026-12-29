@@ -8,7 +8,6 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { intentSha, validateFixLogTransition, validateReviewLogNewWrite } from '../plugin/tools/pre-write-validator.mjs';
-import { makeCheckout } from './support/checkout-fixture.mjs';
 
 const plugin = fileURLToPath(new URL('../plugin/', import.meta.url));
 const helper = path.join(plugin, 'tools/storage-paths.mjs');
@@ -34,7 +33,8 @@ const examples = (target, instanceKey) => ({
 function fixture(t) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'aivv-fix-log-')));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  const target = makeCheckout(path.join(root, 'project'));
+  const target = path.join(root, 'project');
+  fs.mkdirSync(target);
   const env = { ...process.env, HOME: root, LOCALAPPDATA: path.join(root, 'local'), XDG_STATE_HOME: path.join(root, 'state'), XDG_CACHE_HOME: path.join(root, 'cache') };
   const contextFile = path.join(root, 'context.json');
   const source = path.join(root, 'candidate.json');

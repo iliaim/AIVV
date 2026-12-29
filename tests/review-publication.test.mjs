@@ -6,7 +6,6 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { makeCheckout } from './support/checkout-fixture.mjs';
 import { runWithoutShutdown, skipNoShutdown } from './support/no-shutdown.mjs';
 
 const helper = fileURLToPath(new URL('../plugin/tools/storage-paths.mjs', import.meta.url));
@@ -20,7 +19,7 @@ function fixture(t, { gitRepo = false, nested = false } = {}) {
   fs.mkdirSync(home);
   const repo = path.join(root, 'checkout');
   const target = nested ? path.join(repo, 'bound') : repo;
-  makeCheckout(target);
+  fs.mkdirSync(target, { recursive: true });
   const env = { ...process.env, HOME: home, LOCALAPPDATA: path.join(home, 'local'),
     XDG_STATE_HOME: path.join(home, 'state'), XDG_CACHE_HOME: path.join(home, 'cache') };
   const git = (...args) => spawnSync('git', ['-C', repo, ...args], { encoding: 'utf8', env });

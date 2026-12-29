@@ -8,7 +8,6 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { editFrame, multiEditSha, reviewFindingFingerprint, sha256 } from '../plugin/tools/pre-write-validator.mjs';
-import { makeCheckout } from './support/checkout-fixture.mjs';
 
 const plugin = fs.realpathSync(fileURLToPath(new URL('../plugin/', import.meta.url)));
 const helper = path.join(plugin, 'tools/aivv-fix-records.mjs');
@@ -27,7 +26,8 @@ const review = (target, findings, more = {}) => ({
 function fixture(t) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'aivv-fix-records-')));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  const target = makeCheckout(path.join(root, 'project'));
+  const target = path.join(root, 'project');
+  fs.mkdirSync(target);
   fs.mkdirSync(path.join(target, 'src'));
   for (const name of ['a.js', 'b.js']) fs.writeFileSync(path.join(target, 'src', name), `// ${name}\n`);
   const env = { ...process.env, HOME: root, LOCALAPPDATA: path.join(root, 'local'), XDG_STATE_HOME: path.join(root, 'state'), XDG_CACHE_HOME: path.join(root, 'cache') };
@@ -119,7 +119,8 @@ test('a review that cannot be used is refused with what to do', (t) => {
   assert.equal(refusal(start({ review_id: reviewId })).reason, 'REVIEW_CORRUPT');
   save(name, review(target, [finding('F001', 'src/a.js', 'x')], { schema_version: 3 }));
   assert.equal(refusal(start({ review_id: reviewId })).reason, 'REVIEW_SCHEMA_NEWER');
-  const other = makeCheckout(path.join(root, 'other'));
+  const other = path.join(root, 'other');
+  fs.mkdirSync(other);
   save(name, review(other, [finding('F001', 'src/a.js', 'x')]));
   const mismatch = refusal(start({ review_id: reviewId }));
   assert.equal(mismatch.reason, 'REVIEW_TARGET_MISMATCH');

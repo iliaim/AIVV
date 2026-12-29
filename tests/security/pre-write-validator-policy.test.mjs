@@ -6,7 +6,6 @@ import path from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { editFrame, multiEditSha, sha256, validateFixLogNewWrite, validateFixture } from "../../plugin/tools/pre-write-validator.mjs";
-import { makeCheckout } from "../support/checkout-fixture.mjs";
 import { runWithoutShutdown, skipNoShutdown } from "../support/no-shutdown.mjs";
 
 const toolsDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../plugin/tools");
@@ -17,7 +16,8 @@ const home = path.join(scratch, "home");
 Object.assign(process.env, {
   HOME: home, LOCALAPPDATA: path.join(home, "local"), XDG_STATE_HOME: path.join(home, "state"), XDG_CACHE_HOME: path.join(home, "cache"),
 });
-const project = makeCheckout(path.join(scratch, "project"));
+const project = path.join(scratch, "project");
+mkdirSync(project);
 const contextFile = path.join(scratch, "context.json");
 const ensured = spawnSync(process.execPath, [path.join(toolsDir, "storage-paths.mjs"), "ensure", "--target", project], { encoding: "utf8" });
 assert.equal(ensured.status, 0, ensured.stderr);

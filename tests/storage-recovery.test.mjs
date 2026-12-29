@@ -8,7 +8,6 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { makeCheckout } from './support/checkout-fixture.mjs';
 
 const tools = fileURLToPath(new URL('../plugin/tools/', import.meta.url));
 const helper = path.join(tools, 'storage-paths.mjs');
@@ -17,7 +16,8 @@ const REVIEW = '{"id":"old","findings":[]}\n';
 function fixture(t) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'aivv-recovery-')));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  const target = makeCheckout(path.join(root, 'project'));
+  const target = path.join(root, 'project');
+  fs.mkdirSync(target);
   const env = { ...process.env, HOME: root, LOCALAPPDATA: path.join(root, 'local'), XDG_STATE_HOME: path.join(root, 'state'), XDG_CACHE_HOME: path.join(root, 'cache') };
   const source = path.join(root, 'candidate.json');
   const run = (args, node = []) => spawnSync(process.execPath, [...node, helper, ...args], { encoding: 'utf8', env });
@@ -178,7 +178,6 @@ function storeFrom(context, change, name, changeIdentity = () => {}) {
 test('records survive a new device number for the same folder', { skip: process.platform !== 'linux' }, (t) => {
   const f = fixture(t);
   assert.equal(spawnSync('git', ['init', '-q', f.target]).status, 0);
-  makeCheckout(f.target);
   fs.writeFileSync(path.join(f.target, '.git/touched'), '');
   const context = f.context();
   const renumber = (by) => (signature) => { signature.dev = String(BigInt(signature.dev) + by); };
@@ -232,7 +231,7 @@ test('a folder re-created at the same path starts empty and says where the old r
   const f = fixture(t);
   const old = path.dirname(path.dirname(JSON.parse(f.write('record-old.json').stdout).path));
   fs.renameSync(f.target, path.join(f.root, 'aside'));
-  makeCheckout(f.target);
+  fs.mkdirSync(f.target);
   const again = f.list();
   assert.deepEqual(lines(again), []);
   assert.ok(again.stderr.includes(`STORAGE_RELATED: ${old}`), again.stderr);
