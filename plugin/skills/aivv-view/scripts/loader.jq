@@ -71,6 +71,9 @@ def last_session($sessions; $id):
 def last_check($sessions; $id):
   last_session($sessions; $id).checks[$id] | last;
 
+def last_plan($sessions; $id):
+  [$sessions[].plans[$id] // empty] | last | last;
+
 # What the fix sessions, oldest first, say about one finding.
 def resolution($sessions; $id):
   last_session($sessions; $id) as $worked
@@ -331,7 +334,7 @@ def joined($store; $dismissed):
   (.review | .findings |= [.[]? | if type == "object" then . else {summary: tostring} end]) as $root |
   ($root.id // $root.review_id // null) as $review_id |
   (.fixes | map(fix_session)) as $sessions |
-  ([$sessions[] | .addressed, .changes, .checks, .decisions | keys[] | select(test("-(cls|sib)"))] | unique) as $sub_ids |
+  ([$sessions[] | .addressed, .plans, .changes, .checks, .decisions | keys[] | select(test("-(cls|sib)"))] | unique) as $sub_ids |
   (.decisions // {} | saved_decisions($review_id)) as $decisions |
   ($sessions == [] and $review_id != null and ($root.fix_invocation_id // null) != null) as $unlinked |
   ([$root.findings[] | finding_id // empty | fnorm] | unique) as $finding_ids |
@@ -385,7 +388,7 @@ def joined($store; $dismissed):
       (finding_id | fnorm // "") as $id |
       (.fingerprint | strings // "") as $fingerprint |
       project_finding($root; ($decisions // [] | map(select((.finding_id | fnorm) == $id or (.finding_fingerprint == $fingerprint and $fingerprint != ""))) | first)) + {
-        fix_plan: ([$sessions[].plans[$id] // empty] | last | last),
+        fix_plan: last_plan($sessions; $id),
         verification_cycle: last_check($sessions; $id),
         resolution: (
           if ($sessions | length) > 0 then resolution($sessions; $id)
@@ -396,7 +399,8 @@ def joined($store; $dismissed):
         # The same problem in other places. Only fix logs list these.
         sub_findings: [
           $sub_ids[] | select(startswith($id + "-")) as $sub | {
-            id: ([$sessions[] | .addressed[$sub], (.changes, .checks, .decisions)[$sub][0].finding_id | values] | first),
+            id: ([$sessions[] | .addressed[$sub], (.plans, .changes, .checks, .decisions)[$sub][0].finding_id | values] | first),
+            fix_plan: last_plan($sessions; $sub),
             verification_cycle: last_check($sessions; $sub),
             resolution: resolution($sessions; $sub)
           }

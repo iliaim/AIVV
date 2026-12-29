@@ -60,7 +60,7 @@ Worked out by the viewer:
 | `verification_cycle` | the last check in the last session that worked on this finding |
 | `resolution` | what the fix sessions did, see below |
 | `files_modified` | the same as `resolution.files_modified` |
-| `sub_findings` | the same problem in other places, as `id`, `verification_cycle` and `resolution`. The fix logs record them under IDs such as `F001-cls1` or `F001-sib1` |
+| `sub_findings` | the same problem in other places, as `id`, `fix_plan`, `verification_cycle` and `resolution`. The fix logs record them under IDs such as `F001-cls1` or `F001-sib1` |
 
 To match a finding, `F001`, `F1` and `F1-some-name` count as the same ID.
 

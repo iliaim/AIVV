@@ -277,6 +277,34 @@ describe('saved reviews', { skip }, () => {
     ]);
   });
 
+  test('a card says what the plan of a fix run found, also without a change', () => {
+    const planned = path.join(root, 'planned');
+    saveReview({ id: 'planned', findings: ['F001', 'F002', 'F003', 'F004'].map((id) => ({ id, severity: 'MAJOR', summary: `Problem ${id}.` })) }, planned);
+    const plan = (finding_id, verdict, summary) => ({ finding_id, verdict, summary, status: 'proposed', dry_run: false });
+    saveFix({
+      id: 'fix', source_review_id: 'planned',
+      fix_plans: [
+        plan('F001', 'fix-required', 'The query is built from text. Bind the value.'), plan('F001-cls1', undefined, 'src/b.js:7 builds its query the same way.'),
+        plan('F002', 'already-correct', 'The template escapes the value.'),
+        plan('F003', 'clarification-needed', 'Should old links keep working?'),
+        plan('F004', 'wont-fix', 'A fix needs a new storage format.'),
+      ],
+      final_dispositions: [
+        { finding_id: 'F001', disposition: 'needs_rework' }, { finding_id: 'F002', disposition: 'false_positive' },
+        { finding_id: 'F003', disposition: 'deferred' }, { finding_id: 'F004', disposition: 'accepted_risk' },
+      ],
+    }, planned);
+    const text = textOf(view(['planned', '--html', '--state-dir', planned]));
+    for (const shown of [
+      'Planned fix The query is built from text. Bind the value.',
+      'Same problem elsewhere F001-cls1 : Open. src/b.js:7 builds its query the same way.',
+      'Why nothing was changed The template escapes the value.',
+      'Open question Should old links keep working?',
+      'Why nothing was changed A fix needs a new storage format.',
+    ]) assert.ok(text.includes(shown), `${shown}\n${text}`);
+    assert.equal(text.match(/Planned fix/g).length, 1);
+  });
+
   test('the text about a remaining risk is always shown, and the decision alone says that one remains', () => {
     const risks = path.join(root, 'risks');
     saveReview({ id: 'risks', findings: ['F001', 'F002'].map((id) => ({ id, severity: 'MAJOR', summary: `Problem ${id}.` })) }, risks);

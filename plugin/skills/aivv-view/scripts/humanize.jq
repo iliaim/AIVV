@@ -332,7 +332,10 @@ def card_parts:
   .resolution as $fix
   | ($fix.final_disposition | if . == null or .disposition == "closed" then {} else . end) as $outcome
   | (.proportional_remediation // {}) as $remedy
-  | [
+  # The investigator puts its reason or its question where the plan would be.
+  | ({"already-correct": "Why nothing was changed", "wont-fix": "Why nothing was changed", "clarification-needed": "Open question"}[.fix_plan.verdict // ""] // "Planned fix") as $plan_title
+  | def plan_text: select((.resolution.changes // []) == []) | .fix_plan | values | .summary // .selected_approach;
+  [
       part("Why it matters"; {text: .impact}),
       part("Why this severity"; {text: .severity_rationale}, {label: "Impact", text: .impact_tier_label}, {label: "Likelihood", text: .likelihood_label}),
       part("Evidence";
@@ -347,11 +350,11 @@ def card_parts:
         {label: "Improvement", text: .improvement},
         {label: "How to check", text: .verification_path},
         (select(settled | not) | {label: "Next step", text: .next_step_label})),
-      part("Planned fix"; select(($fix.changes // []) == []) | .fix_plan | values | {text: (.summary // .selected_approach)}),
+      part($plan_title; {text: plan_text}),
       part("What was changed"; ($fix.changes[]? | {ref: .file, text: .change}), {label: "Cause", text: $fix.root_cause}),
       part("Check of the fix"; {text: .verification_cycle.evidence}, ($fix.evidence[]? | {label: (.outcome | sentence_label), ref, text: .summary})),
       part("Outcome"; {label: "Remaining risk", text: $fix.final_disposition.residual_risk}, {label: "Reason", text: $outcome.rationale}, {label: "Reopen when", text: $outcome.reopen_trigger}),
-      part("Same problem elsewhere"; .sub_findings[] | {ref: .id, text: joined(.status_label, (.resolution.changes[] | joined(.file, .change; ": ")); ". ")}),
+      part("Same problem elsewhere"; .sub_findings[] | {ref: .id, text: joined(.status_label, (.resolution.changes[] | joined(.file, .change; ": ")), plan_text; ". ")}),
       part("Dismissed before"; .wont_fix | values | {text: joined((.decided_at | date_label), .reason; ": ")}),
       part("Devil's advocate"; .devils_advocate_signals[]? | {label: .kind, text: .prose}),
       part("Reported by"; {text: .reported_by_label}, {text: .agreement_label}, {text: .multi_model_agreement_label}),
