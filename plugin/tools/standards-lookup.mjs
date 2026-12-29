@@ -115,21 +115,30 @@ function sortRules(rules) {
 // Titles say "double-submit" and `aria-label`; people type "double submit" and "aria label".
 const plain = (text) => text.toLowerCase().replace(/[`*_]/g, "").replace(/[-\s/]+/g, " ").trim();
 
+// The text of a rule: from its heading to the next one, without the line between two rules.
+const files = new Map();
+function ruleText(args, { file, line }) {
+  if (!files.has(file)) {
+    const root = path.resolve(path.dirname(args.index), "..", "..");
+    files.set(file, fs.readFileSync(path.join(root, file), "utf8").split(/\r?\n/));
+  }
+  const lines = files.get(file);
+  let end = line;
+  let inCode = false;
+  while (end < lines.length && (inCode || !/^#{2,3} /.test(lines[end]))) {
+    if (lines[end].startsWith("```")) inCode = !inCode;
+    end += 1;
+  }
+  return lines.slice(line, end).join("\n").trim().replace(/\n---$/, "").trimEnd();
+}
+
 function searchRules(index, args) {
   const phrase = plain(args.grepTitle);
   const words = phrase.split(" ");
   const inTitle = index.rules.filter((rule) => words.every((word) => plain(rule.title).includes(word)));
   if (inTitle.length > 0) return inTitle;
 
-  const root = path.resolve(path.dirname(args.index), "..", "..");
-  const files = new Map();
-  const inText = index.rules.filter(({ file, line }) => {
-    if (!files.has(file)) files.set(file, fs.readFileSync(path.join(root, file), "utf8").split("\n"));
-    const lines = files.get(file);
-    let end = line;
-    while (end < lines.length && !/^#{2,3} /.test(lines[end])) end += 1;
-    return plain(lines.slice(line - 1, end).join(" ")).includes(phrase);
-  });
+  const inText = index.rules.filter((rule) => plain(ruleText(args, rule)).includes(phrase));
   if (inText.length > 0) console.error(`no title matches "${args.grepTitle}"; showing rules whose text mentions it`);
   return inText;
 }
@@ -179,6 +188,7 @@ function main() {
   }
 
   renderText(rules);
+  if (args.id) console.log(`\n${ruleText(args, rules[0])}`);
 }
 
 function isDirectInvocation() {

@@ -18,6 +18,13 @@ fs.mkdirSync(path.dirname(index), { recursive: true });
 fs.writeFileSync(path.join(root, file), [
   '### UX-001: Forms must guard against double-submit',
   'The button is disabled while the request runs.',
+  '',
+  '```css',
+  '## not a heading',
+  '```',
+  '',
+  '---',
+  '',
   '### UX-002: Icon buttons need an `aria-label`',
   'Applies to a control without visible text, such as a Close-Button.',
   '## Other rules',
@@ -25,7 +32,7 @@ fs.writeFileSync(path.join(root, file), [
 ].join('\r\n'));
 fs.writeFileSync(index, JSON.stringify({ rules: [
   { rule_id: 'UX-001', title: 'Forms must guard against double-submit', file, line: 1, family: 'sample' },
-  { rule_id: 'UX-002', title: 'Icon buttons need an `aria-label`', file, line: 3, family: 'sample' },
+  { rule_id: 'UX-002', title: 'Icon buttons need an `aria-label`', file, line: 10, family: 'sample' },
 ] }));
 
 const lookup = (...args) => {
@@ -58,8 +65,27 @@ test('says that nothing was found', () => {
   }
 });
 
-test('finds an ID in any letter case and fails on an unknown one', () => {
-  assert.deepEqual(sample('--id', 'ux-002'), { status: 0, stderr: '', ids: ['UX-002'] });
+test('prints the whole rule for an ID, so that nobody has to open its file', () => {
+  const print = (id) => spawnSync(process.execPath, [tool, '--index', index, '--id', id], { encoding: 'utf8' }).stdout;
+  assert.equal(print('UX-001'), [
+    'UX-001\tsample\t.aivv/standards/sample.md:1\tForms must guard against double-submit',
+    '',
+    'The button is disabled while the request runs.',
+    '',
+    '```css',
+    '## not a heading',
+    '```',
+    '',
+  ].join('\n'));
+  assert.equal(print('ux-002'), [
+    'UX-002\tsample\t.aivv/standards/sample.md:10\tIcon buttons need an `aria-label`',
+    '',
+    'Applies to a control without visible text, such as a Close-Button.',
+    '',
+  ].join('\n'));
+});
+
+test('fails on an unknown ID', () => {
   assert.deepEqual(sample('--id', 'UX-999'), {
     status: 1, stderr: 'standards-lookup error: unknown standards rule id: UX-999\n', ids: [],
   });
