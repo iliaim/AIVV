@@ -113,6 +113,9 @@ test("an intent carries its new content once, in the form its branch uses", () =
   halts({ ...good, proposed_edits: undefined }, "no-pre-write-inspectable-intent");
   halts({ ...good, exact_content_or_patch: "new" }, "no-pre-write-inspectable-intent", "either proposed_edits or exact_content_or_patch");
   halts({ ...good, branch: "B" }, "branch-kind-mismatch", '$.write_intents[0].kind: must be "verbatim_doc_content" for branch B');
+  const code = { branch: "A", kind: "generated_patch" };
+  passes(writing("src/new.js", "new\n", code), "a new file of code is given whole");
+  halts(writing("src/change.js", "new\n", { ...code, operation: "edit" }), "no-pre-write-inspectable-intent", "$.write_intents[0].proposed_edits: is required");
 });
 
 test("an intent must fit the file as it is", () => {
@@ -120,6 +123,7 @@ test("an intent must fit the file as it is", () => {
   put("src/crlf.js", "one\r\ntwo\r\n");
   put("src/empty.js", "");
   halts(editing("src/change.js", "missing", "new"), "write-intent-does-not-apply", "$.write_intents[0].proposed_edits[0].old_string: is not in the file");
+  halts(editing("src/change.js", "missing", ""), "write-intent-does-not-apply", "keep a line next to it in both strings", "a deletion leaves nothing that shows it was made");
   halts(editing("src/twice.js", "same", "new"), "write-intent-does-not-apply", "is in the file 2 times; add the text around it until it is there once");
   halts(editing("src/absent.js", "old", "new"), "write-intent-does-not-apply", '$.write_intents[0].target_file: does not exist, so operation must be "create", got "edit"');
   halts(editing("src/change.js", "", "new"), "write-intent-does-not-apply", "is empty, but the file already has content");
@@ -140,6 +144,31 @@ test("a change that is already in the file still fits, so a stopped run can go o
   passes(writing("src/done.js", "new\nadded\nline\n"));
 });
 
+test("several intents for one file fit, however far the run got", () => {
+  const code = { branch: "A", kind: "generated_patch" };
+  const intents = [
+    writing("test/shared.js", "one\n", code),
+    { ...editing("test/shared.js", "one\n", "one\ntwo\n"), id: "WI-2" },
+    { ...editing("test/shared.js", "one\n", "zero\none\n"), id: "WI-3" },
+  ];
+  passes(intents, "nothing is there yet");
+  for (const text of ["one\n", "one\ntwo\n", "zero\none\n", "zero\none\ntwo\n"]) {
+    put("test/shared.js", text);
+    passes(intents, JSON.stringify(text));
+  }
+  put("test/shared.js", "one\ntwo\nsomebody else\n");
+  halts(intents, "write-intent-does-not-apply", '$.write_intents[0].operation: is "create", but the file already has other content');
+
+  // The second finding changes the line that the first one wrote.
+  const chain = [editing("src/chain.js", "old", "middle"), { ...editing("src/chain.js", "middle", "new"), id: "WI-2" }];
+  for (const text of ["old\n", "middle\n", "new\n"]) {
+    put("src/chain.js", text);
+    passes(chain, JSON.stringify(text));
+  }
+  put("src/chain.js", "somebody else\n");
+  halts(chain, "write-intent-does-not-apply", "$.write_intents[0].proposed_edits[0].old_string: is not in the file");
+});
+
 test("later intents for a file see what the earlier ones made of it", () => {
   const first = editing("src/change.js", "old", "middle");
   const second = { ...editing("src/change.js", "middle", "new"), id: "WI-2" };
@@ -147,47 +176,84 @@ test("later intents for a file see what the earlier ones made of it", () => {
   halts([second, first], "write-intent-does-not-apply", "$.write_intents[0].proposed_edits[0].old_string: is not in the file");
 });
 
+test("a change can be taken back only while the file holds exactly what the run wrote", () => {
+  const edited = [editing("src/undo.js", "old", "new"), { ...editing("src/undo.js", "new", "old"), id: "WI-1-undo" }];
+  const created = [writing("src/made.js", "one\ntwo\n"), { ...editing("src/made.js", "one\ntwo\n", ""), id: "WI-1-undo" }];
+  for (const [now, made] of [["new\n", "one\ntwo\n"], ["old\n", ""]]) {
+    put("src/undo.js", now);
+    put("src/made.js", made);
+    passes(edited, `${JSON.stringify(now)}, before and after the reverse is written`);
+    passes(created, JSON.stringify(made));
+  }
+  put("src/undo.js", "changed by somebody else\n");
+  put("src/made.js", "one\nchanged by somebody else\n");
+  halts(edited, "write-intent-does-not-apply", "$.write_intents[0].proposed_edits[0].old_string: is not in the file");
+  halts(created, "write-intent-does-not-apply", '$.write_intents[0].operation: is "create", but the file already has other content');
+});
+
 const fence = (language, body) => `# Title\n\n\`\`\`${language}\n${body}\n\`\`\`\n`;
 const asserting = (...kinds) => ({ pre_write_assertions: kinds.map((kind) => ({ kind })) });
 
 test("every code block that a write adds to Markdown is checked", () => {
-  halts(writing("docs/a.md", fence("json", '{"a": 1}')), "incomplete-required-assertion", '$.write_intents[0].pre_write_assertions: needs "jq-parses" for the json block on line 3');
-  passes(writing("docs/a.md", fence("json", '{"a": 1}'), asserting("jq-parses")));
-  passes(writing("docs/a.md", fence("json", '{"type": "object", "properties": {}, "required": ["a"], "$schema": "x"}'), asserting("jq-parses")), "a json block is not a schema");
-  passes(writing("docs/a.md", fence("json", '{"a": 1}\n{"a": 2}'), asserting("jq-parses")), "one value on each line");
+  passes(writing("docs/a.md", fence("json", '{"a": 1}')));
+  passes(writing("docs/a.md", fence("json", '{"type": "object", "properties": {}, "required": ["a"], "$schema": "x"}')), "a json block is not a schema");
+  passes(writing("docs/a.md", fence("json", '{"a": 1}\n{"a": 2}')), "one value on each line");
   const twoBlocks = `${fence("json", '{"a": 1}')}${fence("json", "{a: 1}")}`;
-  halts(writing("docs/a.md", twoBlocks, asserting("jq-parses")), "pre-write-validate-jq-empty-failed", "the json block on line 8 is not valid JSON");
+  halts(writing("docs/a.md", twoBlocks), "pre-write-validate-jq-empty-failed", "the json block on line 8 is not valid JSON");
   passes(writing("docs/a.md", fence("jsonc", "{a: 1} // note")), "a jsonc block is not checked");
   passes(writing("docs/a.md", `\`\`\`\`markdown\n${fence("json", "not json")}\`\`\`\`\n`), "a block inside another block is text");
-  halts(writing("docs/a.md", fence("jsonschema", '{"properties":{}}'), asserting("jq-parses")), "incomplete-required-assertion", 'needs "schema-coherence" for the jsonschema block on line 3');
-  halts(writing("docs/a.md", fence("bash", "echo ok")), "incomplete-required-assertion", 'needs "shell-syntax-valid" for the bash block on line 3');
+  halts(writing("docs/a.md", fence("jsonschema", '{"properties": {}, "required": ["a"]}')), "schema-coherence-failed", "the jsonschema block on line 3 requires a, which is not in its properties");
 });
 
 test("a block is checked in the language it names", () => {
-  const shell = asserting("shell-syntax-valid");
   const bash = "names=(a b)\n[[ -n ${names[0]} ]] && echo ok";
-  passes(writing("docs/a.md", fence("bash", bash), shell));
-  halts(writing("docs/a.md", fence("sh", bash), shell), "shell-syntax-invalid", "the sh block on line 3 is not valid sh");
-  halts(writing("docs/a.md", `${fence("bash", "echo ok")}${fence("bash", "if then")}`, shell), "shell-syntax-invalid", "the bash block on line 8 is not valid bash", "the second block counts too");
-  halts(writing("docs/a.md", fence("bash", "tool <file>"), shell), "shell-syntax-invalid", "quote a placeholder such as '<file>', or label the block text");
+  passes(writing("docs/a.md", fence("bash", bash)));
+  halts(writing("docs/a.md", fence("sh", bash)), "shell-syntax-invalid", "the sh block on line 3 is not valid sh");
+  halts(writing("docs/a.md", `${fence("bash", "echo ok")}${fence("bash", "if then")}`), "shell-syntax-invalid", "the bash block on line 8 is not valid bash", "the second block counts too");
+  halts(writing("docs/a.md", fence("bash", "tool <file>")), "shell-syntax-invalid", "quote a placeholder such as '<file>', or label the block text");
 });
 
 test("only the blocks that a write changes are checked, as they will be", () => {
   put("docs/b.md", `${fence("sh", "if then")}${fence("json", '{"a": 1}')}`);
-  const both = asserting("shell-syntax-valid", "jq-parses");
   passes(editing("docs/b.md", "# Title\n\n```sh", "# New title\n\n```sh"), "a broken block that stays is not this write's");
-  passes(editing("docs/b.md", "if then", "echo repaired", both), "a repair is judged by its result");
-  halts(editing("docs/b.md", '"a": 1', "a: 1", both), "pre-write-validate-jq-empty-failed", "the json block on line 8", "one changed line is judged with its block");
+  passes(editing("docs/b.md", "if then", "echo repaired"), "a repair is judged by its result");
+  halts(editing("docs/b.md", '"a": 1', "a: 1"), "pre-write-validate-jq-empty-failed", "the json block on line 8", "one changed line is judged with its block");
 });
 
-test("in other files an assertion checks the whole file as it will be", () => {
+test("a JSON file that was valid stays valid, and a new one is valid", () => {
   put("data.json", '{\n  "a": 1\n}\n');
-  passes(editing("data.json", '"a": 1', '"a": 2', asserting("jq-parses")));
-  halts(editing("data.json", '"a": 1', '"a": 1,', asserting("jq-parses")), "pre-write-validate-jq-empty-failed", "data.json is not valid JSON");
+  passes(editing("data.json", '"a": 1', '"a": 2'));
+  halts(editing("data.json", '"a": 1', '"a": 1,'), "pre-write-validate-jq-empty-failed", "data.json is not valid JSON");
+  halts(writing("new.json", "{a: 1}"), "pre-write-validate-jq-empty-failed", "new.json is not valid JSON");
+  put("tsconfig.json", '{\n  // for the tests\n  "a": 1\n}\n');
+  passes(editing("tsconfig.json", '"a": 1', '"a": 2'), "a file with comments was never plain JSON");
+  passes(writing("app.webmanifest", "{a: 1}"), "other files are not checked");
+  halts(writing("app.webmanifest", "{a: 1}", asserting("jq-parses")), "pre-write-validate-jq-empty-failed", "app.webmanifest is not valid JSON", "unless the intent asks for it");
+});
+
+test("a shell script that was valid stays valid, and a new one is valid", () => {
   put("run.sh", "#!/usr/bin/env bash\nnames=(a b)\n");
-  passes(editing("run.sh", "(a b)", "(a b c)", asserting("shell-syntax-valid")), "the first line names the shell");
-  passes(writing("lib.sh", "names=(a b)\n", { pre_write_assertions: [{ kind: "shell-syntax-valid", args: { language: "bash" } }] }), "or the assertion does");
-  halts(writing("lib.sh", "names=(a b)\n", asserting("shell-syntax-valid")), "shell-syntax-invalid", "lib.sh is not valid sh");
+  passes(editing("run.sh", "(a b)", "(a b c)"), "the first line names the shell");
+  halts(editing("run.sh", "(a b)", "(a b"), "shell-syntax-invalid", "run.sh is not valid bash");
+  passes(writing("lib.sh", "names=(a b)\n"), "a script that names no shell is read as bash");
+  halts(writing("posix.sh", "#!/bin/sh\nnames=(a b)\n"), "shell-syntax-invalid", "posix.sh is not valid sh");
+  put("bin/tool", "#!/bin/sh\necho ok\n");
+  halts(editing("bin/tool", "echo ok", "if then"), "shell-syntax-invalid", "bin/tool is not valid sh", "the first line makes it a script, whatever its name");
+  put("fixtures/broken.sh", "if then\n");
+  passes(editing("fixtures/broken.sh", "if then", "if then # on purpose"), "a script that was broken before is not this write's");
+});
+
+test("a host without the checker of a shell can still write", () => {
+  const empty = path.join(scratch, "no-shells");
+  mkdirSync(empty);
+  const { PATH } = process.env;
+  process.env.PATH = empty;
+  try {
+    assert.deepEqual(propose(writing("docs/a.md", fence("bash", "if then"))), { ...PASS, not_checked: ["the bash block on line 3"] });
+    assert.deepEqual(propose(writing("lib.zsh", "if then")), { ...PASS, not_checked: ["lib.zsh"] });
+  } finally {
+    process.env.PATH = PATH;
+  }
 });
 
 test("a schema must hold together", () => {

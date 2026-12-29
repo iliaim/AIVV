@@ -53,7 +53,7 @@ Each line is a single JSON object. Current fields:
 | `findings_produced` | integer ≥0 | `findings_produced` is integer >=0; count of the in-memory canonical findings array Step 7.5 will write to the review log. For `cold_multi_review` and `cold_multi_model`, use the post-dedup synthesized finding count from Step 6, not the sum of per-reviewer or per-provider raw findings; for `cold_single_review` and `same_agent_review`, use parsed JSONL sidecar count. Zero-finding clean reviews emit 0. |
 | `reviewers` | integer ≥1 | Number of reviewers in the session (mirrors `review_log.reviewers`; present on `review_meta` kind). |
 | `review_id` | string | Invocation ID linking the record back to `<state_dir>/review-<id>.json` (or `fix-<id>.json` when `/aivv-fix` writes the record per the de-dup contract). Unique key for the `review_meta` corpus. |
-| `root_cause_of_bad_fix` | string | Why the fix went wrong. Free-form string. **Example values observed so far** (guidance, not a closed enum): `prerequisite-not-met` (environmental precondition not verified before fix — single empirical instance, see `.aivv/methodology.md` Phase 1.5 canonical example), `other` (catch-all). Pick the most accurate label for what actually happened — do NOT round to the example values above unless they fit. Promote to formal JSON Schema enum at N≥3 distinct empirical values per Operating Principle 1. |
+| `root_cause_of_bad_fix` | string | Why the fix went wrong. Free-form string. **Example values observed so far** (guidance, not a closed enum): `prerequisite-not-met` (environmental precondition not verified before fix — single empirical instance), `other` (catch-all). Pick the most accurate label for what actually happened — do NOT round to the example values above unless they fit. Promote to formal JSON Schema enum at N≥3 distinct empirical values per Operating Principle 1. |
 
 `lens` is the standard top-level field (see line 14) and applies to all kinds, including `bad_fix` — not re-listed in the kind-specific rows above for consistency.
 
@@ -130,7 +130,7 @@ Both invocations write `review-<id>.json` files to `<state_dir>/`. Note both rev
 
 ### Step 2 — Compare findings by fingerprint
 
-Each finding has a stable `fingerprint` (per `.aivv/methodology.md` and `skills/aivv-fix/SKILL.md` wont-fix-registry pre-filter). Set-difference the two fingerprint sets to surface the three buckets:
+Each finding has a stable `fingerprint` (per `.aivv/methodology.md`). Set-difference the two fingerprint sets to surface the three buckets:
 
 ```bash
 BASELINE="$state_dir/review-<baseline-id>.json"
@@ -220,12 +220,12 @@ Three possible outcomes:
 
 ## `fix_introduced_bug` vs `bad_fix` — which kind to use
 
-`fix_introduced_bug` is **auto-emitted** by `/aivv-fix` Step 6 verifier when a within-cycle regression's `file` matches a prior-cycle `changes_summary[].file` (machine-detected; no human narrative). Fields are all machine-emittable: `original_fix_finding_id`, `regression_summary` (verifier-output one-liner), `caught_by_round`, `predecessor_review_id`.
+`/aivv-fix` writes `fix_introduced_bug` at its Step 7 when it noticed that a fix of an earlier run or attempt broke something. Its fields are `original_fix_finding_id`, `regression_summary` (one line), `caught_by_round` and `predecessor_review_id`.
 
 `bad_fix` is **manually recorded** by `/aivv-calibrate` after post-ship dogfood evidence confirms a regression was introduced by a fix. Human narrative required in `fix_regression` + `root_cause_of_bad_fix` fields.
 
 Both kinds MAY exist for the same regression event:
-- One auto-emitted by Step 6 within the invocation that introduced the regression
+- One written by the `/aivv-fix` run that noticed the regression
 - One manually recorded later after dogfood evidence accumulates
 
 **Analytics aggregators MUST dedupe:**

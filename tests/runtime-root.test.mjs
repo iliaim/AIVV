@@ -172,7 +172,7 @@ try {
   }
   const pages = {
     aivv: 'skills/aivv/references/native-solo.md',
-    'aivv-fix': '.aivv/runtime-root.md',
+    'aivv-fix': 'skills/aivv-fix/SKILL.md',
     'aivv-calibrate': 'skills/aivv-calibrate/SKILL.md',
   };
   for (const [skill, page] of Object.entries(pages)) {

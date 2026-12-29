@@ -69,6 +69,8 @@ const COMMANDS = {
   'show one review': () => ['bash', [viewer, '1']],
   'show the page of all reviews': () => ['bash', [viewer, '--browser']],
   'report the calibration': () => ['node', [tool('aivv-calibrate')]],
+  'start a fix': (at) => ['node', [tool('aivv-fix-records'), 'start', at('fix-context.json'), at('request.json'), at('fix-log.json')]],
+  'save a fix log': (at) => ['node', [tool('storage-paths'), 'publish-fix-log', '--context', at('fix-context.json'), '--source', at('record')]],
 };
 
 for (const [name, kind, code, saved] of [
@@ -82,6 +84,8 @@ for (const [name, kind, code, saved] of [
       const { status, stderr } = box.outside(...COMMANDS['save a record'](box.at));
       assert.equal(status, 0, stderr);
     }
+    writeFileSync(box.at('fix-context.json'), box.outside(...storage('resolve').with(1, [tool('storage-paths'), 'resolve'])).stdout);
+    writeFileSync(box.at('request.json'), JSON.stringify({ findings: [{ description: 'The total is wrong.', severity: 'MAJOR', category: 'code-bug', file: 'a.js', line: 1 }] }));
     const before = readdirSync(box.at('home'), { recursive: true });
     for (const [purpose, command] of Object.entries(COMMANDS)) await t.test(purpose, () => {
       const { status, stdout, stderr } = box.inside(kind, ...command(box.at));

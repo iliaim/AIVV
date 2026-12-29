@@ -200,7 +200,7 @@ The reviewer instruction lives in [severity-confidence.md](../skills/methodology
 1. **Review** (`/aivv`, optionally with `--reviewers=N` for multi-reviewer consensus) produces findings.
 2. **Triage** (inside `/aivv-fix`) classifies, clusters, and batches findings.
 3. **Investigate** spawns `investigator` agents per batch to find root causes.
-4. **Plan** aggregates investigator results with verdicts (fix-required, already-correct, clarification-needed, wont-fix, acknowledged-deferred-at-cap).
+4. **Plan** aggregates investigator results with verdicts (fix-required, already-correct, clarification-needed, wont-fix).
 5. **Execute** applies fixes + prevention mechanisms.
 6. **Verify** spawns a scoped reviewer to re-verify fixes.
 7. **Document** captures lessons learned and updates calibration.
@@ -211,13 +211,11 @@ stop rework, preserve the authorized scope, and report unresolved findings with
 the evidence and retry history; do not ask to reopen the same work. The count is
 not proof that the architecture itself is defective.
 
-**`acknowledged-deferred-at-cap`** (AIVV-self only): a finding that remains after the shared fix-rework budget is exhausted and satisfies the documented auto-disposition rule (`recommended_next_step ∈ {document, defer-with-rationale, accept-risk}` with legacy fallback to severity ∈ {MINOR, POLISH}, `grounded_by` exclusively cites the appropriate validation stages, and the target-project marker identifies AIVV-self). It is auto-classified without a user prompt and written to `<lens>.jsonl` as `kind: "auto_deferred_at_cap"`. This per-cycle disposition does not populate the wont-fix registry; the final report must still label the finding unresolved. It may resurface in a later user-initiated cycle. External-project `/aivv-fix` invocations are unaffected.
-
 ## Key Invariants
 
 - **Investigator agents have NO conversation history.** This is a feature, not an omission. Cold investigators avoid anchoring bias and enable parallel spawning. Do not inject cross-batch context into investigator prompts.
 
-  *Documented exception — second-opinion gate.* The `/aivv-fix` Pre-Execution Gate 1 (high-confidence findings that drive action) deliberately passes the first investigator's root-cause hypothesis to a second investigator that assesses it independently and names any alternative cause with evidence. It needs the hypothesis as input in order to assess it. The cold-spawn invariant applies to primary-investigation dispatch; second-opinion gates that assess a stated hypothesis are a documented exception to the no-cross-context rule. See the corresponding Gate 1 block in the `/aivv-fix` skill.
+  *Exception: a second opinion.* When the first result is uncertain but more reading can help, `/aivv-fix` gives it to another investigator. That one judges it independently and names another cause only with evidence. The challenger of a plan sees the cause too, and first asks which other one would produce the same symptom. See [Step 4 of the fix workflow](../skills/aivv-fix/references/apply-policy-and-gates.md#2-is-the-cause-certain-enough).
 
   *Honest limitation — read-only enforcement is host-specific.* AIVV's methodology requires reviewers and investigators to behave as read-only unless they are in an explicit fix/execution phase. Whether that is enforced by construction, by sandbox, by permission prompts, or only by policy prose depends on the active platform adapter. See `.aivv/runtime-contract.md` and the active `platform-adapters/<host>.md` file for enforcement status.
 
@@ -307,7 +305,7 @@ This separation is load-bearing for read-side analytics: calibration tooling rea
 - **`.aivv/schemas/finding.json`** — **shipped** (envelope only). Minimum fields an orchestrator needs to triage, deduplicate, and hand off a finding. Emitted by `aivv:reviewer` as a JSONL sidecar block after the prose review; consumed by `/aivv-fix` Step 1 COLLECT and by multi-reviewer consensus dedup. See [`.aivv/prompts/reviewer-role.md`](prompts/reviewer-role.md) for the output format. `grounded_by` is a typed optional array property in the schema and is preferred for new emissions; legacy free-form text remains accepted during the migration window described in the field's `description`.
 - **Full investigator schema** — lives at `skills/aivv-fix/references/json-schema.md`. Superset of the envelope; includes root-cause analysis, codebase scan, fix proposal, and prevention mechanism fields.
 - **Calibration record format** — the append-only JSONL contract is documented inline at [`.aivv/calibration/README.md`](calibration/README.md).
-- **Session log schema** — the `/aivv-fix` session log format is documented inline in [`skills/aivv-fix/SKILL.md`](../skills/aivv-fix/SKILL.md) Step 5.
+- **Fix log**: the log of an `/aivv-fix` run is described in [`fix-log-contract.md`](../skills/aivv-fix/references/fix-log-contract.md).
 
 ## Version history
 

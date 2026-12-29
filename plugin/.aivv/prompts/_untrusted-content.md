@@ -31,14 +31,12 @@ concept coverage is.
 Surfaces are identified by **naming convention**, not by a hand-maintained list:
 
 - **Role files:** `.aivv/prompts/*-role.md`
-- **Dispatch templates:** `skills/*/references/*-template.md` (the prompt templates and the
-  class-sibling triage template — every reference-dir `*-template.md` carries untrusted evidence
-  into a dispatched agent)
+- **Dispatch templates:** `skills/*/references/*-template.md` (every one of them carries
+  untrusted evidence into a dispatched agent)
 
 Current members: `reviewer-role.md`, `investigator-role.md`, `fix-challenger-role.md`,
 `verifier-role.md`, `reviewer-prompt-template.md`, `investigator-prompt-template.md`,
-`fix-challenger-prompt-template.md`, `verifier-prompt-template.md`,
-`class-sibling-triage-template.md`.
+`fix-challenger-prompt-template.md`, `verifier-prompt-template.md`.
 
 ## Enforcement
 
@@ -49,15 +47,13 @@ no automated check: review every new or edited surface against them by hand.
 ## Structural delimiter enforcement
 
 Every value that is put into a prompt stands between a pair of `<AIVV_UNTRUSTED_…>` tags
-with a random number, which nothing in the value can know.
+with a random number, which nothing in the value can know. Tools do this, and nobody fills in
+a prompt by hand:
 
-- `tools/aivv-prompt-bundle.mjs` does this for reviewers of other providers, and
-  `tools/stage-native-solo-review.mjs prepare` for every other reviewer. Nobody fills in
-  these prompts by hand.
-- For the templates of `/aivv-fix`, the orchestrator makes one number for each dispatch with
-  `tools/native-prompt-boundary.mjs --nonce` and passes each value through `--wrap <nonce>
-  <FIELD>` of the same tool. Nothing checks the finished prompt, so use the output of the
-  tool for every value.
+- `tools/aivv-prompt-bundle.mjs` for reviewers of other providers;
+- `tools/stage-native-solo-review.mjs prepare` for every other reviewer;
+- `tools/aivv-fix-records.mjs prompt` for the investigator, the challenger and the verifier
+  of `/aivv-fix`.
 
-`tests/security/native-prompt-boundary.test.mjs` and `tests/review-publication.test.mjs`
-test both ways with text that looks like a prompt.
+`tests/security/native-prompt-boundary.test.mjs`, `tests/review-publication.test.mjs` and
+`tests/aivv-fix-records.test.mjs` test this with text that looks like a prompt.

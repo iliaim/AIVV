@@ -60,7 +60,8 @@
         "ask",
         "never"
       ],
-      "default": "ask"
+      "default": "ask",
+      "description": "Old name for improvement in fix_apply_policy: always is auto, ask is ask, never is skip. It counts only if no file has the new one."
     },
     "fix_apply_policy": {
       "type": "object",
@@ -73,7 +74,7 @@
         "improvement": "ask",
         "clarification-needed": "ask"
       },
-      "description": "Per-category /aivv-fix apply policy. Values: auto=eligible for automatic application only after confidence/challenge/consequence gates pass; ask=route to the batched decision queue; skip=do not apply unless severity/disposition safety floors require escalation. improvement and clarification-needed default to ask. Invasive improvements are never auto-eligible. The schema default is the runtime default for omitted policy keys.",
+      "description": "What /aivv-fix does with each kind of finding. auto: fix it if the cause is certain and little can go wrong, and ask otherwise. ask: always ask. skip: leave it, but ask about a serious problem. A large improvement is always asked about. A kind that is missing has its default.",
       "properties": {
         "code-bug": {
           "type": "string",
@@ -170,13 +171,15 @@
         "off",
         "until_clean"
       ],
-      "default": "off"
+      "default": "off",
+      "description": "until_clean: after a fix, review again and fix again, until no finding needs action. off: do not. Without it, a review with the thoroughness thorough or exhaustive turns it on for the fix that follows."
     },
     "outer_loop_max_cycles": {
       "type": "integer",
       "minimum": 2,
       "maximum": 5,
-      "default": 3
+      "default": 3,
+      "description": "Most rounds of review and fix, the first one included."
     },
     "outer_loop_severity_floor": {
       "type": "string",
@@ -185,7 +188,7 @@
         "MAJOR"
       ],
       "default": "MAJOR",
-      "description": "Legacy fallback floor for outer-loop continuation when a finding lacks recommended_next_step. Current action gates prefer DISPOSITION (recommended_next_step fix-now/investigate-first) and consult this severity floor only for historical or incomplete findings."
+      "description": "Lowest severity that asks for another round when a finding does not say what to do next, as in older reviews."
     },
     "lens_detection_mode": {
       "type": "string",
@@ -541,27 +544,27 @@
       "minimum": 1,
       "maximum": 50,
       "default": 10,
-      "description": "Token-budget circuit-breaker for Step 4.5 CHALLENGE. When N batches have been challenged in a single /aivv-fix invocation, remaining batches proceed to Step 5 without challenge."
+      "description": "Most plans that a separate agent challenges in one run of /aivv-fix. Findings that are left then are not fixed, and the summary names them."
     },
     "max_rework_retries": {
       "type": "integer",
       "minimum": 1,
       "default": 3,
-      "description": "Soft limit on /aivv-fix reworks (fix-plan re-authoring and verification re-entry) in one invocation. At the limit the agent stops and reports unresolved findings unless it records why one more rework is clearly justified."
+      "description": "How often one run of /aivv-fix may make a plan or a fix again. Then it stops and reports what is not solved, unless it can say why one more try should work."
     },
     "class_breadth_triage_cap": {
       "type": "integer",
       "minimum": 1,
       "maximum": 50,
       "default": 10,
-      "description": "Consumed by the class-breadth variant scan (Step 5 pre-loop). Max number of class_signature variant-scan sibling sites triaged+fixed per finding per cycle. Anchored to ~3x the >3-files high-blast-radius threshold. Above this count WITH duplicated-contract evidence routes to the architectural-remediation lane; above WITHOUT it defers the overflow as next-cycle sub-findings."
+      "description": "Most other places with the same mistake that are fixed along with a finding. The summary names the others."
     },
     "ambiguous_escalation_cap": {
       "type": "integer",
       "minimum": 0,
       "maximum": 10,
       "default": 3,
-      "description": "Consumed by the class-breadth variant scan (Step 5 pre-loop). Max number of AMBIGUOUS class-sibling triage verdicts escalated to a full per-site investigator dispatch per finding. Beyond this, remaining AMBIGUOUS sites drop to class_sibling_triage[] verdict 'ambiguous-deferred' / reason 'escalation-budget-exhausted'. 0 = never escalate (defer all ambiguous)."
+      "description": "Most unclear ones of these places that are investigated on their own, for each finding. The summary names the others. 0: none."
     },
     "shared_interface_patterns": {
       "type": "array",
@@ -578,12 +581,12 @@
         "interfaces?/",
         "public-api/"
       ],
-      "description": "Regex patterns for detecting shared interfaces in fix_proposal.files_to_modify. Paths matching any pattern trigger the 'touches_shared_interface' fix_confidence demotion predicate in Step 4."
+      "description": "Regular expressions for the paths of files that other code relies on. A fix in such a file is never made without asking."
     },
     "enable_step_57_execution": {
       "type": "boolean",
       "default": false,
-      "description": "When true, Step 5.7 ORCHESTRATOR EXECUTION runs new build-script / ci-gate / verification-method scripts post-EXECUTE and captures execution evidence for the verifier. Default false for the first 3 dogfood cycles per default-off ship discipline."
+      "description": "true: run check scripts that a fix has added, with the rights of the user, so that the check of the fix sees what they do."
     }
   }
 }

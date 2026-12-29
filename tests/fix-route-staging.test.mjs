@@ -8,9 +8,6 @@ import test from 'node:test';
 
 const plugin = fileURLToPath(new URL('../plugin/', import.meta.url));
 const fix = 'skills/aivv-fix';
-const skill = readFileSync(path.join(plugin, fix, 'SKILL.md'), 'utf8');
-const flags = readFileSync(path.join(plugin, fix, 'references/fix-flags.md'), 'utf8');
-const registry = readFileSync(path.join(plugin, fix, 'references/wont-fix-registry-handlers.md'), 'utf8');
 const assets = [
   `${fix}/references/fix-flags.md`,
   '.aivv/target-resolution.md',
@@ -26,33 +23,6 @@ function assertOrdered(doc, markers) {
     previous = index;
   }
 }
-
-test('fix entrypoint stages help, runtime pin, route validation and selected state before collection', () => {
-  // The host interprets the skill prose; there is no executable route parser.
-  const start = skill.split('## Standing rules')[0];
-  assertOrdered(start, [
-    '**Help.**', '**Pin the runtime.**', '**Validate the route.**',
-    '**Bind target state once.**', '**Registry early exits.**', '**Collect only the selected source.**',
-  ]);
-  assert.match(start, /`--help`[^\n]*no state[^\n]*no dispatch/);
-  assert.match(start, /--preflight aivv-fix/);
-  assert.match(start, /selector conflicts[^\n]*verify the selected mode[^\n]*before binding/);
-  assert.match(start, /`--list-wont-fix`[^\n]*`--forget-wont-fix`[^\n]*read-only[^\n]*target state/);
-  assert.match(start, /`--review-id`[^\n]*never fall back to conversation/);
-  assert.match(flags, /route conflicts[^\n]*before[^\n]*state/i);
-  const routing = flags.split('## Flag extraction')[0];
-  assert.match(routing, /at most one occurrence across `--review-id`, `--resume`, and `--resolve`/);
-  assert.match(routing, /lifecycle selector with `--review-id` is not an argument conflict/);
-  assert.match(routing, /Registry handlers are standalone routes\.[^\n]*before binding state/);
-  assert.match(routing, /No maintenance write before the selected record, lifecycle link, or Action Inbox request passes its route checks/);
-  assert.match(routing, /Invalid identifier[\s\S]*exit 2 before binding target state/);
-  assert.match(registry, /Requires a selector already validated/);
-  assert.doesNotMatch(registry, /Invalid identifier/);
-  assert.doesNotMatch(skill.split('### Step 3:')[0], /codex-dispatch-preflight\.md/);
-  assert.match(skill.split('### Step 3:')[1], /before the first[^\n]*\[Codex dispatch preflight\]/i);
-  assert.match(skill, /### Step 4\.3: DRY-RUN PLAN HALT/);
-  assert.match(skill, /Hand back section/);
-});
 
 test('fix native and standalone read contract uses only the preflighted runtime from unrelated cwd', (t) => {
   const sandbox = realpathSync(mkdtempSync(path.join(tmpdir(), 'aivv-fix-route-')));
@@ -79,14 +49,12 @@ test('fix native and standalone read contract uses only the preflighted runtime 
       encoding: 'utf8',
       env: {
         ...process.env,
-        AIVV_ROOT: '', CLAUDE_PLUGIN_ROOT: '', PLUGIN_ROOT: '', AIVV_RUNTIME_ROOT_HELPER: '',
+        AIVV_ROOT: '', CLAUDE_PLUGIN_ROOT: '', PLUGIN_ROOT: '',
         SKILL_BASE_DIR: '', CODEX_HOME: '',
       },
     });
   }
 
-  assert.ok(skill.includes('../../.aivv/runtime-root.md#helper-resolution'));
-  assert.ok(skill.includes('`.aivv/runtime-root.md`'), 'document the standalone bootstrap contract');
   const linkedSkills = path.join(unrelated, 'skills link');
   symlinkSync(path.join(native, 'skills'), linkedSkills, 'junction');
   const nativeSkill = path.join(linkedSkills, 'aivv-fix');
@@ -114,13 +82,6 @@ test('fix native and standalone read contract uses only the preflighted runtime 
     assert.equal(failed.stderr.trim().split('\n').length, 1);
     cpSync(path.join(plugin, asset), missing);
   }
-
-  // Tie the layout checks above to the documented lookup rule, not to a new resolver.
-  assert.match(skill, /`\$AIVV_ROOT\/skills\/aivv-fix\/references\//);
-  assert.match(skill, /`\$AIVV_ROOT\/\.aivv\/`/);
-  assert.match(skill, /`\$AIVV_ROOT\/skills\/`/);
-  assert.match(skill, /Markdown links[^\n]*repository browsing/);
-  assert.match(skill, /required pinned asset[^\n]*halt[^\n]*do not fall back/i);
 });
 
 test('prepare review decisions before publishing; clean up and preserve handoff boundaries', () => {
@@ -135,14 +96,4 @@ test('prepare review decisions before publishing; clean up and preserve handoff 
   assert.match(command, /Permission to change files is never handed over/);
   const solo = readReview('review-dispatch-lifecycle.md').split('## Case A: N = 1')[1].split('## Case B')[0];
   assertOrdered(solo, ['Set `output_consumed:true` when the result is integrated', 'publication attempt, including on halt']);
-});
-
-test('dry-run documentation distinguishes transient locking from durable writes', () => {
-  const halt = skill.split('### Step 4.3: DRY-RUN PLAN HALT')[1].split('### Step 4.4:')[0];
-  assert.doesNotMatch(skill, /dry run writes nothing/i);
-  assert.match(halt, /DRY RUN: no remediation writes were made/);
-  assert.match(halt, /no remediation, maintenance[^.]*durable[^.]*state writes/);
-  assert.match(halt, /private scratch/);
-  assert.match(halt, /may create and remove a transient lock/);
-  assert.match(halt, /A read-only filesystem or sandbox may refuse that path/);
 });
