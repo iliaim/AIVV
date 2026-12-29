@@ -114,14 +114,16 @@ Patterns were selected from the APG catalog by frequency in production codebases
 
 **Correct pattern**:
 ```html
+<label for="city">City</label>
 <input
+  id="city"
   role="combobox"
   aria-expanded="true"
   aria-controls="city-listbox"
   aria-autocomplete="list"
   aria-activedescendant="city-3"
 />
-<ul id="city-listbox" role="listbox">
+<ul id="city-listbox" role="listbox" aria-label="Cities">
   <li id="city-1" role="option" aria-selected="false">Aalborg</li>
   <li id="city-3" role="option" aria-selected="true">Århus</li>
 </ul>

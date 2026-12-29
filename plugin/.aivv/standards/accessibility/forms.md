@@ -102,7 +102,7 @@ Same rule as [A11Y-061](forms.md); use and cite that one.
 **Correct pattern**:
 ```jsx
 <label htmlFor="email">Email</label>
-<input id="email" type="email"
+<input id="email" type="email" autoComplete="email"
        aria-invalid={hasError}
        aria-describedby="email-err" />
 <p id="email-err" role="alert">{hasError ? "Enter a valid email address." : ""}</p>
@@ -184,21 +184,11 @@ Same rule as [A11Y-061](forms.md); use and cite that one.
 
 **Correct pattern**:
 ```jsx
-/* sign-in form */
-<input
-  name="password"
-  type="password"
-  autoComplete="current-password"  /* "current-password" on sign-in; "new-password" only on signup */
-/>
+{/* Sign-in form. "new-password" is only for choosing a new password. */}
+<label>Password <input name="password" type="password" autoComplete="current-password" /></label>
 
-/* OTP / 2FA input on any form */
-<input
-  name="otp"
-  inputMode="numeric"
-  autoComplete="one-time-code"     /* allows OS-level OTP autofill */
-  maxLength={6}
-  onPaste={undefined}              /* DO NOT block paste */
-/>
+{/* One-time code: a single field, so that autofill and paste work */}
+<label>Code <input name="otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} /></label>
 ```
 
 **Quick-fix hint**: Allow `autocomplete`, allow paste, support `one-time-code` autofill; if a CAPTCHA is in the flow, also offer a method with no cognitive test (passkey, email link, identity provider).

@@ -50,84 +50,84 @@
       "rule_id": "A11Y-049",
       "title": "Dialog (Modal) — focus trap + initial focus + Esc + return focus",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 138,
+      "line": 140,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-050",
       "title": "Disclosure — `<button aria-expanded>` toggling a region",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 179,
+      "line": 181,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-051",
       "title": "Listbox — `role=\"listbox\"` + `role=\"option\"` + `aria-selected`",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 210,
+      "line": 212,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-052",
       "title": "Menu / Menubar — `role=\"menu\"` + `role=\"menuitem\"` + roving-tabindex",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 232,
+      "line": 234,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-053",
       "title": "Menu Button — `<button aria-haspopup aria-expanded aria-controls>`",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 258,
+      "line": 260,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-054",
       "title": "Radio Group — `<fieldset><legend>` or `role=\"radiogroup\"` with name",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 289,
+      "line": 291,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-055",
       "title": "Slider — `role=\"slider\"` + `aria-valuemin/max/now` + `aria-valuetext` where needed",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 317,
+      "line": 319,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-056",
       "title": "Switch — `role=\"switch\"` + `aria-checked`",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 348,
+      "line": 350,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-057",
       "title": "Tabs — `role=\"tablist\"` + `role=\"tab\"` + `role=\"tabpanel\"` + roving tabindex",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 372,
+      "line": 374,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-058",
       "title": "Toolbar — `role=\"toolbar\"` + arrow-key + roving tabindex",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 395,
+      "line": 397,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-059",
       "title": "Tooltip — `role=\"tooltip\"` + `aria-describedby` + hover + focus + Esc",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 421,
+      "line": 423,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-060",
       "title": "Tree View — `role=\"tree\"` + `role=\"treeitem\"` + `aria-expanded` / `aria-level`",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 450,
+      "line": 452,
       "family": "accessibility"
     },
     {
@@ -316,35 +316,35 @@
       "rule_id": "A11Y-044",
       "title": "Authentication must not rely solely on object/media recognition",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 208,
+      "line": 198,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-061",
       "title": "Use HTML `autocomplete` attribute on personal-information fields",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 227,
+      "line": 217,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-062",
       "title": "Expose required state: `required` on native inputs, `aria-required` on custom widgets",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 260,
+      "line": 250,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-063",
       "title": "Multi-step processes must indicate current step via `aria-current=\"step\"`",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 287,
+      "line": 277,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-064",
       "title": "Destructive actions require confirmation OR undo",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 319,
+      "line": 309,
       "family": "accessibility"
     },
     {

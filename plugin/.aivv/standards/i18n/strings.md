@@ -24,7 +24,7 @@ Part of [.aivv/standards/i18n/](README.md) (I18N-STR-NN). This subfile covers lo
 const form = (
   <form onSubmit={onSave}>
     <label htmlFor="email">{t("form.email.label")}</label>
-    <input id="email" type="email" placeholder={t("form.email.placeholder")} />
+    <input id="email" type="email" autoComplete="email" placeholder={t("form.email.placeholder")} />
     <button type="submit">{t("button.save")}</button>
   </form>
 );

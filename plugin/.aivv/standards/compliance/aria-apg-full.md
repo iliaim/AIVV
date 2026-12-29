@@ -157,8 +157,8 @@ function SelectAllCheckbox({ allChecked, someChecked, onToggleAll }) {
 
 **Correct pattern**:
 ```jsx
+<h2 id="feed-title">Recent posts</h2>
 <section role="feed" aria-labelledby="feed-title" aria-busy={loading}>
-  <h2 id="feed-title">Recent posts</h2>
   {articles.map((article, i) => (
     <article
       key={article.id}

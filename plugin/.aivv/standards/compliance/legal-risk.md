@@ -215,7 +215,7 @@ function SponsoredContentCard({ post, sponsor }) {
 function AffiliateLink({ href, productName, children }) {
   return (
     <span>
-      <a href={href} rel="sponsored noopener" target="_blank">{children}</a>
+      <a href={href} rel="sponsored">{children}</a>
       <span className="affiliate-disclosure"> (paid link)</span>
     </span>
   );

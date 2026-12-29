@@ -21,7 +21,7 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-032..035, A11Y-070..07
 <label htmlFor="email">
   Email <span aria-hidden="true">*</span>
 </label>
-<input id="email" required aria-invalid={hasError} aria-describedby={hasError ? "email-err" : undefined} />
+<input id="email" type="email" autoComplete="email" required aria-invalid={hasError} aria-describedby={hasError ? "email-err" : undefined} />
 {hasError && <p id="email-err"><Icon name="warning" aria-hidden="true" /> Enter a valid email.</p>}
 ```
 
