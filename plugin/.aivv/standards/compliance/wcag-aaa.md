@@ -436,19 +436,29 @@ useEffect(() => {
 **Correct pattern**:
 ```tsx
 // Confirmed flow: review step before commit
-function CheckoutFlow() {
-  const [step, setStep] = useState<"cart"|"shipping"|"payment"|"review"|"confirmed">("cart");
-  const [order, setOrder] = useState({});
+function ReviewStep({ order, onEdit, onDone }) {
+  const [busy, setBusy] = useState(false);
 
-  if (step === "review") return (
+  async function placeOrder() {
+    setBusy(true); // a second click must not order twice (UX-003)
+    try {
+      await commitOrder(order);
+      onDone();
+    } catch (error) {
+      showError(error);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
     <ReviewOrder order={order}>
-      <button onClick={() => setStep("payment")}>Edit</button>
-      <button onClick={async () => { await commitOrder(order); setStep("confirmed"); }}>
-        Place order
+      <button type="button" onClick={onEdit}>Edit</button>
+      <button type="button" onClick={placeOrder} disabled={busy}>
+        {busy ? "Placing order…" : "Place order"}
       </button>
     </ReviewOrder>
   );
-  // … other steps
 }
 
 // Reversible flow: soft-delete with restore

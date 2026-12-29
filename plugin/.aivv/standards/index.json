@@ -330,21 +330,21 @@
       "rule_id": "A11Y-062",
       "title": "Expose required state: `required` on native inputs, `aria-required` on custom widgets",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 235,
+      "line": 234,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-063",
       "title": "Multi-step processes must indicate current step via `aria-current=\"step\"`",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 262,
+      "line": 261,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-064",
       "title": "Destructive actions require confirmation OR undo",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 294,
+      "line": 293,
       "family": "accessibility"
     },
     {
@@ -463,14 +463,14 @@
       "rule_id": "A11Y-037",
       "title": "Focused element must be fully visible (Enhanced)",
       "file": ".aivv/standards/accessibility/keyboard-focus.md",
-      "line": 87,
+      "line": 86,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-038",
       "title": "Focus indicator must meet thickness and contrast minimums",
       "file": ".aivv/standards/accessibility/keyboard-focus.md",
-      "line": 103,
+      "line": 102,
       "family": "accessibility"
     },
     {
@@ -967,21 +967,21 @@
       "rule_id": "COMP-WCAG-AAA-13",
       "title": "Context-sensitive help is available",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 469,
+      "line": 479,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-14",
       "title": "Section headings organize the content",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 502,
+      "line": 512,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-15",
       "title": "Warn users of inactivity timeouts that could cause data loss",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 544,
+      "line": 554,
       "family": "compliance"
     },
     {

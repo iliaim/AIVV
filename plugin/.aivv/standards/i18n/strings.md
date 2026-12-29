@@ -343,12 +343,12 @@ function matchesQuery(item: { name: string }, query: string): boolean {
 
 **Severity**: MAJOR
 **Authority**: i18next missing-key handling conventions; FormatJS missing-translation telemetry patterns
-**Source**: https://www.i18next.com/principles/fallback — verbatim i18next: "If a key does not return a value, the key acts as a fallback" and "A raw key in your UI means a translation is missing; i18next-cli status lists them before you release." An empty string counts as missing unless `returnEmptyString: true` is set.
+**Source**: https://www.i18next.com/principles/fallback — verbatim i18next: "If a key does not return a value, the key acts as a fallback" and "A raw key in your UI means a translation is missing; i18next-cli status lists them before you release." An empty string counts as missing since version 27, and before that only with `returnEmptyString: false` ([migration guide](https://www.i18next.com/misc/migration-guide)).
 
 **The rule**: When a translation is missing, the user MUST still get a readable text and the team MUST get a signal. The user sees the text of a parent locale or of the declared default language (I18N-STR-06). NEVER render an empty string, `null` or `undefined`: a blank button or heading cannot be understood. A raw key (`button.save`) or a marker (`[MISSING: button.save]`) is for development; in production it is the last resort. The signal can be a log entry (`missingKeyHandler` with `saveMissing: true` in i18next, `onError` in react-intl) or a check in CI that compares the catalogs. The i18next handler runs only when no language has the key, so it does not report keys that fall back; `onError` in react-intl reports those too.
 
 **Code patterns to flag**:
-- i18next configuration with `returnEmptyString: true` (silent empty-string rendering for missing keys)
+- Untranslated keys saved as `""` that i18next shows as they are: `returnEmptyString: true`, the default below version 27
 - i18next configuration with `returnNull: true` (silent null rendering — likely produces "undefined" or component crash downstream)
 - react-intl `<IntlProvider>` with no `onError` handler and no check of the catalogs in CI (missing keys silently fall through to `defaultMessage` if present, OR to the key itself)
 - i18next `missingKeyHandler` without `saveMissing: true` (it is never called)

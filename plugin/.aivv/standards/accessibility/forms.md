@@ -220,8 +220,7 @@ Same rule as [IS-012](../interaction-states/form-fields.md); use and cite that o
 **Correct pattern**:
 ```jsx
 <label>Email <input name="email" type="email" autoComplete="email" /></label>
-<label>First name <input name="firstName" autoComplete="given-name" /></label>
-<label>Last name <input name="lastName" autoComplete="family-name" /></label>
+<label>Full name <input name="name" autoComplete="name" /></label>
 <label>ZIP code <input name="zip" autoComplete="postal-code" inputMode="numeric" /></label>
 <label>Card number <input name="cc-number" autoComplete="cc-number" inputMode="numeric" /></label>
 ```

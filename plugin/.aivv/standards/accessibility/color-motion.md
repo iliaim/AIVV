@@ -57,7 +57,7 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-032..035, A11Y-070..07
 ```jsx
 import { useReducedMotion, motion } from "framer-motion";
 const prefersReducedMotion = useReducedMotion();
-<motion.div animate={{ x: prefersReducedMotion ? 0 : 100 }} />
+<motion.div animate={{ x: 100 }} transition={{ duration: prefersReducedMotion ? 0 : 0.3 }} />
 ```
 
 **Quick-fix hint**: Add a global `prefers-reduced-motion` media query that disables or shortens non-essential motion, and gate JS animations behind the same preference.
