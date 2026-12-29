@@ -7,7 +7,7 @@
 | [Claude Code](#claude-code) | Reviews and fixes. |
 | [Codex](#codex) | Reviews, tested with Codex CLI 0.166.0. A complete fix has not been tested. The plugin needs one extra command, which adds the reviewers. |
 | [Antigravity CLI](#antigravity-cli) | Reviews, tested with `agy` 1.5.22 on macOS. A complete fix has not been tested. |
-| [Hermes Agent](plugin/.aivv/platform-adapters/hermes-agent.md#setup) | Experimental. Hermes lists the commands. No review or fix has been tested. |
+| [Hermes Agent](plugin/.aivv/platform-adapters/hermes-agent.md#setup) | Experimental. The parts of a review work one by one, but nobody has run a whole review or fix. |
 
 ## Requirements
 

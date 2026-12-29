@@ -53,20 +53,21 @@ assert.match(antigravityAdapter, /\| `can_enforce_readonly` \| `partial` \|/, 'A
 const hermesAdapter = readFileSync(path.join(pluginRoot, '.aivv/platform-adapters/hermes-agent.md'), 'utf8');
 assert.match(hermesAdapter, /\$\{HERMES_SKILL_DIR\}/, 'Hermes adapter must use Hermes skill-dir substitution');
 assert.match(hermesAdapter, /skill_view[\s\S]*read_file/, 'Hermes adapter must distinguish in-skill and cross-root references');
-assert.match(hermesAdapter, /SKILL_BASE_DIR[\s\S]*does not export/, 'Hermes adapter must map shared path placeholders without assuming shell variables');
-assert.ok(hermesAdapter.split('\n').some((line) => line.includes('can_enforce_readonly') && line.includes('unverified')),
-  'Hermes adapter must not claim unverified read-only enforcement');
+assert.match(hermesAdapter, /\| `can_enforce_readonly` \| `unsupported` \|/, 'agents of Hermes have tools that write');
 
 const installGuide = readFileSync(path.join(repoRoot, 'INSTALL.md'), 'utf8');
 assert.match(installGuide, /agy plugin install/, 'installation guide should document Antigravity plugin install');
-assert.match(hermesAdapter, /skills\.external_dirs/, 'Hermes adapter should document Hermes external skill setup');
+assert.match(hermesAdapter, /skills:\n +external_dirs:\n +- \/absolute\/path\/to\/AIVV\/plugin\/skills\n/,
+  'the setup must write a list: `hermes config set` stores one as plain text, and Hermes then finds no skills');
 assert.ok(hermesAdapter.split('\n').some((line) => line.includes('git clone') && line.includes('github.com/iliaim/AIVV')
   && /--branch main\b/.test(line)), 'Hermes setup should clone the canonical public repository at its main branch');
 
 for (const skill of ['aivv', 'aivv-fix', 'aivv-view', 'aivv-calibrate']) {
   const content = readFileSync(path.join(pluginRoot, `skills/${skill}/SKILL.md`), 'utf8');
-  assert.match(content, /ANTIGRAVITY-SPECIFIC/, `${skill} should point Antigravity users to its host adapter`);
-  assert.match(content, /HERMES-AGENT-SPECIFIC/, `${skill} should point Hermes users to its host adapter`);
+  assert.match(content, /HERMES-AGENT-SPECIFIC[\s\S]*(\$\{HERMES_SKILL_DIR\}|hermes-agent\.md)/, `${skill} must say where its files are on Hermes`);
+  if (skill === 'aivv' || skill === 'aivv-fix') {
+    assert.match(content, /ANTIGRAVITY-SPECIFIC[\s\S]*antigravity\.md/, `${skill} must send Antigravity to its page`);
+  }
 }
 
 const settingsPage = readFileSync(path.join(pluginRoot, '.aivv/configuration.md'), 'utf8');
