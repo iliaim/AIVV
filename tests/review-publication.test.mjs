@@ -418,7 +418,7 @@ test('the reviewer gets every change or knows how to read it', t => {
   const { prompt } = request(f, { subject_type: 'session' }, { ...session, base });
   assert.deepEqual(fenced(prompt, 'CHANGED_FILES').split('\n'),
     ['logo.png (binary)', 'src/one [a].js (+2 -1)', 'src/two.js (+0 -2)', 'src/new.js (new, not in Git yet)']);
-  const [, command] = prompt.match(/^This command prints the same: (git --no-pager .*)$/m);
+  const [, command] = prompt.match(/^This command prints the whole diff: (git --no-pager .*)$/m);
   const guard = fileURLToPath(new URL('../plugin/tools/investigator-bash-guard.mjs', import.meta.url));
   const verdict = spawnSync(process.execPath, [guard], { encoding: 'utf8',
     input: JSON.stringify({ tool_name: 'Bash', agent_type: 'aivv:reviewer', cwd: f.repo, tool_input: { command } }) });
@@ -1114,10 +1114,11 @@ test('the commands and examples in the instructions run in order and save the re
     assert.equal(result.status, 0, result.stderr);
     return result.stdout.trimEnd().split('\n');
   };
-  const follow = (block, count) => {
-    const settings = run(start, { '<folder of SKILL.md>': fileURLToPath(new URL('..', refUrl)), 'P=""': `P="${f.repo}"` }).at(-1);
+  const follow = (block, count, temporary = '') => {
+    const settings = run(start, { '<folder of SKILL.md>': fileURLToPath(new URL('..', refUrl)), 'P=""': `P="${f.repo}"`, 'T=""': `T="${temporary}"` }).at(-1);
     const step = (commands, values) => run(`${settings}\n${commands}`, values);
     const [scratch] = step('printf %s "$D"');
+    assert.equal(path.dirname(scratch), temporary || path.dirname(f.repo));
     fs.writeFileSync(path.join(scratch, 'request.json'), request);
     const { prepared_sha256, announcement } = JSON.parse(step(prepare)[0]);
     assert.match(announcement, /^By: 1 separate reviewer, general lens/m);
@@ -1138,7 +1139,8 @@ test('the commands and examples in the instructions run in order and save the re
   assert.deepEqual(problem.shown.findings.map(({ severity, file, line }) => [severity, file, line]), [['MAJOR', 'src/totals.js', 12]]);
   assert.match(problem.report, /The total leaves out the last item/);
 
-  const { shown: nothing } = follow(clean, 0);
+  fs.mkdirSync(f.scratch('from the host'));
+  const { shown: nothing } = follow(clean, 0, f.scratch('from the host'));
   assert.deepEqual([nothing.findings, nothing.notes], [[], []]);
   assert.deepEqual(nothing.clean.not_checked, ['The import job: its data is not in this project']);
 });

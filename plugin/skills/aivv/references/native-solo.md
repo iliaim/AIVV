@@ -17,15 +17,16 @@ where you are.
 
 ## 1. Start
 
-`S` is the folder of the `SKILL.md` you loaded. `P` is the `--target` folder;
-leave it empty when there is none.
+`S` is the folder of the `SKILL.md` you loaded. `P` is the `--target` folder, and
+`T` the folder outside the project that your host gave you for temporary files.
+Leave empty what you do not have.
 
 ```bash
-S="<folder of SKILL.md>"; P=""
+S="<folder of SKILL.md>"; P=""; T=""
 S="$(cd -P "$S" && pwd)"
 for A in "$S/.aivv" "$S/../../.aivv" "$S/../../aivv-runtime/.aivv"; do [ -f "$A/runtime-root.mjs" ] && break; done
 AIVV_ROOT="$(node "$A/runtime-root.mjs" --preflight aivv "$S")" || exit 3
-P="$(cd -P "${P:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}" && pwd)" && D="$(mktemp -d)" || exit 3
+P="$(cd -P "${P:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}" && pwd)" && D="$(mktemp -d "${T:-${TMPDIR:-/tmp}}/aivv.XXXXXX")" || exit 3
 node "$AIVV_ROOT/tools/storage-paths.mjs" resolve --target "$P" > "$D/context.json" || exit 3
 for C in "$P/.aivv/config.json" "$HOME/.aivv/config.json"; do echo "== $C"; [ ! -f "$C" ] || cat "$C"; done
 printf 'AIVV_ROOT=%q; D=%q; P=%q\n' "$AIVV_ROOT" "$D" "$P"
