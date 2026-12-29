@@ -92,8 +92,14 @@ def agreement_label($reviewers):
   | (if $is_polish then "suggested" else "spotted" end) as $verb
   | (.lens | if type == "array" then map(lens_name) | join(" and ") else lens_name end) as $lens
   | (.agreement // .reviewer_attribution_legacy_text) as $agreement
+  | (.reported_by | length) as $reported
   | if $agreement == null then null
-    elif $agreement == "solo" and $reviewers == 1 then null
+    elif $reviewers == 1 and ($agreement | IN("solo", "single")) then null
+    # The reviewers' own lists of findings are more exact than the recorded word, which can also be wrong.
+    elif ($reviewers | type) == "number"
+      and (($reported > 0 and $reported < $reviewers and ($agreement | IN("unanimous", "majority")))
+        or ($reported > 1 and ($agreement | IN("dissent", "lens-domain-catch"))))
+    then "\($reported) of \($reviewers) reviewers reported this"
     elif $agreement == "lens-domain-catch" then "Only the \($lens) reviewer reported this"
     elif $agreement == "cross-lens-convergence" then "Reviewers for \($lens) each reported this"
     elif $agreement == "intra-lens-convergence" then "All \($lens) reviewers reported this"

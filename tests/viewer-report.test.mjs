@@ -234,6 +234,23 @@ describe('saved reviews', { skip }, () => {
     assert.ok(report(OPEN).includes(`>${decision}</textarea>`));
   });
 
+  test('a finding says how many reviewers reported it', () => {
+    const agreed = path.join(root, 'agreed');
+    saveReview({
+      id: 'three',
+      lens: ['code', 'sec', 'ux'], reviewers: 3, review_mode: 'cold_multi_review',
+      reviewer_roster: [['A', ['F001', 'F002', 'F004', 'F005', 'F006']], ['B', ['F001', 'F004', 'F005', 'F006']], ['C', ['F001', 'F003']]].map(([label, finding_refs]) => ({ label, status: 'completed', finding_refs })),
+      findings: [['F001', 'unanimous'], ['F002', 'unanimous'], ['F003', 'lens-domain-catch', 'ux'], ['F004', 'lens-domain-catch', 'sec'], ['F005', 'majority'], ['F006', 'dissent']]
+        .map(([id, agreement, lens]) => ({ id, severity: 'MAJOR', summary: `Problem ${id}.`, agreement, lens })),
+    }, agreed);
+    assert.deepEqual(view(['three', '--summary', '--state-dir', agreed]).match(/Reported by: .*\n.*/g), [
+      'Reported by: A, B, C\n    All reviewers reported this',
+      'Reported by: A\n    1 of 3 reviewers reported this',
+      'Reported by: C\n    Only the user experience reviewer reported this',
+      ...['F004', 'F005', 'F006'].map(() => 'Reported by: A, B\n    2 of 3 reviewers reported this'),
+    ]);
+  });
+
   test('a report counts what the reader has decided', () => {
     const html = report(OPEN);
     assert.match(html, /value="defer" checked/);
