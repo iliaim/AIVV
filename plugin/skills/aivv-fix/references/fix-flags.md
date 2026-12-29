@@ -46,7 +46,7 @@ yourself.
 
   Their form is in `.aivv/schemas/decisions.json`. Put the findings with `fix` into `finding_ids`. Those with `wont_fix`
   are [written down](wont-fix-registry-handlers.md#accept-a-finding), those with `defer` or `needs_info` are named and left
-  out. Notes go into `known` at Step 3. Without the file, `--resume` goes on as `--review-id` does and says so.
+  out. Notes go into `known` at Step 3. Without the file (`STORAGE_NOT_FOUND`), `--resume` goes on as `--review-id` does and says so.
   `--resolve` stops: `DECISIONS_REQUIRED: save or paste the viewer clipboard payload as
   <state_dir>/decisions-<review_id>.json, then rerun /aivv-fix --resolve <review-id>`.
 - **`--apply-all-polish`**: `fix_apply_policy.improvement` is `auto` for this run. The other reasons to ask in Step 4 stay.
