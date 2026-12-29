@@ -9,6 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { reviewFindingFingerprint } from '../plugin/tools/pre-write-validator.mjs';
 import { skipWithout } from './support/skip-without.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -72,6 +73,13 @@ function runDocumentedPowerShell(identifier) {
     encoding: 'utf8',
   });
 }
+
+test('AIVV computes the same fingerprint as the recipe', () => {
+  for (const [finding, target, identifier] of [
+    [{ file: 'C:\\repo\\src\\app.mjs', description: 'Résumé\r\nChanged' }, 'C:\\repo', 'src/app.mjs:résumé changed'],
+    [{ scope_ref: { kind: ' plan ', ref: ' step 2 ' }, description: 'Test Finding.' }, '/repo', 'plan:step 2:test finding.'],
+  ]) assert.equal(reviewFindingFingerprint(finding, target), expectedHash(identifier));
+});
 
 test('the documented Bash recipe hashes finding text as it is and runs none of it', { skip: skipWithout('bash') }, () => {
   const marker = path.join(TEMP_ROOT, 'bash-command-ran');
