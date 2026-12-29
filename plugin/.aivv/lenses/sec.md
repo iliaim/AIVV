@@ -42,7 +42,8 @@ Find the places where something from outside comes in: requests, files, messages
 ### Encryption and random numbers
 
 - Tokens come from a secure source (`crypto.randomBytes`, `crypto.randomUUID`, Python's `secrets`), not from `Math.random()` or `random`.
-- Passwords are hashed with argon2, bcrypt or scrypt. MD5, SHA-1, DES and ECB protect nothing.
+- Passwords are hashed with Argon2id, scrypt or bcrypt, or with PBKDF2 and [enough rounds](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) (600,000 with HMAC-SHA-256).
+- MD5, SHA-1, DES and ECB protect nothing. MD5 or SHA-1 as a plain checksum or cache key is no finding.
 - Messages are signed with an HMAC, and secrets are compared in constant time.
 - The certificate check stays on: no `verify=False`, `rejectUnauthorized: false` or `InsecureSkipVerify: true`.
 - The signature of a JWT is checked, also in development, and `alg: none` is refused.
