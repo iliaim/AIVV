@@ -161,7 +161,6 @@ export function buildReviewLog(request, now = new Date()) {
     ...(roster !== undefined ? { reviewer_roster: roster } : {}),
     ...(request.provider_trust !== undefined ? { provider_trust: request.provider_trust } : {}),
     ...(request.lens_detection !== undefined ? { lens_detection: request.lens_detection } : {}),
-    ...(request.severity_calibration !== undefined ? { severity_calibration: request.severity_calibration } : {}),
     ...provenance,
     findings,
     warnings: request.warnings ?? [],

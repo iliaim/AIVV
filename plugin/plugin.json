@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "aivv",
   "version": "0.6.7",
-  "description": "General advisory review of session work, documents, plans, decisions, and code, with finding investigation and gated remediation.",
+  "description": "Get a second opinion on your AI agent's work. A separate agent reviews code, plans, documents and decisions, reports problems with evidence, and can fix them on request.",
   "author": {
     "name": "Ilia Imerlishvili",
     "url": "https://github.com/iliaim"
@@ -22,7 +22,7 @@
       "interface": {
         "displayName": "AIVV",
         "shortDescription": "General reviews and guided fixes",
-        "longDescription": "Review session work, documents, plans, decisions, and code. AIVV announces the resolved scope and approach for clear explicit read-only requests, and asks when scope, authority, or material boundaries are unclear. Investigate selected findings and apply fixes through explicit safety gates. AIVV records review state outside the project checkout and reports when reviewer isolation or other capabilities are unavailable. It does not replace tests, security testing, or organizational review.",
+        "longDescription": "A separate agent that has not seen your conversation reviews this session's work, a file, a plan or a decision, and reports problems with evidence and a way to check each one. AIVV says what it will review before it starts, and asks only when that is unclear. On request it looks for the cause of a problem, fixes it and checks the result. Reviews are saved on your computer, outside the project. AIVV tells you when it could not start a separate reviewer. It does not replace tests, security testing or review by people.",
         "developerName": "Ilia Imerlishvili",
         "category": "Developer Tools",
         "capabilities": [
