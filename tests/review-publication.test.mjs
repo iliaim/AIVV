@@ -53,10 +53,11 @@ function fixture(t, { gitRepo = false, nested = false } = {}) {
     return fs.readFileSync(file, 'utf8');
   };
   const scratch = name => path.join(root, name);
-  const solo = (...args) => spawnSync(process.execPath, [stager, ...args], { encoding: 'utf8', env });
+  const session = { cwd: target };
+  const solo = (...args) => spawnSync(process.execPath, [stager, ...args], { encoding: 'utf8', env, ...session });
   const shell = (block, vars) => spawnSync('/bin/bash', ['-c', block], { encoding: 'utf8',
     env: { ...env, ...vars, PATH: `${path.dirname(process.execPath)}${path.delimiter}${env.PATH}` } });
-  return { context, contextFile, cli, ok, run, runWithCleanupFault, stage, storePath, seed, scratch, git, solo, shell, source, env, repo };
+  return { context, contextFile, cli, ok, run, runWithCleanupFault, stage, storePath, seed, scratch, git, session, solo, shell, source, env, repo };
 }
 
 const idFor = (index) => `2026-11-05T20-45-00-ab0${index}`;
@@ -417,7 +418,7 @@ test('the reviewer gets every change or knows how to read it', t => {
   const { prompt } = request(f, { subject_type: 'session' }, { ...session, base });
   assert.deepEqual(fenced(prompt, 'CHANGED_FILES').split('\n'),
     ['logo.png (binary)', 'src/one [a].js (+2 -1)', 'src/two.js (+0 -2)', 'src/new.js (new, not in Git yet)']);
-  const [command] = prompt.match(/^git --no-pager .*$/m);
+  const [, command] = prompt.match(/^This command prints the same: (git --no-pager .*)$/m);
   const guard = fileURLToPath(new URL('../plugin/tools/investigator-bash-guard.mjs', import.meta.url));
   const verdict = spawnSync(process.execPath, [guard], { encoding: 'utf8',
     input: JSON.stringify({ tool_name: 'Bash', agent_type: 'aivv:reviewer', cwd: f.repo, tool_input: { command } }) });
@@ -428,6 +429,13 @@ test('the reviewer gets every change or knows how to read it', t => {
   const saved = f.scratch('review-changes.diff');
   assert.ok(prompt.includes(saved), 'for a reviewer that cannot run Git');
   assert.equal(fs.readFileSync(saved, 'utf8'), diff);
+  f.session.cwd = f.scratch('another checkout');
+  assert.equal(f.git('worktree', 'add', '--quiet', '--detach', f.session.cwd, base).status, 0);
+  const elsewhere = request(f, { subject_type: 'session' }, { ...session, base }).prompt;
+  assert.ok(elsewhere.includes(saved));
+  assert.doesNotMatch(elsewhere, /git --no-pager/, 'in another checkout it would print other changes');
+  f.session.cwd = path.join(target, 'src');
+  assert.ok(request(f, { subject_type: 'session' }, { ...session, base }).prompt.includes(command), 'a folder of the same checkout');
   assert.deepEqual(fenced(request(f, { subject_type: 'session' }, session).prompt, 'CHANGED_FILES').split('\n'),
     ['src/two.js (+0 -2)', 'src/new.js (new, not in Git yet)'], 'without a base, what is not committed');
   for (let index = 100; index < 160; index += 1) fs.writeFileSync(path.join(target, `built-${index}.js`), '');

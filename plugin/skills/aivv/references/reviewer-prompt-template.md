@@ -50,11 +50,8 @@ The plan is the subject: {plan}. Implementation not verified in --plan mode.
 
 ## Code Changes
 Changed files:{changed_files}
-This prints the whole diff:
-
-{diff_command}
-
-The same diff is saved in {diff_file}
+The whole diff is saved in {diff_file}
+This command prints the same: {diff_command}
 Read all of it, one file at a time if it is long. New files are not in the diff, so open them. Name in your answer what you could not read.
 Also changed, but not named for this review:{other_changes}
 ````

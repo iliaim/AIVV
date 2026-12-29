@@ -295,8 +295,8 @@ function sessionText(context) {
 
 const notBuilt = ({ subject_type }) => ['plan', 'idea'].includes(subject_type);
 
-// The files that changed since `base`, a command that prints the whole diff, and the same diff as a file
-// for a reviewer that cannot run Git.
+// The files that changed since `base`, the whole diff as a file, and a command that prints it. Outside the
+// checkout of the target the command would fail or print the changes of another checkout, so it is left out.
 function describeChanges(target, { subject_type, included_files = [] }, base, diffFile) {
   const included = included_files.map(name => projectPath(target, path.resolve(target, name)));
   const counts = git(target, 'diff', '--numstat', '-z', '--no-ext-diff', '--no-textconv', '--no-renames', '--relative', base, '--', '.')
@@ -311,9 +311,10 @@ function describeChanges(target, { subject_type, included_files = [] }, base, di
   const paths = (included.length && included.length <= 40 ? included : prefix ? [''] : []).map(name => `:(top,literal)${prefix}${name}`);
   const diff = ['diff', '--no-ext-diff', '--no-textconv', base, ...(paths.length ? ['--', ...paths] : [])];
   git(target, ...diff.toSpliced(1, 0, '--no-color', `--output=${diffFile}`));
+  const checkout = folder => runGit(folder, 'rev-parse', '--show-toplevel').stdout;
   return { changed_files: shorten(inside, 40), other_changes: subject_type === 'file' ? [] : shorten(outside, 40), diff_file: diffFile,
-    diff_command: ['git --no-pager --no-optional-locks -c core.fsmonitor=false', ...diff.map(part =>
-      /^[\w-]+$/.test(part) ? part : `'${part.replaceAll("'", "'\\''")}'`)].join(' ') };
+    diff_command: checkout(process.cwd()) === checkout(target) && ['git --no-pager --no-optional-locks -c core.fsmonitor=false',
+      ...diff.map(part => /^[\w-]+$/.test(part) ? part : `'${part.replaceAll("'", "'\\''")}'`)].join(' ') };
 }
 
 // Fills the fenced text of the template. Values go in last, so nothing in them is read as template.
