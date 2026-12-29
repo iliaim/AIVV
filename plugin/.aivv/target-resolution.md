@@ -46,8 +46,8 @@ its volume, and a checkout also by its Git folder.
   identify start empty too.
 
 Records of older AIVV versions are in the project, in `.aivv/state`, `.aivv/calibration` or
-`.claude/sessions`. The viewer shows them, but nothing else uses them, and AIVV never changes,
-moves or deletes them there.
+`.claude/sessions`. The viewer shows them and says so, because anyone who worked on the project
+can have written them. Nothing else uses them, and AIVV never changes, moves or deletes them there.
 
 In all these cases an [import](state-maintenance.md#explicit-history-import) brings the
 records over, if the user wants that.

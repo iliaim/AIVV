@@ -127,7 +127,8 @@ export async function main(argv, options = {}) {
   }
   function recordFiles(directory, prefix, nested = false) {
     if (!fs.existsSync(directory)) return [];
-    return fs.readdirSync(directory, { withFileTypes: true }).sort((a, b) => compareText(a.name, b.name)).flatMap((entry) => {
+    // AIVV never puts a control character into a name. A project from somebody else could, to act on the terminal.
+    return fs.readdirSync(directory, { withFileTypes: true }).filter(({ name }) => !/\p{Cc}/u.test(name)).sort((a, b) => compareText(a.name, b.name)).flatMap((entry) => {
       const file = path.join(directory, entry.name);
       if (entry.isDirectory()) return nested ? recordFiles(file, prefix, true) : [];
       const isRecord = entry.name.startsWith(prefix) && entry.name.endsWith('.json') && fs.statSync(file, { throwIfNoEntry: false })?.isFile();

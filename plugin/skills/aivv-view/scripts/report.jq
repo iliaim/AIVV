@@ -181,8 +181,6 @@ def report($assets; $page):
   ($page.endpoint != null) as $inbox
   | .review_meta as $meta
   | (.findings | length) as $total
-  | (.source_file // "" | test("(^|/)\\.aivv/state/|/\\.claude/sessions/")) as $older
-  | .notices += [select($older) | "This review comes from older records. /aivv-fix asks to import them before it fixes anything."]
   | .findings |= with_anchors
   | [.findings | group_by(severity_rank)[] | {class: .[0].severity_class, findings: .}] as $groups
   | "\($meta.lens_label // "Review" | text): \(count_label)" as $title

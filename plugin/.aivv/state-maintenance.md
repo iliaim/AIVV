@@ -41,6 +41,10 @@ The import never changes the source, and it keeps a copy of what it replaces. If
 changed after the preview, it stops: look again. While an interrupted import is unfinished,
 reads stop with `STORAGE_IMPORT_PENDING`. The next import undoes it first.
 
+Records in a project can come from anyone who worked on it. If the user did not make them, show
+the problems that `wont-fix-registry.json` accepts before you import it: AIVV would no longer
+report them.
+
 An imported review does not permit a fix in another checkout than the one it was made for.
 Requests from the Action Inbox cannot be imported: the user has to queue the findings again.
 

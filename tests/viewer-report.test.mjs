@@ -588,6 +588,24 @@ describe('saved reviews', { skip }, () => {
     assert.doesNotMatch(view([HOSTILE, '--summary', '--state-dir', store]), /[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/);
   });
 
+  test('a review that is saved in the project itself says that somebody else can have written it', () => {
+    const project = path.join(root, 'cloned');
+    const [first, second] = ['2026-03-01T09-00-00-aaaa', '2026-03-02T09-00-00-bbbb'];
+    saveReview({ id: first, invoked_at: '2026-03-01T09:00:00.000Z' }, path.join(project, '.aivv/state'));
+    saveReview({ id: second, invoked_at: '2026-03-02T09:00:00.000Z' }, path.join(project, '.claude/sessions'));
+    const says = (...args) => bash(viewer, args, undefined, project).stdout.match(/saved in the project itself/g)?.length;
+    for (const id of [first, second]) assert.deepEqual([says(id, '--summary'), says(id, '--html')], [1, 1], id);
+    assert.equal(says('--browser'), 2);
+  });
+
+  test('the name of a file cannot act on the terminal', () => {
+    const project = path.join(root, 'names');
+    for (const id of ['2026-03-03-a', '2026-03-03-b', '2026-03-03-\u001b[2J', '2026-03-03-\u009b31m', '2026-03-03-c\nd']) saveReview({ id }, path.join(project, '.aivv/state'));
+    const result = bash(viewer, ['2026-03-03', '--summary'], undefined, project);
+    assert.equal(result.status, 70);
+    assert.equal(result.stderr, "aivv-view: more than one review starts with '2026-03-03':\n  2026-03-03-a\n  2026-03-03-b\n");
+  });
+
   test('the page of every review is sorted, and its links lead to the reports', () => {
     const html = page('index.html');
     assert.ok(textOf(html).includes('8 reviews, 12 findings'));

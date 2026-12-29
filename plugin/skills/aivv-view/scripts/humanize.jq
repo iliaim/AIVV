@@ -305,6 +305,8 @@ def run_notes:
 def notices:
   def reason: if . == null or . == "" then "." else ": \(tostring | sub("\\.$"; ""))." end;
   [
+    (select(.source_file // "" | test("[/\\\\](\\.aivv[/\\\\]state|\\.claude[/\\\\]sessions)[/\\\\]"))
+      | "This review is saved in the project itself, so anyone who worked on the project can have written it. /aivv-fix asks to import it first."),
     (.trust_summary.high_risk_not_applied | arrays | map(tostring) | select(length > 0)
       | "No reviewer checked \(map(lens_label) | join(", ")), although this change looks high-risk there. To cover it, run /aivv --lens=\(join(","))."),
     (.reviewer_roster[]? | (.display_name // .label // "A reviewer") as $name | .status_reason as $reason
