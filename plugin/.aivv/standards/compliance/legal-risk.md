@@ -81,7 +81,7 @@ Each rule says who the law covers. Where that depends on something a code review
 - Account-deletion that wipes the account UI surface but leaves user records in analytics platforms / email service providers / data warehouses without a documented downstream-deletion pipeline
 
 **Correct pattern**:
-```jsx
+```tsx
 function AccountSettingsPage() {
   return (
     <main>

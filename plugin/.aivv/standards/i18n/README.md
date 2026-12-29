@@ -22,15 +22,16 @@ Findings in this catalog route to the `i18n` lens. The `--full-ui-ux`, `--full`,
 
 ## Source authority
 
-Every i18n rule cites a canonical normative source. Primary sources:
+Every i18n rule cites its source. Primary sources:
 
 - **CLDR** (Unicode Common Locale Data Repository) — `https://cldr.unicode.org/` — canonical for locale data, plural rules, formatter symbols.
-- **ICU MessageFormat** — `https://unicode-org.github.io/icu/userguide/format_parse/messages/` — canonical for message-formatting syntax (pluralization, gender, ordinal, choice formatting).
+- **ICU MessageFormat** — `https://unicode-org.github.io/icu/userguide/format_parse/messages/` — canonical for message-formatting syntax (plural, select, ordinal; ICU discourages the old `choice` type).
 - **WCAG 3.1.1 / 3.1.2 Language of Page / Language of Parts** — `https://www.w3.org/WAI/WCAG21/Understanding/language-of-page.html` + `language-of-parts.html` — canonical for HTML `lang` attribute discipline.
-- **MDN Intl API** — `https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl` — canonical for JavaScript `Intl.NumberFormat` / `Intl.DateTimeFormat` / `Intl.PluralRules` / `Intl.RelativeTimeFormat` / `Intl.ListFormat` / `Intl.DisplayNames` / `Intl.Locale`.
-- **Mozilla i18n best practices** — `https://developer.mozilla.org/en-US/docs/Mozilla/Localization` — Mozilla-curated i18n guidance.
-- **Google i18n design** — `https://www.unicode.org/cldr/charts/` (Unicode CLDR charts) — canonical for per-language plural/formatter classifications.
-- **Apple HIG Localization** — `https://developer.apple.com/design/human-interface-guidelines/inclusion#Localization` — Apple-curated localization guidance for iOS/macOS contexts.
+- **MDN Intl API** — `https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl` — reference for JavaScript `Intl.NumberFormat` / `Intl.DateTimeFormat` / `Intl.PluralRules` / `Intl.RelativeTimeFormat` / `Intl.ListFormat` / `Intl.DisplayNames` / `Intl.Locale`.
+- **MDN Internationalization guide** — `https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Internationalization` — how to use the `Intl` API.
+- **CLDR charts** — `https://www.unicode.org/cldr/charts/` — plural rules and formats per language.
+- **W3C Internationalization** — `https://www.w3.org/International/` — text direction, language tags, text in applications.
+- **Apple HIG Inclusion** — `https://developer.apple.com/design/human-interface-guidelines/inclusion#Languages` — Apple's guidance on languages.
 
 ## Scope-relationship to `accessibility/`
 
@@ -38,6 +39,6 @@ The A11Y catalog already covers:
 - A11Y-001 `<html>` element must have a `lang` attribute (WCAG 3.1.1 baseline)
 - A11Y-002 Document must have a non-empty, descriptive `<title>`
 - A11Y-003 Language change within content needs `lang` attribute (WCAG 3.1.2 baseline)
-- A11Y-072 Prefer BCP 47 region-qualified `lang` values for screen-reader pronunciation
+- A11Y-072 Keep `lang` values short; add a region or script only where it matters
 
 I18N catalog extends these baselines with locale-aware code-pattern discipline (translation-function presence, CLDR-pluralization usage, formatter locale-awareness, RTL-safe CSS). The two catalogs cross-reference each other.

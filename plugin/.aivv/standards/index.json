@@ -1646,21 +1646,21 @@
       "rule_id": "I18N-FMT-02",
       "title": "Numbers use `Intl.NumberFormat` with explicit locale (never hardcoded `1,000.00` or `1.000,00`)",
       "file": ".aivv/standards/i18n/formatters.md",
-      "line": 55,
+      "line": 56,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-FMT-03",
-      "title": "Currency uses `Intl.NumberFormat({style: \"currency\"})` with explicit currency code (never hardcoded `$` prefix or assumed-USD display)",
+      "title": "Currency uses `new Intl.NumberFormat(locale, { style: \"currency\", currency })` (never hardcoded `$` prefix or assumed-USD display)",
       "file": ".aivv/standards/i18n/formatters.md",
-      "line": 102,
+      "line": 103,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-FMT-04",
       "title": "Relative time uses `Intl.RelativeTimeFormat` (never hardcoded \"3 hours ago\" / \"in 2 days\" English phrasing)",
       "file": ".aivv/standards/i18n/formatters.md",
-      "line": 150,
+      "line": 151,
       "family": "i18n"
     },
     {
@@ -1681,28 +1681,28 @@
       "rule_id": "I18N-FMT-07",
       "title": "Text segmentation (grapheme/word/sentence) uses `Intl.Segmenter` (never `String.prototype.split(\" \")` or per-character iteration)",
       "file": ".aivv/standards/i18n/formatters.md",
-      "line": 291,
+      "line": 289,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-FMT-08",
       "title": "Locale tag handling uses `Intl.Locale` for canonical BCP 47 manipulation (never substring-based parsing)",
       "file": ".aivv/standards/i18n/formatters.md",
-      "line": 338,
+      "line": 336,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-FMT-09",
-      "title": "Date storage + transport in UTC; display in user's IANA timezone (never `new Date()` arithmetic in local TZ)",
+      "title": "Store moments in UTC and show them in the user's IANA time zone; keep calendar dates and future local times as they are",
       "file": ".aivv/standards/i18n/formatters.md",
-      "line": 386,
+      "line": 383,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-FMT-10",
-      "title": "Locale detection prefers explicit user preference; falls through to `Accept-Language` server-side / `navigator.languages` client-side (never trust `navigator.language` alone)",
+      "title": "Take the locale from the URL, then the user's saved choice, then `Accept-Language` or `navigator.languages` (never `navigator.language` alone)",
       "file": ".aivv/standards/i18n/formatters.md",
-      "line": 432,
+      "line": 440,
       "family": "i18n"
     },
     {
@@ -1730,49 +1730,49 @@
       "rule_id": "I18N-RTL-04",
       "title": "Directional icons mirror under RTL; non-directional icons do NOT mirror",
       "file": ".aivv/standards/i18n/rtl-bidi.md",
-      "line": 139,
+      "line": 137,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-RTL-05",
-      "title": "Use HTML bidi markup (`<bdi>` / `dir`) — never bare Unicode bidi control characters (U+202A..U+202E, U+2066..U+2069)",
+      "title": "Use HTML bidi markup (`<bdi>` / `dir`) — Unicode bidi control characters only where markup is impossible; reject them in identifiers",
       "file": ".aivv/standards/i18n/rtl-bidi.md",
-      "line": 194,
+      "line": 175,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-RTL-06",
       "title": "Form-control alignment respects `dir` attribute — native controls auto-handle; custom controls need explicit logical alignment",
       "file": ".aivv/standards/i18n/rtl-bidi.md",
-      "line": 236,
+      "line": 215,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-RTL-07",
-      "title": "Dir-attribute propagation crosses SPAs / iframes / shadow-DOM boundaries on locale change",
+      "title": "After a locale change, iframes and components that stored the direction are updated too",
       "file": ".aivv/standards/i18n/rtl-bidi.md",
-      "line": 286,
+      "line": 269,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-RTL-08",
       "title": "Prefer HTML `dir` attribute over CSS `direction` property for typical RTL toggling",
       "file": ".aivv/standards/i18n/rtl-bidi.md",
-      "line": 358,
+      "line": 315,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-RTL-09",
       "title": "RTL-aware animations + transforms — slide-in originates from logical-inline-start (`translateX` mirrors under RTL)",
       "file": ".aivv/standards/i18n/rtl-bidi.md",
-      "line": 406,
+      "line": 354,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-RTL-10",
       "title": "Mixed-direction layouts — global nav LTR + RTL content (or vice versa) via per-region `dir` attribute + bidi isolation",
       "file": ".aivv/standards/i18n/rtl-bidi.md",
-      "line": 470,
+      "line": 418,
       "family": "i18n"
     },
     {
@@ -1786,63 +1786,63 @@
       "rule_id": "I18N-STR-02",
       "title": "Pluralization must use CLDR-aware library (NOT `if count === 1` or `count !== 1`)",
       "file": ".aivv/standards/i18n/strings.md",
-      "line": 41,
+      "line": 44,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-STR-03",
       "title": "Runtime `<html lang>` value matches the active user-language locale (composes with A11Y-001)",
       "file": ".aivv/standards/i18n/strings.md",
-      "line": 85,
+      "line": 88,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-STR-04",
       "title": "Gender / grammatical agreement uses ICU `select` (not English-only conditionals)",
       "file": ".aivv/standards/i18n/strings.md",
-      "line": 132,
+      "line": 135,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-STR-05",
       "title": "Never concatenate translated fragments — use a single message with placeholders",
       "file": ".aivv/standards/i18n/strings.md",
-      "line": 180,
+      "line": 185,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-STR-06",
-      "title": "Locale fallback chain follows CLDR parent-locale inheritance — never English-as-default for non-English locales",
+      "title": "Locale fallback follows CLDR parents, then the app's declared default language",
       "file": ".aivv/standards/i18n/strings.md",
-      "line": 220,
+      "line": 227,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-STR-07",
       "title": "Locale-aware sorting uses `Intl.Collator` (not `Array.sort()` default lexicographic order)",
       "file": ".aivv/standards/i18n/strings.md",
-      "line": 271,
+      "line": 262,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-STR-08",
       "title": "Accent-insensitive search/comparison uses `Intl.Collator` with `sensitivity: \"base\"`",
       "file": ".aivv/standards/i18n/strings.md",
-      "line": 311,
+      "line": 302,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-STR-09",
       "title": "Missing-translation handling must signal the defect — never silently render empty / fallback-to-English-only",
       "file": ".aivv/standards/i18n/strings.md",
-      "line": 356,
+      "line": 342,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-STR-10",
       "title": "Message keys use stable namespaced identifiers — never embed presentation data or feature-prefix branding",
       "file": ".aivv/standards/i18n/strings.md",
-      "line": 409,
+      "line": 393,
       "family": "i18n"
     },
     {
