@@ -242,7 +242,7 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-004..008, A11Y-041, A1
 **Code patterns to flag**:
 - Breadcrumb rendered as plain `<ul>` / `<div>` chevron-separated text with no `<nav>` wrapper
 - Multiple `<nav>` landmarks on a page without `aria-label` distinguishing them (breadcrumb vs primary nav vs sidebar nav)
-- Link to the current page with no `aria-current="page"`
+- For a link to the current page with no `aria-current="page"` cite UX-015
 - Visual separators (`>`) as text or CSS `content` that screen readers read out
 
 **Correct pattern**:

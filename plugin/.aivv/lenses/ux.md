@@ -14,7 +14,7 @@ Only texts and screens for users count, not notes for the people who work on the
 
 - A label names what the field holds ("Email"), and is not an instruction ("Enter your email"). A placeholder is no label: it is gone as soon as someone types (UX-002).
 - A button says what it does ("Save changes", "Delete account"), not "OK" or "Submit" (MC-006).
-- An error says what is wrong and what to do now, in the words of the user. No code, no stack trace, not just "Invalid input" (MC-016).
+- An error says what is wrong and what to do now, in the words of the user. No code, no stack trace, not just "Invalid input" (UX-005).
 - An empty list says what will be here and how to start, not just "No data" (UX-010).
 - A question before something that cannot be undone names the thing and the consequence: "Delete project Acme? This cannot be undone."
 - Sentence case, unless the product has decided otherwise.
@@ -24,7 +24,7 @@ Only texts and screens for users count, not notes for the people who work on the
 
 Every control and every view has a known set of states. The list is in [interaction-states/](../standards/interaction-states/README.md). For something new, check that each one is there:
 
-- What takes longer than a second shows that it is working (UX-008). `<Suspense>`, a loader of the route or the server can do that. What takes longer than ten seconds shows how far it is.
+- What takes longer than a second shows that it is working (a view: UX-008, a button: IS-001). `<Suspense>`, a loader of the route or the server can do that. What takes longer than ten seconds shows how far it is.
 - A state such as `setLoading(true)` is really shown somewhere.
 - A list has a look for loading, nothing, an error and content.
 - A field error appears after the field was left or the form was sent, not at first sight and not while someone types. It stands at the field (UX-004).

@@ -36,19 +36,15 @@ Same rule as [UX-010](../ui-ux/state-handling.md); use and cite that one.
 ### IS-016: Stale data should be marked while refreshing
 
 **Severity**: MINOR
-**Rationale**: SWR (stale-while-revalidate) UIs that don't indicate "this data is being refreshed" leave users uncertain whether they're looking at current state. Common pattern in TanStack Query, SWR library, etc.
+**Rationale**: After "Refresh" or a new filter, old rows that stay on the screen look like the answer.
 **Source**: https://swr.vercel.app/docs/getting-started + TanStack Query patterns
 
-**The rule**: when re-fetching while data is already shown, surface a quiet refreshing indicator (subtle progress bar at top, dimmed-then-restored content, "Updating…" toast).
+**The rule**: when the user asks for newer data and the old data stays visible, show that it is being updated: a thin bar on top, dimmed rows, "Updating…". A refetch in the background, on focus or by a timer, needs no sign.
 
 **Code patterns to flag**:
-- `useQuery` / `useSWR` with `isFetching` and `isLoading` distinguished, but neither used in UI
-- Background refetch on focus / interval with no UI signal
-- Optimistic mutations whose pending status isn't visible
+- A refresh button, filter or sort whose request leaves the old rows as they are and shows nothing (`isFetching` never used)
 
 **Correct pattern**: `{isFetching && <RefreshingBar />}` at top of list; subtle dimming of stale rows.
-
-**Quick-fix hint**: change tabs and come back. Does the UI signal that it's syncing?
 
 ---
 

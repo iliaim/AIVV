@@ -50,14 +50,14 @@ return <List items={data} />;
 
 ### UX-010: Empty states must say what belongs here and offer the next step
 
-**Severity**: MAJOR
-**Rationale**: An empty list with no guidance strands first-time users; they leave instead of creating their first item.
+**Severity**: MINOR; MAJOR on the first screen of a new user when nothing on it shows how to begin
+**Rationale**: New users see every list empty at first. If nothing says what to do, some leave.
 **Source**: https://www.nngroup.com/articles/empty-state-interface-design/
 
-**The rule**: An empty view says what will appear here and offers the next step: create the first item, invite teammates, read the help page. If the user can do nothing yet, say what will fill it ("New messages appear here"). For a search or filter with no matches, cite MC-023 (`microcopy/empty-states.md`).
+**The rule**: An empty view says what will appear here and offers the next step: create the first item, invite teammates, read the help page. If the user can do nothing yet, say what will fill it ("New messages appear here"). For a search or filter with no matches, cite MC-023 (`microcopy/empty-states.md`). A block that nobody misses, such as "Related articles", may stay away when it is empty.
 
 **Code patterns to flag**:
-- `{items.length === 0 && <p>No items</p>}`, or `return null` for an empty list
+- `{items.length === 0 && <p>No items</p>}`, or `return null` for a list that the user came to see
 - Empty state with only an illustration
 - Text with no button or link where the user could act
 

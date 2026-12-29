@@ -4,7 +4,7 @@ How to read what a run in a browser shows: results of axe-core, measured contras
 
 AIVV does not open a browser. With `/aivv --runtime` it writes Playwright tests into `<project>/.aivv/runtime-probes/<review-id>/`. The user completes and runs them, and `--ingest-runtime-results` adds what they show to the review ([how](../../skills/aivv/references/review-log-schema.md#runtime-evidence)). Such a test only looks at the page. It sends no forms, changes no data and installs nothing.
 
-**Severity:** the level that axe-core reports decides (RTV-AXE-02). Contrast below WCAG Level AA is `MAJOR`, and `MINOR` if it only misses Level AAA. For screenshots, what has changed decides (RTV-DIFF-05).
+**Severity:** the level that axe-core reports decides (RTV-AXE-02). Contrast below WCAG Level AA is `MAJOR`. It is `MINOR` if it only misses Level AAA, or if text falls below only while the control is hovered, pressed or focused (RTV-CONTRAST-05). For screenshots, what has changed decides (RTV-DIFF-05).
 
 ---
 
@@ -108,18 +108,18 @@ AIVV does not open a browser. With `/aivv --runtime` it writes Playwright tests 
 
 ### RTV-AXE-07: Form-label association rules require rendered-form runtime walk
 
-**Severity**: MAJOR
+**Severity**: as in A11Y-009
 **Authority**: WCAG 2.1 SC 3.3.2 (Labels or Instructions), 1.3.1 (Info and Relationships); axe-core `label` + `form-field-multiple-labels` rules
 **Source**: https://dequeuniversity.com/rules/axe/4.9/label
 
-**The rule**: Static review verifies `<label for="X">` source patterns (A11Y-009 + UX-001..005). Runtime axe-core verifies the rendered DOM's actual label-control association: `<label>` referencing nonexistent `id`, dynamically-generated `id` collisions, framework-injected wrapper breaking the `for` reference, multiple labels associating with the same control. The runtime check catches framework-hydration defects static review structurally cannot detect.
+**The rule**: Static review verifies `<label for="X">` source patterns (A11Y-009). Runtime axe-core verifies the rendered DOM's actual label-control association: `<label>` referencing nonexistent `id`, dynamically-generated `id` collisions, framework-injected wrapper breaking the `for` reference, multiple labels associating with the same control. The runtime check catches framework-hydration defects static review structurally cannot detect.
 
 **Code patterns to flag**:
 - Dynamic `id` generation that produces collisions (several React roots on one page that use `useId()` without their own `identifierPrefix`)
 - `<label>` with `htmlFor` pointing at id resolved at runtime to nonexistent target
 - Form controls with multiple associated labels (one explicit `<label for>`, one implicit `<label>` wrap)
 
-**See also**: A11Y-009 (form-control programmatic labels); UX-001..005 (form UX baseline).
+**See also**: A11Y-009 (a name for every control); UX-002 (a placeholder as the only label).
 
 ---
 
@@ -142,7 +142,7 @@ AIVV does not open a browser. With `/aivv --runtime` it writes Playwright tests 
 
 ### RTV-AXE-09: `link-name` runtime check catches empty-link defects at render-time
 
-**Severity**: MAJOR
+**Severity**: as in A11Y-009
 **Authority**: WCAG 2.1 SC 2.4.4 (Link Purpose), 4.1.2 (Name, Role, Value); axe-core `link-name` rule
 **Source**: https://dequeuniversity.com/rules/axe/4.9/link-name
 
@@ -153,7 +153,7 @@ AIVV does not open a browser. With `/aivv --runtime` it writes Playwright tests 
 - Conditional rendering: `<a href="...">{label && label}</a>` where label can be falsy
 - Image-link: `<a href="..."><img src="..."></a>` where `<img>` lacks `alt`
 
-**See also**: A11Y-015 (Use the correct element — link vs button); A11Y-027 (Accessible name must include visible label text); A11Y-021 (Inline SVG accessible naming for icon-only links).
+**See also**: A11Y-009 (a name for every control); A11Y-027 (Accessible name must include visible label text).
 
 ---
 
@@ -222,7 +222,7 @@ AIVV does not open a browser. With `/aivv --runtime` it writes Playwright tests 
 - A field identified only by its border, where the `border-color` variable resolves below 3:1 in dark theme
 - Toggle switches where the "off" state indicator falls below 3:1 against off-background
 
-**See also**: VD-COLOR-04 (color as the only signal). There is no A11Y rule for the contrast of controls, because only a run shows it.
+**See also**: A11Y-032 (color as the only signal). There is no A11Y rule for the contrast of controls, because only a run shows it.
 
 ---
 

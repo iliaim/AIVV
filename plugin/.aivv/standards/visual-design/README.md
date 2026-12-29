@@ -7,11 +7,11 @@ What makes a page look calm and consistent, as far as styles and markup show it.
 | `VD-TYPE-` | Type: sizes, line height, weights, loading of fonts, line length. [typography.md](typography.md) |
 | `VD-SPACE-` | Spacing, rhythm, size of targets, grid. [spacing.md](spacing.md) |
 | `VD-COLOR-` | Color: names, meaning, transparency, gradients, dark mode. [color.md](color.md) |
-| `VD-ICON-` | Icons: one style, names for icon buttons, size. [iconography.md](iconography.md) |
-| `VD-MOTION-` | Movement: length, easing, reduced motion, cost. [motion.md](motion.md) |
+| `VD-ICON-` | Icons: one style, labels, size. [iconography.md](iconography.md) |
+| `VD-MOTION-` | Movement: length, easing, cost, a way to stop it. [motion.md](motion.md) |
 | `VD-LAYOUT-` | Layout: container queries, sizes from the content, gaps, small screens first. [layout.md](layout.md) |
 
-**Severity:** mostly `POLISH`, because these rules make something better that works. `MINOR` or more only where people see a defect: text that stays invisible while a font loads, a page that jumps, a fixed color that vanishes in dark mode. For contrast and other needs of people with disabilities use [accessibility/](../accessibility/README.md) instead.
+**Severity:** mostly `POLISH`, because these rules make something better that works. `MINOR` or more only where people see a defect: text that stays invisible while a font loads, a page that jumps, a fixed color that vanishes in dark mode, a carousel that nobody can stop. For contrast and other needs of people with disabilities use [accessibility/](../accessibility/README.md) instead.
 
 ## Only a Run Shows
 

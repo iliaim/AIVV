@@ -94,6 +94,7 @@ test('fails on an unknown ID', () => {
 test('the shipped catalogue answers ordinary questions', () => {
   for (const [words, id] of Object.entries({
     'target size': 'A11Y-040',
+    'icon button': 'A11Y-009',
     'double submit': 'UX-003',
     'double click': 'UX-003',
     '100vh': 'VD-LAYOUT-08',

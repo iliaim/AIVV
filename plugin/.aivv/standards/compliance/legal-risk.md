@@ -101,7 +101,7 @@ function AccountSettingsPage() {
 
 // Erasure flow
 async function eraseAccount(userId: string, requestedAt: Date) {
-  // 1. Confirm with user (per COMP-WCAG-AAA-12 + A11Y-064)
+  // 1. Confirm with user (per COMP-WCAG-AAA-12 + UX-012)
   // 2. Soft-delete with documented 30-day grace period for cancellation
   // 3. Hard-delete after grace period — propagate to:
   //    - primary DB (transactional erasure)

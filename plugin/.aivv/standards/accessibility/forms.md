@@ -2,30 +2,33 @@
 
 Part of [.aivv/standards/accessibility/](README.md) (A11Y-009..014, A11Y-042..044, A11Y-061..064).
 
-### A11Y-009: Every form control must have a programmatic label
+### A11Y-009: Every form control, link and icon button must have a label or another accessible name
 
-**Severity**: CRITICAL
-**WCAG**: 1.3.1 Level A, 3.3.2 Level A, 4.1.2 Level A
-**Source**: https://webaim.org/techniques/forms/controls
+**Severity**: CRITICAL when the task needs the control, such as a required field; MAJOR otherwise
+**WCAG**: 4.1.2 Level A, for fields also 1.3.1 and 3.3.2 Level A
+**Source**: https://webaim.org/techniques/forms/controls, https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html
 
-**The rule**: Every `<input>` (except `type="hidden"`, `submit`, `button`, `reset`, `image`), `<select>`, and `<textarea>` must have an accessible name via `<label for>`, wrapping `<label>`, `aria-label`, or `aria-labelledby`.
+**The rule**: Every field, button and link has a name that a screen reader can say. A field (`<input>`, `<select>`, `<textarea>`) gets it from a `<label for>`, a wrapping `<label>`, `aria-label` or `aria-labelledby`. A button or link gets it from its text, which may be visually hidden, from the `alt` of an image or the `<title>` of an SVG in it, or from the same two attributes. A `title` attribute names an icon button too, but touch and keyboard users never see it (POLISH).
 
 **Code patterns to flag**:
-- `<input>` with no adjacent `<label for="...">`, no wrapping `<label>`, no `aria-label`, no `aria-labelledby`
-- `<label>` whose `for` does not match any `id` in the DOM
-- Placeholder used as the sole label (`<input placeholder="Email">`)
-- Icon-only form controls with no `aria-label`
-- Multiple inputs sharing the same `id`
+- A field with none of these
+- A `<label>` that neither wraps a field nor has the field's `id` in `for`
+- An icon button or icon link without a name: `<button><TrashIcon /></button>`, `<a href="/cart"><img src="cart.svg"></a>`, `aria-label=""`
+- Several fields with the same `id`: the label names only the first
+
+A field whose only label is a placeholder has a name. For that defect cite UX-002.
 
 **Correct pattern**:
 ```jsx
 <label htmlFor="email">Email</label>
 <input id="email" name="email" type="email" autoComplete="email" />
+
+<button type="button" aria-label="Delete file"><TrashIcon aria-hidden="true" /></button>
 ```
 
-**Quick-fix hint**: Add `<label for="<id>">` or `aria-label`; stop using placeholder as a label.
+**Quick-fix hint**: `<label for="…">` for a field, `aria-label` for an icon button.
 
-**See also**: **I18N-RTL-06** (`i18n/rtl-bidi.md`, "Form-control alignment respects `dir` attribute") — A11Y-009 ensures programmatic LABEL presence on every form control; I18N-RTL-06 ensures the form control itself ALIGNS correctly under RTL (native controls auto-handle; custom controls need explicit logical-property styling). The two rules compose: a labeled form control + correct direction-aware alignment together produce a usable RTL form.
+**See also**: A11Y-027 (the name contains the visible text), I18N-RTL-06 (fields in right-to-left text).
 
 ---
 
@@ -276,7 +279,7 @@ Same rule as [A11Y-061](forms.md); use and cite that one.
 
 ### A11Y-063: Multi-step processes must indicate current step via `aria-current="step"`
 
-**Severity**: MAJOR
+**Severity**: MINOR
 **WCAG**: 1.3.1 Level A
 **Source**: https://www.w3.org/TR/wai-aria-1.2/#aria-current
 **COGA**: O1 (Help users understand what things are and how to use them)
@@ -306,35 +309,6 @@ Same rule as [A11Y-061](forms.md); use and cite that one.
 
 ---
 
-### A11Y-064: Destructive actions require confirmation OR undo
+### A11Y-064: Destructive actions require confirmation OR undo (see UX-012)
 
-**Severity**: MAJOR
-**WCAG**: 3.3.4 Error Prevention (Legal, Financial, Data) Level AA
-**Source**: https://www.w3.org/WAI/WCAG21/Understanding/error-prevention-legal-financial-data.html
-**COGA**: O4 (Help users avoid mistakes / correct them)
-
-**The rule**: Actions that delete user data, send messages, complete legal/financial transactions, or otherwise have hard-to-reverse consequences must provide AT LEAST ONE of: (a) confirmation dialog (A11Y-047 alertdialog pattern), (b) undo mechanism within a reasonable time window, OR (c) review-before-submit page.
-
-**Code patterns to flag**:
-- "Delete" / "Remove" / "Cancel subscription" / "Send" button with no confirmation dialog AND no undo path AND no review step
-- Bulk-delete UI (select-all + delete) without alertdialog (A11Y-047) confirming the action
-- Form submission to legal/financial endpoint with no review/edit step
-- Single-click "Send to all contacts" / "Publish to all subscribers" patterns
-
-**Correct pattern**:
-```jsx
-const confirmRef = useRef(null);
-
-<button type="button" onClick={() => confirmRef.current.showModal()}>Delete account</button>
-
-<dialog ref={confirmRef} role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-desc">
-  <h2 id="confirm-title">Delete account?</h2>
-  <p id="confirm-desc">This action cannot be undone. All your data will be permanently removed.</p>
-  <button type="button" onClick={() => confirmRef.current.close()}>Cancel</button>
-  <button type="button" onClick={handleDelete}>Delete forever</button>
-</dialog>
-```
-
-**Quick-fix hint**: Wrap destructive actions in an alertdialog (A11Y-047) for hard-to-reverse ones; offer toast+undo for soft-deletes (e.g., trash with restore). Match the severity of the action to the friction of the confirmation.
-
-**See also**: **COMP-WCAG-AAA-12** (`compliance/wcag-aaa.md`, "Error prevention for all submissions (reversible / checked / confirmed)") — A11Y-064 enforces the AA-baseline WCAG 3.3.4 case (destructive / legal / financial / data submissions only); COMP-WCAG-AAA-12 extends to ALL form submissions regardless of consequence (WCAG 3.3.6 AAA). A11Y-064's "confirmation OR undo OR review" mechanism choice maps onto COMP-WCAG-AAA-12's Confirmed / Reversible / Checked options.
+Same rule as [UX-012](../ui-ux/feedback-confirmation.md); use and cite that one.

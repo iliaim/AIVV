@@ -228,7 +228,7 @@ p {
 
 **Code patterns to flag**:
 - Page lacks landmark structure (no `<main>` / `<nav>` / `role="main"` etc.) when project declares AAA target
-- Icon-only buttons with no `aria-label` describing the action's purpose (overlaps A11Y baseline; AAA adds programmatically-typed-purpose requirement)
+- For an icon button without a name cite A11Y-009
 - Custom widgets (e.g., date pickers, color pickers, rating controls) with no role + accessible name combination that maps to a known WAI-ARIA pattern or schema vocabulary
 - Region of repeated content (sidebar, footer, comment-thread) wrapped in plain `<div>` rather than landmark or `role="region"` + accessible name
 
@@ -355,7 +355,7 @@ async function afterLogin(req: Request, res: Response) {
 
 **Code patterns to flag**:
 - Link text reads `"click here"`, `"here"`, `"more"`, `"read more"`, `"learn more"`, `"download"` (verb-only with no object) anywhere on the page
-- Icon-only link (`<a><svg></svg></a>`) with no `aria-label` describing the destination
+- For an icon link without a name cite A11Y-009
 - Repeated `"View"` / `"Edit"` / `"Details"` link text in a table-row context without unique `aria-label` per row (each row's link is semantically distinct but text is identical out of context)
 - Link whose accessible name is identical to the page heading it links to but the surrounding context is required to disambiguate from other identical links
 
@@ -462,7 +462,7 @@ async function deleteItem(id: string) {
 
 **Quick-fix hint**: One of the three is enough. For submissions with side-effects (payment, email, record creation), add a review/confirm step. For destructive submissions (delete, cancel), implement soft-delete with restore-window OR an undo toast. For data-entry forms, surface validation errors client-side before submit.
 
-**See also**: **A11Y-064** (`accessibility/forms.md`, "Destructive actions require confirmation OR undo") — A11Y-064 enforces the AA-baseline WCAG 3.3.4 case (destructive actions only); COMP-WCAG-AAA-12 extends to ALL form submissions regardless of consequence (WCAG 3.3.6 AAA). A11Y-064's "confirmation OR undo" mechanism choice maps directly onto COMP-WCAG-AAA-12's Confirmed and Reversible options. **A11Y-042** (`accessibility/forms.md`, "Do not require redundant entry of previously-provided information") — adjacent error-prevention rule (WCAG 3.3.7 A new in WCAG 2.2); COMP-WCAG-AAA-12 covers the broader error-prevention-via-confirmation/reversal/checking axis at AAA. **A11Y-035** (`accessibility/color-motion.md`, "Error notifications must not auto-dismiss") — complementary error-handling rule: A11Y-035 ensures errors stay visible long enough to process; COMP-WCAG-AAA-12's "Checked" mechanism is satisfied by the existence of correction opportunity that A11Y-035's persistent error display enables.
+**See also**: **UX-012** (`ui-ux/feedback-confirmation.md`) is the Level AA case (WCAG 3.3.4): deleting, paying, legal steps. **A11Y-042** (`accessibility/forms.md`, "Do not require redundant entry of previously-provided information") — adjacent error-prevention rule (WCAG 3.3.7 A new in WCAG 2.2); COMP-WCAG-AAA-12 covers the broader error-prevention-via-confirmation/reversal/checking axis at AAA. **A11Y-035** (`accessibility/color-motion.md`, "Error notifications must not auto-dismiss") — complementary error-handling rule: A11Y-035 ensures errors stay visible long enough to process; COMP-WCAG-AAA-12's "Checked" mechanism is satisfied by the existence of correction opportunity that A11Y-035's persistent error display enables.
 
 ---
 

@@ -2,26 +2,9 @@
 
 Part of [.aivv/standards/ui-ux/](README.md) (UX-001..007).
 
-### UX-001: Every input must have a programmatically-associated `<label>`
+### UX-001: Every input must have a programmatically-associated `<label>` (see A11Y-009)
 
-**Severity**: MAJOR
-**Rationale**: Label-less inputs break screen readers, defeat click-to-focus (bad for motor-impaired users), and fail auto-translation — users don't know what to type.
-**Source**: https://www.smashingmagazine.com/2018/06/placeholder-attribute/
-
-**The rule**: Every form control carries either a wrapping `<label>` or an explicit `for=`/`id=` pair. `aria-label` is an exception only when a visible label is intentionally omitted (e.g., search icon button).
-
-**Code patterns to flag**:
-- `<input type="text" placeholder="Email">` with no sibling/wrapping `<label>`
-- `<label>Email</label><input ...>` with no `for`/`id` binding
-- Floating-label libraries where the label element is decorative only
-
-**Correct pattern**:
-```jsx
-<label htmlFor="email">Email</label>
-<input id="email" type="email" name="email" autoComplete="email" />
-```
-
-**Quick-fix hint**: Add `<label htmlFor={id}>` outside the input, not as placeholder text.
+Same rule as [A11Y-009](../accessibility/forms.md); use and cite that one.
 
 ---
 
@@ -31,7 +14,7 @@ Part of [.aivv/standards/ui-ux/](README.md) (UX-001..007).
 **Rationale**: A placeholder vanishes as soon as the user types, is often low-contrast, and is easily mistaken for a value that is already there, so users skip the field.
 **Source**: https://www.nngroup.com/articles/form-design-placeholders/, https://design-system.service.gov.uk/components/text-input/#avoid-placeholder-text
 
-**The rule**: A placeholder is at most an extra example. It never replaces a visible `<label>`, and a format that the user must follow belongs in help text that stays visible.
+**The rule**: A placeholder is at most an extra example. It never replaces a visible `<label>`, and a format that the user must follow belongs in help text that stays visible. A search field needs no visible label when the button next to it says "Search" ([G167](https://www.w3.org/WAI/WCAG22/Techniques/general/G167)); it still needs a name (A11Y-009).
 
 **Code patterns to flag**:
 - `<input placeholder="Email">` with no visible label element

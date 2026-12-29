@@ -33,21 +33,9 @@ Same rule as [UX-004](../ui-ux/forms.md); use and cite that one.
 
 ---
 
-### MC-019: Color is not the only carrier of error state
+### MC-019: Color is not the only carrier of error state (see A11Y-032)
 
-**Severity**: MAJOR
-**Rationale**: Cross-references A11Y-032 (lives in `accessibility/color-motion.md`). Red borders alone fail WCAG 1.4.1 (Use of Color). Users with color-vision differences or in high-glare environments lose the signal entirely.
-**Source**: https://www.w3.org/WAI/WCAG21/Understanding/use-of-color.html
-
-**The rule**: Error states combine color (red) + icon + text. Removing any one of the three should still leave the error visible.
-
-**Code patterns to flag**:
-- `<input className={hasError && "border-red-500"} />` with no associated text or icon
-- Form validation that styles the input but adds no `<p>` / icon describing the error
-
-**Correct pattern**: Red border + warning icon + `<p role="alert">` text.
-
-**Quick-fix hint**: Disable color in your CSS. Is the error still visible? If no, the color is doing too much work.
+Same rule as [A11Y-032](../accessibility/color-motion.md); use and cite that one.
 
 ---
 

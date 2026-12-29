@@ -39,28 +39,15 @@ Same rule as [UX-003](../ui-ux/forms.md); use and cite that one.
 
 ---
 
-### IS-010: Long-running forms must surface progress
+### IS-010: Long-running forms must surface progress (see IS-001, MC-032)
 
-**Severity**: MINOR
-**Rationale**: A submit that runs for seconds with no sign of progress looks broken, and users press the button again.
-**Source**: https://www.nngroup.com/articles/response-times-3-important-limits/
-
-**The rule**: A submit that can take more than 1 s shows that it is running (MC-030). One that can take more than 10 s shows how far it is ("Uploading 3 of 5 files…").
-
-**Code patterns to flag**:
-- File-upload submit with no progress percentage
-- Multi-stage submit (e.g., create + send notification + log) without staged feedback
-- Forms doing >1s of client-side work before submit without "Preparing…" state
-
-**Correct pattern**: progress UI scaled to operation duration; staged updates for multi-stage.
-
-**Quick-fix hint**: under realistic latency, how long does the user wait? Add progress at the right granularity.
+Use and cite the rule for the defect you see: [IS-001](buttons-ctas.md) (nothing shows that the submit is running), [MC-032](../microcopy/loading-progress.md) (it can take more than 10 seconds and does not show how far it is).
 
 ---
 
 ### IS-011: Password fields must support show/hide toggle
 
-**Severity**: MINOR
+**Severity**: POLISH
 **Rationale**: Hidden password fields prevent users from verifying their input — a common cause of failed login. Show/hide toggle (eye icon) is established convention.
 **Source**: https://www.nngroup.com/articles/stop-password-masking/
 
@@ -68,7 +55,7 @@ Same rule as [UX-003](../ui-ux/forms.md); use and cite that one.
 
 **Code patterns to flag**:
 - `<input type="password">` with no associated show/hide control
-- Show/hide implemented as click-only (no keyboard handler) or with no aria-label
+- For a toggle that the keyboard cannot reach cite A11Y-017, for one without a name A11Y-009
 
 **Correct pattern**: `<button type="button" aria-pressed={showing} onClick={toggle} aria-label="Show password">👁</button>` adjacent to input. Without `type="button"` the toggle submits the form.
 

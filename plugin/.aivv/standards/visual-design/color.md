@@ -42,7 +42,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 ### VD-COLOR-03: Opacity as state signal
 
-**Severity**: MINOR
+**Severity**: POLISH
 **Rationale**: A disabled state shown only by opacity is hard to read and picks up whatever is behind it. WCAG sets no contrast minimum for disabled controls, so this is readability, not compliance.
 **Source**: Material Design 3 color-system — https://m3.material.io/styles/color/system/overview
 
@@ -59,22 +59,9 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 ---
 
-### VD-COLOR-04: Color-only state signaling (defer-to A11Y-032)
+### VD-COLOR-04: Color-only state signaling (see A11Y-032)
 
-**Severity**: MINOR
-**Rationale**: Error indicated only by red border is invisible to color-blind users; success indicated only by green check + green text fails the same way. Combine color with shape / icon / text. The WCAG-compliance variant lives at A11Y-032 (in `accessibility/color-motion.md`, severity MAJOR); VD-COLOR-04 flags the aesthetic-tier pattern.
-**Source**: web.dev color-and-contrast — https://web.dev/learn/css/color (cross-reference: WCAG 1.4.1 Use of Color)
-
-**The rule**: state changes that rely on color also surface a non-color signal (icon, text, shape, position). Defer-to A11Y-032 ("Do not convey information by color alone") for the compliance variant.
-
-**Code patterns to flag**:
-- Form-field error border with no icon + no error-text
-- "Online" / "Offline" status dots with no text label
-- Required-field asterisk styled only with `text-red-*`
-
-**Correct pattern**: error: red border + error icon + descriptive text; status dot: green-dot + "Online" label.
-
-**Quick-fix hint**: state-change components — verify ≥ 2 channels (color + shape/text).
+Same rule as [A11Y-032](../accessibility/color-motion.md); use and cite that one.
 
 ---
 
@@ -202,19 +189,16 @@ Part of [.aivv/standards/visual-design/](README.md).
 ### VD-COLOR-11: Color-coding in data viz
 
 **Severity**: MINOR
-**Rationale**: Data-visualization that distinguishes categories by color alone fails color-blind users (8% of men, 0.5% of women). Pair color with pattern, label, or shape. Sequential data uses perceptually-uniform palettes (Viridis, Cividis), not rainbow.
+**Rationale**: About 8% of men and 0.5% of women have a color-vision deficiency. A rainbow palette also shows steps that are not in the data.
 **Source**: web.dev color-and-contrast — https://web.dev/learn/css/color
 
-**The rule**: data viz uses color + a second channel (pattern, direct label, icon, shape) for categorical data; sequential data uses perceptually-uniform palettes.
+**The rule**: categories get colors that people with a color-vision deficiency can tell apart, and sequential data a perceptually uniform palette (Viridis, Cividis). For series that differ in nothing but color cite A11Y-032.
 
 **Code patterns to flag**:
-- Chart libraries with default category colors (often non-color-blind-friendly) without override
+- Default category colors of a chart library that are hard to tell apart, with no override
 - Rainbow palette (red→green) for sequential data
-- Legend referencing color names only (no shape / pattern)
 
-**Correct pattern**: categorical data: distinct hues + direct labels OR icons; sequential: Viridis-family.
-
-**Quick-fix hint**: chart-library default-palette use; verify color-blind-safe palette selected.
+**Correct pattern**: distinct hues with labels next to the lines or bars; sequential: Viridis family.
 
 ---
 

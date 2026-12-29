@@ -54,9 +54,8 @@ Part of [.aivv/standards/ui-ux/](README.md) (UX-027..029).
 
 **Code patterns to flag**:
 - An automatic retry around a POST, a PATCH or a payment call with no idempotency key
-- A read that shows an error on the first transient failure
-- `retry: false` for all queries with no reason given
-- `AbortError` handled as a failure
+- `AbortError` handled as a failure (MINOR)
+- A read that shows an error on the first transient failure, or `retry: false` for all queries with no reason given (POLISH)
 
 **Correct pattern**:
 ```typescript

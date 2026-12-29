@@ -5,20 +5,20 @@ Part of [.aivv/standards/interaction-states/](README.md) (IS-001..005).
 ### IS-001: Async-action button must render a loading state
 
 **Severity**: MAJOR
-**Rationale**: A button that triggers an async operation but doesn't visually change during the operation produces user repeat-clicks (multi-submit), perceived bugs, and visibility-of-system-status violations (HEU-NN1).
-**Source**: https://www.nngroup.com/articles/visibility-system-status/ + Apple HIG buttons + Material Design progress indicators
+**Rationale**: When nothing changes after a click, users think that it did not work. They click again or leave before the work is done.
+**Source**: https://www.nngroup.com/articles/response-times-3-important-limits/ ("For delays of more than 1 second, indicate to the user that the computer is working on the problem")
 
-**The rule**: every `onClick` handler that calls `await` (or returns a Promise) must surface that pending state visibly — spinner inline, button text swap, or a sibling progress indicator.
+**The rule**: An action that can take longer than a second shows that it is running: another label ("Saving…"), a spinner in the button or a progress indicator next to it. One that is done at once, such as copying to the clipboard, needs no such sign.
 
 **Code patterns to flag**:
-- `<button onClick={async () => { await save(); }}>` with no `disabled={loading}` or pending visual
-- Buttons with an `isLoading` / `pending` prop wired but no UI consuming it
+- A click or submit handler that waits for a request while nothing on the screen changes: `<button onClick={async () => { await save(); }}>`
+- An `isLoading` or `pending` state that is set and never shown
 
 **Correct pattern**: `<button disabled={loading}>{loading && <Spinner aria-hidden="true" />} {loading ? "Saving…" : "Save"}</button>` (or framework equivalent). A button that shows only a spinner loses its accessible name.
 
 **Quick-fix hint**: from each async handler, trace forward: does any UI element render differently while the await is pending?
 
-**See also**: **UJ-ACT-01** (`user-journey.md`) — extends IS-001 from the implementation layer (does the loading state technically render?) to the user-journey layer (did the user PERCEIVE that the action took effect?). IS-001 fires on missing loading state; UJ-ACT-01 fires on invisible activation feedback regardless of whether a loading state was used.
+**See also**: UX-008 (a view that loads its data), UX-003 (a second click must do nothing), UJ-ACT-01 (nobody sees that the action took effect).
 
 ---
 
@@ -35,9 +35,9 @@ Part of [.aivv/standards/interaction-states/](README.md) (IS-001..005).
 - Promise chains with `.then(() => setLoading(false))` and no `.catch().finally()`
 - `useEffect(() => { fetch().then(...).then(() => setLoading(false)) }, [])` without error path
 
-**Correct pattern**: `try { await ...; } catch (e) { setError(e); } finally { setLoading(false); }`.
+**Correct pattern**: `try { await ...; } catch (e) { setError(e); } finally { setLoading(false); }`. If a newer request can abort this one, the newer one is still loading: `finally { if (!signal.aborted) setLoading(false); }`.
 
-**Quick-fix hint**: any pending state must clear regardless of outcome — success, failure, or aborted.
+**Quick-fix hint**: any pending state must clear after success and after failure.
 
 ---
 

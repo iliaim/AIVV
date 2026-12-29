@@ -15,6 +15,7 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-032..035, A11Y-070..07
 - Chart legend that distinguishes series by color only (no label, no pattern, no marker shape in markup)
 - Links in body text styled `text-decoration: none` with color as the sole differentiator from surrounding text (passes if link and text differ by 3:1 and another cue appears on hover and focus: technique G183)
 - Required field shown purely by red border
+- Status dots or kinds of messages (information, warning, error) that differ only in color
 
 **Correct pattern**:
 ```jsx
@@ -39,7 +40,7 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-032..035, A11Y-070..07
 **The rule**: When the user asks for reduced motion, remove or shorten entrance animations, parallax, auto-scrolling carousels and any other movement that is not essential. The preference is available as a CSS media query and through `window.matchMedia()`. Fades and color changes are not motion.
 
 **Code patterns to flag**:
-- Large-movement animations / parallax / autoplaying sliders with no `@media (prefers-reduced-motion: reduce)` override
+- Large-movement animations, parallax, and sliders or background videos that start by themselves, with no check of `prefers-reduced-motion`. A block for `no-preference` is as good as one for `reduce`
 - JS animation (GSAP, Framer Motion, React Spring, Lottie autoplay) with no guard: no `useReducedMotion()` and no check of `window.matchMedia('(prefers-reduced-motion: reduce)').matches`
 
 **Correct pattern**:

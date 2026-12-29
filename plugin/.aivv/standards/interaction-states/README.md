@@ -20,4 +20,4 @@ Look for a state without a branch that shows it, a state that is set but never r
 | [navigation.md](navigation.md) | Navigation |
 | [notifications.md](notifications.md) | Short messages |
 
-Where a rule here and a WCAG criterion are about the same defect, the criterion decides. IS-005 and IS-019 to IS-022 rest on WCAG.
+Where a rule here and a WCAG criterion are about the same defect, the criterion decides. IS-005 rests on WCAG.

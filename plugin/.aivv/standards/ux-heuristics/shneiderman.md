@@ -50,7 +50,7 @@ Part of [.aivv/standards/ux-heuristics/](README.md).
 **Code patterns to flag**:
 - Major actions (account deletion, financial transactions) ending with no feedback or only a quiet status change
 - Minor actions (toggling a checkbox) firing a full-screen modal acknowledgment
-- Save actions that succeed silently (user can't tell whether the click worked)
+- For a save that gives no sign of success cite UJ-ACT-01
 
 **Correct pattern**: toast for routine save; modal + redirect for irreversible payment; tactile feedback for routine toggles.
 
@@ -68,7 +68,7 @@ Part of [.aivv/standards/ux-heuristics/](README.md).
 
 **Code patterns to flag**:
 - Wizards where the final step's success path leaves the user on the same form (no "Done" screen)
-- Async submits that succeed but the form remains, indistinguishable from pre-submit state
+- For a submit after which nothing changes on the screen cite UJ-ACT-01
 - Bulk operations completing without a summary ("3 items deleted, 1 failed")
 
 **Correct pattern**: explicit success state with summary + next-action affordance.

@@ -55,5 +55,5 @@ With the severity model `impact_likelihood`, use these levels. Otherwise they on
 ## Standards to consult
 
 - [user-journey.md](../standards/user-journey.md): UJ-*
-- [ux-heuristics/nielsen.md](../standards/ux-heuristics/nielsen.md): HEU-NN1 (see what happens) and HEU-NN6 (recognize instead of remember)
+- [ux-heuristics/nielsen.md](../standards/ux-heuristics/nielsen.md): HEU-NN6 (recognize instead of remember)
 - [interaction-states/](../standards/interaction-states/README.md): IS-*, which states a control can have

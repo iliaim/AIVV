@@ -46,9 +46,9 @@ Findings of psychology and of research on interfaces that are not listed on laws
 
 **Severity**: MAJOR
 **Rationale**: Defaults are accepted at high rates regardless of whether they serve the user (Johnson & Goldstein, 2003). Choosing defaults is a high-leverage design decision; defaults that benefit the company at the user's expense are dark patterns.
-**Source**: Johnson, E.J. & Goldstein, D. (2003). "Do Defaults Save Lives?" *Science* 302(5649):1338–1339. doi:10.1126/science.1091721. Plus FTC enforcement on dark-pattern defaults: https://www.ftc.gov/news-events/topics/protecting-consumer-privacy/dark-patterns
+**Source**: Johnson, E.J. & Goldstein, D. (2003). "Do Defaults Save Lives?" *Science* 302(5649):1338–1339. doi:10.1126/science.1091721.
 
-**The rule**: defaults serve the user's most-likely intent. When in conflict between user benefit and product benefit, default toward the user. Pre-checked subscribe checkboxes for marketing email are a regulatory risk (GDPR, CAN-SPAM).
+**The rule**: defaults serve the user's most-likely intent. When in conflict between user benefit and product benefit, default toward the user. Pre-checked subscribe checkboxes for marketing email are no consent under the GDPR.
 
 **Code patterns to flag**:
 - Pre-checked subscribe / marketing-consent checkboxes
@@ -62,21 +62,9 @@ Findings of psychology and of research on interfaces that are not listed on laws
 
 ---
 
-### HEU-COG-feedback-loop: Feedback Loop
+### HEU-COG-feedback-loop: Feedback Loop (see UJ-ACT-01)
 
-**Severity**: MINOR
-**Rationale**: Users learn by acting and observing the consequence; tight feedback loops accelerate learning and confidence.
-**Source**: Norman, D.A. (1988/2013). *The Design of Everyday Things*, ch. 1 — "feedback" as one of the seven fundamental principles of interaction design. ISBN 978-0465050659
-
-**The rule**: every action surfaces a consequence quickly enough for the user to associate cause with effect. Latency degrades the loop.
-
-**Code patterns to flag**:
-- Mutations whose effect appears only after a manual refresh
-- Settings changes that take effect on next login
-
-**Correct pattern**: optimistic UI; immediate state reflection.
-
-**Quick-fix hint**: from action to observable consequence — under 1 second is great, over 3 seconds breaks the loop.
+Same rule as [UJ-ACT-01](../user-journey.md); use and cite that one.
 
 ---
 

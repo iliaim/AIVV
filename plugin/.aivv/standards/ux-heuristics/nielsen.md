@@ -2,25 +2,9 @@
 
 Part of [.aivv/standards/ux-heuristics/](README.md).
 
-### HEU-NN1: Visibility of system status
+### HEU-NN1: Visibility of system status (see IS-001, UX-008, UJ-ACT-01)
 
-**Severity**: MAJOR
-**Rationale**: Users need feedback that the system received their input and is working on it. Silent UIs leave the user wondering whether the click registered, leading to repeat-clicks, abandonment, or perceived bugs. NN/g's first heuristic — universally validated.
-**Source**: https://www.nngroup.com/articles/visibility-system-status/
-
-**The rule**: every async operation that takes longer than ~1 second must surface state — a pending indicator (spinner, skeleton, progress bar), an optimistic UI update, or a status message — before the response arrives.
-
-**Code patterns to flag**:
-- `await fetch(...)` / `await mutation(...)` without preceding `setLoading(true)` (or framework equivalent) read by a UI branch
-- `<button onClick={handler}>` where `handler` calls `await` but the button has no `disabled={loading}` or pending visual
-- `<form onSubmit={async ...}>` without inline submission state
-- `useEffect(() => { fetch(...) }, [])` mounted on a route without skeleton or spinner placeholder
-
-**Correct pattern**: pending state set before the await, consumed by a UI branch (`{loading ? <Spinner /> : <Result />}`), cleared in a `finally` block.
-
-**Quick-fix hint**: trace each `await` from the handler to the JSX. If no UI element changes during the awaited window, you have a visibility-of-system-status violation.
-
-**See also**: **UJ-ACT-01** (`user-journey.md`) — extends HEU-NN1 to the user-journey layer: did the user PERCEIVE the change (not just did a loading state technically render). **UJ-ACT-02** — feedback exists but off-screen. **UJ-ACT-03** — pre/post visually indistinguishable.
+Use and cite the rule for the defect you see: [IS-001](../interaction-states/buttons-ctas.md) (a button that starts something), [UX-008](../ui-ux/state-handling.md) (a view that loads its data), [UJ-ACT-01](../user-journey.md) to UJ-ACT-03 (nobody sees that the action took effect). Nielsen's text: https://www.nngroup.com/articles/visibility-system-status/
 
 ---
 
@@ -51,7 +35,7 @@ Part of [.aivv/standards/ux-heuristics/](README.md).
 **The rule**: every flow has a clearly marked exit (close, cancel, back) that returns the user to a known prior state without loss of in-progress work. For destructive actions cite UX-012 (`ui-ux/feedback-confirmation.md`).
 
 **Code patterns to flag**:
-- `<Dialog>` / `<Modal>` without an explicit close affordance (X button, Cancel button, Esc key handler)
+- For a dialog that cannot be closed cite A11Y-049
 - Multi-step wizards without a Back button or with a Back button that resets prior steps
 - Form submission that navigates away without a confirmation when fields are dirty
 
@@ -112,7 +96,7 @@ Part of [.aivv/standards/ux-heuristics/](README.md).
 **Code patterns to flag**:
 - Multi-step flows where prior step values aren't summarized on the next step
 - Search results without breadcrumbs / context of "what you searched for"
-- Forms that clear on validation error, forcing re-entry
+- For a form that is empty after an error cite UX-036
 - Selectors / dropdowns showing only IDs ("user-7142") without resolved labels
 
 **Correct pattern**: persistent breadcrumbs; review-step summary; sticky filters; resolved labels for foreign keys.

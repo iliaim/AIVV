@@ -50,26 +50,9 @@ const status = params.get("status") ?? "all";
 
 ---
 
-### UX-024: Images require meaningful `alt` text (or `alt=""` if decorative)
+### UX-024: Images require meaningful `alt` text, or `alt=""` if decorative (see A11Y-020)
 
-**Severity**: MAJOR
-**Rationale**: Missing alt causes screen readers to announce the filename; missing `alt=""` on decorative images pollutes the SR experience.
-**Source**: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/img#authoring_meaningful_alternate_descriptions
-
-**The rule**: Every `<img>` carries an `alt` attribute. Decorative images use `alt=""`. Content images describe the content / function.
-
-**Code patterns to flag**:
-- `<img src="logo.png">` with no `alt`
-- `<img alt="image">` / `alt="photo"` / `alt={filename}`
-- Icon-only buttons where the icon is `<img>` with no alt and no accessible button label
-
-**Correct pattern**:
-```jsx
-<img src="/team.jpg" alt="Four engineers reviewing a whiteboard diagram" />
-<img src="/divider.svg" alt="" />
-```
-
-**Quick-fix hint**: If the image conveys meaning, describe it; if not, `alt=""`.
+Same rule as [A11Y-020](../accessibility/images-media.md); use and cite that one.
 
 ---
 
@@ -98,13 +81,13 @@ const status = params.get("status") ?? "all";
 ### UX-026: Responsive tables use an overflow container, card layout, or priority columns — not silent clipping
 
 **Severity**: MAJOR
-**Rationale**: A raw `<table>` on mobile overflows the viewport; content is clipped or triggers horizontal page-scroll on the whole body.
+**Rationale**: On a phone a wide table is cut off or makes the whole page scroll sideways. A table with a few short columns fits and needs nothing.
 **Source**: https://css-tricks.com/under-engineered-responsive-tables/
 
-**The rule**: Tables ship with either (a) a wrapping overflow container (`overflow-x: auto`, focusable with role="region"), (b) a mobile card-view breakpoint, or (c) a priority-columns strategy.
+**The rule**: A table with many or wide columns has either (a) a wrapping overflow container (`overflow-x: auto`, focusable with role="region"), (b) a mobile card-view breakpoint, or (c) a priority-columns strategy.
 
 **Code patterns to flag**:
-- Bare `<table>` with no wrapping `div` and no mobile-specific styles
+- A `<table>` with many or wide columns, no wrapping `div` and no styles for small screens
 - `table { overflow-x: auto }` (wrong element; belongs on a wrapper)
 - Wrapping div has overflow but no `tabindex="0"` / `role="region"` / aria label
 

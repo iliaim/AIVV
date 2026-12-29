@@ -8,7 +8,7 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-015..019, A11Y-039..04
 **WCAG**: 1.3.1 Level A, 4.1.2 Level A
 **Source**: https://www.w3.org/TR/using-aria/#rule1
 
-**The rule**: Use `<a href>` for navigation; `<button>` for in-page actions. Do not substitute one for the other, and do not reinvent either with `<div>`/`<span>`.
+**The rule**: Use `<a href>` for navigation; `<button>` for in-page actions. Do not substitute one for the other, and do not reinvent either with `<div>`/`<span>`. Only a real link can be opened in a new tab and works before the JavaScript has loaded.
 
 **Code patterns to flag**:
 - `<a>` with `onClick` that triggers an action and no `href` (no role, not keyboard-activatable)

@@ -192,10 +192,10 @@ Rules in this subfile are conversion-rate-and-UX-oriented (cart abandonment, fri
 ### UX-036: Preserve entered form data on validation failure
 
 **Severity**: MAJOR
-**Rationale**: Per NN/g error-message guidelines, when validation fails the form must display the user's original entries so they can edit rather than re-enter. A form that is cleared after an error makes the user enter everything again, and some give up. This is also a WCAG 3.3.4 (Error Prevention: Legal, Financial, Data) consideration for legal/financial transactions. **A11Y-042 (Redundant Entry, WCAG 3.3.7 Level A) is the compliance authority for cross-step data-preservation**; UX-036 is the cross-error-render extension — the two are complementary, not duplicative (A11Y-042 fires on multi-step navigation; UX-036 fires on submission-error re-render).
-**Source**: https://www.nngroup.com/articles/error-message-guidelines/ (WebFetch-verified 2026-05-11: "Let users correct errors by editing their original action instead of starting over"; "Display the original text entered into fields so users can modify rather than re-enter information")
+**Rationale**: A form that is empty after an error makes the user enter everything again, and some give up.
+**Source**: https://www.nngroup.com/articles/error-message-guidelines/ ("Let users correct errors by editing their original action instead of starting over")
 
-**The rule**: Form submission failures (server-side validation errors, payment-processor declines, address-verification fails) must re-render the form with all user-entered values preserved. Sensitive fields (CVV, password) may be re-cleared for security, but every other field's value persists.
+**The rule**: When a submit fails (validation on the server, a declined payment, an address that cannot be found), the form shows everything the user entered. Only secrets such as the CVV or a password may be cleared. For data from an earlier step cite A11Y-042.
 
 **Code patterns to flag**:
 - Server-error response rendered as a redirect to a fresh form (loses entered data)
@@ -212,13 +212,13 @@ async function handleSubmit(e) {
   try {
     await submitForm(values);
   } catch (err) {
-    // Preserve entered values; only update errors.
-    setErrors(err.fieldErrors);
-    // Do NOT setValues(initialValues) or reset the form.
+    // Only the errors change. A network error has no fieldErrors.
+    setErrors(err.fieldErrors ?? { form: "We couldn't save this. Try again." });
   }
 }
+// Show errors.form above the button. Block a second submit: UX-003.
 ```
 
-**Quick-fix hint**: On validation-error / server-error response, preserve `values` state; only update `errors`. Never call `form.reset()` on error.
+**Quick-fix hint**: On an error, update only `errors`. Never call `form.reset()`.
 
-**See also**: A11Y-042 (in `accessibility/forms.md`) — Redundant Entry, WCAG 3.3.7 Level A authority for cross-step data-preservation; UX-004 (in `ui-ux/forms.md`) — when and where to show a field error.
+**See also**: UX-004 (`ui-ux/forms.md`), when and where to show a field error.
