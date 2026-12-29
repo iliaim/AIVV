@@ -8,7 +8,7 @@ anything.
 | [`review-log.json`](review-log.json) | A review: `review-<id>.json` | `/aivv` | `/aivv-fix`, `/aivv-view` |
 | [`finding.json`](finding.json) | One finding in the answer of a reviewer. [reviewer-answer.md](../prompts/reviewer-answer.md) shows the form. | The reviewer | `/aivv` |
 | [`fix-log.json`](fix-log.json) | A fix: `fix-<id>.json` | `/aivv-fix` | `/aivv-fix`, `/aivv-view` |
-| [`decisions.json`](decisions.json) | What the user decided on the findings of one review | The user, by copying it from a report | `/aivv-fix --resume` and `--resolve`, `/aivv-view` |
+| [`decisions.json`](decisions.json) | What the user decided on the findings of one review | `/aivv-fix --resolve` and `--resume`, from what the user copied in a report | the same, and `/aivv-view` |
 | [`calibration.json`](calibration.json) | One line of `<lens>/<invocation-id>.jsonl`. [The page on calibration](../calibration/README.md) explains the kinds. | `/aivv`, `/aivv-fix` | `/aivv-calibrate` |
 | [`config.schema.json`](config.schema.json) | [The settings](../configuration.md) | `/aivv --setup`, `--config-init`, `--config-set` | All skills |
 | [`remediation-request.json`](remediation-request.json), [`remediation-claim.json`](remediation-claim.json) | What a user chose in the Action Inbox, and which run took it | `/aivv-view --inbox`, `/aivv-fix` | `/aivv-fix --action-request` |

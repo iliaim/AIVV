@@ -33,7 +33,7 @@ nothing in a review; it only keeps a fix that follows from being applied.
 | `--config-…` | [argument-parsing.md](references/argument-parsing.md#config-commands). No review. |
 | `--maintenance` | [state-maintenance.md](../../.aivv/state-maintenance.md). No review. |
 | `--eval` | [eval-harness.md](references/eval-harness.md), for maintainers of AIVV. No review. |
-| Decisions copied from a report | Hand them to `/aivv-fix --resume <review-id>` or `/aivv-fix --resolve <review-id>`. |
+| Decisions copied from a report | Hand them to `/aivv-fix --resolve <review-id>`. |
 
 A review with one of these needs `native-solo.md` and the page named here:
 

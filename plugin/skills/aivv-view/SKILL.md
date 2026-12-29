@@ -46,17 +46,11 @@ this text with the dollar sign and not a path, stop and say `AIVV_INSTALLATION_I
 
 ## Decisions
 
-In an HTML report the user can choose Fix, Defer, Won't fix or Needs info for each open
-finding and copy the choices as JSON. Neither the page nor the viewer saves them. The
-user or `/aivv-fix` saves the copied JSON as `decisions-<review-id>.json` in the
-[`<state_dir>`](../../.aivv/target-resolution.md) of the project, then:
-
-```bash
-/aivv-fix --resume <review-id>   # uses the saved decisions if there are any
-/aivv-fix --resolve <review-id>  # stops if there are none
-```
-
-The next report shows saved decisions as already chosen.
+In an HTML report the user can choose Fix, Defer, Won't fix or Needs info for each finding
+that still needs someone, and copy the choices as JSON. The page cannot save them. The user
+pastes them to the agent together with `/aivv-fix --resolve <review-id>`, which
+[saves them](../aivv-fix/references/fix-flags.md#what-they-change) and fixes what was
+chosen. The next report shows saved decisions as already chosen.
 
 ## Where the Records Come From
 
@@ -105,8 +99,9 @@ user chooses findings, queues them, and gets the command for an agent:
 
 ## Requirements
 
-`bash`, `git`, Node.js and `jq` 1.6 or later. Without `jq` the viewer stops and says how
-to install it. `--tui` also needs `fzf` 0.21 or later, and shows the summary without it.
+`bash`, `git`, Node.js 22 and `jq` 1.6, or later versions. Without Node.js or `jq` the
+viewer stops and says how to install it. `--tui` also needs `fzf` 0.21 or later, and shows
+the summary without it.
 
 ## Boundaries
 

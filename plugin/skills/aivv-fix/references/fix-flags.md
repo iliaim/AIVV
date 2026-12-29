@@ -10,8 +10,8 @@
 
   --dry-run                  show the plan and change nothing
   --target=<dir>             the project folder (default: the one you are in)
-  --resume <review-id>       a review with the decisions from its report, if there are any
-  --resolve <review-id>      the same, but only with decisions
+  --resolve <review-id>      a review with the decisions that you made in its report: paste them with the command
+  --resume <review-id>       the same, but it also goes on without decisions
   --action-request=<uuid>    findings picked in /aivv-view --inbox; needs --target
   --incident, --problem, --issue <id>, --github-issue <url|owner/repo#N>    a saved lifecycle record
   --apply-all-polish         also fix improvements without a question
@@ -38,17 +38,19 @@ yourself.
 
 ## What They Change
 
-- **`--resume`, `--resolve`**: after the block in Step 1, read the decisions that the user made in the report:
+- **`--resume`, `--resolve`**: use the decisions that the user made in the report. If they pasted them, write that JSON
+  unchanged to `$D/decisions.json` and save it after the block in Step 1. Its `review_id` must be the review that they named:
 
   ```bash
-  node "$AIVV_ROOT/tools/storage-paths.mjs" read --context "$D/context.json" --area state --relative "decisions-<review-id>.json"
+  node "$AIVV_ROOT/tools/storage-paths.mjs" write --context "$D/context.json" --area state --relative "decisions-<review-id>.json" --source "$D/decisions.json"
   ```
 
+  If they pasted nothing, read the saved ones with `read` in place of `write` and without `--source`.
   Their form is in `.aivv/schemas/decisions.json`. Put the findings with `fix` into `finding_ids`. Those with `wont_fix`
   are [written down](wont-fix-registry-handlers.md#accept-a-finding), those with `defer` or `needs_info` are named and left
-  out. Notes go into `known` at Step 3. Without the file (`STORAGE_NOT_FOUND`), `--resume` goes on as `--review-id` does and says so.
-  `--resolve` stops: `DECISIONS_REQUIRED: save or paste the viewer clipboard payload as
-  <state_dir>/decisions-<review_id>.json, then rerun /aivv-fix --resolve <review-id>`.
+  out. Notes go into `known` at Step 3. If there are none (`STORAGE_NOT_FOUND`), `--resume` goes on as `--review-id` does and says so.
+  `--resolve` stops: `DECISIONS_REQUIRED`. Ask the user to open the report with `/aivv-view <review-id> --html`, to choose there,
+  and to paste the copied decisions here.
 - **`--apply-all-polish`**: `fix_apply_policy.improvement` is `auto` for this run. The other reasons to ask in Step 4 stay.
 - **`--enable-step-57-execution`** turns [Step 5.7](mechanical-verification-checks.md) on for this run, whatever the settings
   say. The other one turns it off.
