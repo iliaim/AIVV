@@ -113,7 +113,7 @@ function reviewScopeOf(req) {
   const scope = req.review_scope && typeof req.review_scope === 'object' && !Array.isArray(req.review_scope) ? req.review_scope : {};
   const known = SUBJECT_TYPES.includes(scope.subject_type);
   const finalScope = filled(scope.final_scope);
-  const approach = filled(scope.approach) || filled(scope.strategy);
+  const approach = filled(scope.approach);
   return {
     subjectType: known ? scope.subject_type : 'session',
     finalScope,
@@ -126,27 +126,6 @@ function reviewScopeOf(req) {
 function untrusted(label, content, attributes = '') {
   const tag = 'AIVV_UNTRUSTED_' + label + '_' + randomBytes(12).toString('hex');
   return `<${tag}${attributes}>\n${content}\n</${tag}>`;
-}
-
-const SESSION_NOTES = [
-  ['Goals & Objectives', 'goals', 'goals_objectives'],
-  ['Decisions Made', 'decisions', 'decisions_made'],
-  ['Files Touched', 'files_touched'],
-  ['Approaches Tried', 'approaches'],
-  ['Problems Encountered', 'problems', 'problems_encountered'],
-  ['Trade-offs & Risks', 'tradeoffs', 'tradeoffs_risks'],
-  ['Current State', 'current_state'],
-];
-
-function sessionNotes(context = {}) {
-  const unavailable = context.unavailable_fields ?? [];
-  return SESSION_NOTES.map(([heading, ...fields]) => {
-    const given = fields.map(field => context[field]).filter(value => value != null);
-    const notes = [...new Set(given.flat())];
-    if (!given.length || [heading, ...fields].some(name => unavailable.includes(name))) return `### ${heading}\nStatus: unavailable`;
-    if (!notes.length) return `### ${heading}\nStatus: none`;
-    return `### ${heading}\nStatus: observed\n${notes.map(note => '- ' + note).join('\n')}`;
-  }).join('\n\n');
 }
 
 function sourceBody(source) {
@@ -174,7 +153,7 @@ function buildPrompt(req, lensSource, target, targetText) {
     `- Review mode: ${req.review_mode || 'cold_multi_model'}`,
     `- Lens: ${lens}`,
     `- Thoroughness: ${req.thoroughness || 'balanced'}`,
-    `- Direction: ${req.direction === false || req.direction === 'off' ? 'off' : 'on'}`,
+    `- Direction: ${req.direction === false ? 'off' : 'on'}`,
     `- Subject type: ${scope.subjectType}`,
     `- Project context: ${req.project_context && typeof req.project_context === 'object' ? JSON.stringify(req.project_context) : 'undeclared'}`,
     `- Capability degradations: ${(req.capability_degradations || []).join(', ') || 'none besides the missing tools'}`,
@@ -194,7 +173,7 @@ function buildPrompt(req, lensSource, target, targetText) {
     untrusted('REVIEW_SCOPE', `Final scope: ${scope.finalScope || 'not supplied'}\nReview approach: ${scope.approach || 'not supplied'}`),
     '',
     `## Session Activity (${isSession ? 'PRIMARY - this is what you are reviewing' : 'SUPPORTING CONTEXT - clarify intent and constraints'})`,
-    untrusted('SESSION_CONTEXT', sessionNotes(req.session_context)),
+    untrusted('SESSION_CONTEXT', filled(req.session_context) || 'Not known.'),
     '',
     isPlan ? '## Plan Under Review (PRIMARY - forward-looking)'
       : `## Supplied Artifact (${isSession ? 'SUPPORTING EVIDENCE - not the review subject' : 'PRIMARY - this is the review subject'})`,
@@ -220,28 +199,18 @@ function enforceTrust(args, names) {
   process.exit(9);
 }
 
-function selectModel(args, req, provider) {
-  const settings = req.model_selection && typeof req.model_selection === 'object' ? req.model_selection : {};
+function selectModel(args, req) {
+  const settings = req.model_selection ?? {};
   try {
-    const selection = resolveModelSelection({
-      provider: args.provider,
-      requestedModel: args.model || req.model || null,
-      policy: settings.policy || req.model_policy || 'aivv-recommended',
-      providerOverrides: settings.provider_overrides || req.model_overrides || {},
-      legacySlotOverrides: settings.legacy_slot_overrides || {
-        primary: req.reviewer_primary ?? null,
-        secondary: req.reviewer_secondary ?? null,
-        fast: req.reviewer_fast ?? null,
-      },
-    });
+    const selection = resolveModelSelection({ provider: args.provider, requestedModel: args.model || req.model, policy: settings.policy || undefined,
+      providerOverrides: settings.provider_overrides, legacySlotOverrides: settings.legacy_slot_overrides });
     args.model = selection.model;
     args.modelSource = selection.model_source;
     for (const warning of selection.warnings) process.stderr.write('[AIVV] MODEL_SELECTION_WARNING: ' + warning + '\n');
   } catch (error) {
     fail('MODEL_SELECTION_FAILED: ' + error.message, 4);
   }
-  const authModes = req.provider_auth_modes || settings.provider_auth_modes || {};
-  args.authMode ||= authModes[args.provider] || req[provider.legacy_auth_mode_key] || req.auth_mode || 'auto';
+  args.authMode ||= settings.provider_auth_modes?.[args.provider] || 'auto';
   if (!['auto', 'cli', 'api_key'].includes(args.authMode)) {
     fail('INVALID_PROVIDER_AUTH_MODE: unsupported auth mode for provider ' + args.provider, 4);
   }
@@ -253,16 +222,15 @@ function main() {
   if (!Number.isFinite(MAX_PROMPT_BYTES) || MAX_PROMPT_BYTES <= 0) {
     fail('PROMPT_BUNDLE_LIMIT_INVALID: AIVV_PROMPT_BUNDLE_MAX_BYTES must be a positive integer', 4);
   }
-  let provider;
-  try { provider = getProvider(args.provider); }
+  try { getProvider(args.provider); }
   catch (error) { fail('UNKNOWN_PROVIDER: ' + error.message, 4); }
 
   const request = callerFile(args.request, 'request', process.cwd());
   const req = readJson(request.path);
   validateRequest(req);
-  selectModel(args, req, provider);
+  selectModel(args, req);
   if (!args.renderPromptOnly && !reviewScopeOf(req).confirmed) {
-    fail('SCOPE_CONFIRMATION_REQUIRED: resolve and announce the final scope and review method, then supply review_scope.confirmed=true, subject_type (' + SUBJECT_TYPES.join(', ') + '), and non-empty final_scope and approach (or strategy). This field records caller authorization; it does not require a second approval prompt. Prompt-only rendering remains available.');
+    fail('SCOPE_CONFIRMATION_REQUIRED: resolve and announce the final scope and review method, then supply review_scope.confirmed=true, subject_type (' + SUBJECT_TYPES.join(', ') + '), and non-empty final_scope and approach. This field records caller authorization; it does not require a second approval prompt. Prompt-only rendering remains available.');
   }
 
   const lensSource = lensSourceFor(req.lens || 'general');

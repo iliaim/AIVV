@@ -606,6 +606,8 @@ test('an outside reviewer gets one finished request with every change in it', t 
     assert.ok(first.prompt.includes(text), text);
   }
   assert.doesNotMatch(first.prompt, /bound\/|\/dev\/null\n\+\+\+ b\/a\.js/, 'names are relative to the project');
+  assert.match(first.prompt, /### Goals & Objectives\n- Rename the constant\.\n\n### Decisions Made\nKeep the file\.\n\nNot known: Files Touched, /,
+    'the same summary of the session as a native reviewer gets');
   assert.equal(first.model, 'chosen');
   assert.ok(second.prompt.includes('- Lens: sec'));
   assert.equal(second.model, 'pinned-model');

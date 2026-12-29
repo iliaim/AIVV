@@ -590,19 +590,10 @@ const anthropicCliUnavailable = 'Claude CLI is unavailable. Install Claude Code,
 const anthropicCliNested = 'Anthropic CLI subprocess is not supported inside a Claude Code session. Use the Agent tool with subagent_type: aivv:reviewer.';
 
 async function probeAnthropic() {
-  // When running inside Claude Code in auto mode, spawning `claude --print` as a
-  // subprocess is unreliable (session conflict — see file header comment). The correct
-  // Anthropic dispatch path on Claude Code is the Agent tool (subagent_type:
-  // aivv:reviewer). Probe exits 0 to signal "available via native-agent path".
-  // Note: --auth-mode api_key bypasses the Claude Code guard to allow testing the
-  // API key path explicitly (e.g. for T6 api_key mode tests).
-  //
-  // Probe-call contract (intentional asymmetry): probe exits 0 but callAnthropic() exits 4
-  // when called directly inside Claude Code. This is by design — the probe signals that
-  // ANTHROPIC is AVAILABLE on this host, but via the Agent tool (not via CLI subprocess).
-  // The orchestrator (SKILL.md Case D 5.D.3) interprets exit 0 + dispatch_path:agent-tool
-  // and routes accordingly. Direct callers that bypass SKILL.md Case D and call
-  // callAnthropic() will get exit 4 — they should use the Agent tool path instead.
+  // Inside a Claude Code session, `claude --print` does not work as a subprocess (see
+  // above), but the session can start a separate reviewer itself. So the probe says "available,
+  // through the Agent tool" and exits 0, although callAnthropic() refuses here with exit code 4.
+  // With --auth-mode api_key neither applies: the API is asked directly.
   if (args.authMode === 'auto' && isInsideClaudeCodeSession()) {
     process.stdout.write('[AIVV] Anthropic probe: running inside Claude Code session — native Agent tool path available. CLI subprocess skipped.\n');
     // Machine-parseable capability marker for telemetry and orchestrators.
@@ -672,19 +663,8 @@ async function probeAnthropic() {
   }
 }
 
-// ── Exit code reference ───────────────────────────────────────────────────
-// Processes using dispatch.mjs can observe these exit codes:
-//   0 — success (probe OK or dispatch completed)
-//   1 — missing required credential (e.g. no ANTHROPIC_API_KEY in api_key mode)
-//   2 — auth failure (HTTP 401/403 from provider API)
-//   3 — no auth method found (CLI unavailable AND no API key in auto mode)
-//   4 — operation not supported in this context (e.g. Anthropic CLI inside Claude Code)
-//   9 — other/unexpected error (timeout, network failure, parse error)
-//
 async function callAnthropic(model, prompt, timeoutSecs) {
-  // Inside Claude Code in auto mode: CLI subprocess is unreliable. Refuse with a
-  // clear error so the orchestrator (SKILL.md Case D) uses the Agent tool instead.
-  // Note: --auth-mode api_key bypasses this guard to allow explicit API-key usage.
+  // Inside a Claude Code session the CLI does not work as a subprocess: say to use the Agent tool.
   if (['auto', 'cli'].includes(args.authMode) && isInsideClaudeCodeSession()) {
     const err = new Error(anthropicCliNested);
     err.fatal = true;
