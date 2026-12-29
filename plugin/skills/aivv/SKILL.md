@@ -56,8 +56,7 @@ Every request except `--help` starts by finding AIVV's own files once: the first
 `.aivv` beside this file if AIVV was installed for Codex with the installer.
 
 <!-- ANTIGRAVITY-SPECIFIC --> In Antigravity, also read
-[antigravity.md](../../.aivv/platform-adapters/antigravity.md) for the tool names and for
-the check that comes before you print a command for the user.
+[antigravity.md](../../.aivv/platform-adapters/antigravity.md) for the tool names.
 
 <!-- HERMES-AGENT-SPECIFIC --> In Hermes Agent, first load the host adapter with
 `read_file` using the substituted absolute path
