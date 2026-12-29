@@ -1,53 +1,78 @@
-// Historical records join current ones only when both sides carry the same fingerprint.
+// Decisions and fixes that earlier versions saved must still find their finding and their review.
 // Expected hashes were produced with the recipe documented in runtime-contract.md:
 //   printf '<location>:<lowercased description>\n' | git hash-object --stdin --no-filters
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { buildStateCompatIndex, registryForMatching } from '../plugin/tools/state-compat-index.mjs';
+import { fileURLToPath } from 'node:url';
+import { effectiveSourceReviewId, registryForMatching } from '../plugin/tools/state-compat-index.mjs';
 
+const tool = (name) => fileURLToPath(new URL(`../plugin/tools/${name}`, import.meta.url));
 const BUG_IN_A = '79308bb5b7cf3fac42db0e0e59d58fa820744f76';
+const OLD = 'a'.repeat(64);
+const oldEntry = (file_path, description = 'Bug in the thing') => ({ fingerprint: OLD, file_path, description, user_approved: true });
+const matches = (entry) => registryForMatching({ entries: [entry] }, '/work/project').entries.map((one) => one.matching_fingerprints);
 
-test('proposed fingerprints for old findings equal the canonical ones', (t) => {
-  const state = mkdtempSync(path.join(os.tmpdir(), 'aivv-compat-'));
-  t.after(() => rmSync(state, { recursive: true, force: true }));
+test('an old wont-fix entry also matches the fingerprint that the same finding has today', () => {
+  for (const file of ['src/a.js', './src/a.js', 'src\\a.js', '/work/project/src/a.js', 'src/x/../a.js']) {
+    assert.deepEqual(matches(oldEntry(file)), [[OLD, BUG_IN_A]], file);
+  }
+  assert.deepEqual(matches(oldEntry('src/a.js', 'First line\nsecond line')), [[OLD, '2d70cfbb3ae8814cc9023178cf5e2901c1106072']]);
+  assert.deepEqual(matches(oldEntry('src/two  spaces.js')), [[OLD, 'ce46c502516abc71571fcd8e25dd1bf3455f2689']]);
+});
+
+test('a current entry matches only itself', () => {
+  assert.deepEqual(matches({ ...oldEntry('src/a.js'), fingerprint: BUG_IN_A }), [[BUG_IN_A]]);
+  assert.deepEqual(matches({ ...oldEntry('src/a.js'), updated_at_schema_v3: '2026-11-01' }), [[OLD]]);
+});
+
+test('an entry that cannot be read is left out and named, and the others stay', () => {
+  const view = registryForMatching({ entries: [oldEntry('  '), null, { fingerprint: 'not a hash' }, oldEntry('src/a.js')] }, '/work/project');
+  assert.deepEqual(view.entries.map((entry) => entry.file_path), ['src/a.js']);
+  assert.deepEqual(view.warnings.map((warning) => warning.entry_index), [0, 1, 2]);
+});
+
+test('a registry from a newer version is not read as if it were understood', () => {
+  assert.throws(() => registryForMatching({ schema_version: 3, entries: [oldEntry('src/a.js')] }, '/work/project'), /SCHEMA_NEWER_REQUIRED/);
+});
+
+test('a fix log leads back to its review whichever field an earlier version used', () => {
   const cases = [
-    [{ file: 'src/a.js', description: 'Bug in the thing' }, BUG_IN_A],
-    [{ file: './src/a.js', summary: 'Bug in the thing' }, BUG_IN_A],
-    [{ file: '/work/project/src/a.js', title: 'Bug in the thing' }, BUG_IN_A],
-    [{ file_path: 'src\\a.js', description: 'Bug in the thing' }, BUG_IN_A],
-    [{ files: ['src/a.js'], description: 'Bug in the thing' }, BUG_IN_A],
-    [{ file: 'src/two  spaces.js', description: 'Bug in the thing' }, 'ce46c502516abc71571fcd8e25dd1bf3455f2689'],
-    [{ scope_ref: { kind: 'user-journey', ref: ' sign up ' }, description: 'Bug in the thing' }, '766db88059514b22d82f5b01b26938b6c55bef01'],
+    [{ source_review_id: '2026-11-01-a' }, '2026-11-01-a'],
+    [{ source_review_id: 'review-2026-11-01-a' }, '2026-11-01-a'],
+    [{ source_review_id: '', review_id_consumed: 'review-2026-11-01-a' }, '2026-11-01-a'],
+    [{ source: 'review_id', review_id: '2026-11-01-a' }, '2026-11-01-a'],
+    [{ source: 'conversation', review_id: '2026-11-01-a' }, ''],
+    [{ source_argument: '--dry-run --review-id=2026-11-01-a' }, '2026-11-01-a'],
+    [{ source_argument: 'fix the login page' }, ''],
+    [{}, ''],
   ];
-  writeFileSync(path.join(state, 'review-old.json'), JSON.stringify({
-    id: 'old', target_project: '/work/project', findings: cases.map(([finding], index) => ({ id: `F${index + 1}`, ...finding })),
-  }));
-
-  const proposed = buildStateCompatIndex(state).review_backfills.filter((entry) => entry.path.endsWith('/fingerprint'));
-  assert.deepEqual(proposed.map((entry) => entry.value), cases.map(([, expected]) => expected));
+  for (const [log, review] of cases) assert.equal(effectiveSourceReviewId(log), review, JSON.stringify(log));
 });
 
-test('a fingerprint is not guessed when the location is missing or ambiguous', (t) => {
-  const state = mkdtempSync(path.join(os.tmpdir(), 'aivv-compat-'));
-  t.after(() => rmSync(state, { recursive: true, force: true }));
-  writeFileSync(path.join(state, 'review-old.json'), JSON.stringify({
-    id: 'old',
-    findings: [
-      { id: 'F1', description: 'No location' },
-      { id: 'F2', file: 'src/a.js', scope_ref: { kind: 'process', ref: 'release' }, description: 'Two locations' },
-      { id: 'F3', files: ['src/a.js', 'src/b.js'], description: 'Several files' },
-      { id: 'F4', file: 'src/a.js' },
-    ],
-  }));
-  assert.deepEqual(buildStateCompatIndex(state).review_backfills, []);
-});
+test('the command prints the view, leaves the registry alone and stops at a damaged one', (t) => {
+  const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'aivv-compat-')));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const project = path.join(root, 'project');
+  mkdirSync(project);
+  const env = { ...process.env, HOME: root, LOCALAPPDATA: path.join(root, 'local'), XDG_STATE_HOME: path.join(root, 'state'), XDG_CACHE_HOME: path.join(root, 'cache') };
+  const node = (...args) => spawnSync(process.execPath, args, { encoding: 'utf8', env });
+  const context = path.join(root, 'context.json');
+  writeFileSync(context, node(tool('storage-paths.mjs'), 'ensure', '--target', project).stdout);
+  const view = () => node(tool('state-compat-index.mjs'), '--registry-for-matching', '--context', context);
+  assert.deepEqual(JSON.parse(view().stdout), { entries: [], warnings: [] }, 'no decisions yet');
 
-test('an old wont-fix entry matches a current finding even when its text spans lines', () => {
-  const view = registryForMatching({
-    entries: [{ fingerprint: 'a'.repeat(64), file_path: './src/a.js', description: 'First line\nsecond line' }],
-  }, '/work/project');
-  assert.deepEqual(view.entries[0].matching_fingerprints, ['a'.repeat(64), '2d70cfbb3ae8814cc9023178cf5e2901c1106072']);
+  const registry = path.join(JSON.parse(readFileSync(context, 'utf8')).state_dir, 'wont-fix-registry.json');
+  const saved = JSON.stringify({ entries: [oldEntry('src/a.js')] });
+  writeFileSync(registry, saved, { mode: 0o600 });
+  assert.deepEqual(JSON.parse(view().stdout).entries[0].matching_fingerprints, [OLD, BUG_IN_A]);
+  assert.equal(readFileSync(registry, 'utf8'), saved);
+
+  writeFileSync(registry, '{"entries":[');
+  const damaged = view();
+  assert.deepEqual([damaged.status, damaged.stdout], [2, '']);
+  assert.match(damaged.stderr, /REGISTRY_CORRUPT/);
 });

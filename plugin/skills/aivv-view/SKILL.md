@@ -97,19 +97,12 @@ The viewer may read `decisions-<review-id>.json` in the selected state store to 
 
 The next eligible agent explicitly consumes the request with `/aivv-fix --action-request=<uuid> --target=<project>`. That route claims it once, rejects expiry/target/revision/workspace-snapshot drift, re-reads the review, and then follows ordinary triage, investigation, write-intent, and verification gates. A second request overlapping a queued finding from the same review revision is rejected across Inbox processes so two agents cannot remediate it concurrently. Static `--html` reports stay offline and clipboard-only.
 
-## Historical Compatibility Index
-
-Historical review/fix logs may lack deterministic fingerprints or canonical join keys. Compatibility is derived-index-only: use the `AIVV_ROOT` pinned and preflighted at viewer invocation start, then run `node "$AIVV_ROOT/tools/state-compat-index.mjs"` to scan the canonical external state store or an explicitly selected historical store, emit a schema-validated `.aivv/schemas/state-compat-index.json` artifact, and leave original logs unchanged.
-
-The helper proposes only deterministic values from existing fields and records ambiguous or non-backfillable gaps as `unsafe`. It rejects mutation flags such as `--apply` and `--in-place`; in-place historical migration requires a separate future plan and explicit authorization.
-
 ## Reference
 
 - [Canonical envelope schema](references/canonical-envelope-schema.json) — JSON Schema for `--json` output.
 - [Decisions schema](../../.aivv/schemas/decisions.json) — JSON Schema for copied or saved decisions handoff files.
 - [Action Inbox request schema](../../.aivv/schemas/remediation-request.json) — typed, immutable selected-findings request.
 - [Action Inbox fix route](../aivv-fix/references/action-inbox.md) — receiver claim, revalidation, and ordinary-gate contract.
-- [Derived state compatibility index schema](../../.aivv/schemas/state-compat-index.json) — JSON Schema for deterministic historical backfill proposals.
 - [Projection table](references/projection-table.md) — per-shape enumeration of the 15 historical variants + alias priority rules.
 - [Loader warnings taxonomy](references/loader-warnings.md) — 9 warning kinds partitioned into `expected` (operational) and `anomalous` (drift signal).
 - [Humanize module](references/humanize.md) — centralized translation pipeline that adds `*_label` fields to the canonical envelope.

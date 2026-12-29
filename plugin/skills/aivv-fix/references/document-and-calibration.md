@@ -47,8 +47,6 @@ substitute. Save every version of the fix log with `publish-fix-log`, as
 
 If the command refuses the log, correct every problem that it lists and run it again. Do not use legacy `review_id` or `source_argument` as a substitute for `source_review_id` on new review-sourced fix logs. When the run ends, every `changes_summary[].finding_id` must be in `findings_addressed[]` (a derived finding may be there through its parent), and every addressed finding needs at least one `changes_summary[]` entry, for itself or for a finding derived from it.
 
-Historical logs are not rewritten in place by compatibility tooling. Use `node "$AIVV_ROOT/tools/state-compat-index.mjs" --context "$storage_context_file" --state-dir "<state_dir>" --output "<state_dir>/compat-index.json"` to derive safe read-side proposals: missing/prefixed fix-log `source_review_id`, review-log `fix_invocation_id` when exactly one fix log joins to the review, and deterministic finding fingerprints. If multiple fix logs join to one review, the helper records the `fix_invocation_id` gap as `unsafe` instead of guessing.
-
 Retain `FixSession.source_review_relative_path` from review-ID resolution and
 use that exact selected relative path for both the read and write, including an
 `archive/` prefix. Do not create a root duplicate for an archived review. After

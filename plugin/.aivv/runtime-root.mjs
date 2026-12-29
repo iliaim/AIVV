@@ -187,7 +187,6 @@ const PREFLIGHT_FILES = {
     ".aivv/schemas/fix-log.json",
     ".aivv/schemas/decisions.json",
     ".aivv/schemas/remediation-request.json",
-    ".aivv/schemas/state-compat-index.json",
     ".aivv/schemas/incident.json",
     ".aivv/schemas/problem.json",
     ".aivv/schemas/local-issue.json",
