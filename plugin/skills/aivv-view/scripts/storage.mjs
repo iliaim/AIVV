@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const objects = (value) => Array.isArray(value) ? value.filter(isObject) : [];
+const texts = (value) => Array.isArray(value) ? value.filter((item) => typeof item === 'string') : [];
 const compareText = (a, b) => a < b ? -1 : Number(a > b);
 // When a run started, as sortable text: its own time, else the time in its ID.
 const startedAt = (record, id) =>
@@ -188,11 +189,13 @@ export async function main(argv, options = {}) {
           log: {
             invocation_id,
             status: fix.status ?? null,
-            findings_addressed: Array.isArray(fix.findings_addressed) ? fix.findings_addressed.filter((item) => typeof item === 'string') : [],
+            findings_addressed: texts(fix.findings_addressed),
+            findings_deferred: texts(fix.findings_deferred),
             fix_plans: objects(fix.fix_plans),
             changes_summary: objects(fix.changes_summary),
             verification_cycles: objects(fix.verification_cycles),
             final_dispositions: objects(fix.final_dispositions),
+            objective_evidence: objects(fix.objective_evidence),
           },
         }];
       }).sort((a, b) => compareText(a.started, b.started) || compareText(String(a.log.invocation_id), String(b.log.invocation_id)));

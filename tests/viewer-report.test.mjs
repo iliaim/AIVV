@@ -64,20 +64,21 @@ const UNREADABLE = '2026-01-03T09-00-00-cccc';
 save(store, `review-${UNREADABLE}.json`, '{"id": "2026-01-03T09-00-00-cccc", "finding');
 
 // Two fix sessions. The first needed two attempts at F001 and settled F001 to F003. The
-// second fixed F004 and says nothing about the others.
+// second fixed F004, asked the user about F006 and says nothing about the others.
 const FIXED = '2026-01-04T09-00-00-dddd';
 const saveFixed = (directory) => {
   saveReview({
     id: FIXED,
     invoked_at: '2026-01-04T09:00:00.000Z',
     fix_invocation_id: '2026-01-04T11-00-00-0002',
-    findings: ['F001', 'F002', 'F003', 'F004', 'F005'].map((id) => ({ id, severity: 'MAJOR', file: 'src/a.js', summary: `Problem ${id}.` })),
+    findings: ['F001', 'F002', 'F003', 'F004', 'F005', 'F006'].map((id) => ({ id, severity: 'MAJOR', file: 'src/a.js', summary: `Problem ${id}.` })),
   }, directory);
   saveFix({
     id: '2026-01-04T10-00-00-0001',
     source_review_id: FIXED,
     invoked_at: '2026-01-04T10:00:00.000Z',
     findings_addressed: ['F001', 'F001-cls1', 'F002', 'F003-sib1'],
+    findings_deferred: ['F002'],
     changes_summary: [
       { finding_id: 'F001', file: 'src/a.js', change: 'Escaped the value by hand.', fix_outcome: 'regression-introduced' },
       { finding_id: 'F001', file: 'src/a.js', change: 'Bound the value.', fix_outcome: 'resolved' },
@@ -103,7 +104,9 @@ const saveFixed = (directory) => {
     source_review_id: FIXED,
     invoked_at: '2026-01-04T11:00:00.000Z',
     findings_addressed: ['F004'],
+    findings_deferred: ['F006'],
     changes_summary: [{ finding_id: 'F004', file: 'src/e.js', change: 'Return a plain 400.' }],
+    objective_evidence: [{ id: 'e1', finding_id: 'F004', kind: 'test-output', ref: 'npm test', outcome: 'pass', summary: '14 of 14 pass.' }],
   }, directory);
 };
 saveFixed(store);
@@ -195,6 +198,7 @@ describe('saved reviews', { skip }, () => {
         ['F003', false, '2026-01-04T10-00-00-0001', 'deferred'],
         ['F004', true, '2026-01-04T11-00-00-0002', null],
         ['F005', false, '2026-01-04T11-00-00-0002', null],
+        ['F006', false, '2026-01-04T11-00-00-0002', 'deferred'],
       ],
     );
   });
@@ -217,9 +221,10 @@ describe('saved reviews', { skip }, () => {
   test('a report shows the outcome of each fix and the risk that remains', () => {
     const html = report(FIXED);
     assert.deepEqual([...html.matchAll(/class="chip status-\w+">([^<]+)</g)].map(([, state]) => state), [
-      'Verified resolved', 'Open in 1 other place', 'Resolved, some risk remains', 'Deferred', 'Addressed, not verified', 'Open',
+      'Verified resolved', 'Open in 1 other place', 'Resolved, some risk remains', 'Deferred', 'Addressed, not verified', 'Open', 'Deferred',
     ]);
     assert.ok(textOf(html).includes('Remaining risk : Old hashes stay until the next login.'));
+    assert.ok(textOf(html).includes('Check of the fix Pass : npm test : 14 of 14 pass.'));
     assert.ok(!html.includes('Escaped the value by hand.'));
   });
 
@@ -348,7 +353,7 @@ describe('saved reviews', { skip }, () => {
       + 'improvement lens likelihood line line_anchors location_label proportional_remediation quality_profile recommended_next_step reported_by '
       + 'resolution reviewer reviewer_attribution reviewer_attribution_legacy_text rule_id runtime_evidence scope_ref severity severity_rationale '
       + 'sub_findings suggested_action summary title value verification_cycle verification_path wont_fix');
-    assert.equal(names(output.findings[0].resolution), 'addressed change_summary changes cycle_status files_modified final_disposition '
+    assert.equal(names(output.findings[0].resolution), 'addressed change_summary changes cycle_status evidence files_modified final_disposition '
       + 'fix_invocation_id fix_outcome root_cause');
   });
 
@@ -369,10 +374,10 @@ describe('saved reviews', { skip }, () => {
 
   test('the page of every review is sorted, and its links lead to the reports', () => {
     const html = page('index.html');
-    assert.ok(textOf(html).includes('8 reviews, 11 findings'));
+    assert.ok(textOf(html).includes('8 reviews, 12 findings'));
     assert.deepEqual([...html.matchAll(/<code>(2026-[^<]+)<\/code>/g)].map(([, id]) => id), [OPEN, ODD, HOSTILE, OLD, FIXED, UNREADABLE, FAILED, CLEAN]);
     const links = [...html.matchAll(/href="(reviews\/[^"#]+)(?:#([^"]+))?"/g)];
-    assert.equal(links.length, 7 + 11);
+    assert.equal(links.length, 7 + 12);
     for (const [, file, anchor] of links) assert.ok(anchor ? page(file).includes(`id="${anchor}"`) : existsSync(path.join(site, file)), `${file}#${anchor}`);
     assert.equal(readdirSync(path.join(site, 'reviews')).length, 7);
   });

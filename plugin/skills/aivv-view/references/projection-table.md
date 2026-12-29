@@ -68,14 +68,15 @@ To match a finding, `F001`, `F1` and `F1-some-name` count as the same ID.
 
 It is `null` if no fix session names the review, and `{"status": "unlinked", …}` if the
 review names a fix session whose fix log was not found. Otherwise it describes the last
-session that worked on the finding. Sessions are read oldest first, archived ones before
-active ones.
+session that worked on the finding, or the last one of all if none did. Sessions are read
+oldest first, archived ones before active ones.
 
 | Field | Content |
 |---|---|
 | `addressed` | `true` if that session lists the finding in `findings_addressed` |
 | `fix_invocation_id`, `cycle_status` | ID and status of that session |
-| `final_disposition` | the recorded decision about the finding |
+| `final_disposition` | the recorded decision about the finding. A finding that is only in `findings_deferred` counts as `deferred` |
+| `evidence` | what that session recorded as proof for the finding, as `ref`, `outcome` and `summary` |
 | `fix_outcome` | the outcome of the last change in that session |
 | `changes` | the changes that stand, as `file` and `change`, from the last session that changed something for this finding. A change with the outcome `regression-introduced` or `abandoned` is left out if a later one changed the same file |
 | `change_summary`, `root_cause`, `files_modified` | the first text, the first cause and all files of these changes |

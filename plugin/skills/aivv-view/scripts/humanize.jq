@@ -333,7 +333,7 @@ def card_parts:
         (select(.evidence_state | IN("verified_resolved", "wont_fix") | not) | {label: "Next step", text: .next_step_label})),
       part("Planned fix"; select(($fix.changes // []) == []) | .fix_plan | values | {text: (.summary // .selected_approach)}),
       part("What was changed"; ($fix.changes[]? | {ref: .file, text: .change}), {label: "Cause", text: $fix.root_cause}),
-      part("Check of the fix"; {text: .verification_cycle.evidence}),
+      part("Check of the fix"; {text: .verification_cycle.evidence}, ($fix.evidence[]? | {label: (.outcome | sentence_label), ref, text: .summary})),
       part("Outcome"; {label: "Remaining risk", text: $outcome.residual_risk}, {label: "Reason", text: $outcome.rationale}, {label: "Reopen when", text: $outcome.reopen_trigger}),
       part("Same problem elsewhere"; .sub_findings[] | {ref: .id, text: joined(.status_label, (.resolution.changes[] | joined(.file, .change; ": ")); ". ")}),
       part("Dismissed before"; .wont_fix | values | {text: joined((.decided_at | date_label), .reason; ": ")}),

@@ -28,8 +28,7 @@ def entries_with_text($field):
 def object_or_null:
   if type == "object" then . else null end;
 
-# Records the coercion so a skipped block is visible rather than silently dropped.
-# Detail format matches the finding-level field_shape_coerced emitters above.
+# The warning for a block that is left out because it has another type.
 def shape_warning($name; $expected; $review_id; $input_file):
   if . == null then empty
   elif type == $expected then empty
@@ -51,7 +50,9 @@ def fix_session:
     plans: (.fix_plans | by_finding),
     changes: (.changes_summary | by_finding),
     checks: (.verification_cycles | by_finding),
-    decisions: (.final_dispositions | by_finding)
+    evidence: (.objective_evidence | by_finding),
+    # A finding that waits for the user's answer has no entry of its own. A later decision counts first.
+    decisions: ([.findings_deferred[] | {finding_id: ., disposition: "deferred"}] + .final_dispositions | by_finding)
   };
 
 # A change that did not hold gives way to a later one in the same file.
@@ -77,6 +78,7 @@ def resolution($sessions; $id):
       fix_invocation_id: ($worked // ($sessions | last)).invocation_id,
       cycle_status: ($worked // ($sessions | last)).status,
       final_disposition: ($worked.decisions[$id] | last),
+      evidence: ($worked.evidence[$id] // [] | map({ref, outcome, summary})),
       fix_outcome: ($worked.changes[$id] | last | .fix_outcome),
       change_summary: ($changes[0].change // null),
       changes: ($changes | map({file: (.file // null), change: (.change // null)})),
