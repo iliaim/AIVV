@@ -30,7 +30,7 @@ The fenced template below has these sections, in order (headings inside a code b
 ```
 ## OUTPUT FORMAT OVERRIDE — READ THIS FIRST
 
-For THIS invocation only, your output format is the structured JSON schema defined in the "Output Schema" section below — NOT the prose + JSONL findings-sidecar format that your preloaded `aivv:methodology` skill mandates for standard `/aivv` reviews.
+For THIS invocation only, your output format is the structured JSON schema defined in the "Output Schema" section below — NOT the text and findings block that the reviewer role asks for in a standard `/aivv` review.
 
 This invocation is a Step 4.5 fix-plan challenger dispatch, NOT a `/aivv` review. The orchestrator parses your output as pure JSON matching `{"batch_id": ..., "verdict": ..., "per_finding": [...]}`. Emit NO prose review, NO findings sidecar, NO methodology preamble. Begin your response with `{` and end with `}` — a single JSON object, no surrounding text.
 

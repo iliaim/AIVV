@@ -28,7 +28,7 @@ function project(t, files) {
     assert.equal(done.status, 0, done.stderr);
     return done.stdout;
   };
-  return { root, target, calibration, run, report: (...args) => run('aivv-calibrate.mjs', '--target', target, ...args) };
+  return { root, target, calibration, env, run, report: (...args) => run('aivv-calibrate.mjs', '--target', target, ...args) };
 }
 
 test('percentages in the report match the counts behind them', (t) => {
@@ -101,6 +101,16 @@ test('damaged lines are named and skipped', (t) => {
   const output = report();
   assert.match(output, /true_positive: 2/);
   for (const line of [2, 3, 4]) assert.match(output, new RegExp(`malformed JSONL line ignored: .*code\\.jsonl:${line}`));
+});
+
+test('without --target it reports on the project around the current folder, whatever Git is told elsewhere', (t) => {
+  const { root, target, env } = project(t, { 'code.jsonl': [{ kind: 'review_meta', review_id: 'r1', findings_produced: 4 }] });
+  const other = path.join(root, 'other');
+  for (const folder of [target, other]) assert.equal(spawnSync('git', ['init', '-q', folder]).status, 0);
+  mkdirSync(path.join(target, 'src'));
+  const { stdout } = spawnSync(process.execPath, [tool('aivv-calibrate.mjs')], { encoding: 'utf8', cwd: path.join(target, 'src'),
+    env: { ...env, GIT_DIR: path.join(other, '.git'), GIT_WORK_TREE: other } }); // as inside a Git hook
+  assert.match(stdout, /Findings per review: 4\.00/);
 });
 
 test('options work with and without an equals sign', (t) => {

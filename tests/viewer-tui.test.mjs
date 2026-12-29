@@ -1,3 +1,4 @@
+// The interactive list of findings (`--tui`), with a stand-in for fzf.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -5,41 +6,49 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { skipWithout } from './support/skip-without.mjs';
 
 const runtime = fileURLToPath(new URL('../plugin', import.meta.url));
 const viewer = path.join(runtime, 'skills/aivv-view/scripts/view.sh');
-const hasJq = spawnSync('bash', ['-c', 'command -v jq'], { stdio: 'ignore' }).status === 0;
-const skip = process.platform === 'win32' || !hasJq ? 'requires POSIX Bash and jq' : false;
+const skip = process.platform === 'win32' ? 'requires POSIX Bash' : skipWithout('bash', 'jq');
 
-// Presses Enter on the first row, quoting the row's id the way fzf does.
-const FZF_ENTER = `#!/usr/bin/env bash
-if [ "$1" = --version ]; then echo 0.60.0; exit; fi
-IFS=$'\\t' read -r id _
-for arg in "$@"; do
-  case "$arg" in "enter:execute("*) action="\${arg#enter:execute(}" ;; esac
-done
-action="\${action%)}"
-eval "\${action//\\{1\\}/\\'$id\\'}"
+// Presses the keys in $FZF_KEYS on the first row, and saves what a person then sees.
+const FZF = `#!/usr/bin/env node
+const { execSync } = require('node:child_process');
+const { readFileSync, writeFileSync } = require('node:fs');
+const args = process.argv.slice(2);
+if (args[0] === '--version') { console.log(process.env.FZF_VERSION); process.exit(); }
+let rows = readFileSync(0, 'utf8').trimEnd().split('\\n');
+const values = (flag) => args.filter((_, index) => args[index - 1] === flag);
+const run = (command) => execSync(command.replaceAll('{1}', "'" + rows[0].split('\\t')[0] + "'"), { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
+const keys = Object.fromEntries(values('--bind').map((bind) => [bind.split(':')[0], bind.slice(bind.indexOf(':') + 1)]));
+for (const key of process.env.FZF_KEYS.split(' ').filter(Boolean)) {
+  for (const [, action, command] of keys[key].matchAll(/([a-z-]+)\\((.*?)\\)(?=\\+|$)/g)) {
+    const output = run(command);
+    if (action === 'reload') rows = output.trimEnd().split('\\n');
+  }
+}
+writeFileSync(process.env.FZF_SEEN, JSON.stringify({
+  keys: Object.keys(keys), rows: rows.map((row) => row.split('\\t').at(-1)), preview: run(values('--preview')[0]),
+}));
 `;
 const EDITOR = `#!/usr/bin/env bash
 printf '%s\\n' "$@" > "$EDITOR_ARGS"
 `;
 
-function editorArguments(t, finding) {
+function openList(t, findings, { keys = '', version = '0.60.0', review = () => ({}) } = {}) {
   const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'aivv-view-tui-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const state = path.join(root, 'state');
   const bin = path.join(root, 'bin');
   for (const dir of [state, bin]) mkdirSync(dir);
-  for (const [name, body] of [['fzf', FZF_ENTER], ['my-editor', EDITOR]]) {
+  for (const [name, body] of [['fzf', FZF], ['my-editor', EDITOR]]) {
     writeFileSync(path.join(bin, name), body);
     chmodSync(path.join(bin, name), 0o755);
   }
-  writeFileSync(path.join(state, 'review-one.json'), JSON.stringify({
-    id: 'one', invoked_at: '2026-01-01T00:00:00Z',
-    findings: [{ id: 'F-1', severity: 'MAJOR', summary: 'Example', ...finding }],
-  }));
-  const received = path.join(root, 'editor-arguments');
+  writeFileSync(path.join(state, 'review-one.json'), JSON.stringify({ id: 'one', invoked_at: '2026-01-01T00:00:00Z', findings, ...review(root) }));
+  const seen = path.join(root, 'seen.json');
+  const editor = path.join(root, 'editor-arguments');
   const result = spawnSync('bash', [viewer, 'one', '--tui', '--state-dir', state], {
     cwd: root,
     encoding: 'utf8',
@@ -47,18 +56,60 @@ function editorArguments(t, finding) {
     env: {
       ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}`, HOME: root, TMPDIR: root,
       XDG_STATE_HOME: path.join(root, 'xdg'), XDG_CACHE_HOME: path.join(root, 'cache'),
-      AIVV_ROOT: runtime, EDITOR: 'my-editor', EDITOR_ARGS: received,
+      AIVV_ROOT: runtime, EDITOR: 'my-editor', EDITOR_ARGS: editor, FZF_KEYS: keys, FZF_SEEN: seen, FZF_VERSION: version,
     },
   });
   assert.equal(result.status, 0, result.stderr);
-  assert.ok(existsSync(received), `the editor was not opened: ${result.stderr}`);
-  return readFileSync(received, 'utf8').trimEnd().split('\n');
+  return {
+    ...result,
+    root,
+    ...(existsSync(seen) ? JSON.parse(readFileSync(seen, 'utf8')) : {}),
+    editor: existsSync(editor) ? readFileSync(editor, 'utf8').trimEnd().split('\n') : null,
+  };
 }
+const editorArguments = (t, finding) => openList(t, [{ id: 'F-1', severity: 'MAJOR', summary: 'Example', ...finding }], { keys: 'enter' }).editor;
+
+const FINDINGS = [
+  { id: 'F1', severity: 'MINOR', file: 'b.js', summary: 'Minor in b.' },
+  { id: 'F2', severity: 'POLISH', file: 'a.js', summary: 'Polish in a.' },
+  { id: 'F3', severity: 'CRITICAL', file: 'c.js', line: 4, summary: 'Critical in c.', impact: 'Every row is public.', suggested_action: 'Bind the value.' },
+];
+
+test('the list starts with the worst finding, and shows all of it', { skip }, (t) => {
+  const { rows, preview, keys } = openList(t, FINDINGS);
+  assert.deepEqual(rows, ['Critical in c.', 'Minor in b.']);
+  assert.equal(preview, `CRITICAL F3 · No fix session yet
+  Critical in c.
+  c.js:4
+  Why it matters: Every row is public.
+  Suggested fix: Bind the value.
+`);
+  // Letters belong to the search.
+  assert.deepEqual(keys, ['enter', 'ctrl-t', 'ctrl-g', 'ctrl-r', 'tab', 'shift-tab']);
+});
+
+test('Ctrl-T adds the POLISH findings, and Ctrl-G groups by file', { skip }, (t) => {
+  assert.deepEqual(openList(t, FINDINGS, { keys: 'ctrl-t' }).rows, ['Critical in c.', 'Minor in b.', 'Polish in a.']);
+  assert.deepEqual(openList(t, FINDINGS, { keys: 'ctrl-t ctrl-g' }).rows, ['Polish in a.', 'Minor in b.', 'Critical in c.']);
+});
+
+test('an fzf that is too old is named, and the summary is printed instead', { skip }, (t) => {
+  const { stdout, stderr } = openList(t, FINDINGS, { version: '0.20.0 (abc)' });
+  assert.match(stderr, /^aivv-view: found fzf 0\.20, but the interactive view needs fzf 0\.21 or later\./);
+  assert.match(stdout, /Critical in c\./);
+});
 
 test('Enter opens the finding at its line', { skip }, (t) => {
   assert.deepEqual(editorArguments(t, { file: 'app.js', line: 12 }), ['+12', 'app.js']);
   assert.deepEqual(editorArguments(t, { file: 'app.js', line: '12-20' }), ['+12', 'app.js']);
   assert.deepEqual(editorArguments(t, { file: 'app.js' }), ['app.js']);
+});
+
+test('Enter finds the file from any folder', { skip }, (t) => {
+  const { root, editor } = openList(t, [{ id: 'F1', severity: 'MAJOR', summary: 'Example', file: 'src/app.js', line: 12 }], {
+    keys: 'enter', review: (folder) => ({ review_scope: { target_project: path.join(folder, 'state') } }),
+  });
+  assert.deepEqual(editor, ['+12', path.join(root, 'state/src/app.js')]);
 });
 
 // vi runs "+text" and "-ctext" as commands, and a cloned project can ship a review record.

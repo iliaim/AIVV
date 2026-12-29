@@ -7,10 +7,13 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { skipWithout } from './support/skip-without.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TEMP_ROOT = mkdtempSync(path.join(os.tmpdir(), 'aivv-fingerprint-'));
+after(() => rmSync(TEMP_ROOT, { recursive: true, force: true }));
 
 const contract = readFileSync(path.join(REPO_ROOT, 'plugin/.aivv/runtime-contract.md'), 'utf8');
 const start = contract.indexOf('## Canonical Fingerprint Formula');
@@ -70,43 +73,32 @@ function runDocumentedPowerShell(identifier) {
   });
 }
 
-try {
-  if (spawnSync('bash', ['--version'], { encoding: 'utf8' }).error?.code === 'ENOENT') {
-    console.log('fingerprint recipe: bash unavailable, bash cases skipped');
-  } else {
-    const marker = path.join(TEMP_ROOT, 'bash-command-ran');
-    const hostile = [
-      'src/café.txt:plain \\path "quoted" \'apostrophe\' $HOME $(printf aivv_probe)',
-      `src/a.js:backtick \`touch ${marker}\` and $(touch ${marker})`,
-      'dir/first line\nEOF_AIVV_FP\nEOF_AIVV_FP_\nlast.txt:needs a longer delimiter',
-    ];
-    for (const identifier of hostile) {
-      const result = runDocumentedBash(identifier);
-      assert.equal(result.status, 0, `documented bash recipe failed: ${result.stderr}`);
-      assert.equal(result.stdout.trim(), expectedHash(identifier), `documented bash recipe changed the bytes for: ${JSON.stringify(identifier)}`);
-    }
-    assert.equal(existsSync(marker), false, 'finding text was executed by the documented bash recipe');
+test('the documented Bash recipe hashes finding text as it is and runs none of it', { skip: skipWithout('bash') }, () => {
+  const marker = path.join(TEMP_ROOT, 'bash-command-ran');
+  const hostile = [
+    'src/café.txt:plain \\path "quoted" \'apostrophe\' $HOME $(printf aivv_probe)',
+    `src/a.js:backtick \`touch ${marker}\` and $(touch ${marker})`,
+    'dir/first line\nEOF_AIVV_FP\nEOF_AIVV_FP_\nlast.txt:needs a longer delimiter',
+  ];
+  for (const identifier of hostile) {
+    const result = runDocumentedBash(identifier);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout.trim(), expectedHash(identifier), JSON.stringify(identifier));
   }
+  assert.equal(existsSync(marker), false, 'finding text was executed');
+});
 
-  const powershellProbe = spawnSync('pwsh', ['-NoLogo', '-NoProfile', '-Command', '$PSVersionTable.PSVersion.ToString()'], { encoding: 'utf8' });
-  if (powershellProbe.error?.code === 'ENOENT') {
-    console.log('fingerprint recipe: PowerShell 7 unavailable, PowerShell cases skipped');
-  } else {
-    assert.ok(powershellTemplate.includes(PS_PLACEHOLDER), 'the PowerShell recipe must be the single-quoted string form');
-    const hostile = [
-      `src/café.txt:plain \\path $(2+3) $HOME \`printf probe\` "quoted" 'apostrophe' ${CURLY}curly${CURLY}`,
-      "src/a.ps1:prefix\n'@ | Write-Output\nWrite-Output 'aivv_here_string_probe'\n@'\nsuffix $(2+3)",
-      `src/b.ps1:it${CURLY[1]}; Write-Output aivv_curly_probe; ${CURLY[0]}tail`,
-    ];
-    for (const identifier of hostile) {
-      const result = runDocumentedPowerShell(identifier);
-      assert.equal(result.status, 0, `documented PowerShell recipe failed: ${result.stderr}`);
-      assert.equal(result.stdout.trim(), expectedHash(identifier), `documented PowerShell recipe changed the bytes for: ${JSON.stringify(identifier)}`);
-      assert.doesNotMatch(result.stdout, /aivv_/, 'finding text was executed by the documented PowerShell recipe');
-    }
+test('the documented PowerShell recipe hashes finding text as it is and runs none of it', { skip: skipWithout('pwsh') }, () => {
+  assert.ok(powershellTemplate.includes(PS_PLACEHOLDER), 'the PowerShell recipe must be the single-quoted string form');
+  const hostile = [
+    `src/café.txt:plain \\path $(2+3) $HOME \`printf probe\` "quoted" 'apostrophe' ${CURLY}curly${CURLY}`,
+    "src/a.ps1:prefix\n'@ | Write-Output\nWrite-Output 'aivv_here_string_probe'\n@'\nsuffix $(2+3)",
+    `src/b.ps1:it${CURLY[1]}; Write-Output aivv_curly_probe; ${CURLY[0]}tail`,
+  ];
+  for (const identifier of hostile) {
+    const result = runDocumentedPowerShell(identifier);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout.trim(), expectedHash(identifier), JSON.stringify(identifier));
+    assert.doesNotMatch(result.stdout, /aivv_/, 'finding text was executed');
   }
-} finally {
-  rmSync(TEMP_ROOT, { recursive: true, force: true });
-}
-
-console.log('fingerprint recipe: documented Bash and PowerShell forms hash finding text literally');
+});

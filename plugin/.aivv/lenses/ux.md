@@ -3,7 +3,7 @@ name: ux
 description: UX review lens — heuristics (Nielsen, Shneiderman, Laws of UX), microcopy, interaction-state completeness
 calibration_lens: ux
 applies_to: JSX/TSX, Vue, Svelte, HTML, copy strings, i18n catalogs, form/dialog/empty-state markup, navigation structure, error/loading components
-detect_paths: "**/*.tsx, **/*.jsx, **/*.vue, **/*.svelte, **/*.html, **/forms/**, **/*form*, **/*wizard*, **/*onboarding*, **/*checkout*, **/*dialog*"
+detect_paths: "**/*.tsx, **/*.jsx, **/*.vue, **/*.svelte, **/*.html, **/forms/**, **/form[-_.sA-Z]*, **/*[-_.]form[-_.s]*, **/*Form[-_.sA-Z]*, **/*wizard*, **/*onboarding*, **/*checkout*, **/*dialog*"
 detect_keywords: "ux, usability, form, flow, onboarding, error message, microcopy, interaction, validation feedback"
 detect_high_risk: false
 runtime_driver: optional (heuristic walkthrough is static; runtime confirmation of state-machine timing optionally upgradable when B3 runtime evidence or a host adapter is present — see Graceful degradation)
@@ -57,7 +57,7 @@ Specifics:
 
 ## Severity anchors
 
-When `severity_model: impact_likelihood` is active, use these anchors for UX findings. In legacy mode, treat them as reviewer reasoning guidance, not an override of the configured shared severity model. UX severity is not based on whether the prose sounds annoying; it follows task impact and how often the user encounters the friction.
+When `severity_model: impact_likelihood` is active, use these anchors for UX findings. Otherwise, treat them as reviewer reasoning guidance, not an override of the configured shared severity model. UX severity is not based on whether the prose sounds annoying; it follows task impact and how often the user encounters the friction.
 
 ### IMPACT: experience harm if encountered
 
@@ -114,8 +114,6 @@ The `ux` lens is a **static heuristic walkthrough** — JSX/HTML/copy-string ins
 
 **When runtime evidence is supplied** (B3 generated probes + user-run Playwright JSON, or an explicitly supported host adapter), the lens may upgrade to runtime confirmation for state-machine timing (e.g., measured response times of async ops). Runtime upgrade is **optional** and **not required for the lens to function**.
 
-**No-UI-in-change-set case**: if the review target contains no UI code, no copy strings, and no interaction surface, the `ux` lens returns zero findings with: "UX lens: no UX surface in review target; no findings applicable." Do not force-apply heuristics to non-UI code.
-
-**Author-only / private-doc-only change**: same as above — pure markdown/internal-doc changes do not exercise the UX surface even when they touch user-facing words. The lens fires on rendered UI copy, not on contributor-facing prose.
+Do not force-apply heuristics to non-UI code. Pure markdown/internal-doc changes do not exercise the UX surface even when they touch user-facing words. The lens fires on rendered UI copy, not on contributor-facing prose.
 
 **Cross-lens overlap**: many `ux`-lens triggers also fire under `visual` (a11y, focus management, color-only signaling) or `sec` (CSRF on forms, autocomplete on sensitive fields). The `ux` lens emits the *experience* angle (what the user perceives, decides, recovers from); peer lenses cover the *correctness* and *safety* angles. When reviewers run with different lenses on the same diff, expect overlap; [De-duplication](../../skills/aivv-fix/references/finding-collection.md#de-duplication) decides which findings are merged.

@@ -16,8 +16,8 @@ No lens-specific trigger list. Apply only the relevant questions selected throug
 
 ## Severity anchors
 
-For non-code findings under this lens, use actual consequences rather than the
-software legacy model's keyword or financial-category shortcuts:
+For non-code findings under this lens, use actual consequences rather than
+keyword or financial-category shortcuts:
 
 - **CRITICAL:** credible catastrophic or severe harm, such as serious safety or
   privacy harm, irreversible loss, or an equivalent consequential failure.

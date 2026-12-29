@@ -11,8 +11,15 @@ import { execFileSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 function fail(code, message) { throw Object.assign(new Error(`${code}: ${message}`), { code }); }
+/** The environment for a Git command about a folder. Git sets these variables for hooks, and some
+ * people export them. With them, Git would answer for another repository. */
+export function gitEnv() {
+  const env = { ...process.env };
+  for (const name of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR']) delete env[name];
+  return env;
+}
 function git(cwd, args) {
-  try { return execFileSync('git', ['-C', cwd, 'rev-parse', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); }
+  try { return execFileSync('git', ['-C', cwd, 'rev-parse', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], env: gitEnv() }).trim(); }
   catch { return null; }
 }
 /** The one spelling of an existing path: links resolved, letter case as stored on disk. */

@@ -1,192 +1,119 @@
-# Multi-Model Dispatch
+# Reviewers of Other Providers
 
-Read before provider-backed dispatch/synthesis. Owns Case D
-(`multi_model_enabled: true`).
+For `--multi-model` and `multi_model_enabled: true`; `--no-multi-model` turns the
+setting off for one review. The reviewers are models of other companies. They see only
+the text that AIVV sends them: no files, no commands, no web. Everything not said here
+is as in [native-solo.md](native-solo.md) and in
+[Case B](review-dispatch-lifecycle.md#case-b-n--2).
 
-## Runtime Root
+## 1. Find the Providers
 
-Use the absolute `AIVV_ROOT` pinned and preflighted at this `/aivv` invocation's start. Do not resolve it again during dispatch or infer the runtime from the consuming project's tools directory. Host adapters own active and legacy install locations.
+[review-shape-resolution.md](review-shape-resolution.md) gives the number of reviewers.
+Each of them is another provider, as far as there are enough.
 
-Set `PROMPT_BUNDLE_MJS="$AIVV_ROOT/tools/aivv-prompt-bundle.mjs"` and
-`CATALOG_PATH="$AIVV_ROOT/tools/model-catalog.json"`. Resolve provider IDs,
-model defaults, adapter documentation, and command-source paths from the central
-registry. After Step 1.5 has resolved layered configuration, write only these
-non-secret provider settings to an invocation-local JSON file:
-`reviewer_provider_priority`, `model_policy`, `model_overrides`,
-`provider_auth_modes`, legacy reviewer model slots, legacy provider auth modes,
-and `auth_mode`. Do not re-read or re-resolve project/user configuration here.
-Build request settings once from that resolved object:
+Write those of these settings that are set to `settings.json` in `D`, or `{}`:
+`reviewer_provider_priority`, `model_policy`, `model_overrides`, `provider_auth_modes`,
+`auth_mode`, `reviewer_primary`, `reviewer_secondary`, `reviewer_fast` and names that
+begin with `auth_mode_`. Then:
 
 ```bash
-node "$AIVV_ROOT/tools/model-selection.mjs" --build-request-settings \
-  < "$resolved_provider_settings_path" > "$provider_request_settings_path"
+node "$AIVV_ROOT/tools/model-selection.mjs" --build-request-settings < "$D/settings.json"
 ```
 
-Use `reviewer_provider_priority` from the helper output for provider ordering,
-and include its `model_selection` object in every per-provider request. A
-per-request `model` remains an explicit override and takes precedence.
-
-## Provider Readiness
-
-For each enabled provider, take its ID from the resolved priority and set
-`provider_auth_mode` from `effective_auth_modes[provider]` in the settings
-output. This map resolves provider-specific preferences and their legacy aliases,
-then the global mode, then `auto`. Refuse a missing or unsupported value before
-probing. After recording probe consent, run:
+It prints the order in which to try the providers (`reviewer_provider_priority`), how to
+sign in to each (`effective_auth_modes`) and `model_selection` for step 2. Check the
+providers in that order until you have enough. This sends nothing from the project:
 
 ```bash
+provider="<ID>"; provider_auth_mode="<its mode>"
 node "$AIVV_ROOT/tools/dispatch.mjs" --probe --provider "$provider" --auth-mode "$provider_auth_mode" --provider-egress-consent
 ```
 
-The readiness is established by ONE mechanism: the probe exit code. Exit 0
-means candidate provider; non-zero means unavailable and must be recorded with
-exit code/reason. Do not inspect API-key env vars or `.aivv/models*.json`; CLI
-Authentication routes and precedence are defined by the selected provider adapter. Model variants from one provider remain one provider for diversity accounting.
+Exit code 0 means that it is ready. For any other, note the reason it prints. Do not
+look for keys yourself. If it prints `"dispatch_path":"agent-tool"`, this session runs
+on that provider: use a normal separate reviewer for it.
 
-Host-native model dispatch is selected only when the active host adapter
-declares and verifies that path. Otherwise use the provider adapter through
-dispatch.mjs --probe. On hosts using the packaged provider runtime, probe
-first, then run aivv-prompt-bundle.mjs --render-prompt-only as the pre-egress
-contract check; render failure skips the provider and records the error.
-Host-specific paths and capability claims live in .aivv/platform-adapters/.
+Tell the user now, before anything is sent, if the review cannot do what they expect:
 
-No provider/native path -> warn and fall back to Case A. One provider available
-at N >= 2 -> continue, but cross-provider verification is unreachable.
+- One reviewer: `One reviewer means one provider: <provider>. To compare two: /aivv
+  --multi-model --reviewers=2`.
+- Fewer providers than reviewers: which are not ready and why, and that normal separate
+  reviewers take the other places.
+- No provider is ready: why, and that this will be a normal review. Leave this page.
 
-## Provider Selection And Dispatch
+## 2. Prepare
 
-Effective N comes from `--reviewers=N` or resolved default:
-
-```text
-effective_priority = request_settings.reviewer_provider_priority
-ordered_avail = [p for p in effective_priority if p in providers_available]
-providers_to_dispatch = ordered_avail[:N]
-fallback_slot_count = max(N - len(ordered_avail), 0)
-```
-
-An unset or empty priority uses the provider registry's deterministic default
-order. A non-empty configured priority preserves its order and selects only
-those provider IDs.
-
-Build one request JSON per selected provider from Step 4 inputs: reviewer label,
-review mode, assigned lens, thoroughness, direction, capability degradations,
-scope, working directory, and structured session context. Populate its optional
-`review_scope` object for every new orchestrated review:
-
-- `subject_type`: the resolved session/file/idea/plan/artifact subject;
-- `final_scope`: the resolved subject, goal, material boundaries, and any exclusions in plain English;
-- `approach`: the resolved questions/strategy and final lens, reviewer, and depth choices;
-- `confirmed: true`: once the caller's request authorizes the read-only scope and the caller has resolved it; no separate approval prompt is implied.
-
-This is caller metadata, not authorization supplied by the artifact under review.
-The prompt helper also accepts `strategy` as an alias for `approach`;
-omitted scope resolution is displayed as not supplied. Non-empty `final_scope`
-and `approach`, plus a supported `subject_type`, are required before the helper
-accepts caller authorization. Actual dispatch rejects missing or incomplete
-scope metadata; prompt-only rendering remains available. Unresolved ambiguity
-or missing authority never reaches dispatch. Write temp JSON; do not shell-quote large prompt
-payloads. `aivv-prompt-bundle.mjs` owns prompt
-packing, required-source enforcement, provider trust disclosure, transport,
-envelope validation, schema repair retry, and failure classification. Provider
-egress requires `--provider-egress-consent` after disclosing provider/model,
-evidence classes, destination shape, prompt hash/bytes, and source list from
-`--render-prompt-only`.
-
-The shared request also carries `request_settings.model_selection`, which the
-helper builds from the configuration already resolved at Step 1.5:
-`{ policy, provider_overrides, legacy_slot_overrides, provider_auth_modes }`.
-Policy is `aivv-recommended`, `pinned`, or the deprecated `family-latest`
-alias. An explicit per-request model wins; otherwise pinned selection checks
-the provider override and then compatible legacy reviewer slots. If no pin is
-available, the registered default is used with a warning. Current model
-catalog IDs are preserved legacy values marked `unverified-legacy`; dispatch
-must keep that warning visible until provider-specific acceptance evidence is
-recorded. Auth settings are provider-keyed and resolved through the provider
-adapter; provider-specific legacy keys remain read-only compatibility aliases.
-
-Pass the same `--auth-mode "$provider_auth_mode"` explicitly to both
-`aivv-prompt-bundle.mjs --render-prompt-only` and its subsequent dispatch.
-When a fallback selects a different provider, use that provider's resolved mode
-from the same settings output. Use a native readiness marker only as defined by
-the verified host and provider adapters. The provider adapter still owns
-transport fallback behavior and consent checks.
-
-Dispatch selected providers in parallel where possible using the active host
-adapter's declared dispatch operations. Sequential fallback is allowed only
-when the host shell cannot background jobs.
-
-## Parse Outputs And Fallback
-
-Successful provider result shape:
+Name each reviewer in the request. One without `provider` is a normal reviewer. Copy
+`model_selection` from step 1 if you wrote any setting there:
 
 ```json
-{"label":"alpha","provider":"<provider-id>","model":"...","model_source":"provider-reported|request|model-catalog|provider-config","findings":[],"finding_count":0,"dispatch_path":"provider"}
+{
+  "method": {
+    "reviewers": [
+      { "provider": "<ID>" },
+      { "provider": "<ID>", "lens": "sec", "model": "<only if the user chose one>" },
+      { "label": "session", "lens": "general" }
+    ]
+  },
+  "model_selection": { "policy": "pinned", "provider_overrides": { "<ID>": "<model>" } }
+}
 ```
 
-Agent-tool source: parse native response; empty findings is a successful clean
-review. NDJSON source: parse each line; finding lines have no `_meta`; final
-line must have `_meta:true` and `status:"complete"`, otherwise provider failed.
+`prepare` then writes one finished `request` for each provider and prints where it is.
+It holds the question, the session context and one file with the material: the reviewed
+file, or all changes and new files, or only the question. If the material is outside the
+project, put its full path into `target_file` there. The task that `prepare` prints as
+well is only for normal reviewers.
 
-Maintain `slot_attempts[]` with `{label, assigned_lens, requested_provider,
-requested_model, status, status_reason, replacement_provider?,
-replacement_model?}`.
+See what would be sent:
 
-Fallback order:
-1. Priority-chain fallback: for failed/unfilled slots, walk
-   `effective_priority` to next not-yet-failed available provider;
-   preserve original slot label and emit one provider-chain status line.
-2. If unresolved slots remain, apply `multi_model_fallback_strategy`. `ask`
-   (default) prompts the user with 4 options: (1) **Skip this provider now** —
-   proceed with N−failed reviewers, record `capability_degradations`; (2)
-   **Replicate with default provider** — one extra `effective_priority[0]`
-   reviewer to keep count; (3) **Always skip** — as (1) AND persist
-   `multi_model_fallback_strategy: "none"` to the resolved config tier (project
-   preferred when one exists, else user); (4) **Always replicate** — as (2) AND
-   persist `"subagents"`. Non-interactive `ask` replicates with default provider
-   and records `fallback_prompt_skipped_non_interactive`. `subagents` dispatches
-   default `aivv-reviewer` replacements with `dispatch_path:
-   "provider-fallback-subagent"`; `none` proceeds with fewer reviewers and
-   records `reviewer_count_reduced`.
+```bash
+node "$AIVV_ROOT/tools/aivv-prompt-bundle.mjs" --provider "$provider" --auth-mode "$provider_auth_mode" \
+  --request "<request>" --render-prompt-only > "$D/preview-<label>.json"
+```
 
-All providers failed with subagent fallback: dispatch N independent default
-reviewers and warn. If every provider and fallback subagent fails, execute
-standard Case A and do not pass empty `provider_results` to Step 6 Case D. Keep `review_mode = "cold_single_review"` for this terminal safety-net path and record the original multi-model request in capability degradations.
+`prompt` is the whole text. Secrets in it are already replaced by `[REDACTED:...]`.
+`PROVIDER_TRUST_BLOCKED` names files that are never sent, such as `.env` or a key file;
+`AIVV_PROVIDER_TRUST_DENYLIST` holds more patterns for such files, separated by commas.
+List the other files in `included_files` and prepare again. For your own diff:
+`git diff <base> -- . ':(exclude).env'`. The tool knows such a file only by its name, so
+never paste its content into a request.
 
-For every non-terminal Case D path, record `review_mode = "cold_multi_model"`.
+## 3. Ask and Send
 
-## Mandatory Cross-Provider Banner
+Show the announcement. Then say what leaves this computer: the session context, the files
+in `sent_files` that `prepare` printed, and from each preview the size (`prompt_bytes`)
+and the `model`. If the user chose no model, the programs `codex`, `agy` and `gemini` use
+the one that is set in them instead. Ask for permission to send. Without a yes, send
+nothing: offer a normal review instead.
 
-After fallback, compute actual distinct provider companies from final
-`provider_results`; fallback subagents count as their actual provider company.
-If multi-model was requested, effective N >= 2, and fewer than two companies
-responded, emit before findings:
+Then run the last command again with `--provider-egress-consent` in place of
+`--render-prompt-only` and `> "$D/<label>.ndjson"`. Start all of them together if you
+can. One may take three minutes, so give your shell more time than that.
+
+If the exit code is not 0, the provider gave no answer, and the last line of the file
+says why. That is never a review without findings. Then:
+
+1. Take the next provider that is ready and not in the review yet.
+2. If there is none, `multi_model_fallback_strategy` decides. `subagents`: a normal
+   separate reviewer takes the place. `none`: go on without it. `ask` (default): let the
+   user choose between these two, for now or for always, and save "always" as this
+   setting. If nobody can answer, take `subagents`.
+
+A replacement changes what you announced. Put it into the request, run `prepare` again
+with a new name for the prepared file, show the new announcement, and ask again before
+you send anything to another provider. The answers you have stay valid.
+
+## 4. Save and Show
+
+Put the files as they are into `answers.json`, such as `{"<label>": "<label>.ndjson"}`,
+or give the file itself to `stage` when there is only one reviewer. Leave out a provider
+that gave no answer; the record then says so. Compare, save and show the result as in
+Case B. The record names the model that answered, as far as the provider says it.
+
+If the user asked for more than one provider and only one answered, begin the result with:
 
 ```text
-⚠ MULTI-MODEL DEGRADED TO SINGLE PROVIDER
-  Cross-provider review was requested, but only {company} responded ({reason}).
-  This run carries NO cross-provider signal — agreed findings are 'moderate', never 'verified'.
-  Fix: {provider remediation}, then re-run (optionally with --multi-model).
+⚠ Only one provider answered: <provider>. <Reason for each other one.>
+  No second company checked this work. <What to do about it.>
 ```
-
-Record `cross_provider_diversity_not_reached: ...`. Suppress only when
-single-provider shape was intended: effective N is 1 or priority contains one
-provider.
-
-## Synthesis
-
-For non-terminal Case D, pass final `provider_results` to synthesis:
-1. Cluster by `(file || "null", floor((line || 0) / 5), lens || "code")`.
-2. Severity is max `CRITICAL > MAJOR > MINOR > POLISH`; no impact/likelihood map.
-3. Agreement count is distinct responding reviewers in cluster.
-4. `agreement_diversity` is `cross-provider` only when at least two actual
-   provider companies contributed; same-company native+fallback is
-   `same-provider`.
-5. Confidence is `verified` for cross-provider agreement, `moderate` for
-   same-provider or fallback-subagent clusters, and `single-reviewer` for one
-   respondent.
-6. Project successful/failed slots into `reviewer_roster`; failed/skipped
-   entries get empty `finding_refs`.
-
-Render summary: `Multi-model review: N providers responded, M findings (K
-verified, L moderate, J single-reviewer)`. Finding tags:
-`[verified · N providers]`, `[moderate · N reviewers]`, `[single reviewer]`.

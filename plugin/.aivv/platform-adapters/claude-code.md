@@ -63,18 +63,10 @@ inspected data.
 
 ## Multi-model provider dispatch (Case D — `multi_model_enabled: true`)
 
-When `multi_model_enabled: true`, `/aivv` Case D dispatches three providers in parallel. On Claude Code, the Anthropic slot uses the **Agent tool** instead of a `dispatch.mjs` subprocess. This is a platform-specific adaptation — on Codex/other hosts, all three providers go through `aivv-prompt-bundle.mjs`, which packs the prompt and calls `dispatch.mjs`.
+[multi-model-dispatch.md](../../skills/aivv/references/multi-model-dispatch.md) has the steps. On Claude Code, a reviewer from Anthropic is a normal separate reviewer, started with the **Agent tool** instead of a `dispatch.mjs` subprocess. This is a platform-specific adaptation — on Codex/other hosts, every provider goes through `aivv-prompt-bundle.mjs`, which packs the prompt and calls `dispatch.mjs`.
 
 **Why Agent tool for Anthropic on Claude Code:**
 Spawning `claude --print` as a Node.js subprocess from within an active Claude Code session is unreliable. The subprocess inherits `CLAUDECODE=1` and `CLAUDE_CODE_SESSION_ID` and can interact pathologically with the parent session (manifesting as ~285s hangs or wrong-schema output). The Agent tool bypasses this by using Claude Code's native in-process subagent dispatch — the same path Cases A/B/C already use successfully.
-
-**Anthropic dispatch on Claude Code:**
-```
-Agent tool: subagent_type: aivv:reviewer
-description: "AIVV multi-model review — Anthropic (alpha)"
-prompt: {cold reviewer prompt from SKILL.md Step 4}
-```
-The agent response text is parsed as reviewer findings (not NDJSON). See SKILL.md Case D 5.D.4–5.D.5 for the full dispatch and result-parsing instructions.
 
 **Gemini + OpenAI on Claude Code:**
 Use the `AIVV_ROOT` pinned and preflighted at the current AIVV invocation's start, then run `node "$AIVV_ROOT/tools/aivv-prompt-bundle.mjs"` (which packs the prompt and calls `dispatch.mjs`) via Bash background jobs, as in [multi-model-dispatch.md](../../skills/aivv/references/multi-model-dispatch.md). No session conflict — Google CLI subprocesses (`agy` or legacy `gemini`) and `codex` are unrelated binaries.
