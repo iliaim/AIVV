@@ -17,7 +17,8 @@ Fill in `change_readiness` once for the run, as in the
   document a command that shows that its text is true. If there is none of these, use a command that shows
   the fix at work.
 - `generated_verification`: `present` is `true` only if a fix adds a check script, a CI or build
-  gate or a hook. The reproduction test is none of these.
+  gate or a hook. The reproduction test is none of these. If Step 5.7 will run it, `execution_allowed` is
+  `true` and `policy` is `existing-step-5.7-enabled`.
 - `rollback_plan`: how to take the fix back. `monitoring_plan`: what will show that it holds.
 - `go_no_go`: `go`. If a fix cannot be taken back, ask the user before you write this.
 

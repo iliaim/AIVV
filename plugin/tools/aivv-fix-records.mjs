@@ -312,6 +312,8 @@ function promptValues(log, ids) {
   });
   const redRuns = ledger.filter((entry) => entry.red_run).map(({ finding_id, red_run }) => ({ finding_id, ...red_run }));
   const evidence = list(log.objective_evidence).filter(mine);
+  const ran = list(log.changes_summary).filter((change) => mine(change) && change.execution_evidence)
+    .map(({ finding_id, file, execution_evidence: result }) => ({ finding_id, file, ...result }));
   const lifecycle = log.lifecycle_context && { incident_or_problem_record: log.lifecycle_context.record_path };
   return {
     target_project: log.target_project,
@@ -328,7 +330,9 @@ function promptValues(log, ids) {
     // Only a corrected plan is checked again for these. A plan that replaces a rejected or failed one gets a whole review.
     earlier_concerns: ledger.filter((entry) => entry.challenge?.verdict === 'REVISE').map(({ finding_id, challenge }) => ({ finding_id, concerns: challenge.concerns })),
     changes: intents,
-    test_results: evidence.length + redRuns.length === 0 ? [] : { before_the_fix: redRuns, required: log.change_readiness?.required_verification, after_the_fix: evidence },
+    test_results: evidence.length + redRuns.length + ran.length === 0 ? [] : {
+      before_the_fix: redRuns, required: log.change_readiness?.required_verification, after_the_fix: evidence, new_check_scripts: ran.length > 0 ? ran : undefined,
+    },
   };
 }
 

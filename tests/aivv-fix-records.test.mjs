@@ -418,6 +418,14 @@ test('the verifier sees what was written, what was planned and what the tests sa
   assert.match(value(text, 'PLANS'), /It starts at 1/);
   assert.match(value(text, 'CHANGES'), /slice\(0\)/);
   assert.match(value(text, 'TEST_RESULTS'), /42 passed/);
+  assert.doesNotMatch(text, /"new_check_scripts"/);
+
+  // Step 5.7 runs a new script for this: exit code 0 without any work done looks like success.
+  change((log) => {
+    log.changes_summary = [{ finding_id: 'F001', file: 'scripts/check.mjs', type: 'build-script', execution_evidence: { command: 'node scripts/check.mjs .', exit: 0, stdout_excerpt: '0 files checked' } }];
+  });
+  assert.deepEqual(JSON.parse(value(prompt('verifier', 'F001').stdout, 'TEST_RESULTS')).new_check_scripts,
+    [{ finding_id: 'F001', file: 'scripts/check.mjs', command: 'node scripts/check.mjs .', exit: 0, stdout_excerpt: '0 files checked' }]);
 });
 
 test('a wrong call is refused in one line', (t) => {

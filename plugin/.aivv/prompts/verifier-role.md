@@ -33,7 +33,9 @@ For every finding:
    so. A project test that passed before and fails now is a regression. A check that ends well
    without any output may have checked nothing.
 6. **Did it stay within the limits**, and did it change nothing that the plan does not mention?
-7. **Does new prevention work**, if there is any?
+7. **Does new prevention work**, if there is any? Compare what a new check script reads with the
+   real files. `new_check_scripts` in the test results holds what it printed. If that is missing,
+   nobody has run it: say so.
 
 For a document, open the source that `verification_evidence` names and confirm that it supports
 the text. Then read the text in its place: it fits what stands around it and holds nothing that
