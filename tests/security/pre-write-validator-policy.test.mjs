@@ -7,6 +7,7 @@ import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { editFrame, multiEditSha, sha256, validateFixLogNewWrite, validateFixture } from "../../plugin/tools/pre-write-validator.mjs";
 import { makeCheckout } from "../support/checkout-fixture.mjs";
+import { runWithoutShutdown, skipNoShutdown } from "../support/no-shutdown.mjs";
 
 const toolsDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../plugin/tools");
 const validatorCli = path.join(toolsDir, "pre-write-validator.mjs");
@@ -237,6 +238,18 @@ test("a checker that does not finish says that the content was not checked", () 
   } finally {
     process.env.PATH = originalPath;
   }
+});
+
+test("shell text is also checked in a sandbox that refuses shutdown(2)", { skip: skipNoShutdown }, () => {
+  const file = path.join(scratch, "sandboxed.json");
+  const verdictFor = (body) => {
+    writeFileSync(file, JSON.stringify(batch([writing("docs/a.md", fence("bash", body), asserting("shell-syntax-valid"))])));
+    const result = runWithoutShutdown([validatorCli, "--fixture", file, "--context", contextFile, "--proposal-only"]);
+    assert.ifError(result.error);
+    return JSON.parse(result.stdout).reason;
+  };
+  assert.equal(verdictFor("echo ok"), "pass");
+  assert.equal(verdictFor("if then"), "shell-syntax-invalid");
 });
 
 test("one run names every problem in a batch", () => {

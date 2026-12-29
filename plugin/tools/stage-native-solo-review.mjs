@@ -107,7 +107,7 @@ function projectPath(target, file) {
 
 function runGit(target, ...args) {
   return spawnSync('git', ['-C', target, '--no-optional-locks', '-c', 'core.fsmonitor=false', ...args],
-    { env: { ...gitEnv(), LC_ALL: 'C' }, encoding: 'utf8', input: '', maxBuffer: Infinity });
+    { env: { ...gitEnv(), LC_ALL: 'C' }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: Infinity });
 }
 
 function gitOutput(result) {

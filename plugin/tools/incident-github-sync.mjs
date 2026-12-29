@@ -120,8 +120,8 @@ function ghBin() {
   return process.env.AIVV_GH_BIN || "gh";
 }
 
-function runGh(args, input = "") {
-  const result = spawnSync(ghBin(), args, { input, encoding: "utf8" });
+function runGh(args) {
+  const result = spawnSync(ghBin(), args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   if (result.status !== 0) {
     return { ok: false, status: result.status, stderr: result.stderr, stdout: result.stdout };
   }

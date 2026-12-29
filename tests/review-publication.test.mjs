@@ -7,6 +7,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { makeCheckout } from './support/checkout-fixture.mjs';
+import { runWithoutShutdown, skipNoShutdown } from './support/no-shutdown.mjs';
 
 const helper = fileURLToPath(new URL('../plugin/tools/storage-paths.mjs', import.meta.url));
 const stager = fileURLToPath(new URL('../plugin/tools/stage-native-solo-review.mjs', import.meta.url));
@@ -854,6 +855,14 @@ test('a file of an unborn repository that changes during the review is named and
   const saved = JSON.parse(fs.readFileSync(f.source, 'utf8'));
   assert.match(saved.workspace_sha_start, /^[a-f0-9]{64}$/);
   assert.equal(saved.workspace_sha_start, saved.workspace_sha_end);
+});
+
+test('a review of a repository without a commit starts in a sandbox that refuses shutdown(2)', { skip: skipNoShutdown }, t => {
+  const f = fixture(t, { gitRepo: true });
+  const n = nativeSolo(f);
+  const started = runWithoutShutdown([stager, 'prepare', f.contextFile, n.write('intent.json', n.intent), n.prepared], { env: f.env });
+  assert.ifError(started.error);
+  assert.equal(f.ok(started).workspace_guard.kind, 'git');
 });
 
 test('native non-Git scope checks explicit files or records a visible degradation', async t => {

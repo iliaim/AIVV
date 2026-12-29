@@ -4,7 +4,7 @@
 // the web. So the prompt holds the review method, the lens and the material, and leaves out
 // what only a reviewer with tools could use.
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -243,7 +243,8 @@ function main() {
   const bytes = Buffer.byteLength(prompt, 'utf8');
   if (bytes > MAX_PROMPT_BYTES) fail('PROMPT_BUNDLE_TOO_LARGE: ' + bytes + ' bytes exceeds limit ' + MAX_PROMPT_BYTES);
 
-  const result = spawnSync(process.execPath, [
+  // Not spawnSync: in a sandbox that refuses shutdown(2), such as Codex's, it never ends the input.
+  const dispatch = spawn(process.execPath, [
     join(TOOLS_DIR, 'dispatch.mjs'),
     '--provider', args.provider,
     '--model', args.model,
@@ -255,9 +256,14 @@ function main() {
     '--evidence-classes', EVIDENCE_CLASSES,
     ...(args.renderPromptOnly ? ['--render-prompt-only'] : []),
     ...(args.providerEgressConsent ? ['--provider-egress-consent'] : []),
-  ], { input: prompt, stdio: ['pipe', 'inherit', 'inherit'] });
-  if (result.error || result.signal) fail('PROMPT_BUNDLE_DISPATCH_FAILED: ' + (result.error?.message ?? result.signal));
-  process.exitCode = result.status;
+  ], { stdio: ['pipe', 'inherit', 'inherit'] });
+  dispatch.on('error', (error) => fail('PROMPT_BUNDLE_DISPATCH_FAILED: ' + error.message));
+  dispatch.on('close', (status, signal) => {
+    if (signal) fail('PROMPT_BUNDLE_DISPATCH_FAILED: ' + signal);
+    process.exitCode = status;
+  });
+  dispatch.stdin.on('error', () => {}); // It ended before it read everything, and has said why.
+  dispatch.stdin.end(prompt);
 }
 
 main();
