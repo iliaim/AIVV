@@ -417,7 +417,7 @@ useEffect(() => {
 
 **Quick-fix hint**: Replace automatic context-changes (timed reload or redirect, auto-open modal) with a user-initiated trigger ("Reload" button, "Continue" link). When auto-behavior is essential, expose a user-controllable toggle to disable it.
 
-**See also**: **A11Y-014** (`accessibility/forms.md`, "Do not use `autofocus` on page load") — A11Y-014 enforces the no-auto-focus best practice (focus-change on page load is a context-change variant); COMP-WCAG-AAA-11 is the broader AAA SC covering all automatic context-changes (focus, navigation, refresh, layout) not just initial focus. **A11Y-028** (`accessibility/aria/fundamentals.md`, "`role='alert'` / `role='status'` / `aria-live` must be present before content changes") — A11Y-028 ensures dynamic-content updates ARE announced to AT; COMP-WCAG-AAA-11 ensures dynamic-content updates are USER-initiated in the first place (the two rules are complementary axes on the dynamic-content surface).
+**See also**: **IS-012** (`interaction-states/form-fields.md`, "Autofocus must be used sparingly") — focus that a page sets while it loads. **A11Y-028** (`accessibility/aria/fundamentals.md`, "`role='alert'` / `role='status'` / `aria-live` must be present before content changes") — A11Y-028 ensures dynamic-content updates ARE announced to AT; COMP-WCAG-AAA-11 ensures dynamic-content updates are USER-initiated in the first place (the two rules are complementary axes on the dynamic-content surface).
 
 ---
 
@@ -436,19 +436,29 @@ useEffect(() => {
 **Correct pattern**:
 ```tsx
 // Confirmed flow: review step before commit
-function CheckoutFlow() {
-  const [step, setStep] = useState<"cart"|"shipping"|"payment"|"review"|"confirmed">("cart");
-  const [order, setOrder] = useState({});
+function ReviewStep({ order, onEdit, onDone }) {
+  const [busy, setBusy] = useState(false);
 
-  if (step === "review") return (
+  async function placeOrder() {
+    setBusy(true); // a second click must not order twice (UX-003)
+    try {
+      await commitOrder(order);
+      onDone();
+    } catch (error) {
+      showError(error);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
     <ReviewOrder order={order}>
-      <button onClick={() => setStep("payment")}>Edit</button>
-      <button onClick={async () => { await commitOrder(order); setStep("confirmed"); }}>
-        Place order
+      <button type="button" onClick={onEdit}>Edit</button>
+      <button type="button" onClick={placeOrder} disabled={busy}>
+        {busy ? "Placing order…" : "Place order"}
       </button>
     </ReviewOrder>
   );
-  // … other steps
 }
 
 // Reversible flow: soft-delete with restore

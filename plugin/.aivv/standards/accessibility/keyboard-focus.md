@@ -66,14 +66,13 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-030..031, A11Y-036..03
 
 **Code patterns to flag**:
 - `position: sticky` / `position: fixed` headers/footers on a scroll container with no `scroll-padding-top` / `scroll-padding-bottom` on the scrollable ancestor
-- Skip-link target lands under a sticky header (`scroll-margin-top` missing on anchor targets)
+- Skip-link target lands under a sticky header (neither `scroll-padding-top` on the page nor `scroll-margin-top` on the target)
 - Cookie banners / chat widgets pinned with `position: fixed` and high `z-index` over an input that can receive focus on scroll-into-view
 - Non-modal disclosure panels rendered as overlays that don't shift focus away from underlying focusable content
 
 **Correct pattern**:
 ```css
 html { scroll-padding-top: 4rem; /* matches sticky header height */ }
-:target, :focus-visible { scroll-margin-top: 4rem; }
 ```
 
 **Quick-fix hint**: When introducing or modifying sticky/fixed positioned elements, add `scroll-padding-*` on the scroll container matching the sticky element's size.

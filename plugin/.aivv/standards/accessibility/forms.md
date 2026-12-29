@@ -75,7 +75,6 @@ Same rule as [A11Y-061](forms.md); use and cite that one.
 
 **Code patterns to flag**:
 - Visual `*` in label text, with no `required` attribute on the input and no note before the fields that explains the `*`
-- `aria-required="true"` applied to a native `<input required>` (redundant — flag as MINOR)
 - `required` on a non-form-control element
 
 **Correct pattern**:
@@ -115,23 +114,9 @@ Same rule as [A11Y-061](forms.md); use and cite that one.
 
 ---
 
-### A11Y-014: Do not use `autofocus` on page load
+### A11Y-014: Do not use `autofocus` on page load (see IS-012)
 
-**Severity**: MINOR
-**WCAG**: none (best practice)
-**Source**: https://www.a11yproject.com/checklist/
-
-**The rule**: `autofocus` on initial load disorients screen-reader and magnifier users by bypassing page context.
-
-**Code patterns to flag**:
-- `autofocus` attribute on any top-level form on a page's initial render
-- React `autoFocus` in components rendered at route entry
-
-**Correct pattern**: Remove `autofocus`; rely on user action. Inside a modal dialog, setting focus via JS to the first focusable element is acceptable and expected.
-
-**Quick-fix hint**: Delete the attribute; move focus programmatically only after an explicit user trigger (dialog open, step transition).
-
-**See also**: **COMP-WCAG-AAA-11** (`compliance/wcag-aaa.md`, "Context changes only on user request") — A11Y-014 enforces the no-auto-focus best practice (focus-change on page load is a context-change variant); COMP-WCAG-AAA-11 is the broader AAA SC (WCAG 3.2.5) covering all automatic context-changes (focus, navigation, refresh, layout) not just initial focus.
+Same rule as [IS-012](../interaction-states/form-fields.md); use and cite that one.
 
 ---
 
@@ -238,8 +223,7 @@ Same rule as [A11Y-061](forms.md); use and cite that one.
 **Correct pattern**:
 ```jsx
 <label>Email <input name="email" type="email" autoComplete="email" /></label>
-<label>First name <input name="firstName" autoComplete="given-name" /></label>
-<label>Last name <input name="lastName" autoComplete="family-name" /></label>
+<label>Full name <input name="name" autoComplete="name" /></label>
 <label>ZIP code <input name="zip" autoComplete="postal-code" inputMode="numeric" /></label>
 <label>Card number <input name="cc-number" autoComplete="cc-number" inputMode="numeric" /></label>
 ```

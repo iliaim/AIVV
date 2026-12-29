@@ -14,8 +14,7 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-020..023).
 - `<img>` with no `alt` attribute at all
 - `alt` containing the filename (e.g., `alt="hero_v2_final.png"`)
 - `alt="image"` / `alt="photo"` / `alt="icon"` (generic, non-informative)
-- Alt text repeating adjacent visible caption verbatim (redundant)
-- Decorative image with descriptive alt (should be `alt=""`)
+- `alt` that repeats the visible caption, or `alt` text on pure decoration such as a divider (should be `alt=""`) — MINOR: more to listen to, but nothing is lost
 
 **Correct pattern**:
 ```jsx

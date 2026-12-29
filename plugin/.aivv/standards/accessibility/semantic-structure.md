@@ -13,7 +13,6 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-004..008, A11Y-041, A1
 **Code patterns to flag**:
 - Page layouts built entirely from `<div>`s for header/nav/main/footer
 - More than one `<main>` that is not `hidden`
-- Redundant role on native landmark (e.g., `<nav role="navigation">`) — MINOR
 - Landmarks missing accessible names when the same type appears more than once (e.g., two `<nav>`s without `aria-label`)
 
 **Correct pattern**:

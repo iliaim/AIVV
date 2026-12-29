@@ -205,18 +205,6 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 ---
 
-### DP-PRICE-12: Coupon-code field as friction lever
+### DP-PRICE-12: Coupon-code field as friction lever (see UX-033)
 
-**Severity**: MINOR
-**Rationale**: Empty "Have a coupon code?" field at checkout sends some users away to search for codes, increasing abandonment. Either remove or collapse-by-default.
-**Source**: Baymard checkout-UX research — https://www.baymard.com/blog
-
-**The rule**: coupon-code fields are collapsed by default (link/disclosure) rather than empty input boxes that signal "you might be missing a discount."
-
-**Code patterns to flag**:
-- `<input placeholder="Coupon code" />` always visible
-- Empty coupon input as a checkout step
-
-**Correct pattern**: `<Link onClick={expand}>Have a coupon code?</Link>` collapsing to a field only when clicked.
-
-**Quick-fix hint**: checkout coupon component — verify collapsed-by-default.
+Same rule as [UX-033](../ui-ux/checkout-payment.md); use and cite that one.

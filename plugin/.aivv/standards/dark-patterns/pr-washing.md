@@ -38,37 +38,24 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 ---
 
-### DP-PR-03: Diversity / inclusion claims without practice
+### DP-PR-03: Diversity / inclusion claims without practice (see DP-PR-08)
 
-**Severity**: MINOR
-**Rationale**: "Inclusive" / "Diverse team" claims in product copy / about pages without backing data — pinkwashing / rainbowwashing variants.
-**Source**: FTC truth-in-advertising — https://www.ftc.gov/business-guidance/advertising-marketing
-
-**The rule**: diversity claims tied to measurable / verifiable data; not just decorative copy.
-
-**Code patterns to flag**:
-- About-page boilerplate "We celebrate diversity" without team-diversity data
-- Pride-month rainbow logo without sustained inclusion commitment
-
-**Correct pattern**: diversity claims backed by transparent reporting.
-
-**Quick-fix hint**: about / mission pages — review diversity claim specificity.
+Same rule as [DP-PR-08](pr-washing.md); use and cite that one.
 
 ---
 
 ### DP-PR-04: Fake "we listen to feedback" UX
 
 **Severity**: MINOR
-**Rationale**: Feedback widgets / "let us know what you think" surfaces that send to a black-hole inbox without any visible response or acknowledgment process.
-**Source**: NN/g — https://www.nngroup.com/articles/
+**Rationale**: People take the time to write, and nobody gets the text.
+**Source**: NN/g on asking for feedback: explain briefly how it will be used — https://www.nngroup.com/articles/user-feedback/
 
-**The rule**: feedback channels include realistic SLAs / response acknowledgments; "we value your input" copy ties to actual process.
+**The rule**: a feedback form says how the feedback is used and promises only what happens with it.
 
 **Code patterns to flag**:
-- Feedback form posting to `/dev/null` (closed Slack channel, unmonitored inbox)
-- "We read every message" copy with no triage system
+- Feedback form that drops the text, or sends it to a closed channel or inbox
 
-**Correct pattern**: feedback flow with documented response SLA + auto-acknowledgment.
+**Correct pattern**: "We use your answers to improve this page. We cannot reply to each one."
 
 **Quick-fix hint**: feedback form — trace backend destination.
 
@@ -128,18 +115,17 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 ---
 
-### DP-PR-08: Press / award badges with no link to source
+### DP-PR-08: Award or certificate badges that do not say who gave them
 
 **Severity**: MINOR
-**Rationale**: "Featured in Forbes / TechCrunch / NYT" logos that don't link to actual coverage; "Best of 2024" badges with no awarding-body link.
-**Source**: NN/g — https://www.nngroup.com/articles/
+**Rationale**: Nobody can check "Best of 2024" or "Certified fair employer" without a name behind it.
+**Source**: NN/g on trust: links to outside sources show that you are transparent — https://www.nngroup.com/articles/trustworthy-design/
 
-**The rule**: press / award badges link to the original publication or awarding-body source.
+**The rule**: a badge says who gave the award or certificate, and links to them if possible. A press logo without a link, a Pride logo or "We celebrate diversity" is not a finding by itself.
 
 **Code patterns to flag**:
-- Logo strip "As seen in" without `<a href>` per logo
-- Award badge with no awarding-body link
+- "Best of 2024" or "Certified fair employer" badge with neither a name nor a link
 
-**Correct pattern**: every badge is a link to the source.
+**Correct pattern**: a badge "Best of 2024, Example Magazine" that links to the list of winners.
 
-**Quick-fix hint**: logo / award strips — verify each image is linked.
+**Quick-fix hint**: badge strips — look for the name of who gave each one.
