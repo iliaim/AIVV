@@ -172,7 +172,8 @@ function reviewFindings(context, request, contextFile) {
     const print = finding.fingerprint ?? reviewFindingFingerprint(finding, context.target);
     const entry = accepted.entries.find((candidate) => candidate.matching_fingerprints.includes(print));
     if (entry) return `accepted on ${day(entry.decided_at)}: ${entry.reason}`;
-    return text(finding.file) && !existsSync(path.resolve(context.target, finding.file)) ? `${finding.file} does not exist any more` : undefined;
+    // Without a line the finding can say that the file is missing. With one, the file was there.
+    return text(finding.file) && finding.line && !existsSync(path.resolve(context.target, finding.file)) ? `${finding.file} does not exist any more` : undefined;
   };
   // Naming a finding is a decision to fix it, whatever was decided earlier.
   const named = request.finding_ids;

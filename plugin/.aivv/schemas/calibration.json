@@ -114,7 +114,7 @@
     "predecessor_review_id": {
       "type": ["string", "null"],
       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}-[0-9]{2}-[0-9]{2}-[0-9a-f]{4}$",
-      "description": "ID of the predecessor review session that introduced the regression. Format matches the review-log `id` field pattern. Required on `fix_introduced_bug` records (non-null); null on records emitted from within-invocation Case A regressions when no prior /aivv review preceded the fix-cycle."
+      "description": "ID of the review behind the fix that broke something. Required on `fix_introduced_bug` records; null if that fix did not come from a review."
     },
     "fix_outcome": {
       "type": "string",

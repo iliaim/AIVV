@@ -37,6 +37,9 @@ Without `aivv:` in front, Claude Code does not find them. They do not see the co
 Claude Code does give them the `CLAUDE.md` files of the project and of the user, and the state
 of the Git repository when they start. To go from `/aivv` to `/aivv-fix`, use the `Skill` tool.
 
+To ask an agent again, send it a message with `SendMessage` and the ID that came with its answer.
+An answer marked as partial means that the agent used up its turns: ask it to finish.
+
 ## Progress
 
 Use the progress tool that the session has. `TaskCreate` and `TaskUpdate` change one item at a

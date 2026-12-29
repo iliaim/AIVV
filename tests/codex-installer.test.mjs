@@ -104,7 +104,6 @@ function verifyInstalledRuntime(codexRoot) {
       env: {
         ...process.env,
         AIVV_ROOT: '',
-        AIVV_RUNTIME_ROOT_HELPER: '',
         CLAUDE_PLUGIN_ROOT: '',
         PLUGIN_ROOT: '',
         CODEX_HOME: codexRoot,

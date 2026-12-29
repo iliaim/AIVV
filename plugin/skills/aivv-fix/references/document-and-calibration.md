@@ -14,7 +14,7 @@ If the findings came from a task file, first write the results into it, as
 [finding-collection.md](finding-collection.md#a-task-file) says. If the run was started for an incident, a problem or an
 issue, update its record as [lifecycle-route.md](lifecycle-route.md#lifecycle-write-back-rules) says.
 
-## Predecessor backfill on fix-log → review-log
+## Link the Review to This Run
 
 If `source` in the log is `review_id`, write the ID of this run into the review:
 

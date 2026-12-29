@@ -15,11 +15,10 @@ no agent. This run starts because the user gave you the command.
    The tool checks the request, its age, its target, its review and its findings. If it
    fails, show its message and stop. Do not fall back to findings from the conversation,
    and do not edit or delete a request or a claim. The user can queue the findings again.
-2. **Use what it prints**: `review_id`, `finding_ids` and `decisions` (one item per
-   finding, with the user's `notes` or `null`). Set `FixSession.source = "review_id"`,
-   `source_review_id = review_id` and `action_request_id = request_id`. Load that review
-   as for `--review-id`, and take exactly these findings in this order. If one cannot be
-   taken, stop and say why. Never take other findings instead.
+2. **Use what it prints**: write its `review_id`, its `finding_ids` and its `request_id`, as
+   `action_request_id`, into `request.json`. Take exactly these findings. If one cannot be
+   taken, stop and say why. Never take other findings instead. `decisions` holds the user's
+   `notes` on each finding, or `null`: a note goes into `known` at Step 3.
 3. **Say** `<N> findings from Action Inbox request <uuid>`. Then follow the usual steps
    with all their checks. The user has chosen findings, not approved a change.
    `--dry-run` ends where it always ends; say that the request is still unused.

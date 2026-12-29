@@ -59,8 +59,6 @@ these. Write down which ones apply in `confidence_reasons`.
   `middleware/`, `schemas?/`, `migrations?/`, `interfaces?/`, `public-api/`).
 - `files_to_modify` names more than two files.
 - It adds a check script, a CI or build gate or a hook. The reproduction test is none of these.
-- The finding rests on a law, or on a WCAG criterion of Level A or AA
-  ([L1](polish-and-l1-source-policy.md) has the exact definition).
 - The problem came back after an earlier fix.
 - The design is the cause (section 6).
 
@@ -75,11 +73,11 @@ Ask the user before going on, also with `auto`, if one of these is true:
 
 - `fix_confidence` is not `high`.
 - A mistake would do much harm: the fix touches security or sign-in, stored data or its schema, a
-  migration, CI or the build, a public API or another shared interface, or more than three files;
-  it adds a check script, a gate or a hook; or the finding is L1, unless `project_context` in the
+  migration, CI or the build, or a public API.
+- The finding rests on a law or on a WCAG criterion of Level A or AA
+  ([L1](polish-and-l1-source-policy.md) has the exact definition), unless `project_context` in the
   settings shows that the law does not apply here.
 - There are several real solutions, or the fix works against the fix of another finding.
-- The design is the cause.
 - A new document file is needed.
 - An improvement is `invasive` or has no `effort`. Advise to leave it for later.
 

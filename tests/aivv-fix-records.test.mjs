@@ -182,6 +182,14 @@ test('a review after a fix brings what the earlier review found in the same file
   assert.equal(log().fix_plans[0].known, undefined);
 });
 
+test('a finding about a file that is missing is not taken for an outdated one', (t) => {
+  const { target, save, start, answer, log } = fixture(t);
+  const missing = finding('F001', 'LICENSE', 'The project has no license file.', { line: undefined });
+  save(`review-${reviewId}.json`, review(target, [missing]));
+  assert.deepEqual(answer(start({ review_id: reviewId })).left_out, []);
+  assert.deepEqual(log().authorized_scope.finding_ids, ['F001']);
+});
+
 test('nothing left to fix is an answer, not a run', (t) => {
   const { target, save, start, answer, files } = fixture(t);
   save(`review-${reviewId}.json`, review(target, []));

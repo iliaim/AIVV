@@ -98,9 +98,7 @@ printf 'AIVV_ROOT=%q; D=%q; P=%q\n' "$AIVV_ROOT" "$D" "$P"
   valid, say so in one line and use the next one. Each step names the settings it uses. If there
   is no `--target` and a file has `default_target`, run the block again with that folder as `P`.
 - Some pages write `$storage_context_file` for `$D/context.json`, `<target>` for `P`, and
-  `<state_dir>`, `<calibration_dir>` or `<reports_dir>` for a folder that this file names. Where
-  one speaks of `FixSession`, it means the file `request.json` below (`source_review_id` is
-  `review_id` there).
+  `<state_dir>`, `<calibration_dir>` or `<reports_dir>` for a folder that this file names.
 
 Then write `request.json` in the folder `D`:
 

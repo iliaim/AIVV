@@ -47,13 +47,10 @@ user can run `/aivv`, name a task with open problems, or describe the problem.
 
 | `severity` | When |
 |---|---|
-| `CRITICAL` | Money, sign-in or secrets, stored data, or the main use of the program is affected. |
-| `MAJOR` | Something does not do what it should, or you cannot tell how bad it is. |
-| `MINOR` | It does little harm, or only in rare cases. |
+| `CRITICAL` | Severe harm that can really happen: data or money is lost, somebody can get in who should not, or the main use of the program fails. |
+| `MAJOR` | Something that matters does not do what it should, or you cannot tell how bad it is. |
+| `MINOR` | A real problem with a small effect. |
 | `POLISH` | Nothing is wrong, but a change is worth it today. Say what for. |
-
-With the setting `severity_model: "impact_likelihood"`, such an area alone does not make a finding `CRITICAL`: the
-harm must also be likely. Ask if you cannot tell.
 
 ## De-duplication
 
