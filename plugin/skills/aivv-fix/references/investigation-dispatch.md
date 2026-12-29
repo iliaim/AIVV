@@ -30,8 +30,8 @@ most three at the same time.
 - Claude Code: `Agent` with `subagent_type: "aivv:investigator"`.
 - Codex: `spawn_agent` with the agent `aivv-investigator`, then `wait_agent`. Before the first
   one, read [codex-dispatch-preflight.md](codex-dispatch-preflight.md).
-- Antigravity: `invoke_subagent` with `TypeName: "research"`. End your turn without polling. The
-  answer is the one `send_message` from that conversation.
+- Antigravity: `invoke_subagent` with `TypeName: "research"`. End your turn without polling: the
+  answer arrives as a message.
 - Another host: any new agent that can read files and cannot see this conversation.
 - No such agent: investigate yourself, as the printed text says, and look hardest for what
   speaks against your first idea. Add `investigator_cold_dispatch_unavailable` to
