@@ -4,7 +4,7 @@
  * It queues typed remediation requests; it never runs remediation itself.
  */
 import { createServer } from "node:http";
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -17,6 +17,8 @@ const MAX_BODY_BYTES = 1024 * 1024;
 // How long the page stays up, and how long a request can be used after it was queued.
 const LIFETIME_MS = 60 * 60 * 1000;
 const QUEUE_PATH = "/v1/remediation-requests";
+const MAX_FINDINGS = 50;
+const MAX_NOTE_LENGTH = 2000;
 const REQUEST_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 function fail(code, message, exitCode = 64) {
@@ -121,7 +123,7 @@ function readBody(request) {
     request.on("end", () => {
       try {
         // Read to the end even when it is too large: the page gets no answer from a closed connection.
-        if (size > MAX_BODY_BYTES) fail("ACTION_INBOX_BODY_TOO_LARGE", `a request can have at most ${MAX_BODY_BYTES} bytes`, 413);
+        if (size > MAX_BODY_BYTES) fail("ACTION_INBOX_BODY_TOO_LARGE", `The notes are too long. One note can have ${MAX_NOTE_LENGTH} characters.`, 413);
         resolve(JSON.parse(Buffer.concat(chunks).toString("utf8")));
       } catch (error) {
         reject(error.exitCode ? error : new Error("ACTION_INBOX_INVALID_JSON: request body must be JSON"));
@@ -133,24 +135,27 @@ function readBody(request) {
 
 function validateSubmission(body, review, expectedReviewId) {
   if (!body || typeof body !== "object" || Array.isArray(body)) fail("ACTION_INBOX_INVALID_REQUEST", "request must be an object", 422);
-  const allowed = new Set(["kind", "request_id", "review_id", "finding_ids", "decisions"]);
+  const allowed = new Set(["kind", "review_id", "finding_ids", "decisions"]);
   if (Object.keys(body).some((key) => !allowed.has(key))) fail("ACTION_INBOX_INVALID_REQUEST", "unsupported request field", 422);
   if (body.kind !== "aivv.remediation-request.v1") fail("ACTION_INBOX_INVALID_REQUEST", "unsupported request kind", 422);
-  if (typeof body.request_id !== "string" || !REQUEST_ID.test(body.request_id)) fail("ACTION_INBOX_INVALID_REQUEST", "request_id must be a UUID", 422);
   if (body.review_id !== expectedReviewId) fail("ACTION_INBOX_REVIEW_MISMATCH", "request review_id does not match the served review", 422);
-  if (!Array.isArray(body.finding_ids) || body.finding_ids.length < 1 || body.finding_ids.length > 50 || new Set(body.finding_ids).size !== body.finding_ids.length || body.finding_ids.some((id) => typeof id !== "string" || !id || id.length > 160)) {
-    fail("ACTION_INBOX_INVALID_FINDINGS", "finding_ids must be a non-empty unique bounded string array", 422);
-  }
+  const ids = body.finding_ids;
+  if (!Array.isArray(ids) || ids.length < 1 || ids.length > MAX_FINDINGS) fail("ACTION_INBOX_INVALID_FINDINGS", `Select 1 to ${MAX_FINDINGS} findings.`, 422);
+  if (new Set(ids).size !== ids.length || ids.some((id) => typeof id !== "string" || id.length > 160)) fail("ACTION_INBOX_INVALID_FINDINGS", "finding_ids must be different short texts", 422);
   const known = reviewFindingIds(review);
-  if (body.finding_ids.some((id) => !known.has(id))) fail("ACTION_INBOX_FINDING_NOT_IN_REVIEW", "every selected finding must belong to the served review", 422);
-  if (!Array.isArray(body.decisions) || body.decisions.length !== body.finding_ids.length) fail("ACTION_INBOX_INVALID_DECISIONS", "decisions must contain exactly one item per selected finding", 422);
-  const decisionIds = new Set();
-  for (const decision of body.decisions) {
-    if (!decision || typeof decision !== "object" || Array.isArray(decision) || Object.keys(decision).some((key) => key !== "finding_id" && key !== "notes") || typeof decision.finding_id !== "string" || !body.finding_ids.includes(decision.finding_id) || decisionIds.has(decision.finding_id) || !(decision.notes === null || (typeof decision.notes === "string" && decision.notes.length <= 2000))) {
-      fail("ACTION_INBOX_INVALID_DECISIONS", "decisions must match selected finding IDs with bounded notes", 422);
-    }
-    decisionIds.add(decision.finding_id);
+  if (ids.some((id) => !known.has(id))) fail("ACTION_INBOX_FINDING_NOT_IN_REVIEW", "every selected finding must belong to the served review", 422);
+  const decisions = body.decisions;
+  if (!Array.isArray(decisions) || decisions.length !== ids.length || new Set(decisions.map((decision) => decision?.finding_id)).size !== ids.length
+    || decisions.some((decision) => !ids.includes(decision?.finding_id) || Object.keys(decision).some((key) => key !== "finding_id" && key !== "notes") || !(decision.notes === null || typeof decision.notes === "string"))) {
+    fail("ACTION_INBOX_INVALID_DECISIONS", "decisions must have one item with finding_id and notes for each selected finding", 422);
   }
+  const long = decisions.find(({ notes }) => notes?.length > MAX_NOTE_LENGTH);
+  if (long) fail("ACTION_INBOX_INVALID_DECISIONS", `The note on ${long.finding_id} is too long. It can have ${MAX_NOTE_LENGTH} characters.`, 422);
+}
+
+// The command that the user gives to the agent, quoted for a POSIX shell.
+function fixCommand({ request_id, target_project }) {
+  return `/aivv-fix --action-request=${request_id} --target='${target_project.replaceAll("'", `'"'"'`)}'`;
 }
 
 // A request that waits for /aivv-fix, still fits the project and covers one of the same findings.
@@ -161,7 +166,7 @@ function waitingRequest(inboxDir, record) {
       const other = JSON.parse(fs.readFileSync(path.join(inboxDir, name), "utf8"));
       if (other.review_id === record.review_id && other.source_revision === record.source_revision
         && other.workspace_state_sha256 === record.workspace_state_sha256 && Date.parse(other.expires_at) > Date.now()
-        && other.finding_ids.some((id) => record.finding_ids.includes(id))) return other.request_id;
+        && other.finding_ids.some((id) => record.finding_ids.includes(id))) return other;
     } catch {
       // An unreadable request cannot be claimed either, so nothing waits here.
     }
@@ -219,7 +224,7 @@ async function startServer(args) {
       const record = {
         schema_version: 1,
         kind: "aivv.remediation-request.v1",
-        request_id: body.request_id,
+        request_id: randomUUID(),
         review_id: reviewId,
         requested_at: new Date(now).toISOString(),
         expires_at: new Date(now + LIFETIME_MS).toISOString(),
@@ -231,32 +236,25 @@ async function startServer(args) {
         decisions: body.decisions,
         status: "queued"
       };
-      let waiting;
-      try {
-        await withStorageLock(storage, () => {
-          const currentContext = targetContext(readJson(args.review_file, "ACTION_INBOX_REVIEW_INVALID"));
-          if (currentContext.targetProject !== context.targetProject || currentContext.targetRepository !== context.targetRepository || currentContext.sourceRevision !== context.sourceRevision || currentContext.workspaceStateSha256 !== context.workspaceStateSha256) fail("ACTION_INBOX_STALE", "target changed since the report was opened; reopen the Inbox", 409);
-          if (JSON.stringify(readJson(args.review_file, "ACTION_INBOX_REVIEW_INVALID")) !== JSON.stringify(review)) fail("ACTION_INBOX_REVIEW_CHANGED", "review changed since report rendering; reopen the Inbox", 409);
-          waiting = waitingRequest(inboxDir, record);
-          if (waiting) return;
-          validateContainedPath(path.join(inboxDir, `${record.request_id}.json`), storage.state_dir);
-          fs.writeFileSync(path.join(inboxDir, `${record.request_id}.json`), `${JSON.stringify(record, null, 2)}\n`, { encoding: "utf8", flag: "wx", mode: 0o600 });
-        });
-      } catch (error) {
-        if (error?.code === "EEXIST") {
-          sendError(response, 409, "ACTION_INBOX_DUPLICATE_REQUEST", "request ID was already queued");
-          return;
+      await withStorageLock(storage, () => {
+        const current = targetContext(readJson(args.review_file, "ACTION_INBOX_REVIEW_INVALID"));
+        const again = `Run /aivv-view ${reviewId} --inbox again.`;
+        if (Object.keys(context).some((key) => current[key] !== context[key])) fail("ACTION_INBOX_STALE", `The project changed after this page was made. ${again}`, 409);
+        if (JSON.stringify(readJson(args.review_file, "ACTION_INBOX_REVIEW_INVALID")) !== JSON.stringify(review)) fail("ACTION_INBOX_REVIEW_CHANGED", `The review changed after this page was made. ${again}`, 409);
+        const waiting = waitingRequest(inboxDir, record);
+        if (waiting) {
+          const ids = record.finding_ids.filter((id) => waiting.finding_ids.includes(id));
+          fail("ACTION_INBOX_DUPLICATE_SCOPE", `${ids.join(", ")} already ${ids.length === 1 ? "waits" : "wait"} for your agent. Give it this command: ${fixCommand(waiting)}`, 409);
         }
-        throw error;
-      }
-      if (waiting) {
-        sendError(response, 409, "ACTION_INBOX_DUPLICATE_SCOPE", `one or more selected findings are already queued as ${waiting}`);
-        return;
-      }
-      sendJson(response, 201, { status: "queued", request_id: record.request_id, target_project: record.target_project, finding_ids: record.finding_ids, expires_at: record.expires_at });
+        const file = path.join(inboxDir, `${record.request_id}.json`);
+        validateContainedPath(file, storage.state_dir);
+        fs.writeFileSync(file, `${JSON.stringify(record, null, 2)}\n`, { encoding: "utf8", flag: "wx", mode: 0o600 });
+      });
+      sendJson(response, 201, { status: "queued", request_id: record.request_id, expires_at: record.expires_at, command: fixCommand(record) });
     } catch (error) {
       const status = [409, 413, 422].includes(error?.exitCode) ? error.exitCode : (["STORAGE_BUSY", "STORAGE_IMPORT_PENDING"].includes(error?.code) ? 409 : 400);
-      sendError(response, status, String(error?.message ?? "ACTION_INBOX_REQUEST_FAILED").split(":")[0], String(error?.message ?? "request rejected"));
+      const [, code = "ACTION_INBOX_REQUEST_FAILED", message] = /^(?:([A-Z_]+): )?(.*)$/s.exec(String(error?.message ?? "The request was not accepted."));
+      sendError(response, status, code, message);
     }
   });
   server.listen(0, "127.0.0.1", () => {

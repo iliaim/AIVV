@@ -4,8 +4,6 @@
   var search = document.getElementById('search');
   var cards = document.querySelectorAll('.card');
   var liveRegion = document.getElementById('a11y-live');
-  var queuedFindingIds = {};
-  var queuePending = false;
 
   function applyFilters() {
     var q = (search ? search.value : '').toLowerCase();
@@ -90,123 +88,6 @@
     };
   }
 
-  function actionConfig() {
-    var main = document.querySelector('main');
-    if (!main) return null;
-    var endpoint = main.getAttribute('data-action-endpoint') || '';
-    var token = main.getAttribute('data-action-token') || '';
-    return endpoint && token ? { endpoint: endpoint, token: token } : null;
-  }
-
-  function selectedFixDecisions() {
-    var selected = [];
-    cards.forEach(function (card) {
-      var decision = selectedDecision(card);
-      if (decision && decision.finding_id && decision.decision === 'fix' && !queuedFindingIds[decision.finding_id]) selected.push(decision);
-    });
-    return selected;
-  }
-
-  function requestId() {
-    if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
-    var bytes = new Uint8Array(16);
-    if (window.crypto && typeof window.crypto.getRandomValues === 'function') window.crypto.getRandomValues(bytes);
-    else for (var i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
-    bytes[6] = (bytes[6] & 15) | 64;
-    bytes[8] = (bytes[8] & 63) | 128;
-    var hex = Array.prototype.map.call(bytes, function (value) { return ('0' + value.toString(16)).slice(-2); }).join('');
-    return hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-' + hex.slice(12, 16) + '-' + hex.slice(16, 20) + '-' + hex.slice(20);
-  }
-
-  function quotedArgument(value) {
-    // The handoff is deliberately copy/pasteable in a POSIX shell. Double
-    // quotes still permit `$`, backticks, and command substitution; use the
-    // canonical single-quote splice for literal shell arguments instead.
-    return "'" + String(value).replace(/'/g, "'\"'\"'") + "'";
-  }
-
-  function renderBatchAction() {
-    var config = actionConfig();
-    var bar = document.getElementById('batch-action-bar');
-    var count = document.getElementById('batch-selection-count');
-    var button = document.getElementById('queue-remediation');
-    if (!config || !bar || !count || !button) return;
-    var selected = selectedFixDecisions();
-    bar.hidden = false;
-    count.textContent = selected.length + ' finding' + (selected.length === 1 ? '' : 's') + ' selected';
-    button.disabled = queuePending || selected.length === 0;
-  }
-
-  function queueRemediation(decisions) {
-    var config = actionConfig();
-    if (!config || !decisions.length || queuePending) return;
-    var ids = decisions.map(function (decision) { return decision.finding_id; });
-    if (!window.confirm('Queue remediation for ' + ids.join(', ') + '? The agent will re-check every selected finding before making any edit.')) return;
-    var copyButton = document.getElementById('copy-decisions');
-    var button = document.getElementById('queue-remediation');
-    queuePending = true;
-    if (button) {
-      button.disabled = true;
-      button.textContent = 'Queueing…';
-      button.setAttribute('aria-busy', 'true');
-    }
-    document.querySelectorAll('.fix-only-btn').forEach(function (quickButton) { quickButton.disabled = true; });
-    document.querySelectorAll('.decision-capture input, .decision-capture textarea').forEach(function (control) { control.disabled = true; });
-    report('Queueing remediation batch…');
-    var payload = {
-      kind: 'aivv.remediation-request.v1',
-      request_id: requestId(),
-      review_id: copyButton ? copyButton.getAttribute('data-review-id') : '',
-      finding_ids: ids,
-      decisions: decisions.map(function (decision) { return { finding_id: decision.finding_id, notes: decision.notes || null }; })
-    };
-    fetch(config.endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-AIVV-Action-Token': config.token },
-      body: JSON.stringify(payload),
-      credentials: 'same-origin'
-    }).then(function (response) {
-      return response.json().then(function (body) { return { response: response, body: body }; });
-    }).then(function (result) {
-      if (!result.response.ok) throw new Error((result.body.error && result.body.error.message) || 'The remediation request was rejected.');
-      ids.forEach(function (id) {
-        queuedFindingIds[id] = true;
-        cards.forEach(function (card) {
-          if (card.getAttribute('data-finding-id') !== id) return;
-          var quickButton = card.querySelector('.fix-only-btn');
-          if (quickButton) quickButton.disabled = true;
-        });
-      });
-      if (button) {
-        button.disabled = true;
-        button.textContent = 'Batch queued';
-        button.removeAttribute('aria-busy');
-      }
-      document.querySelectorAll('.decision-capture input, .decision-capture textarea').forEach(function (control) { control.disabled = false; });
-      var handoff = '/aivv-fix --action-request=' + result.body.request_id + ' --target=' + quotedArgument(result.body.target_project);
-      var handoffWrap = document.getElementById('action-handoff');
-      var handoffCommand = document.getElementById('action-handoff-command');
-      if (handoffWrap && handoffCommand) {
-        handoffCommand.textContent = handoff;
-        handoffWrap.hidden = false;
-        document.getElementById('copy-action-handoff').focus();
-      }
-      report('Remediation batch queued for ' + ids.length + ' finding' + (ids.length === 1 ? '' : 's') + '.');
-      renderBatchAction();
-    }).catch(function (error) {
-      queuePending = false;
-      if (button) {
-        button.textContent = 'Review and remediate selected';
-        button.removeAttribute('aria-busy');
-      }
-      document.querySelectorAll('.fix-only-btn').forEach(function (quickButton) { quickButton.disabled = false; });
-      document.querySelectorAll('.decision-capture input, .decision-capture textarea').forEach(function (control) { control.disabled = false; });
-      renderBatchAction();
-      report('Could not queue remediation: ' + error.message.replace(/\.$/, '') + '. Copy the decisions JSON and hand it to /aivv-fix yourself, as described above.');
-      document.getElementById('copy-decisions').focus();
-    });
-  }
-
   function decisionsPayload() {
     var copyButton = document.getElementById('copy-decisions');
     var reviewId = copyButton ? copyButton.getAttribute('data-review-id') : '';
@@ -239,6 +120,11 @@
     document.getElementById('decision-count').textContent = payload.decisions.length + ' of ' + asked + ' finding' + (asked === 1 ? '' : 's');
   }
 
+  function renderDecisions() {
+    renderDecisionPreview();
+    if (queueButton) renderQueue();
+  }
+
   function copyText(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       return navigator.clipboard.writeText(text);
@@ -260,8 +146,8 @@
   }
 
   document.querySelectorAll('.decision-capture input, .decision-capture textarea').forEach(function (el) {
-    el.addEventListener('change', function () { renderDecisionPreview(); renderBatchAction(); });
-    el.addEventListener('input', function () { renderDecisionPreview(); renderBatchAction(); });
+    el.addEventListener('change', renderDecisions);
+    el.addEventListener('input', renderDecisions);
   });
   var copyDecisions = document.getElementById('copy-decisions');
   if (copyDecisions) {
@@ -273,37 +159,96 @@
         document.getElementById('decisions-preview').parentNode.open = true;
         report('Could not copy. Select the JSON below and copy it yourself.');
       });
-      renderDecisionPreview();
     });
   }
-  var copyActionHandoff = document.getElementById('copy-action-handoff');
-  if (copyActionHandoff) {
-    copyActionHandoff.addEventListener('click', function () {
-      var handoffCommand = document.getElementById('action-handoff-command');
-      if (!handoffCommand || !handoffCommand.textContent) return;
-      copyText(handoffCommand.textContent).then(function () {
-        report('Handoff copied.');
+
+  // The queue of the Action Inbox. Only the page that `/aivv-view --inbox` serves has the button.
+  var queueButton = document.getElementById('queue-findings');
+  var queued = {};
+  var sending = false;
+
+  function findingsToQueue() {
+    return decisionsPayload().decisions.filter(function (decision) {
+      return decision.decision === 'fix' && !queued[decision.finding_id];
+    });
+  }
+
+  // Nothing can be changed while findings are on their way, and a queued finding stays as it was sent.
+  function renderQueue() {
+    var n = findingsToQueue().length;
+    document.getElementById('queue-count').textContent = n + ' finding' + (n === 1 ? '' : 's') + ' to queue';
+    queueButton.disabled = sending || n === 0;
+    cards.forEach(function (card) {
+      var isQueued = queued[card.getAttribute('data-finding-id')];
+      card.querySelectorAll('.decision-capture input, .decision-capture textarea, .fix-only-btn').forEach(function (control) {
+        control.disabled = sending || Boolean(isQueued);
+      });
+      if (isQueued) card.querySelector('.decision-chip').textContent = 'Queued for your agent';
+    });
+  }
+
+  function showCommand(ids, reply) {
+    var entry = document.createElement('div');
+    var command = document.createElement('code');
+    var copy = document.createElement('button');
+    var until = new Date(reply.expires_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    entry.className = 'queued';
+    command.textContent = reply.command;
+    copy.type = 'button';
+    copy.className = 'clipboard-btn';
+    copy.textContent = 'Copy command';
+    copy.addEventListener('click', function () {
+      copyText(reply.command).then(function () {
+        report('Command copied.');
       }, function () {
-        report('Could not copy. Select the handoff above and copy it yourself.');
+        report('Could not copy. Select the command above and copy it yourself.');
       });
     });
+    entry.append('Queued ' + ids.join(', ') + '. Give your agent this command before ' + until + ':', command, copy);
+    document.getElementById('queued').append(entry);
+    copy.focus();
   }
-  var queueButton = document.getElementById('queue-remediation');
-  if (queueButton) queueButton.addEventListener('click', function () { queueRemediation(selectedFixDecisions()); });
+
+  function queue(decisions) {
+    var ids = decisions.map(function (decision) { return decision.finding_id; });
+    if (!window.confirm('Queue ' + ids.join(', ') + ' for your agent? It checks every finding again before it changes anything.')) return;
+    var main = document.getElementById('main');
+    sending = true;
+    renderQueue();
+    report('Queueing…');
+    fetch(main.getAttribute('data-action-endpoint'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-AIVV-Action-Token': main.getAttribute('data-action-token') },
+      body: JSON.stringify({
+        kind: 'aivv.remediation-request.v1',
+        review_id: copyDecisions.getAttribute('data-review-id'),
+        finding_ids: ids,
+        decisions: decisions.map(function (decision) { return { finding_id: decision.finding_id, notes: decision.notes }; })
+      })
+    }).then(function (response) {
+      return response.json();
+    }).catch(function () {
+      return { error: { message: 'The Inbox does not answer. It stops after an hour. Start it again, or copy your decisions below.' } };
+    }).then(function (reply) {
+      sending = false;
+      if (!reply.error) ids.forEach(function (id) { queued[id] = true; });
+      renderDecisions();
+      report(reply.error ? 'Not queued. ' + reply.error.message : 'Queued ' + ids.join(', ') + '.');
+      if (reply.error) copyDecisions.focus();
+      else showCommand(ids, reply);
+    });
+  }
+
+  if (queueButton) queueButton.addEventListener('click', function () { queue(findingsToQueue()); });
   document.querySelectorAll('.fix-only-btn').forEach(function (button) {
     button.addEventListener('click', function () {
       var card = button.closest('.card');
-      if (!card) return;
-      var fixOption = card.querySelector('.decision-capture input[value="fix"]');
-      if (fixOption) fixOption.checked = true;
-      var decision = selectedDecision(card);
-      if (decision) queueRemediation([decision]);
-      renderDecisionPreview();
-      renderBatchAction();
+      card.querySelector('.decision-capture input[value="fix"]').checked = true;
+      renderDecisions();
+      queue([selectedDecision(card)]);
     });
   });
-  renderDecisionPreview();
-  renderBatchAction();
+  renderDecisions();
 
   // Print every finding opened. CSS alone cannot open <details> in every browser.
   var closed = [];

@@ -70,12 +70,11 @@ def decision_form($inbox):
   | (.id | text) as $id
   | "<section class=\"decision-capture\" data-decision-for=\"\($id)\"><h4>Your decision</h4>",
     "<div class=\"decision-options\" role=\"radiogroup\" aria-label=\"Decision for \($id)\">",
-    (["fix", (if $inbox then "Include in fix batch" else "Fix" end)], ["defer", "Defer"], ["wont_fix", "Won't fix"], ["needs_info", "Needs info"]
+    (["fix", "Fix"], ["defer", "Defer"], ["wont_fix", "Won't fix"], ["needs_info", "Needs info"]
       | "<label class=\"decision-option\"><input type=\"radio\" name=\"decision-\($id)\" value=\"\(.[0])\"\(if .[0] == $saved.decision then " checked" else "" end)> <span>\(.[1])</span></label>"),
     "</div>",
     "<label class=\"decision-notes\">Notes <textarea rows=\"2\" data-decision-notes=\"\($id)\">\($saved.notes | text)</textarea></label>",
-    (if $inbox then "<button type=\"button\" class=\"fix-only-btn\" data-finding-id=\"\($id)\">Fix only this finding</button>"
-     else empty end),
+    (select($inbox) | "<button type=\"button\" class=\"fix-only-btn\">Queue only this finding</button>"),
     "<p><a href=\"#decisions-summary\">Hand over your decisions</a></p>",
     "</section>";
 
@@ -113,16 +112,12 @@ def handover($inbox):
   | select($open != [])
   | "<section id=\"decisions-summary\" class=\"panel handover\"><h2>Hand over your decisions</h2>",
     "<p><strong id=\"decision-count\">\([$open[] | select(.decision != null)] | length) of \(count($open | length; "finding"; "findings"))</strong> decided.</p>",
-    (if $inbox then
-      "<p>Select the findings to remediate, review their scope, then queue one batch for an eligible AIVV agent.</p>",
-      "<div id=\"batch-action-bar\" class=\"batch-action-bar\" hidden aria-live=\"polite\"><span id=\"batch-selection-count\">0 findings selected</span>",
-      "<button type=\"button\" class=\"primary-action-btn\" id=\"queue-remediation\" disabled>Review and remediate selected</button></div>",
-      "<div id=\"action-handoff\" class=\"action-handoff\" hidden aria-live=\"polite\"><strong>Batch queued.</strong> Copy this handoff into an eligible AIVV agent: <code id=\"action-handoff-command\"></code>",
-      "<button type=\"button\" class=\"clipboard-btn\" id=\"copy-action-handoff\">Copy handoff</button></div>",
-      "<p class=\"manual-handoff\">If the Inbox is unavailable, copy decisions JSON, provide it to <code>\($command)</code> for validation and external persistence.</p>"
-     else
-      "<p>Choose what to do on each finding. Then copy your decisions and paste them to your agent together with <code>\($command)</code>.</p>"
-     end),
+    (select($inbox)
+      | "<p>Choose Fix on the findings that your agent should fix, then queue them. You get a command to give to your agent. Until then, nothing changes.</p>",
+        "<div class=\"queue-bar\"><span id=\"queue-count\"></span>",
+        "<button type=\"button\" class=\"primary-action-btn\" id=\"queue-findings\" disabled>Queue the chosen findings</button></div>",
+        "<div id=\"queued\"></div>"),
+    "<p>\(if $inbox then "Or" else "Choose what to do on each finding. Then" end) copy your decisions and paste them to your agent together with <code>\($command)</code>.</p>",
     "<button type=\"button\" class=\"clipboard-btn\" id=\"copy-decisions\" data-review-id=\"\($id)\">Copy decisions JSON</button>",
     "<p id=\"decision-status\" role=\"status\"></p>",
     "<details><summary>Show the JSON</summary><pre id=\"decisions-preview\"></pre></details>",

@@ -6,11 +6,11 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { skipWithout } from './support/skip-without.mjs';
 
 const runtime = fileURLToPath(new URL('../plugin', import.meta.url));
 const viewer = path.join(runtime, 'skills/aivv-view/scripts/view.sh');
-const hasJq = spawnSync('bash', ['-c', 'command -v jq'], { stdio: 'ignore' }).status === 0;
-const skip = process.platform === 'win32' || !hasJq ? 'requires POSIX Bash and jq' : false;
+const skip = process.platform === 'win32' ? 'requires POSIX Bash' : skipWithout('bash', 'jq');
 
 // Presses the keys in $FZF_KEYS on the first row, and saves what a person then sees.
 const FZF = `#!/usr/bin/env node

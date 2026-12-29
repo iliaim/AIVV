@@ -7,11 +7,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { skipWithout } from './support/skip-without.mjs';
 
 const runtime = fileURLToPath(new URL('../plugin', import.meta.url));
 const viewer = path.join(runtime, 'skills/aivv-view/scripts/view.sh');
-const hasJq = spawnSync('bash', ['-c', 'command -v jq'], { stdio: 'ignore' }).status === 0;
-const skip = process.platform === 'win32' || !hasJq ? 'requires POSIX Bash and jq' : false;
+const skip = process.platform === 'win32' ? 'requires POSIX Bash' : skipWithout('bash', 'jq');
 
 const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'aivv-view-report-')));
 after(() => rmSync(root, { recursive: true, force: true }));
@@ -464,8 +464,8 @@ describe('saved reviews', { skip }, () => {
     const token = 'a'.repeat(64);
     const inbox = render('--action-endpoint', 'http://127.0.0.1:4100/v1/remediation-requests', '--action-token', token).stdout;
     assert.ok(inbox.includes(`data-action-token="${token}"`));
-    assert.ok(inbox.includes('id="queue-remediation"'));
-    assert.doesNotMatch(report(OPEN), /data-action-token=|id="queue-remediation"/);
+    assert.ok(inbox.includes('id="queue-findings"'));
+    assert.doesNotMatch(report(OPEN), /data-action-token=|id="queue-findings"/);
     assert.equal(render('--action-endpoint', 'https://example.com/v1/remediation-requests', '--action-token', token).status, 64);
   });
 

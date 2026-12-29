@@ -5,15 +5,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { skipWithout } from './support/skip-without.mjs';
 
 const runtime = fileURLToPath(new URL('../plugin', import.meta.url));
 const viewer = path.join(runtime, 'skills/aivv-view/scripts/view.sh');
-const findShellTools = spawnSync('bash', ['-c', 'command -v jq >/dev/null'], {
-  env: { PATH: process.env.PATH }, stdio: 'ignore',
-});
 
 test('viewer CLI binds an explicit review to its source store', {
-  skip: process.platform === 'win32' || findShellTools.status !== 0 ? 'requires POSIX Bash and jq' : false,
+  skip: process.platform === 'win32' ? 'requires POSIX Bash' : skipWithout('bash', 'jq'),
 }, async (t) => {
   const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'aivv-view-source-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));

@@ -87,14 +87,24 @@ The next report shows saved decisions as already chosen.
 - Pages that the viewer names itself go to a private folder of this project outside the
   repository. `-o` writes where the user says, and `--browser -o` also writes the report
   of each review to a `reviews/` folder next to the page.
-- An Inbox request from an older folder cannot be used. Import the review if that is
-  needed, then select its findings again.
 
-## Opt-in Action Inbox
+## Action Inbox
 
-`/aivv-view <review-id> --inbox` starts a short-lived `127.0.0.1` report server and prints its URL. It requires the review's canonical external target-instance state directory, so every request is claimable by the documented receiver. In that local report, users select any number of findings and choose **Review and remediate selected**. The final confirmation enters a visible pending state, then creates exactly one immutable request shard under the external `state/action-inbox/`; the report exposes a copyable exact handoff to an eligible agent. The request contains only the selected review findings and bounded notes. It cannot run a shell command, target another project, or wake an agent.
+`--inbox` serves the report of one review at a secret address on this computer. There the
+user chooses findings, queues them, and gets the command for an agent:
 
-The next eligible agent explicitly consumes the request with `/aivv-fix --action-request=<uuid> --target=<project>`. That route claims it once, rejects expiry/target/revision/workspace-snapshot drift, re-reads the review, and then follows ordinary triage, investigation, write-intent, and verification gates. A second request overlapping a queued finding from the same review revision is rejected across Inbox processes so two agents cannot remediate it concurrently. Static `--html` reports stay offline and clipboard-only.
+```text
+/aivv-fix --action-request=<uuid> --target='<project>'
+```
+
+- Queueing only saves a request. It changes nothing in the project and starts no agent.
+- The page stays up for an hour, and a request can be used for an hour.
+- `/aivv-fix` uses a request once. It refuses it if the project or the review has changed
+  since, and it checks every finding as in any other run.
+- A finding that waits in a request cannot be queued again. The page then shows the
+  command of that request.
+- The review must be in this project's own store.
+  [Import](../../.aivv/state-maintenance.md#explicit-history-import) an older one first.
 
 ## Reference
 

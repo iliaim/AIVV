@@ -2,7 +2,6 @@
 // request, and what a queued request is still worth later.
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
@@ -10,9 +9,10 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { skipWithout } from './support/skip-without.mjs';
 
 const plugin = fileURLToPath(new URL('../plugin/', import.meta.url));
-const windows = { skip: process.platform === 'win32' ? 'the page is built with Bash and jq' : false };
+const posix = { skip: process.platform === 'win32' ? 'the page is built with POSIX Bash' : skipWithout('bash', 'jq') };
 const findings = Array.from({ length: 50 }, (_, index) => ({
   ref: `F${String(index + 1).padStart(3, '0')}`, severity: 'MAJOR', summary: 'The total is wrong', file: 'a.txt',
 }));
@@ -21,7 +21,7 @@ const findings = Array.from({ length: 50 }, (_, index) => ({
 function project(t) {
   const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'aivv-inbox-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const target = path.join(root, 'project');
+  const target = path.join(root, "it's a project");
   mkdirSync(target);
   const change = (name, text) => writeFileSync(path.join(target, name), text);
   const git = (...args) => assert.equal(spawnSync('git', ['-C', target, '-c', 'user.name=t', '-c', 'user.email=t@example.test', ...args]).status, 0);
@@ -69,7 +69,7 @@ async function open({ t, env, state, review }) {
   const [, token] = /data-action-token="([^"]+)"/.exec(page.text);
   const queue = async (ids, { notes = null, headers = {}, ...fields } = {}) => {
     const reply = await send(url.port, 'POST', new URL(endpoint).pathname, { Origin: url.origin, 'X-AIVV-Action-Token': token, ...headers }, JSON.stringify({
-      kind: 'aivv.remediation-request.v1', request_id: randomUUID(), review_id: 'r1', finding_ids: ids,
+      kind: 'aivv.remediation-request.v1', review_id: 'r1', finding_ids: ids,
       decisions: ids.map((id) => ({ finding_id: id, notes })), ...fields,
     }));
     const body = JSON.parse(reply.text);
@@ -84,7 +84,7 @@ const canConnect = (host, port) => new Promise((resolve) => {
   socket.on('connect', () => done(true)).on('error', () => done(false)).on('timeout', () => done(false));
 });
 
-test('the page is shown only at its secret address, and only on this computer', windows, async (t) => {
+test('the page is shown only at its secret address, and only on this computer', posix, async (t) => {
   const { url, page } = await open(project(t));
   assert.equal(page.status, 200);
   assert.match(page.text, /The total is wrong/);
@@ -97,19 +97,27 @@ test('the page is shown only at its secret address, and only on this computer', 
   }
 });
 
-test('only the page can queue findings, only those of its review, and each only once', windows, async (t) => {
+test('only the page can queue findings, only those of its review, and each only once', posix, async (t) => {
   const { queue } = await open(project(t));
   assert.equal((await queue(['F001'], { headers: { 'X-AIVV-Action-Token': '0'.repeat(64) } })).status, 403);
   assert.equal((await queue(['F001'], { headers: { Origin: 'http://evil.example' } })).status, 403);
   assert.equal((await queue(['F999'])).code, 'ACTION_INBOX_FINDING_NOT_IN_REVIEW');
   assert.equal((await queue(['F001'], { review_id: 'r2' })).code, 'ACTION_INBOX_REVIEW_MISMATCH');
   assert.equal((await queue(['F001'], { command: 'rm x' })).code, 'ACTION_INBOX_INVALID_REQUEST');
-  assert.equal((await queue(['F001', 'F002'])).status, 201);
-  assert.equal((await queue(['F002', 'F003'])).code, 'ACTION_INBOX_DUPLICATE_SCOPE');
+  const first = await queue(['F001', 'F002']);
+  assert.equal(first.status, 201);
+  assert.equal((await queue(['F003', 'F002'])).error.message, `F002 already waits for your agent. Give it this command: ${first.command}`);
   assert.equal((await queue(['F003'])).status, 201);
 });
 
-test('a request lasts an hour from the moment it is queued', windows, async (t) => {
+test('the reply to the page has the whole command for the agent', posix, async (t) => {
+  const inbox = project(t);
+  const { command, request_id } = await (await open(inbox)).queue(['F001']);
+  const { stdout } = spawnSync('bash', ['-c', `printf '%s\n' ${command}`], { encoding: 'utf8' });
+  assert.equal(stdout, `/aivv-fix\n--action-request=${request_id}\n--target=${inbox.target}\n`);
+});
+
+test('a request lasts an hour from the moment it is queued', posix, async (t) => {
   const inbox = project(t);
   const { queue } = await open(inbox);
   const reply = await queue(['F001']);
@@ -118,7 +126,7 @@ test('a request lasts an hour from the moment it is queued', windows, async (t) 
   assert.equal(reply.expires_at, expires_at);
 });
 
-test('a request that was used, or that no longer fits the project, does not block a new one', windows, async (t) => {
+test('a request that was used, or that no longer fits the project, does not block a new one', posix, async (t) => {
   const inbox = project(t);
   const first = await open(inbox);
   const used = await first.queue(['F001']);
@@ -126,20 +134,23 @@ test('a request that was used, or that no longer fits the project, does not bloc
   assert.equal((await first.queue(['F001'])).status, 201, 'after it was used');
 
   inbox.change('a.txt', 'changed\n');
-  assert.equal((await first.queue(['F002'])).code, 'ACTION_INBOX_STALE', 'the open page still shows the old project');
+  assert.deepEqual((await first.queue(['F002'])).error, {
+    code: 'ACTION_INBOX_STALE', message: 'The project changed after this page was made. Run /aivv-view r1 --inbox again.',
+  });
   const second = await open(inbox);
   assert.equal((await second.queue(['F001'])).status, 201, 'after the project changed');
 });
 
-test('every finding with a long note fits into one request, and a larger one gets an answer', windows, async (t) => {
+test('every finding with a long note fits into one request, and a larger one gets an answer', posix, async (t) => {
   const { queue } = await open(project(t));
   const ids = findings.map(({ ref }) => ref);
-  assert.equal((await queue(ids, { notes: 'n'.repeat(2_000_000) })).code, 'ACTION_INBOX_BODY_TOO_LARGE');
-  assert.equal((await queue(ids, { notes: 'n'.repeat(2001) })).code, 'ACTION_INBOX_INVALID_DECISIONS');
+  assert.equal((await queue(ids, { notes: 'n'.repeat(2_000_000) })).error.message, 'The notes are too long. One note can have 2000 characters.');
+  assert.equal((await queue(ids, { notes: 'n'.repeat(2001) })).error.message, 'The note on F001 is too long. It can have 2000 characters.');
+  assert.equal((await queue([...ids, 'F051'])).error.message, 'Select 1 to 50 findings.');
   assert.equal((await queue(ids, { notes: '€'.repeat(2000) })).status, 201);
 });
 
-test('a request is good for one fix run on the unchanged project', windows, async (t) => {
+test('a request is good for one fix run on the unchanged project', posix, async (t) => {
   const inbox = project(t);
   const { queue } = await open(inbox);
   const { request_id: id } = await queue(['F001']);

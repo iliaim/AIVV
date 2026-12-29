@@ -152,13 +152,13 @@ summary { cursor: pointer; min-height: 32px; }
 .decision-option { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; cursor: pointer; }
 .decision-notes { display: grid; gap: 4px; margin: 10px 0; color: var(--muted); font-size: 13px; }
 .decision-notes textarea { width: 100%; resize: vertical; border: 1px solid var(--border); border-radius: 6px; padding: 8px; color: var(--text); background: var(--card-bg); font: inherit; }
-.batch-action-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 10px; border: 1px solid var(--minor); border-radius: 8px; }
+.queue-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 10px; border: 1px solid var(--minor); border-radius: 8px; }
 .primary-action-btn, .fix-only-btn, .clipboard-btn { min-height: 44px; border: 1px solid var(--border); border-radius: 6px; padding: 0 12px; color: var(--text); background: var(--card-bg); font: inherit; font-size: 14px; cursor: pointer; }
 .primary-action-btn, .fix-only-btn { border-color: var(--minor); color: var(--minor); font-weight: 700; }
 .primary-action-btn { color: var(--on-color); background: var(--minor); }
 .primary-action-btn:disabled, .fix-only-btn:disabled { cursor: not-allowed; opacity: .55; }
-.action-handoff { padding: 10px; border: 1px solid var(--minor); border-radius: 8px; background: var(--minor-tint); font-size: 14px; }
-.action-handoff code { margin-bottom: 8px; }
+.queued { margin-top: 10px; padding: 10px; border: 1px solid var(--minor); border-radius: 8px; background: var(--minor-tint); font-size: 14px; }
+.queued code { display: block; margin: 8px 0; }
 
 /* The list of every review */
 .review { padding: 14px 18px; }
