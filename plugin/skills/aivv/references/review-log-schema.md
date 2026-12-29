@@ -9,9 +9,8 @@ has both commands. Nobody writes a record by hand. The meaning of each field is 
 file name from its `id` and refuses an `id` that is already saved. If it fails, the review
 is not saved: say so, show the findings, and start no viewer and no fix.
 
-After saving, show `Review saved: <id>`. Add `/aivv-view <id> --summary` only when step 7
-of `native-solo.md` allows it and the
-[manual viewer command rules](viewer-hook.md#manual-viewer-command) also allow it.
+After saving, show `Review saved: <id>` and the command that opens the review, as step 7 of
+`native-solo.md` says.
 
 ## Add Something to the Record
 
