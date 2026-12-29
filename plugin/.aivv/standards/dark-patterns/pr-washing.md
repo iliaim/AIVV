@@ -8,7 +8,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 **Rationale**: Green claims without evidence mislead buyers. In the US, the FTC Green Guides apply. In the EU, generic green claims without recognised excellent environmental performance, and claims that a product is neutral because of offsets, are banned since 27 September 2026.
 **Source**: FTC Green Guides — https://www.ftc.gov/business-guidance/advertising-marketing/environmental-marketing; Directive (EU) 2024/825 — https://eur-lex.europa.eu/eli/dir/2024/825/oj
 
-**The rule**: environmental claims are specific, say what they cover and are backed by evidence. Defer-to DP-LEGAL-11 for the compliance variant.
+**The rule**: environmental claims are specific, say what they cover and are backed by evidence. Where the law covers it, use and cite DP-LEGAL-11.
 
 **Code patterns to flag**:
 - Generic badge ("Eco-friendly", "Green", "Sustainable") with no specific, substantiated claim

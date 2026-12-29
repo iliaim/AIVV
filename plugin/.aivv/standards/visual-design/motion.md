@@ -186,7 +186,7 @@ Same rule as [A11Y-033](../accessibility/color-motion.md); use and cite that one
 
 **Code patterns to flag**:
 - Spinner used for a content-list load (skeleton would be more informative)
-- Progress bar shown without `aria-valuenow` update (defer-to-A11Y for compliance)
+- Progress bar whose `aria-valuenow` does not change
 - Spinner that pulses / changes speed unpredictably
 
 **Correct pattern**: list page-load: skeleton; form submit: spinner inside button; file upload: progress bar.

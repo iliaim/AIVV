@@ -84,7 +84,7 @@ function SelectAllCheckbox({ allChecked, someChecked, onToggleAll }) {
 
 **Quick-fix hint**: Compute the state from the children and update it when they change. Native `<input>`: set the `indeterminate` DOM property and no ARIA. Custom checkbox: set `aria-checked` and handle Space.
 
-**See also**: **A11Y-054** (`accessibility/aria/apg-widgets.md`, "Radio Group — `<fieldset><legend>` or `role='radiogroup'` with name") — analogous group-control pattern; COMP-APG-02 covers the checkbox-group case (independent multi-select) where Radio Group is the mutually-exclusive case. **A11Y-029** (`accessibility/aria/fundamentals.md`, "Use `disabled` on native controls; `aria-disabled` only when needed") — when individual child checkboxes are conditionally disabled, use the native `disabled` attribute per A11Y-029; the parent's state must ignore disabled children or include them per the group's documented semantics.
+**See also**: A11Y-054 (`accessibility/aria/apg-widgets.md`): groups in which only one can be chosen. A11Y-029 (`accessibility/aria/fundamentals.md`): how to disable a checkbox. Decide whether the parent counts disabled boxes, and say so.
 
 ---
 
@@ -329,7 +329,7 @@ function DayOfWeekSpinner({ value, onChange, min = 0, max = 6 }) {
 
 **Quick-fix hint**: For simple date entry, native `<input type="date">` may be enough. Otherwise follow the APG example: text input + button trigger + modal dialog (A11Y-049) + `<table role="grid">` with the date-grid keys. Prefer mature libraries (react-aria, @mui/x-date-pickers) over hand-rolling.
 
-**See also**: **A11Y-049** (`accessibility/aria/apg-widgets.md`, "Dialog (Modal) — focus trap + initial focus + Esc + return focus") — the date-picker dialog composes the Dialog pattern; A11Y-049's focus-trap + initial-focus + Esc + return-focus requirements apply directly. **COMP-APG-05** (this file, "Grid — `role='grid'` + cell navigation keyboard model + `aria-rowindex` / `aria-colindex` for virtual grids") — the calendar inside the date-picker dialog IS a grid; UX-039's arrow-key cell navigation applies (date-picker extends with month-step / year-step via Page Up/Down + Shift+Page Up/Down).
+**See also**: A11Y-049 (`accessibility/aria/apg-widgets.md`): focus and Esc of the dialog. UX-039 (`ui-ux/tables-pagination.md`): arrow keys in the calendar; a date picker adds Page Up and Page Down for months, with Shift for years.
 
 ---
 
@@ -380,7 +380,7 @@ function PriceRangeSlider({ min, max, value, onChange }) {
 
 **Quick-fix hint**: For range sliders, render two separate focusable elements (one per thumb), each with `role="slider"` + per-thumb `aria-valuenow` + `aria-label` distinguishing them ("Minimum price" / "Maximum price"). When thumbs constrain each other, update `aria-valuemin` / `aria-valuemax` on the dependent thumb reactively. Keep DOM/tab order constant — when thumbs cross visually, the values invert but the DOM does not reorder.
 
-**See also**: **A11Y-055** (`accessibility/aria/apg-widgets.md`, "Slider — `role='slider'` + `aria-valuemin/max/now` + `aria-valuetext` where needed") — A11Y-055 covers the single-thumb baseline; COMP-APG-08 extends to the multi-thumb compositional case with mutual min/max constraints + constant-tab-order requirement. **COMP-APG-06** (this file, "Spinbutton — `role='spinbutton'` + `aria-valuemin/max/now` + arrow-key step") — Spinbutton is the discrete-step variant; multi-thumb sliders are continuous-range (typically with draggable thumbs). When two discrete-step values constrain each other, COMP-APG-06 + reactive valuemin/valuemax may compose instead of multi-thumb slider.
+**See also**: A11Y-055 (`accessibility/aria/apg-widgets.md`): one thumb. COMP-APG-06: numbers that go up and down in steps; two of them can limit each other in the same way.
 
 ---
 
@@ -427,7 +427,7 @@ function PriceRangeSlider({ min, max, value, onChange }) {
 
 **Quick-fix hint**: For hierarchical tabular data, use `role="treegrid"` (NOT plain `role="grid"` + ad-hoc nesting). Every parent row needs `aria-expanded`; every row needs `aria-level` + `aria-posinset` + `aria-setsize`. Wire Right Arrow to expand, then move into the cells, and Left Arrow to collapse. Prefer libraries with treegrid support (ag-grid, react-aria) over hand-rolled implementations.
 
-**See also**: **COMP-APG-05** (this file, "Grid — `role='grid'` + cell navigation keyboard model + `aria-rowindex` / `aria-colindex` for virtual grids") — Treegrid composes Grid + Tree semantics; UX-039's cell navigation applies, and COMP-APG-09 extends with expand/collapse via Right/Left Arrow + hierarchical `aria-level`. **A11Y-060** (`accessibility/aria/apg-widgets.md`, "Tree View — `role='tree'` + `role='treeitem'` + `aria-expanded` / `aria-level`") — Tree is the non-tabular hierarchical pattern (single column of items with expand/collapse); Treegrid extends Tree with multi-column tabular cells. When a hierarchy has no tabular columns, use Tree (A11Y-060); when it has tabular cells, use Treegrid (COMP-APG-09).
+**See also**: A11Y-060 (`accessibility/aria/apg-widgets.md`): a hierarchy without columns is a tree. UX-039 (`ui-ux/tables-pagination.md`): arrow keys between cells.
 
 ---
 
@@ -514,7 +514,7 @@ function PriceRangeSlider({ min, max, value, onChange }) {
 
 **Quick-fix hint**: For draggable pane separators, add `role="separator"` + `tabindex="0"` + `aria-orientation` + `aria-controls` pointing at the primary pane + `aria-valuemin/max/now` + arrow-key handlers + Enter-toggle for collapse/restore. Mature libraries like `react-resizable-panels` implement the pattern correctly.
 
-**See also**: **A11Y-018** (`accessibility/interactive-elements.md`, "Do not use positive `tabindex` values") — the splitter element gets `tabindex="0"` to enter the tab sequence; nested controls inside the resized panes follow DOM order without positive tabindex. **A11Y-029** (`accessibility/aria/fundamentals.md`, "Use `disabled` on native controls; `aria-disabled` only when needed") — when a pane is collapsed, the splitter remains focusable (so Enter can restore it); do NOT set `aria-disabled="true"` on the splitter in collapsed state, only update `aria-valuenow` to reflect the collapsed position.
+**See also**: A11Y-029 (`accessibility/aria/fundamentals.md`): when a pane is collapsed, the splitter stays usable, so set `aria-valuenow` and not `aria-disabled`.
 
 ---
 
@@ -657,7 +657,7 @@ function MultiSelectListbox({ options, selectedIds, onChange, label }) {
 
 **Quick-fix hint**: With virtual focus, keep DOM focus on the listbox, update `aria-activedescendant` to the focused option's id and draw the focus style yourself. Wire Up/Down and Space; add the Shift and Ctrl+A keys if you want them.
 
-**See also**: **A11Y-051** (`accessibility/aria/apg-widgets.md`, "Listbox — `role='listbox'` + `role='option'` + `aria-selected`") — A11Y-051 covers roles, `aria-selected` and a missing `aria-multiselectable`; COMP-APG-13 adds focus and keyboard in a multi-select listbox. **A11Y-018** (`accessibility/interactive-elements.md`, "Do not use positive `tabindex` values") — virtual-focus listbox keeps `tabIndex={0}` on the listbox container; options have NO tabindex (they are not in the DOM tab sequence at all — they are addressed only via aria-activedescendant). Positive tabindex on options breaks the virtual-focus pattern.
+**See also**: A11Y-051 (`accessibility/aria/apg-widgets.md`): roles, `aria-selected` and `aria-multiselectable`. The container has `tabIndex={0}`, the options have no `tabindex`.
 
 ---
 

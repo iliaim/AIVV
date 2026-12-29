@@ -90,7 +90,7 @@ For a missing focus trap, first focus, Esc or way back cite A11Y-049.
 
 **Quick-fix hint**: Prefer native `<dialog>` with `showModal()`; add `aria-labelledby` + `aria-describedby`; initial focus on the safe default action.
 
-**Runtime caveat**: focus-trap and Esc-restore-focus behaviors require keyboard testing per the parent runtime-deferred list.
+**Runtime caveat**: only a test with the keyboard shows whether the focus stays inside and comes back after Esc.
 
 **See also**: **VVT-067** (`visual-verification-triggers/component-composition.md`) — runtime-verification trigger when code authors HTML `<dialog>` + `.showModal()` for alertdialog patterns (destructive-confirmation flows); this rule defines the WCAG/APG alertdialog-specific policy (`role="alertdialog"` + `aria-describedby`), VVT-067 flags the runtime verification of focus + Esc + return-focus on the underlying `<dialog>` primitive.
 
@@ -132,7 +132,7 @@ For a missing focus trap, first focus, Esc or way back cite A11Y-049.
 
 **Runtime caveat**: keyboard semantics (Down/Up to navigate, Enter to select, Esc to close+restore) require runtime verification.
 
-**See also**: **VVT-073** (`visual-verification-triggers/css-styling.md`, "CSS Anchor Positioning") — runtime-verification trigger when the combobox popup surface migrates to native CSS Anchor Positioning (replacing JS-positioned popup via Floating UI / Popper.js / Downshift's positioning). Verify the anchored popup respects this rule's keyboard semantics (Down/Up navigation, Enter to select, Esc to close + restore focus to input) under the anchored layout — anchor positioning resolves at layout time, so SSR / hydration timing may briefly mis-position the popup before keyboard handlers are wired. **COMP-APG-03** (`compliance/aria-apg-full.md`, "Combobox — `role='combobox'` + `aria-expanded` + `aria-activedescendant` + popup `role='listbox'`") — A11Y-048 covers the most common combobox defects; COMP-APG-03 adds the four `aria-autocomplete` variants, the keyboard model and how `aria-activedescendant` tracks the option.
+**See also**: COMP-APG-03 (`compliance/aria-apg-full.md`) adds the `aria-autocomplete` variants, the keyboard and `aria-activedescendant`. VVT-073: a popup placed with CSS anchor positioning needs a look at its place and its keys in the browser.
 
 ---
 
@@ -173,7 +173,7 @@ For a missing focus trap, first focus, Esc or way back cite A11Y-049.
 
 **Runtime caveat**: only a test with the keyboard shows whether the focus stays inside and comes back.
 
-**See also**: **VVT-067** (`visual-verification-triggers/component-composition.md`) — runtime-verification trigger when code authors HTML `<dialog>` + `.showModal()` or imperative `.show()` API; this rule defines the WCAG/APG modal-dialog focus + Esc + return-focus policy that VVT-067's runtime checks verify on the native primitive. **COMP-APG-07** (`compliance/aria-apg-full.md`, "Date Picker Dialog — text input + button trigger + dialog with `role='grid'` calendar + full keyboard model") — the Date Picker Dialog composes the Dialog pattern; A11Y-049's focus-trap + initial-focus + Esc + return-focus requirements apply directly to the date-picker dialog surface. **COMP-APG-14** (`compliance/aria-apg-full.md`, "Dialog (Modal) — initial-focus selection rule + return-focus exceptions") — A11Y-049 covers baseline focus-management presence (trap, Esc, return); COMP-APG-14 formalizes the initial-focus decision tree (complex content → focus title with `tabindex="-1"`; destructive action → focus Cancel; info-only → focus close/OK) + the return-focus workflow-advance exception.
+**See also**: COMP-APG-14 (`compliance/aria-apg-full.md`): which element gets the focus first, and when it does not go back to the button. COMP-APG-07: dialogs with a calendar. VVT-067: what to check in the browser with `<dialog>` and `.showModal()`.
 
 ---
 
@@ -225,7 +225,7 @@ For a missing focus trap, first focus, Esc or way back cite A11Y-049.
 
 **Runtime caveat**: arrow navigation + Home/End + type-ahead require keyboard testing.
 
-**See also**: **COMP-APG-03** (`compliance/aria-apg-full.md`, "Combobox — `role='combobox'` + `aria-expanded` + `aria-activedescendant` + popup `role='listbox'`") — A11Y-051 covers standalone listbox composition; the combobox popup IS a listbox, so COMP-APG-03 references A11Y-051's rules for the popup composition (role / option / aria-selected / aria-multiselectable when applicable). **COMP-APG-13** (`compliance/aria-apg-full.md`, "Listbox (multi-select with virtual focus) — `aria-multiselectable` + `aria-activedescendant` + range-extending keyboard model") — A11Y-051 covers roles and `aria-selected`; COMP-APG-13 adds focus and keyboard in a multi-select listbox.
+**See also**: COMP-APG-13 (`compliance/aria-apg-full.md`): focus and keyboard when several options can be chosen. COMP-APG-03: a listbox as the popup of a combobox.
 
 ---
 
@@ -237,7 +237,7 @@ For a missing focus trap, first focus, Esc or way back cite A11Y-049.
 
 **The rule**: `role="menu"` / `role="menubar"` is most appropriate for application-style menus offering actions/functions. Children are `role="menuitem"` (or `menuitemcheckbox` / `menuitemradio` for stateful items). Menus require keyboard navigation via roving-tabindex OR `aria-activedescendant` (both APG-sanctioned).
 
-**Note on site-navigation use** (doctrinal split): MDN's [menu role reference](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/menu_role) explicitly recommends NOT using menu role for site navigation. The cited APG menubar page does publish a "Navigation Menubar Example" alongside the editor example as a recognized correct use case. Resolve by codebase preference: most production codebases follow MDN guidance (use `<nav>` + `<ul>` + `<a>` for site nav, no ARIA menu roles); APG-compliant site-nav menubars are also valid.
+**Menu roles on site navigation**: MDN's [menu role reference](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/menu_role) explicitly recommends NOT using menu role for site navigation. The cited APG menubar page does publish a "Navigation Menubar Example" alongside the editor example as a recognized correct use case. Resolve by codebase preference: most production codebases follow MDN guidance (use `<nav>` + `<ul>` + `<a>` for site nav, no ARIA menu roles); APG-compliant site-nav menubars are also valid.
 
 **Code patterns to flag**:
 - `role="menu"` or `role="menuitem"` on site navigation without the arrow keys of a menu: people hear "menu", but its keys do nothing
@@ -340,7 +340,7 @@ For a missing focus trap, first focus, Esc or way back cite A11Y-049.
 
 **Runtime caveat**: keyboard semantics (arrows, Home, End, PageUp/Down) require runtime verification.
 
-**See also**: **COMP-APG-06** (`compliance/aria-apg-full.md`, "Spinbutton — `role='spinbutton'` + `aria-valuemin/max/now` + arrow-key step") — Slider is the *continuous-range* input pattern (typically with a draggable thumb across a 2D track); Spinbutton is the *discrete-step* variant (Up/Down arrows step by 1, no draggable thumb). Choose Slider when the UI affords both keyboard + draggable thumb; Spinbutton when the value is keyboard-only-step (numeric inputs, date components). **COMP-APG-08** (`compliance/aria-apg-full.md`, "Slider (Multi-thumb) — each thumb is `role='slider'` with independent valuenow + mutually-constrained min/max") — A11Y-055 covers the single-thumb baseline; COMP-APG-08 extends to the multi-thumb compositional case (price-range, time-range filters) with mutual min/max constraints + constant-tab-order requirement when thumbs cross visually.
+**See also**: COMP-APG-08 (`compliance/aria-apg-full.md`): sliders with more than one thumb. COMP-APG-06: a number that goes up and down in steps, without a thumb.
 
 ---
 
@@ -387,7 +387,7 @@ For a missing focus trap, first focus, Esc or way back cite A11Y-049.
 
 **Runtime caveat**: arrow-key navigation + automatic vs. manual activation choice require runtime verification.
 
-**See also**: **COMP-APG-01** (`compliance/aria-apg-full.md`, "Carousel — `aria-roledescription='carousel'` + rotation control + per-slide naming") — A11Y-057 covers standalone Tabs composition; the tabbed-carousel variant composes Tabs as its slide-picker mechanism, so COMP-APG-01 references A11Y-057's rules when the carousel uses tab semantics. **COMP-APG-12** (`compliance/aria-apg-full.md`, "Tabs (full keyboard model) — automatic-vs-manual activation choice + full keyboard set") — A11Y-057 covers roles, roving tabindex and arrow keys; COMP-APG-12 adds the choice between automatic and manual activation and wrap-around at the ends.
+**See also**: COMP-APG-12 (`compliance/aria-apg-full.md`): whether a tab opens on focus or on Enter, and what the arrow keys do at the ends. COMP-APG-01: tabs that choose the slide of a carousel.
 
 ---
 
@@ -441,7 +441,7 @@ For a missing focus trap, first focus, Esc or way back cite A11Y-049.
 
 **Runtime caveat**: 1.4.13 dismissability + hoverability behaviors require runtime testing.
 
-**See also**: **VVT-073** (`visual-verification-triggers/css-styling.md`, "CSS Anchor Positioning") — runtime-verification trigger when code adopts native CSS Anchor Positioning (`anchor-name` / `position-anchor` / `anchor()` / `position-area`) for tooltip surfaces. When tooltip layout migrates from JS-positioned (Floating UI / Popper.js) to native CSS anchor positioning, verify this rule's WCAG 1.4.13 dismissability + persistence + hoverability + 2.1.1 keyboard + 2.4.7 focus-visible requirements still hold on the anchored render path (anchor positioning resolves at layout time, NOT during hydration — verify SSR-rendered tooltips do not flash mis-positioned during the hydration window where keyboard activation may be ambiguous).
+**See also**: VVT-073 (`visual-verification-triggers/css-styling.md`): a tooltip placed with CSS anchor positioning needs a look at its place, and at hover, focus and Esc, in the browser.
 
 ---
 

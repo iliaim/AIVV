@@ -3310,7 +3310,7 @@
     },
     {
       "rule_id": "VD-COLOR-09",
-      "title": "Color contrast at token level (compliance is runtime-deferred)",
+      "title": "Color contrast at token level",
       "file": ".aivv/standards/visual-design/color.md",
       "line": 150,
       "family": "visual-design"

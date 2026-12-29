@@ -140,7 +140,7 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-004..008, A11Y-041, A1
 
 **Quick-fix hint**: Convert the grid to a real `<table>` with `<th>` headers; add `scope` or `headers` where headers are multi-level or irregular.
 
-**See also**: **COMP-APG-05** (`compliance/aria-apg-full.md`, "Grid — `role='grid'` + cell navigation keyboard model + `aria-rowindex` / `aria-colindex` for virtual grids") — A11Y-008 governs the read-only tabular-data case (native `<table>` + `<th>` headers); COMP-APG-05 covers the *interactive*-grid case, with arrow-key cell navigation or cell editing. The two rules are mutually exclusive — a UI is either a read-only table (A11Y-008) OR an interactive grid (COMP-APG-05), not both. **UX-037** (`ui-ux/tables-pagination.md`) — a table that can only be sorted stays a `<table>` and shows the sort order with `aria-sort`.
+**See also**: COMP-APG-05 (`compliance/aria-apg-full.md`) instead of this rule when people move from cell to cell with the arrow keys or edit cells. UX-037 (`ui-ux/tables-pagination.md`): a table that can only be sorted stays a `<table>` with `aria-sort`.
 
 ---
 

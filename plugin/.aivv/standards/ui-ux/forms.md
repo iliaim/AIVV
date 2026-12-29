@@ -35,14 +35,14 @@ Same rule as [A11Y-009](../accessibility/forms.md); use and cite that one.
 
 ### UX-003: Forms must block a double submit while a request is in flight
 
-**Severity**: CRITICAL
+**Severity**: CRITICAL; MAJOR when the duplicate is easy to remove
 **Rationale**: Users double-click, or click again when a form is slow. Without a guard, that creates duplicate orders, payments or records.
 **Source**: https://www.bennadel.com/blog/4419-the-user-experience-ux-of-disabled-form-buttons.htm
 
-**The rule**: While a request is in flight, a second submit must do nothing. Disable the submit control, or give it `aria-disabled="true"` and return early in the submit handler; the second way keeps keyboard focus on the button. A server that ignores a repeated submission ID also satisfies this rule.
+**The rule**: While a request is in flight, a second submit must do nothing. Disable the submit control, or give it `aria-disabled="true"` and return early in the submit handler; the second way keeps keyboard focus on the button. A server that ignores a repeated submission ID also satisfies this rule, and so does a request that changes nothing when it is sent twice, such as saving the same settings.
 
 **Code patterns to flag**:
-- An async submit handler with no pending state, no early return and no submission ID
+- An async submit handler that creates or pays something, with no pending state, no early return and no submission ID
 - A spinner next to a button that can still submit
 
 **Correct pattern**:

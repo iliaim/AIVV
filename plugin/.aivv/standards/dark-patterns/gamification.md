@@ -44,7 +44,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 **Rationale**: Removing pagination / endpoints / "Done for the day?" prompts to maximize session duration is dark engagement (a documented pattern).
 **Source**: deceptive.design "Addictive design" — https://www.deceptive.design/types
 
-**The rule**: long content feeds include stopping cues (pagination, daily-limit, summary-of-progress) at reasonable intervals; not infinite-scroll without breaks. For task-oriented lists, defer-to UX-025 ("Load more" button; `ui-ux/data-performance.md`, severity MINOR).
+**The rule**: long content feeds include stopping cues (pagination, daily-limit, summary-of-progress) at reasonable intervals; not infinite-scroll without breaks. For lists that people work through, use UX-025 ("Load more" button, `ui-ux/data-performance.md`).
 
 **Code patterns to flag**:
 - `<InfiniteScroll>` with no `<EndOfDay>` or pagination break

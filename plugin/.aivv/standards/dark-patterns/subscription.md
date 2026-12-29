@@ -8,7 +8,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 **Rationale**: "Roach motel" pattern — easy to sign up, hard to cancel. Subscription cancellation must be at least as easy as signup (ROSCA's "simple mechanisms" requirement and state automatic-renewal laws; the 2024 FTC "click to cancel" rule was vacated in July 2025 — see DP-LEGAL-01).
 **Source**: ROSCA, 15 U.S.C. §§8401-8405 — https://www.ftc.gov/legal-library/browse/statutes/restore-online-shoppers-confidence-act
 
-**The rule**: cancellation entry point reachable from the same surface as signup (account page, settings) in N≤2 clicks. Defer-to DP-LEGAL-01 for the compliance variant.
+**The rule**: cancellation entry point reachable from the same surface as signup (account page, settings) in N≤2 clicks. Where the law covers it, use and cite DP-LEGAL-01.
 
 **Code patterns to flag**:
 - Settings route `/account/billing` has no "Cancel subscription" link or button
@@ -63,7 +63,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 **Rationale**: Channel-asymmetric cancellation (online signup but phone-only cancel) is a frequent FTC enforcement target under ROSCA and is prohibited by state automatic-renewal laws such as California's for online sign-ups.
 **Source**: ROSCA, 15 U.S.C. §§8401-8405 — https://www.ftc.gov/legal-library/browse/statutes/restore-online-shoppers-confidence-act
 
-**The rule**: cancellation available in the same channel as signup. Defer-to DP-LEGAL-02 for the compliance variant.
+**The rule**: cancellation available in the same channel as signup. Where the law covers it, use and cite DP-LEGAL-02.
 
 **Code patterns to flag**:
 - "To cancel, please call us at 1-800-..." in account settings
@@ -81,7 +81,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 **Rationale**: A renewal option that is on by default hides a contract term. In the EU, a trader may not infer consent to an extra payment from a default option (Directive 2011/83/EU, Article 22). In the US, ROSCA requires express informed consent before charging.
 **Source**: Directive 2011/83/EU, Articles 8(2) and 22 — https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32011L0083; ROSCA, 15 U.S.C. §8403 — https://www.law.cornell.edu/uscode/text/15/8403
 
-**The rule**: where auto-renewal is an option, it starts unchecked. Where a plan always renews, the renewal, its price and its period stand next to the order button. Defer-to DP-LEGAL-04 for the compliance variant.
+**The rule**: where auto-renewal is an option, it starts unchecked. Where a plan always renews, the renewal, its price and its period stand next to the order button. Where the law covers it, use and cite DP-LEGAL-04.
 
 **Code patterns to flag**:
 - `<Checkbox checked={true} name="autoRenew">` as the default state at checkout
@@ -99,7 +99,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 **Rationale**: Trial-to-paid conversion without a notice charges people who forgot the trial.
 **Source**: deceptive.design "Hidden subscription" — https://www.deceptive.design/types
 
-**The rule**: the user gets at least one explicit notice (email or in-app) at least 3 days before the first charge. This is good practice; only some state laws require it (California: 3 to 21 days before a free or discounted period of more than 31 days ends). DP-PRICE-08 covers the price shown at sign-up. Defer-to DP-LEGAL-04 for the compliance variant.
+**The rule**: the user gets at least one explicit notice (email or in-app) at least 3 days before the first charge. This is good practice; only some state laws require it (California: 3 to 21 days before a free or discounted period of more than 31 days ends). DP-PRICE-08 covers the price shown at sign-up. Where the law covers it, use and cite DP-LEGAL-04.
 
 **Code patterns to flag**:
 - Trial-conversion job that charges without a preceding notification trigger

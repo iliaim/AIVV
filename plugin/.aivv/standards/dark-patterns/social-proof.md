@@ -8,7 +8,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 **Rationale**: Product reviews that are paid placements or written by sponsored creators without `#sponsored` / `#ad` disclosure violate FTC endorsement guidelines.
 **Source**: FTC Endorsements — https://www.ftc.gov/business-guidance/advertising-marketing/endorsements-influencers-reviews; 16 CFR 465.2, 465.4 and 465.5 (fake, bought and insider reviews) — https://www.ecfr.gov/current/title-16/part-465
 
-**The rule**: sponsored / incentivized reviews are clearly labeled (visible badge, not just metadata). Defer-to COMP-LEGAL-04 when the disclosure is missing, and to DP-LEGAL-10 when it is there but played down.
+**The rule**: sponsored / incentivized reviews are clearly labeled (visible badge, not just metadata). Where the law covers it, use and cite COMP-LEGAL-04 when the disclosure is missing, and DP-LEGAL-10 when it is there but played down.
 
 **Code patterns to flag**:
 - Review card without `<Badge>` rendering for `review.sponsored === true`

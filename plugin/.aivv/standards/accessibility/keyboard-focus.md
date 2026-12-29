@@ -26,7 +26,7 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-030..031, A11Y-036..03
 
 **Quick-fix hint**: If you remove `outline`, always pair with a visible `:focus-visible` style (border/ring/box-shadow). Forced-colors mode removes `box-shadow`, so set `outline: 2px solid transparent` with it instead of `outline: none`.
 
-**See also**: **VVT-063** (`visual-verification-triggers/state-interaction.md`) — runtime-verification trigger when code adds or modifies `:focus-visible` rules; this rule defines the WCAG 2.4.7 compliance policy, VVT-063 flags when code changes warrant runtime check (UA heuristic behavior, mouse-click no-ring default, JS-driven focus paths). **VVT-066** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger when code adds `appearance: none` on form controls; `appearance: none` keeps the native focus ring; the `outline: none` or `all: unset` that often comes with it removes the ring.
+**See also**: VVT-063 (`visual-verification-triggers/state-interaction.md`): what to check in the browser after a change to `:focus-visible`. VVT-066: `appearance: none` keeps the focus ring; the `outline: none` or `all: unset` that often comes with it removes it.
 
 ---
 

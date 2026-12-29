@@ -117,7 +117,7 @@ async function eraseAccount(userId: string, requestedAt: Date) {
 
 **Consult counsel**: legal-retention obligations vary by jurisdiction and industry (tax, finance, healthcare, anti-money-laundering). Determine what MUST be retained vs. what CAN be erased with counsel; encode the retention exemptions in code rather than discovering them post-hoc.
 
-**See also**: **DP-LEGAL-01** (`dark-patterns/legal.md`, "US easy-cancellation obligation") + **DP-LEGAL-02** (same file, "FTC Channel-Asymmetric Cancellation") — those rules are about stopping charges, this one about erasing data. Cite ROSCA or state law for the first and Article 17 for the second; cite both only when one flow does both. **DP-LEGAL-09** (`dark-patterns/legal.md`, "GDPR Article 7(3) — Withdrawal as Easy as Consent") — withdrawing consent stops future processing; erasure deletes past data. **COMP-LEGAL-03** (this file, "CCPA / CPRA — provide a 'Do Not Sell or Share My Personal Information' link") — a business covered by both laws needs both mechanisms.
+**See also**: DP-LEGAL-01 and DP-LEGAL-02 (`dark-patterns/legal.md`): ending a paid subscription, which is not the same as erasing data. DP-LEGAL-09: withdrawing consent. COMP-LEGAL-03: a business that both laws cover needs both ways.
 
 ---
 
@@ -177,7 +177,7 @@ function DoNotSellPage() {
 
 **Consult counsel**: whether a business meets a threshold, and whether it "sells" or "shares" personal information under the CCPA's broad definitions (which include common third-party ad technology), requires legal review.
 
-**See also**: **COMP-LEGAL-01** (this file, "GDPR Article 13 — disclose required information at point of data collection") — sibling regulatory regime; data-subject rights mechanisms compose across jurisdictions. **DP-CONSENT-*** (`dark-patterns/consent-privacy.md`) — dark-pattern variants of consent / opt-out mechanisms (asymmetric friction, pre-checked boxes, nested rejection) are DP-CONSENT findings on the manipulation axis; COMP-LEGAL-03 is the regulatory-mechanism-presence axis regardless of UX intent. **DP-LEGAL-06** (`dark-patterns/legal.md`, "GDPR Cookie Consent") — adjacent EU regulatory mechanism (cookie consent banners under ePrivacy Directive + GDPR).
+**See also**: COMP-LEGAL-01: what the EU asks for when data is collected. DP-LEGAL-06 (`dark-patterns/legal.md`): cookie consent in the EU. The DP-CONSENT rules (`dark-patterns/consent-privacy.md`): an opt-out that exists but is made hard to use.
 
 ---
 

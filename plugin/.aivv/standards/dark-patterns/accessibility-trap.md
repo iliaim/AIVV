@@ -50,7 +50,7 @@ Same rule as [A11Y-005](../accessibility/semantic-structure.md); use and cite th
 **Rationale**: Components or design tokens labeled "WCAG-AA-contrast" or `wcagAACompliant: true` without runtime contrast verification.
 **Source**: WCAG — https://www.w3.org/WAI/standards-guidelines/wcag/
 
-**The rule**: contrast claims are runtime-verified per actual rendered output; design-token labels alone aren't sufficient. Defer-to runtime-visual lens for measurement.
+**The rule**: a claim about contrast rests on a measurement of the colors as they are shown. A label on a design token is not enough.
 
 **Code patterns to flag**:
 - Theme JSON: `{"primary": "#0066CC", "wcag_aa": true}` without measurement evidence

@@ -158,4 +158,4 @@ const initial = localStorage.getItem("theme") ||
 
 **Quick-fix hint**: Use `color-scheme: light dark` on root; mirror CSS variables via the media query; on first visit, read OS pref before defaulting.
 
-**See also**: **VVT-057** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger when code adds or changes the `color-scheme` CSS property or `<meta name="color-scheme">` tag; complements this policy rule by flagging the UA-chrome / form-control / scrollbar rendering changes that need runtime check. **VVT-058** (same file) — runtime-verification trigger when code uses the `light-dark()` CSS color function (Baseline 2024 Newly available); `light-dark()` is one of the canonical implementation paths for this rule (alongside the `@media (prefers-color-scheme: dark)` form shown above), but requires VVT-057's `color-scheme` prerequisite.
+**See also**: VVT-057 and VVT-058 (`visual-verification-triggers/css-styling.md`): what to check in the browser after a change to `color-scheme` or `light-dark()`. `light-dark()` needs `color-scheme`.

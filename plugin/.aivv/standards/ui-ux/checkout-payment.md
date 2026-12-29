@@ -1,8 +1,8 @@
 # UI/UX — Checkout & payment
 
-Part of [.aivv/standards/ui-ux/](README.md). Baymard-checkout-research and web.dev-payment-form patterns for e-commerce checkout flows. Each rule cites a verified authoritative source.
+Part of [.aivv/standards/ui-ux/](README.md). Baymard-checkout-research and web.dev-payment-form patterns for e-commerce checkout flows.
 
-Rules in this subfile are conversion-rate-and-UX-oriented (cart abandonment, friction). Where a payment-form pattern intersects with accessibility (e.g., autocomplete tokens on personal-info fields), the **A11Y-NNN** rule is the WCAG-compliance authority and rules here cross-reference it explicitly — do NOT duplicate the cc-* enumeration that A11Y-061 already owns.
+These rules are about buyers who give up. Where a rule also touches accessibility, such as the `autocomplete` values of personal data, it names the A11Y rule to use.
 
 ### UX-030: Offer guest checkout (do not force account creation)
 
@@ -122,7 +122,7 @@ Rules in this subfile are conversion-rate-and-UX-oriented (cart abandonment, fri
 
 **Severity**: MAJOR
 **Rationale**: For the cc-* token enumeration (cc-name, cc-number, cc-exp, cc-csc) on credit-card inputs, **A11Y-061** is the authority — it covers WCAG 1.3.5 personal-info autocomplete AND the commerce cc-* tokens AND the shipping/billing mode-prefix pattern. UX-034's distinct contribution: (a) the **explicit anti-pattern callout** that `autocomplete="off"` on payment fields blocks browser autofill (a conversion-rate-relevant framing not in A11Y-061's compliance-oriented framing), and (b) the **multi-address disambiguation rule** that becomes load-bearing when a checkout form has BOTH shipping and billing in the same DOM (browsers autofill both with the same stored value if mode-prefixes are absent — a checkout-specific friction A11Y-061 doesn't surface).
-**Source**: https://web.dev/learn/forms/autofill (WebFetch-verified 2026-05-11: "To tell the browser which is the postal code for the billing address, you can use `autocomplete=\"billing postal-code\"`. For the shipping address, use `shipping` as the first value."); see A11Y-061 in `accessibility/forms.md` for the WCAG / cc-* enumeration authority.
+**Source**: https://web.dev/learn/forms/autofill ("To tell the browser which is the postal code for the billing address, you can use `autocomplete=\"billing postal-code\"`. For the shipping address, use `shipping` as the first value."); see A11Y-061 in `accessibility/forms.md` for the WCAG / cc-* enumeration authority.
 
 **The rule**: When a checkout form has separate shipping and billing address blocks in the same DOM, every address input in each block MUST carry the `shipping` or `billing` mode prefix (`autocomplete="shipping street-address"` / `autocomplete="billing street-address"`). Payment inputs MUST NOT carry `autocomplete="off"` — that disables browser autofill, which makes checkout slower and more error-prone. (For the cc-* token list itself, follow A11Y-061.)
 
@@ -153,7 +153,7 @@ Rules in this subfile are conversion-rate-and-UX-oriented (cart abandonment, fri
 {/* NOT: <input name="cardnum" autoComplete="off" /> */}
 ```
 
-**Quick-fix hint**: For the cc-* tokens, defer-to A11Y-061. For UX-034 specifically: add `shipping` / `billing` mode prefixes when both addresses appear in the same DOM; remove any `autocomplete="off"` from payment inputs.
+**Quick-fix hint**: For the `cc-*` tokens, use A11Y-061. Add `shipping` / `billing` mode prefixes when both addresses appear in the same DOM; remove any `autocomplete="off"` from payment inputs.
 
 **See also**: A11Y-061 (in `accessibility/forms.md`) — WCAG 1.3.5 / commerce autocomplete-token authority; UX-035 (`inputmode="numeric"`) — applied alongside UX-034 on numeric payment inputs. **VVT-059** (`visual-verification-triggers/state-interaction.md`) — runtime-verification trigger when code adds or changes `autocomplete` token-list attributes; this rule defines the multi-address mode-prefix + payment-autocomplete-off-anti-pattern policy, VVT-059 flags when code changes warrant runtime check (mode-prefix collision verification, password-manager respect of `autocomplete="off"`).
 
@@ -163,7 +163,7 @@ Rules in this subfile are conversion-rate-and-UX-oriented (cart abandonment, fri
 
 **Severity**: MINOR
 **Rationale**: Per web.dev/learn/forms/payment, `inputmode="numeric"` shows the optimized numeric on-screen keyboard on mobile devices for card-number and security-code fields. This is distinct from `type="number"` (which adds spinner controls and rejects spaces — incorrect for card numbers that users often paste with spaces). `inputmode` only affects the on-screen keyboard; the input remains a `type="text"` for spaces / paste tolerance.
-**Source**: https://web.dev/learn/forms/payment (WebFetch-verified 2026-05-11: "Use inputmode=\"numeric\" for the card number and security code fields to show an optimized on-screen keyboard for entering numbers"; "use pattern=\"[0-9 ]+\" to allow spaces" for card-number)
+**Source**: https://web.dev/learn/forms/payment ("Use inputmode=\"numeric\" for the card number and security code fields to show an optimized on-screen keyboard for entering numbers"; "use pattern=\"[0-9 ]+\" to allow spaces" for card-number)
 
 **The rule**: Card-number and security-code (CVV) inputs carry `inputmode="numeric"`. Use it on a postal code only when the form accepts nothing but an all-digit format such as a US ZIP code: UK, Canadian, Dutch and Irish postcodes contain letters, which the numeric keyboard lacks. Use `type="text"` (not `type="number"`) so users can paste card numbers with spaces from password managers or card-storage apps.
 

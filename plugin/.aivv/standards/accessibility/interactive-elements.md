@@ -99,7 +99,7 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-015..019, A11Y-039..04
 
 **Quick-fix hint**: Remove positive values; rely on DOM order.
 
-**See also**: **COMP-APG-01** (`compliance/aria-apg-full.md`, "Carousel — `aria-roledescription='carousel'` + rotation control + per-slide naming") — A11Y-018 enforces the no-positive-tabindex rule across all widgets; COMP-APG-01 references this when establishing carousel tab order (rotation control first, then slide content, then slide-picker controls) — positive tabindex on carousel slide-picker controls breaks the APG-recommended sequence. **COMP-APG-05** (`compliance/aria-apg-full.md`, "Grid — `role='grid'` + cell navigation keyboard model + `aria-rowindex` / `aria-colindex` for virtual grids") — grid implementation uses roving-tabindex (one cell `tabIndex={0}`, rest `tabIndex={-1}`); positive tabindex violates A11Y-018 and breaks the grid's tab-as-single-stop semantics. **COMP-APG-11** (`compliance/aria-apg-full.md`, "Window Splitter — `role='separator'` + `aria-controls` + arrow-key resize + Enter to collapse/restore") — the splitter element gets `tabindex="0"` to enter the page tab sequence; nested controls inside the resized panes follow DOM order without positive tabindex. **COMP-APG-13** (`compliance/aria-apg-full.md`, "Listbox (multi-select with virtual focus) — `aria-multiselectable` + `aria-activedescendant` + range-extending keyboard model") — virtual-focus listbox keeps `tabIndex={0}` on the listbox container; options have NO tabindex (they're addressed only via aria-activedescendant). Positive tabindex on options breaks the virtual-focus pattern.
+**See also**: widgets that are one Tab stop (`compliance/aria-apg-full.md`): COMP-APG-05 for grids, COMP-APG-11 for splitters, COMP-APG-13 for listboxes with `aria-activedescendant`, COMP-APG-01 for the order in a carousel.
 
 ---
 
@@ -188,7 +188,7 @@ Keep the drag behavior for users who prefer it; add visible single-pointer alter
 
 **Quick-fix hint**: Apply `min-width: 24px; min-height: 24px` (or `min-h-6 min-w-6` in Tailwind) on interactive elements; pad icon-only buttons with at least 4px on each side around a 16px glyph. Skip when the target is inline-text or has compliant spacing.
 
-**Runtime caveat**: cascade-dependent sizing (parent inherited font-size, ancestor flex-shrink) must be confirmed visually. Code review catches hard-coded too-small dimensions outside the exception cases; computed-only cases route to visual verification per the README's runtime-deferred list (which previously surfaced 2.5.8 unconditionally; A11Y-040 narrows the code-review-capable subset).
+**Runtime caveat**: the code shows only sizes that are written down. Where the size comes from the text, the padding or the space that is left, measure it on the page.
 
 ---
 
@@ -271,4 +271,4 @@ async function staySignedIn() {
 
 **Quick-fix hint**: Show an alertdialog (A11Y-047) warning at least 60s before timeout, with a clearly-labeled extend button focused by default.
 
-**See also**: **COMP-WCAG-AAA-05** (`compliance/wcag-aaa.md`, "No timing constraints on essential interactions") — A11Y-069 enforces the Level A WCAG 2.2.1 timing-adjustable requirement (warn + extend before expiration); COMP-WCAG-AAA-05 is the strict-AAA companion (WCAG 2.2.3) eliminating essential-interaction time-limits entirely (vs A11Y-069's adjust/extend/warn approach). **COMP-WCAG-AAA-08** (`compliance/wcag-aaa.md`, "Re-authenticating must preserve user data") — complementary to A11Y-069's *pre-expiration* warn-and-extend mechanism: COMP-WCAG-AAA-08 covers the *post-expiration* data-preservation requirement (WCAG 2.2.5 AAA) for the case where session expiration nonetheless occurs. **COMP-WCAG-AAA-15** (`compliance/wcag-aaa.md`, "Warn users of inactivity timeouts that could cause data loss") — A11Y-069 enforces *mid-session* warn-and-extend (WCAG 2.2.1 A); COMP-WCAG-AAA-15 covers *upfront-disclosure* of the inactivity-timeout duration so users can plan their work (WCAG 2.2.6 AAA). Together AAA-05 / AAA-08 / AAA-15 + A11Y-069 cover the full session-timing-axis policy stack.
+**See also**: Level AAA (`compliance/wcag-aaa.md`): COMP-WCAG-AAA-05 no time limit at all, COMP-WCAG-AAA-08 nothing is lost when the user has to sign in again, COMP-WCAG-AAA-15 the limit is stated in advance.

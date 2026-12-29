@@ -254,7 +254,7 @@ p {
 
 **Quick-fix hint**: Wrap top-level page regions in HTML5 landmark elements (`<main>`, `<nav>`, `<header>`, `<footer>`, `<aside>`) or apply explicit ARIA landmark roles. Ensure every icon-bearing UI component has an accessible name describing its purpose, not its visual appearance.
 
-**See also**: **A11Y-004** (`accessibility/semantic-structure.md`, "Use landmark elements for page regions") — A11Y-004 enforces the landmark structure as a baseline best practice; COMP-WCAG-AAA-07 is the AAA-formal SC-1.3.6 anchor that elevates landmark coverage to a conformance requirement. **A11Y-061** (`accessibility/forms.md`, "Use HTML `autocomplete` attribute on personal-information fields") — A11Y-061 covers 1.3.5 Identify Input Purpose (AA, input fields only); COMP-WCAG-AAA-07 extends to components + icons + regions beyond input fields. **A11Y-026** / **A11Y-027** (`accessibility/aria/fundamentals.md`, accessible-name rules) — accessible-name coverage is the mechanism by which icons and components become programmatically identifiable.
+**See also**: A11Y-061 (`accessibility/forms.md`): the same for input fields, Level AA. A11Y-004 (`accessibility/semantic-structure.md`): landmarks. A11Y-026 and A11Y-027 (`accessibility/aria/fundamentals.md`): accessible names.
 
 ---
 
@@ -341,7 +341,7 @@ async function afterLogin(req: Request, res: Response) {
 
 **Quick-fix hint**: Add one location cue: a breadcrumb, or `aria-current="page"` plus a visual marker on the matching navigation link, or a site map link in the footer.
 
-**See also**: **A11Y-067** (`accessibility/semantic-structure.md`, "Breadcrumb navigation uses `<nav aria-label='breadcrumb'>` + `aria-current='page'`") — A11Y-067 enforces the *structural* form of breadcrumbs (correct markup); COMP-WCAG-AAA-09 is the *coverage* SC requiring that some location-disclosure mechanism (breadcrumb, site map, current-page indication, or `aria-current`) exists on every page within a set. **A11Y-063** (`accessibility/forms.md`, "Multi-step processes must indicate current step via `aria-current='step'`") — adjacent rule covering the wizard / multi-step process case (step location within a flow); COMP-WCAG-AAA-09 covers the broader cross-page case. **A11Y-005** (`accessibility/semantic-structure.md`, "Provide a skip link to bypass repeated navigation") — complementary navigation aid for landmark-based location.
+**See also**: A11Y-067 (`accessibility/semantic-structure.md`): the markup of a breadcrumb. A11Y-063 (`accessibility/forms.md`): the current step of a process.
 
 ---
 
@@ -381,7 +381,7 @@ async function afterLogin(req: Request, res: Response) {
 
 **Quick-fix hint**: Replace vague link verbs (`"click here"`, `"more"`, `"read more"`) with link text that carries the destination's purpose. For icon-only links and table-row action links where visible text must stay short, add `aria-label` extending the accessible name with the destination's specifics.
 
-**See also**: **A11Y-019** (`accessibility/interactive-elements.md`, "Links that open in a new tab/window must announce that") — A11Y-019 enforces destination-disclosure for the new-tab case (programmatic + visible indication of `target="_blank"`); COMP-WCAG-AAA-10 is the broader link-purpose-identification SC at AAA (WCAG 2.4.9) covering all links, not just external ones. **A11Y-027** (`accessibility/aria/fundamentals.md`, "Accessible name must include visible label text (Label in Name)") — A11Y-027 enforces Label-in-Name (WCAG 2.5.3 A) so visible link text appears verbatim in the accessible name; COMP-WCAG-AAA-10 extends to require that accessible name itself sufficient for purpose-identification.
+**See also**: A11Y-019 (`accessibility/interactive-elements.md`): links that open a new tab. A11Y-027 (`accessibility/aria/fundamentals.md`): the accessible name contains the visible text.
 
 ---
 
@@ -472,7 +472,7 @@ async function deleteItem(id: string) {
 
 **Quick-fix hint**: One of the three is enough. For submissions with side-effects (payment, email, record creation), add a review/confirm step. For destructive submissions (delete, cancel), implement soft-delete with restore-window OR an undo toast. For data-entry forms, surface validation errors client-side before submit.
 
-**See also**: **UX-012** (`ui-ux/feedback-confirmation.md`) is the Level AA case (WCAG 3.3.4): deleting, paying, legal steps. **A11Y-042** (`accessibility/forms.md`, "Do not require redundant entry of previously-provided information") — adjacent error-prevention rule (WCAG 3.3.7 A new in WCAG 2.2); COMP-WCAG-AAA-12 covers the broader error-prevention-via-confirmation/reversal/checking axis at AAA. **A11Y-035** (`accessibility/color-motion.md`, "Error notifications must not auto-dismiss") — complementary error-handling rule: A11Y-035 ensures errors stay visible long enough to process; COMP-WCAG-AAA-12's "Checked" mechanism is satisfied by the existence of correction opportunity that A11Y-035's persistent error display enables.
+**See also**: **UX-012** (`ui-ux/feedback-confirmation.md`) is the Level AA case (WCAG 3.3.4): deleting, paying, legal steps. A11Y-042 (`accessibility/forms.md`): do not ask twice for the same. A11Y-035 (`accessibility/color-motion.md`): errors stay until people have read them.
 
 ---
 
@@ -547,7 +547,7 @@ async function deleteItem(id: string) {
 
 **Quick-fix hint**: Break long-form body prose into sections of ≤ ~500 words each, with `<h2>` / `<h3>` headings introducing each section. For markdown-rendered content, preserve heading levels through the renderer pipeline (don't normalize `# Foo` to `<p><strong>Foo</strong></p>`).
 
-**See also**: **A11Y-006** (`accessibility/semantic-structure.md`, "Headings must be real heading elements") — A11Y-006 checks that text that looks like a heading is marked up as one (WCAG 1.3.1 A); COMP-WCAG-AAA-14 asks for enough headings in the first place. **A11Y-065** (same file, "Each page should have a clear, descriptive `<h1>` (typically one) near the top of main content") — A11Y-065 enforces page-level `<h1>` presence; COMP-WCAG-AAA-14 extends the requirement to *intra-page section* headings beyond the top-level `<h1>`. **A11Y-066** (same file, "Heading levels in source order should not skip (best practice)") — sibling rule on the heading-hierarchy axis; COMP-WCAG-AAA-14 covers the orthogonal coverage axis (heading existence per section).
+**See also**: `accessibility/semantic-structure.md`: A11Y-006 for text that only looks like a heading, A11Y-065 for the `<h1>`, A11Y-066 for skipped levels.
 
 ---
 
@@ -582,4 +582,4 @@ app.use(session({
 
 **Quick-fix hint**: Either (a) extend session persistence beyond 20 hours (satisfies the SC's exemption automatically), or (b) add an upfront disclosure of the inactivity-timeout duration on every page where user-input data could be lost. For SPA flows, render the disclosure once on entry to any flow that has in-flight data.
 
-**See also**: **A11Y-069** (`accessibility/interactive-elements.md`, "Session timeout warning + extend mechanism BEFORE expiration") — A11Y-069 enforces WCAG 2.2.1 (Level A): warn before the timeout and let the user extend it. COMP-WCAG-AAA-15 asks to state the length of the timeout up front, so that users can plan their work. **COMP-WCAG-AAA-05** (this file, "No timing constraints on essential interactions") — sibling AAA rule on the timing axis: AAA-05 eliminates timing constraints entirely for essential interactions; AAA-15 covers the inactivity-disclosure case when a timing constraint nonetheless exists. **COMP-WCAG-AAA-08** (this file, "Re-authenticating must preserve user data") — AAA-08 covers post-expiration data preservation through re-auth; AAA-15 covers pre-expiration disclosure of the inactivity window.
+**See also**: A11Y-069 (`accessibility/interactive-elements.md`), Level A: warn before the time is up and let the user extend it. COMP-WCAG-AAA-05: no time limit at all. COMP-WCAG-AAA-08: nothing is lost when the user has to sign in again.

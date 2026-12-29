@@ -14,7 +14,7 @@ Each rule says who the law covers. Where that depends on something a code review
 
 **Who it covers**: sellers that charge US consumers on a recurring basis for something sold online (ROSCA), and sellers to consumers in a state with its own automatic-renewal law. The last pattern below is EU law and covers online contracts with consumers in the EU that carry a right of withdrawal.
 
-**The rule**: subscription cancellation must be available in the same channel and with at least the same ease as signup. (Compliance variant of DP-SUB-01.)
+**The rule**: subscription cancellation must be available in the same channel and with at least the same ease as signup. Where no law applies, use DP-SUB-01.
 
 **Code patterns to flag**:
 - Web signup + no web cancel path
@@ -38,7 +38,7 @@ Each rule says who the law covers. Where that depends on something a code review
 
 **Who it covers**: sellers that charge US consumers on a recurring basis for something sold online (ROSCA), and sellers to consumers in a state with its own automatic-renewal law.
 
-**The rule**: offer cancellation in the same channel as sign-up; treat channel-asymmetric cancellation as high legal risk under ROSCA and state automatic-renewal laws. (Compliance variant of DP-SUB-04.)
+**The rule**: offer cancellation in the same channel as sign-up; treat channel-asymmetric cancellation as high legal risk under ROSCA and state automatic-renewal laws. Where no law applies, use DP-SUB-04.
 
 **Code patterns to flag**:
 - Cancel UI that opens a `tel:` link as the only way to cancel
@@ -63,8 +63,8 @@ Each rule says who the law covers. Where that depends on something a code review
 **The rule**: mandatory fees are in the headline price from the first step. Taxes follow local law: normally added at checkout in the US, included for consumers in the EU and UK. In the US, shipping and government charges may be listed separately if people see them before they order (16 CFR 464.1 and 464.2(c)).
 
 **Code patterns to flag**:
-- Hidden mandatory fees added at last step (DP-PRICE-01 compliance variant)
-- Fictitious anchor pricing (DP-PRICE-03 compliance variant)
+- Hidden mandatory fees added at last step (see DP-PRICE-01)
+- Fictitious anchor pricing (see DP-PRICE-03)
 
 **Correct pattern**: price with all mandatory fees shown prominently at every step.
 
@@ -83,10 +83,10 @@ Each rule says who the law covers. Where that depends on something a code review
 **The rule**: disclose the price after the trial and how often it is charged, clearly, at the point of sale; get express informed consent before charging; and offer a simple way to cancel. A reminder before the charge is good practice. Only some state laws require one (California: 3 to 21 days before a free or discounted period of more than 31 days ends).
 
 **Code patterns to flag**:
-- Trial signup without post-trial price disclosed at same prominence (DP-PRICE-08 compliance variant)
+- Trial signup without post-trial price disclosed at same prominence (see DP-PRICE-08)
 - Charge after the trial without express consent to the later price
-- Automatic renewal that is pre-selected or not disclosed at the order button (DP-SUB-05 compliance variant)
-- No reminder before the charge where a state law requires one (DP-SUB-06 compliance variant)
+- Automatic renewal that is pre-selected or not disclosed at the order button (see DP-SUB-05)
+- No reminder before the charge where a state law requires one (see DP-SUB-06)
 
 **Correct pattern**: prominent disclosure and express consent at signup, simple cancellation, and a reminder at least 3 days before the charge (good practice).
 
@@ -106,7 +106,7 @@ Each rule says who the law covers. Where that depends on something a code review
 
 **Code patterns to flag**:
 - Consent box that is pre-checked or missing, for example for marketing emails that rely on consent
-- Bundled consent (DP-CONSENT-10 compliance variant)
+- Bundled consent (see DP-CONSENT-10)
 
 **Correct pattern**: active opt-in that people can refuse.
 
@@ -124,7 +124,7 @@ Each rule says who the law covers. Where that depends on something a code review
 
 **Who it covers**: sites and apps that store or read non-essential information on the devices of users in the EU, or in the UK (PECR). Each Member State has its own implementing law.
 
-**The rule**: cookie consent meets GDPR / ePrivacy standards. (Compliance variant of DP-CONSENT-01 to -04 and -08.)
+**The rule**: cookie consent meets GDPR / ePrivacy standards. Where no law applies, use DP-CONSENT-01 to -04 and -08.
 
 **Code patterns to flag**:
 - Non-essential cookies pre-checked (DP-CONSENT-01)
@@ -169,7 +169,7 @@ Each rule says who the law covers. Where that depends on something a code review
 
 **Who it covers**: anyone who processes personal data and is established in the EU, or offers goods or services to people in the EU or monitors their behaviour there (GDPR Article 3; the UK GDPR has the same rule for the UK).
 
-**The rule**: people can see and understand the privacy information when they give their data. A notice or link that is missing altogether belongs to COMP-LEGAL-01. (Compliance variant of DP-CONSENT-07.)
+**The rule**: people can see and understand the privacy information when they give their data. A notice or link that is missing altogether belongs to COMP-LEGAL-01. Where no law applies, use DP-CONSENT-07.
 
 **Code patterns to flag**:
 - Privacy link or notice present, but styled, placed or worded so that people miss it
@@ -190,7 +190,7 @@ Each rule says who the law covers. Where that depends on something a code review
 
 **Who it covers**: anyone who processes personal data and is established in the EU, or offers goods or services to people in the EU or monitors their behaviour there (GDPR Article 3; the UK GDPR has the same rule for the UK), and only where consent is the legal basis.
 
-**The rule**: people can withdraw at any time, in the same website, app or account, as easily as they agreed. For cookies, the EU authorities name an icon that is always visible, or a link in a visible, usual place. The click that opens the choices again is no breach by itself; a long or hidden path can be one. (Compliance variant of DP-CONSENT-09.)
+**The rule**: people can withdraw at any time, in the same website, app or account, as easily as they agreed. For cookies, the EU authorities name an icon that is always visible, or a link in a visible, usual place. The click that opens the choices again is no breach by itself; a long or hidden path can be one. Where no law applies, use DP-CONSENT-09.
 
 **Code patterns to flag**:
 - No link or icon that opens the cookie choices again, or one that leads only to a text
@@ -212,7 +212,7 @@ Each rule says who the law covers. Where that depends on something a code review
 
 **Who it covers**: advertisers, endorsers, and the agencies and review brokers between them, when the endorsement or review reaches US consumers.
 
-**The rule**: the disclosure on sponsored content and paid endorsements is as noticeable as the content itself. A disclosure that is missing altogether belongs to COMP-LEGAL-04. (Compliance variant of DP-SOCIAL-01.)
+**The rule**: the disclosure on sponsored content and paid endorsements is as noticeable as the content itself. A disclosure that is missing altogether belongs to COMP-LEGAL-04. Where no law applies, use DP-SOCIAL-01.
 
 **Code patterns to flag**:
 - "Sponsored" label present but styled to be missed (tiny, low contrast, away from the content)
@@ -234,7 +234,7 @@ Each rule says who the law covers. Where that depends on something a code review
 
 **Who it covers**: anyone who markets to US consumers (FTC Act §5) or to consumers in the EU (Directive 2005/29/EC as amended).
 
-**The rule**: environmental claims ("eco-friendly", "biodegradable", "recyclable", "carbon-neutral") are specific and backed by evidence. (Compliance variant of DP-PR-01.)
+**The rule**: environmental claims ("eco-friendly", "biodegradable", "recyclable", "carbon-neutral") are specific and backed by evidence. Where no law applies, use DP-PR-01.
 
 **Code patterns to flag**:
 - Generic "eco-friendly" badge without specific qualification

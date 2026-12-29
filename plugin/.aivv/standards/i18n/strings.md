@@ -128,7 +128,7 @@ function App() {
 
 **Quick-fix hint**: Bind `<html lang>` to the current locale via your i18n library's runtime locale. Keep the tag short (`ja`, `en`); add a region or script only where it matters (`pt-BR`, `zh-Hant`) per A11Y-072. For SPAs, hook the locale-change event to update `document.documentElement.lang` (and optionally `dir`) atomically with the i18n library's locale switch.
 
-**See also**: **A11Y-001** (`accessibility/document-language.md`, "`<html>` element must have a `lang` attribute") — A11Y-001 is the WCAG 3.1.1 baseline (lang attribute must be PRESENT); I18N-STR-03 extends to runtime CORRECTNESS (the VALUE must match the rendered language). The two rules compose: a multilingual SPA passing A11Y-001 (lang attribute always present) may still fail I18N-STR-03 (lang attribute always says "en" regardless of rendered content). **A11Y-072** (same A11Y file, "Keep `lang` values short; add a region or script only where it matters") — informs the format of the value I18N-STR-03 enforces. **I18N-STR-02** (this file, CLDR-pluralization) — the locale passed to `Intl.PluralRules` should match `<html lang>` to keep pluralization in sync with the rendered language.
+**See also**: A11Y-001 (`accessibility/document-language.md`): the attribute is there. A11Y-072: how to write its value. I18N-STR-02: plural rules use the same language.
 
 ---
 
@@ -255,7 +255,7 @@ i18next.init({
 
 **Quick-fix hint**: Resolve the requested locale to a supported one with a locale matcher (I18N-FMT-10) and set the library's default language: `fallbackLng: "en"` (i18next) and `defaultLocale="en"` (react-intl) are right when English is the declared default. i18next looks in the parent language by itself; react-intl takes the messages of one locale only, so merge the parent's in: `{ ...messages.es, ...messages["es-MX"] }`.
 
-**See also**: **I18N-STR-03** (this file, runtime lang-attribute correctness) — locale fallback affects what content gets rendered; the `<html lang>` attribute must reflect the ACTUALLY-rendered language, not the requested-but-fallen-back locale. If user requests `es-MX` and the app falls back to `es`, the `<html lang>` should say `es`, not `es-MX` (composes with I18N-STR-03's runtime-correctness rule). **I18N-STR-01** (this file, translation-function discipline) — translation-function discipline alone is insufficient; the fallback chain determines what users actually see when a key is missing from their locale.
+**See also**: I18N-STR-03: `<html lang>` names the language that is shown. When `es-MX` falls back to `es`, it says `es`.
 
 ---
 
@@ -427,4 +427,4 @@ t("step.shipping", { ns: "checkout" });
 
 **Quick-fix hint**: When introducing a new translation key, choose its name by asking "what semantic role does this message serve?" (button action, form field, dialog title, error category). Avoid coupling the key to (a) visual presentation, (b) experiment status, (c) implementing-component name, (d) source-text wording. Share a key only where the context is exactly the same: words that are equal in English can differ in another language.
 
-**See also**: **I18N-STR-01** (this file, translation-function discipline) — STR-01 ensures strings ARE translatable; STR-10 ensures the keys ARE stable maintainable identifiers. **I18N-STR-05** (this file, no-concatenation discipline) — STR-05 ensures messages are single units; STR-10 ensures those single-unit keys are well-named. **MC-006** (`microcopy/buttons-ctas.md`, "Buttons start with verbs that describe the specific action") — when authoring the English source text for `button.save` / `button.delete` / `button.publish`, MC-006 governs the verb choice; I18N-STR-10 governs the key naming convention.
+**See also**: MC-006 (`microcopy/buttons-ctas.md`): the words on the button. This rule is only about the names of the keys.

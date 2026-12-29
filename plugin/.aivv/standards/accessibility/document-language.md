@@ -24,7 +24,7 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-001..003, A11Y-072).
 
 **Quick-fix hint**: Add `lang="<bcp47-code>"` to the root `<html>` element matching the document's primary language.
 
-**See also**: **I18N-STR-01** (`i18n/strings.md`, "All user-facing strings must use a translation function") — A11Y-001 ensures the `lang` attribute is PRESENT (WCAG baseline); I18N-STR-01 ensures the rendered strings are actually translatable (i.e., that the `lang` value will correspond to genuinely-rendered content rather than always-English hardcoded literals). The two rules compose: lang-attribute presence + translation-function discipline together support multilingual rendering. **I18N-STR-03** (same file, "Runtime `<html lang>` value matches the active user-language locale") — A11Y-001 ensures the attribute is present; I18N-STR-03 extends to runtime CORRECTNESS (the attribute's VALUE must match the actually-rendered language, especially on locale change in SPAs). **RTV-AXE-10** (`runtime-visual.md`, axe-core `html-has-lang` runtime verification) — A11Y-001 catches missing-`lang` in source; RTV-AXE-10 catches SPA locale-switching defects where `<html lang>` is stale after JavaScript locale change (the runtime path complements the static check).
+**See also**: I18N-STR-03 (`i18n/strings.md`): the value follows the language that is shown, also after the user changes it. RTV-AXE-10 (`runtime-visual.md`) finds a missing or old value on the page.
 
 ---
 

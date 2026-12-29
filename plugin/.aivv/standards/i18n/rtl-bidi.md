@@ -130,7 +130,7 @@ function setLocale(newLocale: string) {
 
 **Quick-fix hint**: For every user-generated content interpolated into prose, wrap in `<bdi>` (preferred — semantic) or `<span dir="auto">` (equivalent — any element with `dir="auto"`). For react-intl / FormatJS messages with embedded user values, pass JSX elements (not strings) so the bidi isolation wrapper renders correctly. Isolate phone numbers and dates in RTL prose too: digits are weak characters, so their parts can change places.
 
-**See also**: **I18N-RTL-01** (this file, `<html dir="rtl">`) — root dir sets the BASE direction for the document; bidi isolation handles EMBEDDED fragments whose direction differs from the base. **I18N-STR-05** (`i18n/strings.md`, "Never concatenate translated fragments") — STR-05 forbids string-level concatenation of TRANSLATED fragments; RTL-03 extends to USER-GENERATED bidi fragments which need isolation markup even when wrapped in a single message-format placeholder. **I18N-STR-01** (`i18n/strings.md`, translation-function discipline) — translation function + bidi isolation compose: the translated message body uses placeholders, the placeholder values get `<bdi>` wrapping when interpolated.
+**See also**: I18N-RTL-01: the direction of the whole page. I18N-STR-05 (`i18n/strings.md`): a sentence is one message with placeholders; what goes into a placeholder can still need `<bdi>`.
 
 ---
 

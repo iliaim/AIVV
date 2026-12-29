@@ -101,7 +101,7 @@ Part of [.aivv/standards/accessibility/aria/](README.md) (A11Y-024..029). These 
 
 **Quick-fix hint**: Include the visible text at the start of the `aria-label`, or drop the `aria-label` and let the visible text become the accessible name.
 
-**See also**: **COMP-WCAG-AAA-07** (`compliance/wcag-aaa.md`, "Identify purpose of UI components, icons, and regions") — A11Y-027 enforces the Label-in-Name rule that the accessible name contains visible label text verbatim (WCAG 2.5.3 A); COMP-WCAG-AAA-07 extends to the strict-AAA programmatically-typed-purpose requirement covering icon-only components where the accessible name carries purpose semantics beyond visible text (WCAG 1.3.6 AAA). **COMP-WCAG-AAA-10** (`compliance/wcag-aaa.md`, "Link purpose identifiable from link text alone") — A11Y-027 ensures visible link text appears verbatim in the accessible name (WCAG 2.5.3 A); COMP-WCAG-AAA-10 extends to require that the accessible name itself is sufficient for purpose-identification without surrounding-context disambiguation (WCAG 2.4.9 AAA).
+**See also**: COMP-WCAG-AAA-07 and COMP-WCAG-AAA-10 (`compliance/wcag-aaa.md`), Level AAA: icons whose purpose software can read, and link text that is clear without the text around it.
 
 ---
 
@@ -129,7 +129,7 @@ Part of [.aivv/standards/accessibility/aria/](README.md) (A11Y-024..029). These 
 
 **Quick-fix hint**: Render the live region once as empty; update its text later. Reserve `assertive`/`alert` for errors and time-critical warnings.
 
-**See also**: **COMP-WCAG-AAA-11** (`compliance/wcag-aaa.md`, "Context changes only on user request") — A11Y-028 ensures dynamic-content updates ARE announced to assistive tech via live regions (WCAG 4.1.3 AA); COMP-WCAG-AAA-11 ensures dynamic-content updates are USER-initiated in the first place (WCAG 3.2.5 AAA) — the two rules are complementary axes on the dynamic-content surface. **COMP-APG-04** (`compliance/aria-apg-full.md`, "Feed — `role='feed'` + `aria-busy` + per-article `aria-posinset` / `aria-setsize`") — A11Y-028 governs live-region announcements for dynamic content generally; a feed is not a live region: `aria-busy` there only holds back updates while articles load. **COMP-APG-10** (`compliance/aria-apg-full.md`, "Meter — `role='meter'` + `aria-valuenow/min/max` for static measurement (NOT progress)") — for unbounded dynamic values (view counts, real-time scores) that don't fit the meter pattern's "meaningful maximum" requirement, use plain text instead of the meter role. Make it a live region only when people need to hear every change.
+**See also**: COMP-WCAG-AAA-11 (`compliance/wcag-aaa.md`): changes that the user did not ask for. COMP-APG-04 (`compliance/aria-apg-full.md`): a feed is not a live region. COMP-APG-10: a changing number without a meaningful maximum is plain text, and a live region only when people need to hear every change.
 
 ---
 
@@ -157,4 +157,4 @@ Part of [.aivv/standards/accessibility/aria/](README.md) (A11Y-024..029). These 
 
 **Quick-fix hint**: Use `disabled` unless the element must stay focusable; if `aria-disabled`, block the action in the handler.
 
-**See also**: **COMP-APG-02** (`compliance/aria-apg-full.md`, "Checkbox (tri-state / mixed) — `role='checkbox'` + `aria-checked='mixed'` cycle") — A11Y-029 governs disabled-state coding for individual controls; COMP-APG-02 references A11Y-029 when child checkboxes in a tri-state group are conditionally disabled (parent `aria-checked` derivation must handle disabled children per the group's documented semantics). **COMP-APG-11** (`compliance/aria-apg-full.md`, "Window Splitter — `role='separator'` + `aria-controls` + arrow-key resize + Enter to collapse/restore") — when a splitter's pane is in the collapsed state, the splitter remains focusable so Enter can restore; do NOT set `aria-disabled="true"` on the splitter, only update `aria-valuenow` to reflect the collapsed position.
+**See also**: COMP-APG-02 (`compliance/aria-apg-full.md`): a group of checkboxes in which some are disabled. COMP-APG-11: the splitter of a collapsed pane stays usable, so it gets no `aria-disabled`.

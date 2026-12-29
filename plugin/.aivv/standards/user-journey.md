@@ -82,11 +82,11 @@ The method is the cognitive walkthrough (Lewis, Polson, Wharton and Rieman, 1990
 
 ### UJ-DISC-02: Feature activatable only via unmarked keyboard shortcut
 
-**Severity**: MINOR (escalate to MAJOR when the keyboard shortcut is the PRIMARY and ONLY activation path)
-**Rationale**: Unmarked keyboard shortcuts require prior knowledge (recall); they fail the recognition-rather-than-recall principle for first-time users. When a shortcut is an accelerator for an already-discoverable feature (toolbar button also exists), MINOR severity. When the shortcut IS the only entry point, see UJ-DISC-01 (MAJOR).
+**Severity**: MINOR
+**Rationale**: Unmarked keyboard shortcuts require prior knowledge (recall); they fail the recognition-rather-than-recall principle for first-time users. If the shortcut is the only way to the feature, use and cite UJ-DISC-01.
 **Source**: HEU-NN6 (recognition rather than recall). HEU-NN7 (flexibility and efficiency of use) — keyboard shortcuts are accelerators for expert users, not the primary discovery path for novices.
 
-**The rule**: keyboard shortcuts must be discoverable via a rendered tooltip, help panel, or contextual hint at the point of relevant interaction. An unmarked shortcut that is the sole entry point is a UJ-DISC-01 violation; an unmarked accelerator supplements an existing affordance and is UJ-DISC-02 at MINOR.
+**The rule**: keyboard shortcuts must be discoverable via a rendered tooltip, help panel, or contextual hint at the point of relevant interaction. This rule is about a shortcut to a feature that also has a visible button or menu item.
 
 **Code patterns to flag**:
 - `document.addEventListener('keydown', (e) => { if (e.key === 'b') activateBlur(); })` with no UI element showing `B` as a shortcut
@@ -94,7 +94,7 @@ The method is the cognitive walkthrough (Lewis, Polson, Wharton and Rieman, 1990
 
 **Correct pattern**: tooltip on the toolbar icon showing the shortcut key (e.g., `title="Blur (B)"`); keyboard shortcut legend in the help panel.
 
-**See also**: UJ-DISC-01 (when the shortcut is the ONLY entry point — escalate there at MAJOR).
+**See also**: UJ-DISC-01, when the shortcut is the only way to the feature.
 
 ---
 
