@@ -224,7 +224,7 @@ Follow [document-and-calibration.md](references/document-and-calibration.md): th
 user and the records.
 
 **Hand back**, also when the run stops earlier. When this run is nested, because `/aivv --fix`
-started it, return control to that review. Otherwise follow the Hand back section of
+started it, return control to the enclosing run. Otherwise follow the Hand back section of
 `session-continuity.md`, which means:
 
 - Mark the four progress items as done, remove those that did not run, and set the user's item
