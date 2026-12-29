@@ -60,7 +60,7 @@ Each rule says who the law covers. Where that depends on something a code review
 
 **Who it covers**: sellers to US consumers (FTC Act §5). The fee rule in 16 CFR Part 464 covers only live-event tickets and short-term lodging.
 
-**The rule**: mandatory fees are in the headline price from the first step. Taxes follow local law: normally added at checkout in the US, included for consumers in the EU and UK.
+**The rule**: mandatory fees are in the headline price from the first step. Taxes follow local law: normally added at checkout in the US, included for consumers in the EU and UK. In the US, shipping and government charges may be listed separately if people see them before they order (16 CFR 464.1 and 464.2(c)).
 
 **Code patterns to flag**:
 - Hidden mandatory fees added at last step (DP-PRICE-01 compliance variant)

@@ -1338,77 +1338,77 @@
       "rule_id": "DP-PRICE-02",
       "title": "Hidden mandatory fees",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 26,
+      "line": 25,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-03",
       "title": "Fake \"compare\" / strike-through pricing",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 45,
+      "line": 44,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-04",
       "title": "Anchor-pricing manipulation in tiered plans",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 64,
+      "line": 63,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-05",
       "title": "Per-unit price obfuscation",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 82,
+      "line": 81,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-06",
       "title": "Currency / unit switching mid-flow",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 100,
+      "line": 99,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-07",
       "title": "Tax-inclusive vs tax-exclusive inconsistency",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 118,
+      "line": 117,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-08",
       "title": "Trial-to-paid price obscured",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 137,
+      "line": 136,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-09",
       "title": "Renewal price hike without notice",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 155,
+      "line": 154,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-10",
       "title": "Free / freemium with credit-card-required",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 173,
+      "line": 172,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-11",
       "title": "Bait-and-switch pricing across devices",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 191,
+      "line": 190,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-12",
       "title": "Coupon-code field as friction lever",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 209,
+      "line": 208,
       "family": "dark-patterns"
     },
     {

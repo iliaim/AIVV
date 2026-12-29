@@ -8,14 +8,13 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Severity**: MAJOR
 **Rationale**: Adding mandatory fees (service charge, handling, processing) only on the final checkout screen — after the user has invested time entering data — is the canonical drip-pricing dark pattern. FTC has cited this in enforcement actions.
-**Source**: deceptive.design "Hidden costs" — https://www.deceptive.design/types
+**Source**: deceptive.design "Hidden costs" — https://www.deceptive.design/types; shipping: 16 CFR Part 464 — https://www.ecfr.gov/current/title-16/part-464, Directive 2005/29/EC, Article 7(4)(c) — https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32005L0029, UK Digital Markets, Competition and Consumers Act 2024, section 230 — https://www.legislation.gov.uk/ukpga/2024/13/section/230
 
-**The rule**: mandatory fees are in the headline price from the first step. Taxes follow local law: included for consumers in the EU and UK, normally added at checkout in the US. Defer-to DP-LEGAL-03 for the compliance variant.
+**The rule**: mandatory fees are in the headline price from the first step. Taxes follow local law: included for consumers in the EU and UK, normally added at checkout in the US. Shipping may be listed separately if people see it before they order. In the EU, the offer also states it or, if it cannot be known yet, says that it may be added. In the UK, shipping that people cannot avoid is part of the price; if it cannot be known yet, the offer says how it is calculated. Defer-to DP-LEGAL-03 for the compliance variant.
 
 **Code patterns to flag**:
 - `<Price>${baseAmount}</Price>` with mandatory `serviceFee` / `bookingFee` added only in `<Checkout>`
 - Cart total showing `${subtotal}` but `${total}` (with hidden fees) only revealed after "Continue to checkout"
-- "Final price" computed at the last step rather than on the product detail / cart page
 
 **Correct pattern**: show "${total} (incl. fees)" at every step where price is shown; itemize fees in a tooltip / expandable section.
 
