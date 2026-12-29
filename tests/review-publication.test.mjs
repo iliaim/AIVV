@@ -448,6 +448,25 @@ test('the reviewer gets every change or knows how to read it', t => {
   rejected(request(f, { subject_type: 'session' }, { ...session, base: 'no-such-commit' }).result, /PARENT_INPUT.*base.*no-such-commit/);
 });
 
+test('neither the shell nor the project decides which repository is read or starts a program of its own', t => {
+  const f = fixture(t, { gitRepo: true });
+  const ran = f.scratch('started');
+  fs.writeFileSync(f.scratch('monitor.sh'), `#!/bin/sh\ntouch "${ran}"\n`, { mode: 0o755 });
+  assert.equal(f.git('config', 'core.fsmonitor', '../monitor.sh').status, 0);
+  fs.writeFileSync(path.join(f.context.target, 'temperature.js'), 'const temperature = 1;\n');
+  assert.equal(f.git('add', '--', 'temperature.js').status, 0);
+  assert.equal(f.git('status').status, 0);
+  assert.ok(fs.existsSync(ran), 'plain Git starts the program');
+  fs.unlinkSync(ran);
+  const other = f.scratch('other');
+  assert.equal(spawnSync('git', ['init', '--quiet', other]).status, 0);
+  Object.assign(f.env, { GIT_DIR: path.join(other, '.git'), GIT_WORK_TREE: other }); // as inside a Git hook
+  const { result, prompt } = request(f, { subject_type: 'session' }, { session_context: { goals: 'Convert.' } });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(fenced(prompt, 'CHANGED_FILES'), 'temperature.js (+1 -0)');
+  assert.equal(fs.existsSync(ran), false, 'AIVV does not');
+});
+
 test('a plan review says so to the reviewer and in the record', t => {
   const f = fixture(t);
   fs.writeFileSync(path.join(f.context.target, 'plan.md'), '# Plan\n');

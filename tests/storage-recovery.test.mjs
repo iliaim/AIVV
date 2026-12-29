@@ -205,6 +205,19 @@ test('records survive git init, and a session that cannot run Git', (t) => {
   assert.deepEqual(lines(f.list(checkout)), ['record-2.json']);
 });
 
+test('records of a checkout are found where another repository is set in the environment', (t) => {
+  const f = fixture(t);
+  const other = path.join(f.root, 'other');
+  for (const folder of [f.target, other]) assert.equal(spawnSync('git', ['init', '-q', folder]).status, 0);
+  lines(f.write('record-1.json'));
+  Object.assign(f.env, { GIT_DIR: path.join(other, '.git'), GIT_WORK_TREE: other }); // as inside a Git hook
+  assert.deepEqual(lines(f.list()), ['record-1.json']);
+  const src = path.join(f.target, 'src');
+  fs.mkdirSync(src);
+  const found = spawnSync(process.execPath, [helper, 'resolve'], { encoding: 'utf8', cwd: src, env: f.env });
+  assert.equal(JSON.parse(found.stdout).target, f.target);
+});
+
 test('a checkout whose .git was replaced starts empty', (t) => {
   const f = fixture(t);
   const init = () => assert.equal(spawnSync('git', ['init', '-q', f.target]).status, 0);

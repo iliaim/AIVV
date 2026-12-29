@@ -5,7 +5,7 @@ import path from "node:path";
 import process from "node:process";
 import { validateIncidentRecord, validateLocalIssueRecord, validateProblemRecord } from "./incident-state.mjs";
 
-import { canonicalPath, withExistingStorageReadLock, resolveStorage, readStorageContext } from "./storage-paths.mjs";
+import { canonicalPath, gitEnv, withExistingStorageReadLock, resolveStorage, readStorageContext } from "./storage-paths.mjs";
 import { isImportPathVisible, assertNoPendingImports } from "./state-import.mjs";
 
 let boundContext;
@@ -196,7 +196,7 @@ function parseGithubRemote(value) {
 }
 
 function targetRemote(target) {
-  const result = spawnSync("git", ["remote", "get-url", "origin"], { cwd: target, encoding: "utf8" });
+  const result = spawnSync("git", ["remote", "get-url", "origin"], { cwd: target, encoding: "utf8", env: gitEnv() });
   if (result.status !== 0) return null;
   return parseGithubRemote(result.stdout.trim());
 }

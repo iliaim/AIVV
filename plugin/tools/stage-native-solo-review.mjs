@@ -7,7 +7,7 @@ import path from 'node:path';
 import { renderBoundReviewMethodDisplay, replicationOf, reviewFindingFingerprint, validateReviewLogNewWrite } from './pre-write-validator.mjs';
 import { resolveModelSelection } from './model-selection.mjs';
 import { newNonce, wrapUntrusted } from './native-prompt-boundary.mjs';
-import { readStorageContext } from './storage-paths.mjs';
+import { gitEnv, readStorageContext } from './storage-paths.mjs';
 
 const object = value => value && typeof value === 'object' && !Array.isArray(value);
 const text = value => typeof value === 'string' && Boolean(value.trim());
@@ -76,7 +76,7 @@ function readBinding(file) {
       if (identity.git_dir) {
         // Storage's Git lookup collapses spawn failures and missing Git dirs.
         // Diagnose a denied lookup, but never accept or replace the binding.
-        const probe = spawnSync('git', ['-C', identity.target, 'rev-parse', '--absolute-git-dir'], { stdio: 'ignore' });
+        const probe = spawnSync('git', ['-C', identity.target, 'rev-parse', '--absolute-git-dir'], { stdio: 'ignore', env: gitEnv() });
         if (gitSpawnUnavailable(probe.error?.code)) {
           throw new Error(`STORAGE_IDENTITY_MISMATCH: cannot verify cached Git-bound storage context: Git spawn unavailable (${probe.error.code})`, { cause: error });
         }
@@ -106,10 +106,8 @@ function projectPath(target, file) {
 }
 
 function runGit(target, ...args) {
-  const env = { ...process.env, LC_ALL: 'C' };
-  for (const key of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR']) delete env[key];
   return spawnSync('git', ['-C', target, '--no-optional-locks', '-c', 'core.fsmonitor=false', ...args],
-    { env, encoding: 'utf8', input: '', maxBuffer: Infinity });
+    { env: { ...gitEnv(), LC_ALL: 'C' }, encoding: 'utf8', input: '', maxBuffer: Infinity });
 }
 
 function gitOutput(result) {

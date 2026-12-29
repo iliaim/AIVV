@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { spawnSync } from "node:child_process";
-import { canonicalPath, withExistingStorageReadLock, resolveStorage, readStorageContext } from "./storage-paths.mjs";
+import { canonicalPath, gitEnv, withExistingStorageReadLock, resolveStorage, readStorageContext } from "./storage-paths.mjs";
 import { calibrationImportStatus, importedCalibration, isImportPathVisible } from "./state-import.mjs";
 
 const CANONICAL_KINDS = [
@@ -81,10 +81,7 @@ function parseArgs(argv) {
 }
 
 function gitTopLevel(cwd) {
-  const result = spawnSync("git", ["rev-parse", "--show-toplevel"], {
-    cwd,
-    encoding: "utf8",
-  });
+  const result = spawnSync("git", ["rev-parse", "--show-toplevel"], { cwd, encoding: "utf8", env: gitEnv() });
   if (result.status !== 0) return null;
   return result.stdout.trim() || null;
 }
