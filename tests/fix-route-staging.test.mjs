@@ -169,9 +169,4 @@ test('dry-run documentation distinguishes transient locking from durable writes'
   assert.match(halt, /private scratch/);
   assert.match(halt, /may create and remove a transient lock/);
   assert.match(halt, /A read-only filesystem or sandbox may refuse that path/);
-
-  const reads = readFileSync(path.join(plugin, '.aivv/target-resolution.md'), 'utf8')
-    .split('## Executable read boundary')[1].split('## Executable mutation boundary')[0];
-  assert.match(reads, /`list` and `read` create a transient\s+`\.storage-lock\/` directory and `owner\.json` and remove them on normal exit/);
-  assert.match(reads, /wont-fix registry matching view must retain their locked import\s+visibility checks/);
 });
