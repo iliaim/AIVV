@@ -2,21 +2,9 @@
 
 Part of [.aivv/standards/microcopy/](README.md) (MC-030..032).
 
-### MC-030: Async ops over ~1 second show a loading indicator
+### MC-030: Async ops over ~1 second show a loading indicator (see IS-001, UX-008)
 
-**Severity**: MAJOR
-**Rationale**: After about 1 s without a sign of life, users lose their flow of thought and wonder whether the click worked. An indicator that flashes for a moment distracts more than the wait.
-**Source**: https://www.nngroup.com/articles/response-times-3-important-limits/
-
-**The rule**: Mark the pressed control at once. If the work is still running after about 250 ms, show a loading state (spinner, skeleton, progress bar).
-
-**Code patterns to flag**:
-- `await fetch(...)` chains with no `setLoading(true)` and no UI consumption of pending state
-- Loading state immediately rendered without delay, causing flash on fast responses
-
-**Correct pattern**: Track `isLoading`. Show indicator after 250ms delay. Hide on response.
-
-**Quick-fix hint**: If the user clicks and the screen sits unchanged for a full second, you've broken visibility-of-system-status (HEU-NN1).
+Use and cite the rule for the defect you see: [IS-001](../interaction-states/buttons-ctas.md) (a button that starts something), [UX-008](../ui-ux/state-handling.md) (a view that loads its data).
 
 ---
 

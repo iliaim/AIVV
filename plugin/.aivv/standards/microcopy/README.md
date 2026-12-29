@@ -14,4 +14,4 @@ Labels, buttons, errors, empty pages, questions before a step, messages. Only te
 | [notifications.md](notifications.md) | Short messages |
 | [punctuation.md](punctuation.md) | Capital letters and punctuation |
 
-**Severity:** mostly `MINOR` or `POLISH`. More only where a text misleads or does harm, such as the button and the question before something is deleted (MC-007, MC-026).
+**Severity:** mostly `MINOR` or `POLISH`. More only where a text misleads or does harm, such as a "Cancel" button that cancels the order (MC-008).

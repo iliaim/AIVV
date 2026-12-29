@@ -4,69 +4,43 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-026..029).
 
 ### MC-026: Destructive-confirmation prose names the object and the consequence
 
-**Severity**: CRITICAL
-**Rationale**: A confirmation is the last guard before data is lost for good, which is why this is CRITICAL. "Are you sure?" gives the user nothing to check.
+**Severity**: MINOR
+**Rationale**: "Are you sure?" gives the user nothing to check, so most people just agree. For a delete with neither a question nor an undo cite UX-012.
 **Source**: https://www.nngroup.com/articles/confirmation-dialog/ ("A confirmation dialog must restate the user's request and explain what the computer is about to do"), https://developer.apple.com/design/human-interface-guidelines/alerts
 
-**The rule**: Destructive confirmations include (a) the specific object affected (named, not "this") and (b) the consequence (irreversible? affects others?). For the button label cite MC-007 (`buttons-ctas.md`).
+**The rule**: The question before something is destroyed names the object, or how many there are, and the consequence. For the button cite MC-007 (`buttons-ctas.md`).
 
 **Code patterns to flag**:
-- `<Dialog>Are you sure?</Dialog>` (no object, no consequence)
-- `confirm("Delete?")` (browser-native confirm with no specifics)
-- Confirmation prose that uses pronouns ("Delete this?") instead of names
+- `<Dialog>Are you sure?</Dialog>`, `confirm("Delete?")`, "Delete this?"
 
-**Correct pattern**: "Delete project Acme? This will permanently remove all 47 tasks and 12 comments. This cannot be undone." with `<Button>Delete project</Button>` + `<Button variant="ghost">Cancel</Button>`.
+**Correct pattern**: "Delete project Acme? This permanently removes all 47 tasks and 12 comments." with `<Button>Delete project</Button>` + `<Button variant="ghost">Cancel</Button>`.
 
-**Quick-fix hint**: Read the confirmation aloud without the surrounding context. Does it identify what gets deleted and why it matters?
+**Quick-fix hint**: Read the question aloud without the screen around it. Does it say what will be gone?
 
 ---
 
 ### MC-027: Confirm destructive actions; don't gate non-destructive actions
 
-**Severity**: MAJOR
-**Rationale**: Over-confirmation ("Are you sure you want to save?") trains users to dismiss confirmations reflexively, which then defeats the protection on actually-destructive actions. Confirmations are protection budget — spend them on irreversibility.
-**Source**: https://www.nngroup.com/articles/confirmation-dialog/
-
-**The rule**: Reserve confirmations for: irreversible deletes, account-affecting changes (cancel subscription, change email/password), bulk operations affecting > N items, financial transactions. Do NOT confirm: save, send, regular form submission, navigation.
-
-**Code patterns to flag**:
-- Confirmation modals on `Save` / `Submit` actions
-- "Are you sure?" gates on read-only actions or single-item edits
-
-**Correct pattern**: Save without confirmation; offer undo for the recent action instead.
-
-**Quick-fix hint**: If the user can undo the action, drop the confirmation.
-
----
-
-### MC-028: Offer undo for reversible destructive actions when possible
-
 **Severity**: MINOR
-**Rationale**: A confirmation interrupts everyone, every time; undo helps the few who made a mistake. Apple advises against alerts for common, undoable actions, even destructive ones. UX-012 accepts either, so this is an improvement, not a data-loss defect.
-**Source**: https://developer.apple.com/design/human-interface-guidelines/alerts, https://www.nngroup.com/articles/user-control-and-freedom/
+**Rationale**: A question interrupts everyone, every time, and people learn to click it away, also before a real loss. Undo helps the few who made a mistake.
+**Source**: https://www.nngroup.com/articles/confirmation-dialog/ ("Do not use confirmation dialogs for routine actions"), https://developer.apple.com/design/human-interface-guidelines/alerts (no alerts for common actions that can be undone, even destructive ones)
 
-**The rule**: When the system can reverse an action, offer undo afterwards instead of asking first. UX-013 says how long the undo must stay. Ask first only when reversal is impossible.
+**The rule**: Ask first only before what cannot be undone, costs money or reaches many people (UX-012). If the system can take an action back, do it at once and offer undo; UX-013 says how long the undo stays. A warning before unsaved input is lost is right (IS-025).
 
 **Code patterns to flag**:
-- A confirmation for an action the system can already reverse
-- Hard delete plus confirmation where a soft delete would do
+- "Are you sure?" before Save, Submit or Send, or before a change to a single item
+- A question before something that the system can already take back
 
 **Correct pattern**: Toast: "Project Acme archived. Undo", with the project also in the archive.
 
 ---
 
-### MC-029: Confirmation buttons re-state the destructive action
+### MC-028: Offer undo for reversible destructive actions when possible (see MC-027)
 
-**Severity**: MAJOR
-**Rationale**: A confirmation modal whose primary button reads "Yes" / "Confirm" / "OK" loses the protection effect — users skim past the modal title and click whatever's on the right. Re-stating the verb on the button forces a second look.
-**Source**: https://www.nngroup.com/articles/ok-cancel-or-cancel-ok/
+Same rule as [MC-027](confirmations.md); use and cite that one.
 
-**The rule**: The destructive button in a confirmation dialog uses the same verb-and-object form as the trigger button (per MC-007). The cancel button (per MC-008) closes the dialog without action.
+---
 
-**Code patterns to flag**:
-- Confirmation modals with `<Button>Yes</Button>` / `<Button>Confirm</Button>` as the primary action
-- Mismatched verbs between the trigger and the confirmation (trigger says "Delete project", confirmation says "Continue")
+### MC-029: Confirmation buttons re-state the destructive action (see MC-007)
 
-**Correct pattern**: Trigger says "Delete project" → confirmation modal's primary button also says "Delete project". Same verb, same object.
-
-**Quick-fix hint**: If the confirmation button could be on any modal in your app, it's too generic.
+Same rule as [MC-007](buttons-ctas.md); use and cite that one.

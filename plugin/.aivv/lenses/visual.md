@@ -79,7 +79,7 @@ With the severity model `impact_likelihood`, use these levels. Otherwise they on
 
 - [accessibility/](../standards/accessibility/README.md): A11Y-*
 - [ui-ux/](../standards/ui-ux/README.md): UX-*, forms, navigation, errors, waiting, checkout, tables, search
-- [visual-design/](../standards/visual-design/README.md): VD-*, how it looks. Mostly `POLISH`; a rule says so where it is more, such as VD-TYPE-06, VD-SPACE-04 and VD-COLOR-04
+- [visual-design/](../standards/visual-design/README.md): VD-*, how it looks. Mostly `POLISH`; a rule says so where it is more, such as VD-TYPE-06, VD-SPACE-04 and VD-MOTION-12
 - [dark-patterns/](../standards/dark-patterns/README.md): DP-*, tricks that work against the user
 - [visual-verification-triggers/](../standards/visual-verification-triggers/README.md): VVT-*, what someone has to look at
 - [runtime-visual.md](../standards/runtime-visual.md): RTV-*, only with results of a run

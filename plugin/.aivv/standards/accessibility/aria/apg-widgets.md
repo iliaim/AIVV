@@ -72,9 +72,8 @@ Patterns were selected from the APG catalog by frequency in production codebases
 **Code patterns to flag**:
 - `role="alertdialog"` without `aria-labelledby` / `aria-label`
 - `role="alertdialog"` without `aria-describedby` pointing at the warning message
-- `<dialog open>` or `.show()`: that dialog is not modal, so focus is not trapped and Esc does nothing
-- Neither a `<dialog>` opened with `showModal()` nor a focus-trap library
-- Custom dialog with no initial focus or no Esc-to-close
+
+For a missing focus trap, first focus, Esc or way back cite A11Y-049.
 
 **Correct pattern**:
 ```html
@@ -139,7 +138,7 @@ Patterns were selected from the APG catalog by frequency in production codebases
 
 ### A11Y-049: Dialog (Modal) — focus trap + initial focus + Esc + return focus
 
-**Severity**: CRITICAL
+**Severity**: MAJOR. CRITICAL when people cannot get into the dialog or out of it with the keyboard
 **WCAG**: 2.4.3 Level A, 4.1.2 Level A
 **Source**: https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/
 
@@ -150,7 +149,7 @@ Patterns were selected from the APG catalog by frequency in production codebases
 - No `aria-labelledby` / `aria-label`
 - Custom dialog without `aria-modal="true"`
 - Custom dialog with neither `inert` on the page behind it nor a focus trap — Tab can escape
-- Custom dialog with no Esc handler, or no focus restore on close
+- Custom dialog with no initial focus, no Esc handler or no focus restore on close. If nothing else closes it, it is a keyboard trap
 
 **Correct pattern**:
 ```html
@@ -172,7 +171,7 @@ Patterns were selected from the APG catalog by frequency in production codebases
 
 **Quick-fix hint**: Use native `<dialog>.showModal()` — it provides focus trap, inert backdrop, and Esc handling automatically. For React/Vue, use Radix / react-aria / Headless UI dialog primitives.
 
-**Runtime caveat**: focus-trap effectiveness + return-focus require keyboard testing. Severity is CRITICAL because broken modal dialogs are a top-impact accessibility blocker.
+**Runtime caveat**: only a test with the keyboard shows whether the focus stays inside and comes back.
 
 **See also**: **VVT-067** (`visual-verification-triggers/component-composition.md`) — runtime-verification trigger when code authors HTML `<dialog>` + `.showModal()` or imperative `.show()` API; this rule defines the WCAG/APG modal-dialog focus + Esc + return-focus policy that VVT-067's runtime checks verify on the native primitive. **COMP-APG-07** (`compliance/aria-apg-full.md`, "Date Picker Dialog — text input + button trigger + dialog with `role='grid'` calendar + full keyboard model") — the Date Picker Dialog composes the Dialog pattern; A11Y-049's focus-trap + initial-focus + Esc + return-focus requirements apply directly to the date-picker dialog surface. **COMP-APG-14** (`compliance/aria-apg-full.md`, "Dialog (Modal) — initial-focus selection rule + return-focus exceptions") — A11Y-049 covers baseline focus-management presence (trap, Esc, return); COMP-APG-14 formalizes the initial-focus decision tree (complex content → focus title with `tabindex="-1"`; destructive action → focus Cancel; info-only → focus close/OK) + the return-focus workflow-advance exception.
 

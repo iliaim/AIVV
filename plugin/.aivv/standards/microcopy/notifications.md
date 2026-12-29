@@ -25,18 +25,6 @@ Same rule as [UX-013](../ui-ux/feedback-confirmation.md); use and cite that one.
 
 ---
 
-### MC-035: Notifications convey severity through more than color
+### MC-035: Notifications convey severity through more than color (see A11Y-032)
 
-**Severity**: MAJOR
-**Rationale**: Same principle as MC-019 (color isn't the only carrier). A red banner without an icon or "Error:" prefix fails for color-vision-different users.
-**Source**: https://www.w3.org/WAI/WCAG21/Understanding/use-of-color.html
-
-**The rule**: Severity is conveyed via icon + color + (optionally) prefixed label. Removing color leaves the severity readable.
-
-**Code patterns to flag**:
-- Notification components that change only the background color across info / success / warning / error variants
-- Toast components that distinguish error and warning purely via color
-
-**Correct pattern**: Each variant pairs a distinct icon + color. Optional prefix ("Error:", "Success:") reinforces.
-
-**Quick-fix hint**: Disable color. Can the user still tell error from success?
+Same rule as [A11Y-032](../accessibility/color-motion.md); use and cite that one.

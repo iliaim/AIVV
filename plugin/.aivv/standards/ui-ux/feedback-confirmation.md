@@ -4,16 +4,19 @@ Part of [.aivv/standards/ui-ux/](README.md) (UX-012..014).
 
 ### UX-012: Destructive actions need confirmation or a reliable undo
 
-**Severity**: CRITICAL
-**Rationale**: One-click delete without confirmation or undo causes irreversible data loss; the user cannot recover.
-**Source**: https://www.nngroup.com/articles/confirmation-dialog/
+**Severity**: CRITICAL; MAJOR when little is lost
+**Rationale**: One slip and the data or the money is gone.
+**Source**: https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html (WCAG 3.3.4, Level AA), https://www.nngroup.com/articles/confirmation-dialog/
 
-**The rule**: An action that destroys data, spends money or reaches a wide audience (delete, remove, pay, publish to everyone) either (a) opens a confirmation that names the target and the consequence (MC-026), or (b) can be reversed: an undo toast (UX-013), a trash folder or version history. When it cannot be reversed, (a) is required.
+**The rule**: An action that destroys data, spends money or reaches a wide audience (delete, pay, publish to everyone) needs one of these:
+- a confirmation before it happens (for one that only asks "Are you sure?" cite MC-026)
+- a way back: an undo toast (UX-013), a trash folder or version history
+- for an order or a form, a page that shows what will be sent and lets the user change it before the last button
 
 **Code patterns to flag**:
 - `<button onClick={() => deleteItem(id)}>Delete</button>` with no confirmation and no way back
-- Bulk delete that does not say how many items ("Delete 47 items?")
-- Account deletion with neither a typed confirmation nor a password check
+- One click that sends to all contacts or subscribers
+- An order that is placed without showing what is ordered and what it costs
 
 **Correct pattern**:
 ```jsx
@@ -56,21 +59,6 @@ toast({ variant: "destructive", duration: Infinity, ... });
 
 ---
 
-### UX-014: Modal dialogs must trap focus, close on Escape, and restore focus on close
+### UX-014: Modal dialogs must trap focus, close on Escape, and restore focus on close (see A11Y-049)
 
-**Severity**: MAJOR
-**Rationale**: Keyboard users get stranded when focus leaks out of a modal; no Escape key means they can't exit.
-**Source**: https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/
-
-**The rule**: Modals use `role="dialog" aria-modal="true"` with `aria-labelledby`, trap Tab/Shift+Tab focus inside the dialog, close on Escape, and return focus to the trigger element on close.
-
-**Code patterns to flag**:
-- `<div className="modal">` with no `role`, `aria-modal`, or focus management
-- Close handler wired only to the X button (no Escape key handler)
-- No stored reference to the triggering element to restore focus
-
-**Correct pattern**: Use a vetted primitive (native `<dialog>`, Radix/Headless UI, etc.) that implements the APG pattern.
-
-**Quick-fix hint**: Prefer `<dialog>` element or an audited headless-UI primitive over hand-rolled modals.
-
-**See also**: **VVT-067** (`visual-verification-triggers/component-composition.md`) — runtime-verification trigger when code authors HTML `<dialog>` + `.showModal()` or imperative `.show()` API; this rule defines the UX-discipline policy (focus trap + Esc + focus restore), VVT-067 flags the runtime verification when the native primitive is adopted. **A11Y-049** (`accessibility/aria/apg-widgets.md`, "Dialog (Modal) — focus trap + initial focus + Esc + return focus") — the WCAG/APG compliance authority sibling to this UX-discipline rule.
+Same rule as [A11Y-049](../accessibility/aria/apg-widgets.md); use and cite that one.

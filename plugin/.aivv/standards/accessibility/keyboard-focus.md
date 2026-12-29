@@ -40,7 +40,7 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-030..031, A11Y-036..03
 
 **Code patterns to flag**:
 - Off-canvas / collapsed nav with focusable descendants and no `inert`, `tabindex="-1"`, or conditional rendering
-- Modal overlay that does not remove focus from underlying page content (no `inert` / no focus trap)
+- For a modal that lets the focus go to the page behind it cite A11Y-049
 - `.visually-hidden` utility used on containers with interactive children
 
 **Correct pattern**:

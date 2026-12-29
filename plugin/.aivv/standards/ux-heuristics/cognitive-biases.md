@@ -62,21 +62,9 @@ Findings of psychology and of research on interfaces that are not listed on laws
 
 ---
 
-### HEU-COG-feedback-loop: Feedback Loop
+### HEU-COG-feedback-loop: Feedback Loop (see UJ-ACT-01)
 
-**Severity**: MINOR
-**Rationale**: Users learn by acting and observing the consequence; tight feedback loops accelerate learning and confidence.
-**Source**: Norman, D.A. (1988/2013). *The Design of Everyday Things*, ch. 1 — "feedback" as one of the seven fundamental principles of interaction design. ISBN 978-0465050659
-
-**The rule**: every action surfaces a consequence quickly enough for the user to associate cause with effect. Latency degrades the loop.
-
-**Code patterns to flag**:
-- Mutations whose effect appears only after a manual refresh
-- Settings changes that take effect on next login
-
-**Correct pattern**: optimistic UI; immediate state reflection.
-
-**Quick-fix hint**: from action to observable consequence — under 1 second is great, over 3 seconds breaks the loop.
+Same rule as [UJ-ACT-01](../user-journey.md); use and cite that one.
 
 ---
 

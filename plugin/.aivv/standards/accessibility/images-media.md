@@ -4,7 +4,7 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-020..023).
 
 ### A11Y-020: Every `<img>` must have an `alt` attribute
 
-**Severity**: CRITICAL
+**Severity**: MAJOR. CRITICAL when the task needs what the image shows and no text says it; MINOR when the image only decorates
 **WCAG**: 1.1.1 Level A
 **Source**: https://www.w3.org/WAI/tutorials/images/
 
@@ -29,15 +29,15 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-020..023).
 
 ### A11Y-021: Inline SVG needs accessible naming or hiding
 
-**Severity**: MAJOR
+**Severity**: MAJOR when the image says something; MINOR when it only decorates
 **WCAG**: 1.1.1 Level A, 4.1.2 Level A
 **Source**: https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/img_role
 
 **The rule**: Inline `<svg>` that conveys meaning needs `role="img"` plus an accessible name (`<title>` referenced by `aria-labelledby`, or `aria-label`). Decorative SVGs need `aria-hidden="true"` (and often `focusable="false"`).
 
 **Code patterns to flag**:
-- Informative inline `<svg>` with no `<title>`, no `aria-label`, no `aria-labelledby`
-- Decorative inline `<svg>` with no `aria-hidden="true"` inside an otherwise-named button
+- Informative inline `<svg>` with no `<title>`, no `aria-label`, no `aria-labelledby`. If it is all that a button or link holds, cite A11Y-009
+- Decorative inline `<svg>` with no `aria-hidden="true"`: a screen reader may say "image". Check the icon library first: lucide-react and Heroicons set it themselves
 - `<title>` that is not the first child of its `<svg>` parent
 - Interactive SVG missing `tabindex="0"` when intended to be focusable
 

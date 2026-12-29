@@ -262,7 +262,7 @@ const escapeBidi = (text) =>
 
 **Quick-fix hint**: Audit every custom-styled form control for hardcoded `left` / `right` / `text-align: left` / `padding-left` — replace with logical-property equivalents per RTL-02. For fields in which users type their own text (comments, posts, messages), add `dir="auto"`. Native form controls usually need no changes beyond ensuring an ancestor has `dir="rtl"` per RTL-01.
 
-**See also**: **I18N-RTL-01** (this file, `<html dir="rtl">`) — native form controls inherit direction from ancestor dir attribute; without RTL-01's root-dir, controls fall back to LTR. **I18N-RTL-02** (this file, CSS logical properties) — custom-styled form controls need logical properties to auto-mirror; physical-property styling locks the alignment regardless of document direction. **A11Y-009** (`accessibility/forms.md`, "Every form control must have a programmatic label") — composes with RTL-06: form-control accessible name + logical-property alignment together produce a usable RTL form.
+**See also**: **I18N-RTL-01** (this file, `<html dir="rtl">`) — native form controls inherit direction from ancestor dir attribute; without RTL-01's root-dir, controls fall back to LTR. **I18N-RTL-02** (this file, CSS logical properties) — custom-styled form controls need logical properties to auto-mirror; physical-property styling locks the alignment regardless of document direction. **A11Y-009** (`accessibility/forms.md`) — composes with RTL-06: form-control accessible name + logical-property alignment together produce a usable RTL form.
 
 ---
 

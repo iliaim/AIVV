@@ -50,26 +50,9 @@ const status = params.get("status") ?? "all";
 
 ---
 
-### UX-024: Images require meaningful `alt` text (or `alt=""` if decorative)
+### UX-024: Images require meaningful `alt` text, or `alt=""` if decorative (see A11Y-020)
 
-**Severity**: MAJOR
-**Rationale**: Missing alt causes screen readers to announce the filename; missing `alt=""` on decorative images pollutes the SR experience.
-**Source**: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/img#authoring_meaningful_alternate_descriptions
-
-**The rule**: Every `<img>` carries an `alt` attribute. Decorative images use `alt=""`. Content images describe the content / function.
-
-**Code patterns to flag**:
-- `<img src="logo.png">` with no `alt`
-- `<img alt="image">` / `alt="photo"` / `alt={filename}`
-- Icon-only buttons where the icon is `<img>` with no alt and no accessible button label
-
-**Correct pattern**:
-```jsx
-<img src="/team.jpg" alt="Four engineers reviewing a whiteboard diagram" />
-<img src="/divider.svg" alt="" />
-```
-
-**Quick-fix hint**: If the image conveys meaning, describe it; if not, `alt=""`.
+Same rule as [A11Y-020](../accessibility/images-media.md); use and cite that one.
 
 ---
 

@@ -26,7 +26,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 ### VD-ICON-02: Icon + label for ambiguous icons
 
 **Severity**: MINOR
-**Rationale**: Icons without labels fail when the icon's meaning is non-obvious (gear=settings is conventional; gear+star=??? is not). Defer-to A11Y-027 (lives in `accessibility/aria/fundamentals.md` — "Accessible name must include visible label") and A11Y-021 (lives in `accessibility/images-media.md` — "Inline SVG needs accessible naming or hiding") for the compliance variants.
+**Rationale**: Icons without labels fail when the icon's meaning is non-obvious (gear=settings is conventional; gear+star=??? is not). For a button without an accessible name cite A11Y-009.
 **Source**: Apple HIG sf-symbols — https://developer.apple.com/design/human-interface-guidelines/sf-symbols
 
 **The rule**: icons used as buttons are paired with text labels (visible or tooltip-on-hover) unless the icon is universally recognizable (×=close, ?=help, gear=settings, magnifying-glass=search).
@@ -42,22 +42,9 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 ---
 
-### VD-ICON-03: Accessible icon-only buttons (defer-to A11Y-021 + A11Y-026 + A11Y-027)
+### VD-ICON-03: Accessible icon-only buttons (see A11Y-009)
 
-**Severity**: MINOR
-**Rationale**: Icon-only buttons without an accessible name are invisible to screen readers. The name can come from `aria-label`, `aria-labelledby`, visually hidden text in the button, or the `alt` of an image in it. The WCAG-compliance variants live at A11Y-021 (lives in `accessibility/images-media.md` — inline SVG accessible naming), A11Y-026 + A11Y-027 (live in `accessibility/aria/fundamentals.md` — `aria-label`/`aria-labelledby` valid target + Label-in-Name); VD-ICON-03 surfaces the aesthetic+accessibility intersection.
-**Source**: MDN ARIA button role — https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/button_role (cross-reference: ARIA APG button pattern)
-
-**The rule**: every icon-only `<button>` has an accessible name. Defer-to A11Y-021 (in `accessibility/images-media.md`) / A11Y-026 + A11Y-027 (in `accessibility/aria/fundamentals.md`) for the compliance variants (all MAJOR severity).
-
-**Code patterns to flag**:
-- `<button><CloseIcon /></button>` with no name from any of these sources
-- `<button aria-label=""><Icon /></button>` (empty)
-- `<button title="Close"><CloseIcon /></button>`: the title does name the button, but touch and keyboard users never see it (POLISH)
-
-**Correct pattern**: `<button aria-label="Close dialog"><CloseIcon /></button>`.
-
-**Quick-fix hint**: list the icon-only buttons and find the name of each.
+Same rule as [A11Y-009](../accessibility/forms.md); use and cite that one.
 
 ---
 
@@ -115,21 +102,9 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 ---
 
-### VD-ICON-07: Decorative icons hidden from assistive tech
+### VD-ICON-07: Decorative icons hidden from assistive tech (see A11Y-021)
 
-**Severity**: MINOR
-**Rationale**: Decorative icons (a bullet star next to a list item, a paragraph-flourish glyph) that are read by screen readers add noise. They should have `aria-hidden="true"`. The text content remains the accessible semantic. Defer-to A11Y-021 (lives in `accessibility/images-media.md` — "Inline SVG needs accessible naming or hiding") and A11Y-025 (lives in `accessibility/aria/fundamentals.md` — "Do not put `aria-hidden=true` on focusable elements") for the compliance variants.
-**Source**: MDN aria-hidden — https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-hidden
-
-**The rule**: decorative icons (icons whose meaning is fully captured by adjacent text) carry `aria-hidden="true"` to suppress duplicate screen-reader announcement.
-
-**Code patterns to flag**:
-- An inline `<svg>` next to label text without `aria-hidden="true"`. Check the icon library first: lucide-react and Heroicons set it themselves
-- Bullet / star / arrow icons rendered as SVG without `aria-hidden`
-
-**Correct pattern**: `<Icon aria-hidden="true" />` next to descriptive text label.
-
-**Quick-fix hint**: decorative icons paired with labels — verify aria-hidden.
+Same rule as [A11Y-021](../accessibility/images-media.md); use and cite that one.
 
 ---
 

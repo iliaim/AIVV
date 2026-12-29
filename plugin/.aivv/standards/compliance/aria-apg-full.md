@@ -19,9 +19,9 @@ Part of [.aivv/standards/compliance/](README.md) (COMP-APG-NN). Each rule descri
 **Code patterns to flag**:
 - Carousel container is a `<div>` with no `aria-roledescription="carousel"` and no accessible name
 - Slides are `<div>` blocks with no `role="group"` + `aria-roledescription="slide"` and no per-slide accessible name
-- Auto-rotating carousel with no pause control (MAJOR: also fails WCAG 2.2.2 Level A when it runs for more than 5 seconds)
+- For an auto-rotating carousel with no pause control cite VD-MOTION-12 (MAJOR)
 - Auto-rotation that does not stop when keyboard focus enters the carousel
-- Slide-picker dots that are `<span>` / `<div>` with `onClick` handlers rather than `<button>` elements
+- For slide-picker dots that are `<span>` or `<div>` with `onClick` cite A11Y-017
 
 **Correct pattern**:
 ```html

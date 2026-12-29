@@ -4,18 +4,19 @@ Part of [.aivv/standards/ui-ux/](README.md) (UX-015..017).
 
 ### UX-015: Current page / section indicated with `aria-current`
 
-**Severity**: MAJOR
+**Severity**: MINOR
 **Rationale**: Users who cannot tell where they are get lost. A purely visual active state leaves out screen-reader users.
 **Source**: https://www.w3.org/WAI/ARIA/apg/patterns/breadcrumb/, https://www.nngroup.com/articles/navigation-you-are-here/
 
-**The rule**: The active nav item looks different and carries `aria-current="page"` (or `"location"`, `"step"` as appropriate), as does the final breadcrumb segment. React Router's `<NavLink>` sets `aria-current` itself.
+**The rule**: The active nav item looks different and carries `aria-current="page"`, as does the final breadcrumb segment. React Router's `<NavLink>` sets `aria-current` itself.
 
 **Code patterns to flag**:
 - `<a className={isActive ? 'active' : ''}>` with no `aria-current`
 - Nav items styled the same whatever the current route
 - Breadcrumb last item styled as link, no `aria-current="page"`
-- Step indicators with no `aria-current="step"`
-- Deep pages of a multi-level site with no breadcrumbs (MINOR)
+- Deep pages of a multi-level site with no breadcrumbs
+
+For the steps of a wizard or checkout cite A11Y-063.
 
 **Correct pattern**:
 ```jsx
@@ -50,23 +51,6 @@ Part of [.aivv/standards/ui-ux/](README.md) (UX-015..017).
 
 ---
 
-### UX-017: Use `<a>` for navigation and `<button>` for actions
+### UX-017: Use `<a>` for navigation and `<button>` for actions (see A11Y-015)
 
-**Severity**: MAJOR
-**Rationale**: Anchors as action triggers break right-click / middle-click / Cmd-click affordances; buttons as nav break open-in-new-tab and don't work without JS.
-**Source**: https://css-tricks.com/use-button-element/
-
-**The rule**: If activation changes the URL or opens a new document, use `<a href>`. If activation triggers behavior on the current page, use `<button type="...">`.
-
-**Code patterns to flag**:
-- `<a onClick={doThing}>` with no `href` (or `href="#"`, `href="javascript:void(0)"`)
-- `<button onClick={() => navigate('/x')}>` for normal navigation
-- `<div onClick={...}>` where a button or link belongs
-
-**Correct pattern**:
-```jsx
-<a href="/projects/123">View project</a>
-<button type="button" onClick={openModal}>Rename</button>
-```
-
-**Quick-fix hint**: If it goes somewhere, it's a link; if it does something, it's a button.
+Same rule as [A11Y-015](../accessibility/interactive-elements.md); use and cite that one.

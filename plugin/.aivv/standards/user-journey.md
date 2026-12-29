@@ -140,19 +140,21 @@ The method is the cognitive walkthrough (Lewis, Polson, Wharton and Rieman, 1990
 ### UJ-ACT-01: No visible feedback when the primary activation action fires
 
 **Severity**: MAJOR
-**Rationale**: Users must be able to tell that their action took effect. A feature that changes internal state without any visible surface change leaves the user in ambiguity: did the action register? Did it succeed? HEU-NN1 (visibility of system status) operationalizes this at the implementation level; UJ-ACT-01 operationalizes it at the user-journey level — did the user PERCEIVE the change, not just did a loading state render.
+**Rationale**: If nothing visible changes, users cannot tell whether the click arrived or whether it worked.
 **Source**: Nielsen & Molich, HEU-NN1 (visibility of system status) — the design should always keep users informed about what is going on, through appropriate feedback within a reasonable amount of time — see [ux-heuristics/nielsen.md](ux-heuristics/nielsen.md). Nielsen, https://www.nngroup.com/articles/response-times-3-important-limits/ — about 0.1 s feels instantaneous, 1 s keeps the flow of thought.
 
 **The rule**: the rendered surface must visibly change as soon as the user performs the primary activation action (about 0.1 s), even when the result takes longer. The change must be perceptible to a user looking at the screen — a state update invisible to the user does not satisfy this rule.
 
 **Code patterns to flag**:
 - Feature toggle that updates only internal state (e.g., `activeTool = 'blur'`) with no visual indicator (no button highlight, no cursor change, no status display)
-- Feature activation that triggers only a network request with no optimistic UI update and no loading indicator
 - `setActive(true)` called but no UI element reads `active` to visibly change appearance
+- A save that succeeds and changes nothing on the screen, or only after the page is loaded again
 
 **Correct pattern**: button highlights (border, background, or icon change) immediately on click; cursor changes to reflect the active tool; sidebar indicator updates; status bar shows active mode.
 
-**See also**: UJ-ACT-02 (feedback exists but is off-screen), UJ-ACT-03 (pre/post visually indistinguishable). HEU-NN1 (`ux-heuristics/nielsen.md`). IS-001 (`interaction-states/buttons-ctas.md`).
+For an action that waits for a request and shows nothing meanwhile cite IS-001 (`interaction-states/buttons-ctas.md`).
+
+**See also**: UJ-ACT-02 (feedback exists but is off-screen), UJ-ACT-03 (pre/post visually indistinguishable).
 
 ---
 

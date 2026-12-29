@@ -38,29 +38,9 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 ---
 
-### VD-MOTION-03: prefers-reduced-motion (defer-to A11Y-033)
+### VD-MOTION-03: prefers-reduced-motion (see A11Y-033)
 
-**Severity**: MINOR
-**Rationale**: Users with vestibular disorders or motion sensitivity have OS-level `prefers-reduced-motion` set. Sites that ignore this trigger headaches, nausea, dizziness. The WCAG-compliance variant lives at A11Y-033 ("Respect `prefers-reduced-motion`", severity MAJOR per `accessibility/color-motion.md`); VD-MOTION-03 surfaces the aesthetic+accessibility intersection.
-**Source**: web.dev prefers-reduced-motion — https://web.dev/articles/prefers-reduced-motion
-
-**The rule**: motion is wrapped in `@media (prefers-reduced-motion: no-preference) { ... }` or `@media (prefers-reduced-motion: reduce)` opt-out, OR animations are kept subtle (no large translates, no parallax, no full-page transitions).
-
-**Code patterns to flag**:
-- `animation: slide-in 500ms` without `prefers-reduced-motion` guard
-- Hero parallax scroll without reduced-motion fallback
-- Auto-playing background video without `prefers-reduced-motion` check
-
-**Correct pattern**:
-```css
-@media (prefers-reduced-motion: no-preference) {
-  .card { transition: transform 250ms ease-out; }
-}
-```
-
-**Quick-fix hint**: every `animation:`, and every `transition:` that moves or scales something, has a reduced-motion guard. A static `transform:` is not motion.
-
-**See also**: **VVT-054** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger when code authors a `@media (prefers-reduced-motion: …)` block; this rule defines the aesthetic+accessibility intersection policy, VVT-054 flags when code changes warrant runtime verification (OS-toggle test, cascade integrity, JS-driven motion path coverage). **VVT-065** (`visual-verification-triggers/responsive.md`) — runtime-verification trigger when code authors CSS scroll-snap; the aesthetic+a11y intersection here applies — scroll-snap should respect reduced-motion preference per this rule's policy. **VVT-069** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger for CSS scroll-driven animations (`animation-timeline: scroll()` / `view()`); pair when scroll-bound animation surfaces are added, since they require a reduced-motion alternative per this rule's aesthetic+a11y intersection. **VVT-071** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger for CSS `interpolate-size`; intrinsic-size animations (height/width from `0` to `auto`) fall under the aesthetic+a11y intersection — require a reduced-motion alternative per this rule's policy.
+Same rule as [A11Y-033](../accessibility/color-motion.md); use and cite that one.
 
 ---
 
@@ -217,18 +197,16 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 ### VD-MOTION-12: Auto-advance / carousel motion ethics
 
-**Severity**: MINOR
-**Rationale**: Auto-advancing carousels (banners, hero slideshows) without user control distract from content, fail accessibility (WCAG 2.2.2 Pause/Stop/Hide), and are flagged as dark-pattern when used to push content past the user. A11Y-068 (`accessibility/interactive-elements.md`) covers sound that starts by itself, and COMP-APG-01 (`compliance/aria-apg-full.md`) the pause control of a carousel; WCAG 2.2.2 (Level A) asks for a way to pause anything that moves by itself for more than 5 seconds. `dark-patterns/` covers the manipulation variant.
-**Source**: web.dev carousel-best-practices — https://web.dev/articles/carousel-best-practices
+**Severity**: MAJOR
+**Rationale**: Movement next to a text draws the eye away from it, and slow readers lose a slide before they have read it.
+**Source**: https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html (WCAG 2.2.2, Level A), https://web.dev/articles/carousel-best-practices
 
-**The rule**: auto-advancing motion (carousels, slideshows, ticker tape) is user-pausable via visible control, OR auto-advance is disabled by default and user opts in.
+**The rule**: What starts to move or change by itself next to other content, and goes on for more than 5 seconds, has a visible control that stops or hides it. Or it starts only when the user wants it. A loading indicator needs no such control. For sound cite A11Y-068.
 
 **Code patterns to flag**:
-- `<Carousel autoplay={true} interval={3000} />` without pause control
-- Banner ad slideshow with no stop button
+- `<Carousel autoplay interval={3000} />` with no pause button. Pausing on hover is not enough: a finger and a keyboard cannot hover
+- A ticker or a background video that nobody can stop
 
-**Correct pattern**: `<Carousel autoplay={true} pauseOnHover pauseOnFocus showPauseButton />` or `autoplay={false}` default.
+**Correct pattern**: `<Carousel autoplay pauseOnHover pauseOnFocus showPauseButton />`, or no `autoplay`.
 
-**Quick-fix hint**: carousel / slideshow components — verify pause controls.
-
-**See also**: **VVT-065** (`visual-verification-triggers/responsive.md`) — runtime-verification trigger when code authors CSS scroll-snap; scroll-snap-implemented carousels intersect this rule's auto-advance / pause-control policy. Pair these triggers whenever scroll-snap is used in a carousel-pattern.
+**See also**: COMP-APG-01 (markup of a carousel), **VVT-065** (`visual-verification-triggers/responsive.md`, runtime check for scroll-snap).
