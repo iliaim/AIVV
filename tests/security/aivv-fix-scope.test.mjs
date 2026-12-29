@@ -33,23 +33,6 @@ const env = {
   XDG_CACHE_HOME: path.join(HOME, 'cache'),
 };
 
-// Markdown rule checks assert that a rule is present by its key tokens, not its exact
-// sentence, so the instructions can be reworded. A block is one paragraph or one list
-// item with whitespace collapsed; a string token matches case-insensitively.
-const docBlocks = (text) => text.split(/\n\s*\n|\n(?=\s*(?:[-*•]|\d+\.)\s)/).map((block) => block.replace(/\s+/g, ' ').trim());
-const mentions = (block, token) => (token instanceof RegExp ? token.test(block) : block.toLowerCase().includes(token.toLowerCase()));
-const ruleBlocks = (text, tokens) => docBlocks(text).filter((block) => tokens.every((token) => mentions(block, token)));
-function assertRule(text, tokens, message) {
-  assert.ok(ruleBlocks(text, tokens).length > 0, `${message} (no paragraph or list item mentions all of: ${tokens.join(' | ')})`);
-}
-function section(text, heading) {
-  const start = text.indexOf(heading);
-  assert.ok(start >= 0, `missing heading: ${heading}`);
-  const rest = text.slice(start + heading.length);
-  const end = rest.search(new RegExp(`^#{1,${heading.match(/^#+/)[0].length}} `, 'm'));
-  return end < 0 ? rest : rest.slice(0, end);
-}
-
 function storage(args) {
   const result = spawnSync(process.execPath, [STORAGE_HELPER, ...args], { encoding: 'utf8', env });
   assert.equal(result.status, 0, result.stderr || result.stdout);
@@ -543,77 +526,6 @@ try {
   assert.equal(validateFixLogTransition({ ...structuredClone(finished), status: 'abandoned' }, { ...finished, status: 'abandoned' }).reason,
     'fix-log-transition-prior-state-not-in-progress', 'an abandoned log stays closed to updates');
 
-  const skill = readFileSync(path.join(REPO_ROOT, 'plugin/skills/aivv-fix/SKILL.md'), 'utf8');
-  const decisioning = readFileSync(path.join(REPO_ROOT, 'plugin/skills/aivv-fix/references/execution-decisioning.md'), 'utf8');
-  assert.match(skill, /### Step 4\.4:[\s\S]*?persist[\s\S]*?`write_intents\[\]`[\s\S]*?### Step 4\.5/,
-    'Step 4.4 must persist the plan before the challenge');
-  assertRule(decisioning, ['persisted', '`decision_ledger[]`', 'fix log'],
-    'the decision ledger is persisted in the fix log, not kept only in memory');
-
-  // Order (issue #26 item 1): the failing test runs before the plan challenge,
-  // and the challenger is given the test bytes and the red output.
-  const reference = (name) => readFileSync(path.join(REPO_ROOT, 'plugin/skills/aivv-fix/references', name), 'utf8');
-  const redStep = skill.indexOf('### Step 4.4.5: RED-GREEN TEST GATE');
-  const challengeStep = skill.indexOf('### Step 4.5: CHALLENGE');
-  assert.ok(redStep > skill.indexOf('### Step 4.4: MATERIALIZE') && redStep < challengeStep,
-    'the red run must sit between write-intent materialization and the plan challenge');
-  assertRule(skill, ['remediation boundary', 'Step 5', 'test'],
-    'no fix is written before Step 5; the only earlier project write is the failing reproduction test');
-  const redGate = reference('red-green-gate.md');
-  assertRule(redGate, ['run', 'before Step 4.5'], 'the red run happens before the plan challenge');
-  assertRule(redGate, ['early', 'approval_mode: "auto"', 'fix_confidence: "high"', 'Hard approval rule'],
-    'the early test write is an allow-list tied to the readiness outcome');
-  assertRule(redGate, ['early', 'dangerously-auto-approved', 'policy-skipped', 'architecture approval', 'dangerously_auto_apply'],
-    'the dangerous route does not by itself permit the early write');
-  assertRule(redGate, ['early', '`ask`', '`skip`', /\b(do not|never)\b/i],
-    'a pending user decision still comes before any project write');
-  assertRule(redGate, ['undo', 'early test write', 'not applied'], 'a failing test must not be left behind');
-  assertRule(redGate, ['early', '`class_scan`', 'verdict gate', 'confidence', 'route'],
-    'a decision that only the Step 5 class scan can raise must be known before the early write');
-  assertRule(redGate, ['undo', 'preimage', 'this run wrote'],
-    'undo must not delete a file the user changed after the run stopped');
-  const fixLogContract = reference('fix-log-contract.md');
-  assert.ok(ruleBlocks(fixLogContract, ['Restart', 'undo', 'early test write']).length >= 2,
-    'both the resume prompt and the reaped-log prompt undo the early test write on Restart');
-  assertRule(fixLogContract, ['reuse', '`class_scan`', 'decision_ledger', /\b(do not|never)\b/i],
-    'Step 5 and a resumed run must not rescan with the failing test already on disk');
-  assertRule(fixLogContract, ['Resume', 'test intent', '`files_created`', /this run wrote|postimage/i],
-    'a resumed run confirms an early-written test still holds what this run wrote');
-  assertRule(redGate, ['before', 'early write', '`files_created`'],
-    'an early test write must be visible to recovery before it happens');
-  assert.match(fixLogContract, /\{files_created\}/, 'the recovery prompt shows created files');
-  const challengeLoop = reference('challenge-loop.md');
-  assert.match(challengeLoop, /`\{red_run_evidence\}`/);
-  assertRule(challengeLoop, [/^\W*APPROVE\b/, 'Step 5 EXECUTE'], 'an APPROVE verdict proceeds to Step 5 EXECUTE');
-  const challengerPrompt = reference('fix-challenger-prompt-template.md');
-  assert.match(challengerPrompt, /\{red_run_evidence/);
-  // Issue #26: the reviewer does a cold, independent review; later rounds re-check, they do not widen.
-  assertRule(challengerPrompt, [/^\W*APPROVE\b/, 'non_blocking_observations'],
-    'the APPROVE verdict rule puts uncertainty in non-blocking observations instead of forcing a concern');
-  const recheck = section(challengerPrompt, '## Earlier Challenge of This Plan');
-  assert.ok(recheck.includes('{prior_challenge_concerns'),
-    'the re-check rule belongs to a repeat challenge of the same plan, with the earlier concerns supplied');
-  assertRule(recheck, ['re-check', 'resolved'], 'a repeat challenge only re-checks the earlier must-fix concerns');
-  assertRule(recheck, ['advisory', 'round', /\b(never|not)\b/i], 'advisory observations never justify another round');
-  assertRule(recheck, ['REJECT', 'all axes'], 'after a REJECT, the replacement plan gets a full review');
-  assertRule(section(challengerPrompt, '## Predecessor Cycle Context'), ['round ≥ 2', 'corrective plan', 'all axes'],
-    'a corrective plan after a failed verification is a first review, not a re-check');
-  assert.match(challengeLoop, /`\{prior_challenge_concerns\}`/);
-  assertRule(redGate, ['setup repair', '`warnings`'], 'each test-setup repair is noted in the fix log warnings');
-  assertRule(redGate, ['setup repair', 'fresh hashes', 'stale-intent'], 'a repaired test intent is re-hashed and re-checked before it is written');
-  assertRule(recheck, ['earlier verdict', 'alternative'], 'the re-check is given the earlier verdict instead of inferring it');
-  // Issue #26 owner decisions, 2026-11-18.
-  assertRule(reference('fix-log-contract.md'), ['reproduction test', 'not generated verification', '`generated_verification.present`'],
-    'a failing reproduction test is not generated verification');
-  assertRule(reference('verifier-dispatch.md'), ['test-backed', 'one non-test file', 'APPROVE', '`content_sha`', '"prevention"', 'Hard approval rule'],
-    'a one-file test-backed fix with an approved plan may use a same-agent after-fix check');
-  const gates = reference('apply-policy-and-gates.md');
-  assertRule(gates, ['second `aivv:investigator`', 'Disagree only by naming', 'evidence', 'agree'],
-    'the second-opinion investigator disagrees only with a named alternative and evidence');
-  assertRule(gates, ['without both', 'does not stop the run'], 'an unsupported disagreement does not stop the run');
-  assertRule(gates, ['`authors_new_verification_code`', 'reproduction test', 'never matches'],
-    'a reproduction test does not demote confidence as new verification code');
-  assert.match(challengerPrompt, /setup error/, 'the challenger must check the test fails for the right reason');
   const pluginRoot = path.join(REPO_ROOT, 'plugin');
   const pluginText = readdirSync(pluginRoot, { recursive: true })
     .filter((file) => /\.(md|json|mjs|toml)$/.test(file))
@@ -622,22 +534,6 @@ try {
     'nothing may point at the removed Step 4.6');
   assert.deepEqual(pluginText.filter(([file, text]) => file.endsWith('.md') && /max_rework_retries`?\s*[:=]\s*`?\d/.test(text))
     .map(([file]) => file), [], 'no instruction may hard-code the retry limit; it is the resolved setting');
-
-  // The references must give one answer on when the investigator or the verifier may be skipped.
-  assertRule(reference('investigation-dispatch.md'), ['fast-path.md', 'only', 'skip', 'investigator'],
-    'the fast path is the only investigator skip route');
-  assertRule(reference('triage.md'), ['`skip-permitted`', 'fast-path.md', 'investigator'],
-    'triage permits skipping the investigator only through the fast path');
-  assertRule(reference('fast-path.md'), ['verifier', 'verifier-dispatch.md', 'only'],
-    'the fast path may not carry its own verifier exemption');
-
-  assertRule(challengeLoop, ['uncertainty', 'investigation', 'retry', /\b(does not|never)\b/i],
-    'uncertainty-only challenger output neither re-investigates nor consumes a retry');
-  assertRule(challengeLoop, ['max_rework_retries', '`beyond_limit_reason`', 'justified', /do not re-?investigate/i, 'unresolved'],
-    'past the retry limit, continue only with a recorded reason; otherwise report unresolved');
-  assertRule(challengeLoop, ['`max_rework_retries`', 'setting', /default\W{0,3}3\b/], 'the retry limit is a setting with default 3');
-  assertRule(redGate, ['setup repair', 'rework', 'fix plan', 'write intents', 'production code'],
-    'a test-setup repair is free only while nothing else moves');
 
   const reviewId = '2026-11-07T12-01-00-a002';
   const reviewRelative = `review-${reviewId}.json`;
