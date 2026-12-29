@@ -122,7 +122,7 @@ These patterns produce findings that must be rendered. Apply the hard-statute CR
 
 ## L1-source detection
 
-The compliance lens has the highest density of L1-source rules in AIVV's catalog. Per the `skills/aivv-fix/references/polish-and-l1-source-policy.md` L1-source detection regex `^(COMP-LEGAL-|A11Y-|DP-LEGAL-)`, ALL COMP-LEGAL-* findings are forced-shown regardless of `severity_threshold` config. The L1 forced-show is the canonical defense against silent-suppression of legal-risk-class findings. Forced-show does not itself decide applicability: use `project_context.data_classes`, `project_context.jurisdictions`, and `project_context.compliance_targets` to state whether the rule is applicable, inapplicable, or undeclared-context.
+[polish-and-l1-source-policy.md](../../skills/aivv-fix/references/polish-and-l1-source-policy.md) defines which findings count as law (L1): all COMP-LEGAL-* and DP-LEGAL-* findings do, COMP-APG-* and COMP-WCAG-AAA-* findings only when they also cite a WCAG Level A or AA criterion or a law. L1 findings are shown whatever the `severity_threshold`. Forced-show does not itself decide applicability: use `project_context.data_classes`, `project_context.jurisdictions`, and `project_context.compliance_targets` to state whether the rule is applicable, inapplicable, or undeclared-context.
 
 ## Graceful degradation
 

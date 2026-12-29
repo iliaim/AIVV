@@ -110,10 +110,10 @@ Filter DEFECT findings (`CRITICAL > MAJOR > MINOR`) below threshold from
 user-facing output only; persist them in the review log. POLISH is orthogonal
 and always has its own section.
 
-L1 forced-show: render any finding regardless of threshold when `rule_id`
-matches `^(COMP-LEGAL-|A11Y-|DP-LEGAL-)` or L1-source text matches summary or
-`grounded_by` source/excerpt (`WCAG`, `FTC`, `GDPR`, EU/DSA, `ADA`, Section
-508, ARIA APG). Forced-show does not decide legal applicability.
+L1 forced-show: render every L1 finding, whatever the threshold. "L1-source
+detection logic" in
+[polish-and-l1-source-policy.md](../../aivv-fix/references/polish-and-l1-source-policy.md)
+says which findings are L1. Forced-show does not decide legal applicability.
 
 If threshold is non-default, emit a diagnostic line naming hidden and forced
 counts. If default, omit it. POLISH rendering remains governed by
