@@ -20,7 +20,7 @@
 
 Force API key only: `--auth-mode api_key`. Force the CLI login only: `--auth-mode cli`, which never falls back to the API key.
 
-For shared authentication settings, see [Configuration keys](../configuration.md#configuration-keys) and the [golden configuration schema](../schemas/config.schema.json). In `cli` mode, AIVV tries supported Google CLI subprocesses in order (`agy`, then legacy `gemini`); it does not force one binary.
+To set this once, see `provider_auth_modes` in [Settings](../configuration.md#reviewers-of-other-providers). In `cli` mode, AIVV tries supported Google CLI subprocesses in order (`agy`, then legacy `gemini`); it does not force one binary.
 
 ## Capability matrix
 

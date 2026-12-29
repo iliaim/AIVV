@@ -1,11 +1,11 @@
 # Dark Patterns — Code-reviewable Manipulative-UX Detection
 
-Curated checklist of operationalized rules for detecting manipulative-UX patterns (dark patterns / deceptive patterns) from code alone — JSX/HTML markup, copy strings, CSS, form/modal/notification components, payment-flow code, consent UIs. Each rule cites an authoritative source (deceptive.design taxonomy, FTC enforcement guidance, EU DSA Article 25, NN/g research, GDPR provisions, Baymard, WCAG).
+Curated checklist of operationalized rules for detecting manipulative-UX patterns (dark patterns / deceptive patterns) from code alone — JSX/HTML markup, copy strings, CSS, form/modal/notification components, payment-flow code, consent UIs. Each rule names its source: the deceptive.design list of patterns, US or EU law, FTC guidance, NN/g or Baymard research, or a W3C standard.
 
-The audience for this document is the AIVV reviewer agent applying the `visual`, `ux`, or `polish` lens (see [`.aivv/lenses/visual.md`](../../lenses/visual.md), [`.aivv/lenses/ux.md`](../../lenses/ux.md), [`.aivv/lenses/polish.md`](../../lenses/polish.md)), with the `DP-LEGAL-*` subset firing across all lenses regardless of selection (L1 source-class forced-override per [`.aivv/methodology.md`](../../methodology.md)).
+The audience for this document is the AIVV reviewer agent applying the `visual`, `ux`, or `polish` lens (see [`.aivv/lenses/visual.md`](../../lenses/visual.md), [`.aivv/lenses/ux.md`](../../lenses/ux.md), [`.aivv/lenses/polish.md`](../../lenses/polish.md)). The [`compliance`](../../lenses/compliance.md) lens applies the `DP-LEGAL-*` subset.
 
 **Source-class layer**: dark-patterns rules span the source-class spectrum:
-- **L1 legal/safety (forced-shown; context-gated legal floor)** — the `DP-LEGAL-*` subset (see [legal.md](legal.md)). Cites FTC enforcement, EU DSA Article 25, or GDPR articles directly. Forced-shown by the L1 detection regex in [`skills/aivv-fix/references/polish-and-l1-source-policy.md`](../../../skills/aivv-fix/references/polish-and-l1-source-policy.md) "L1-source detection logic" (canonical home; result rendering references this policy) regardless of `severity_threshold`.
+- **L1 legal/safety (always shown; `CRITICAL` where the law applies)** — the `DP-LEGAL-*` subset (see [legal.md](legal.md)), which cites US and EU law directly. Its findings are shown whatever the `severity_threshold`. [polish-and-l1-source-policy.md](../../../skills/aivv-fix/references/polish-and-l1-source-policy.md) defines L1; findings under other DP-* rules are L1 when they cite the FTC or a law named there.
 - **L2 cognitive-psychology (MAJOR default)** — manipulation rules grounded in research on cognitive bias / behavior. Most `DP-CONSENT-*`, `DP-SOCIAL-*`, `DP-GAME-*` rules.
 - **L3 platform conventions (MAJOR / MINOR)** — patterns deceptive.design or NN/g classify by category but where legal exposure is jurisdiction-specific. Most `DP-PRICE-*`, `DP-SUB-*`, `DP-URGENCY-*`, `DP-SCARCITY-*` rules.
 - **L4 aesthetic / improvement (POLISH)** — none default to POLISH; manipulative patterns produce real user harm even when not legally enforceable. Rules with marginal manipulation framing (e.g., onboarding default-state selection) route to MINOR, not POLISH.
@@ -22,7 +22,7 @@ The audience for this document is the AIVV reviewer agent applying the `visual`,
 - `DP-GAME-NN` — gamification / dark-engagement patterns — see [gamification.md](gamification.md)
 - `DP-A11Y-NN` — accessibility-as-trap patterns (overlay widgets, false WCAG claims) — see [accessibility-trap.md](accessibility-trap.md)
 - `DP-PR-NN` — dark-PR (greenwashing, AI-washing, false CSR claims in product copy) — see [pr-washing.md](pr-washing.md)
-- `DP-LEGAL-NN` — legal-risk subset with FTC / EU-DSA / GDPR direct citations (forced-shown; context-gated legal floor) — see [legal.md](legal.md)
+- `DP-LEGAL-NN` — dark patterns that US or EU law forbids (always shown; `CRITICAL` where the law applies) — see [legal.md](legal.md)
 
 For exact rule IDs per file, run `node <plugin>/tools/standards-lookup.mjs --family dark-patterns`.
 
@@ -40,24 +40,3 @@ The following dark-pattern concerns require **runtime confirmation** and are NOT
 - Inventory-lock semantics behind cart timers
 
 These route to `visual-verification-triggers/` triggers and `runtime-visual.md` runtime evidence.
-
-## Source reference map
-
-| Source | URL | Coverage |
-|---|---|---|
-| deceptive.design | https://www.deceptive.design/ + /types + /cases | Harry Brignull's canonical taxonomy; cited across all DP-* sub-domains |
-| FTC Business Guidance | https://www.ftc.gov/business-guidance/advertising-marketing | DP-PRICE-*, DP-SOCIAL-*, DP-PR-*, DP-LEGAL-* |
-| ROSCA (15 U.S.C. §§8401-8405) | https://www.ftc.gov/legal-library/browse/statutes/restore-online-shoppers-confidence-act | DP-SUB-01/04, DP-PRICE-08, DP-LEGAL-01/02/04 |
-| FTC Negative Option Rule (2024 amendments vacated July 2025) | https://www.ftc.gov/legal-library/browse/rules/negative-option-rule | DP-SUB-08, DP-PRICE-09, DP-LEGAL-01 status |
-| FTC Endorsement Guides | https://www.ftc.gov/business-guidance/advertising-marketing/endorsements-influencers-reviews | DP-SOCIAL-* + DP-LEGAL-10 |
-| FTC Green Guides | https://www.ftc.gov/business-guidance/advertising-marketing/environmental-marketing | DP-PR-01, DP-LEGAL-11 |
-| FTC Health Claims | https://www.ftc.gov/business-guidance/advertising-marketing/health-claims | DP-LEGAL-12 |
-| EU DSA Article 25 | https://eur-lex.europa.eu/eli/reg/2022/2065/oj | DP-LEGAL-07; catch-all for EU-jurisdiction dark patterns |
-| GDPR Article 7 | https://gdpr-info.eu/art-7-gdpr/ | DP-CONSENT-* + DP-LEGAL-05/09 |
-| GDPR Cookies | https://gdpr.eu/cookies/ | DP-CONSENT-01/03/08 + DP-LEGAL-06 |
-| NN/g | https://www.nngroup.com/articles/deceptive-patterns/ + /social-proof-ux/ | DP-SUB-03, DP-GAME-*, DP-URGENCY-* |
-| Baymard | https://www.baymard.com/blog | DP-PRICE-12, DP-SUB-10 |
-| Overlay Fact Sheet | https://overlayfactsheet.com/ | DP-A11Y-01, DP-A11Y-05 |
-| WCAG | https://www.w3.org/WAI/standards-guidelines/wcag/ | DP-A11Y-02/04/06 cross-references |
-
-**Citation-grounding policy**: every URL in this directory resolved to HTTP 200 at authoring time. Internal cross-references to other AIVV catalogs (`defer-to A11Y-NNN`, `defer-to UX-NNN`, `defer-to MC-NNN`, `defer-to DP-LEGAL-NN`) were verified by greping the target file at authoring time. Severity claims about cross-referenced rules were verified against the target rule's actual severity in its catalog. Future cycles refine URLs and cross-references as catalogs evolve.

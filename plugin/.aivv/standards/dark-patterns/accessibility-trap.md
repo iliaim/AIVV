@@ -6,7 +6,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Severity**: MAJOR
 **Rationale**: Third-party "accessibility overlay" widgets (AccessiBe, UserWay, EqualWeb, etc.) that claim to make sites WCAG-compliant but actually fail to fix structural issues — and often break native assistive-tech behavior. Documented widely by the accessibility community.
-**Source**: Overlay Fact Sheet — https://overlayfactsheet.com/
+**Source**: Overlay Fact Sheet — https://overlayfactsheet.com/; FTC order against accessiBe (unproven claims that its plug-in makes any website WCAG-compliant) — https://www.ftc.gov/news-events/news/press-releases/2025/04/ftc-approves-final-order-requiring-accessibe-pay-1-million
 
 **The rule**: accessibility overlays are not substitutes for native accessibility work; their "WCAG compliant" claims are not endorsed by the assistive-tech community.
 
@@ -42,12 +42,12 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Severity**: MAJOR
 **Rationale**: Adding `role="..."` not to improve semantics but to silence automated-accessibility-checker warnings.
-**Source**: deceptive.design — https://www.deceptive.design/types
+**Source**: W3C, "No ARIA is better than Bad ARIA" — https://www.w3.org/WAI/ARIA/apg/practices/read-me-first/
 
 **The rule**: `role` attributes reflect actual semantic purpose; "we added role X to silence the warning" is the anti-pattern.
 
 **Code patterns to flag**:
-- `<div role="main">` on multiple containers (only one `<main>` allowed)
+- `<div role="main">` on several containers that are visible at the same time (only one visible main area is allowed)
 - Custom roles added with comments like "// to satisfy axe"
 
 **Correct pattern**: use native elements (`<main>`, `<nav>`, `<button>`) over ARIA roles; ARIA only when no native equivalent.
@@ -101,7 +101,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 **The rule**: support channels are accessible to all users equally; "disability assistance" doesn't gate self-service.
 
 **Code patterns to flag**:
-- Support page: "For accessibility issues, please call..."
+- Phone is the only channel for accessibility help while others get self-service
 - Account-recovery flow routing screen-reader users to phone
 
 **Correct pattern**: equal-access support paths.

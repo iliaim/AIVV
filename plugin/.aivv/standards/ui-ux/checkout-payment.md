@@ -135,16 +135,21 @@ Rules in this subfile are conversion-rate-and-UX-oriented (cart abandonment, fri
 
 **Correct pattern**:
 ```jsx
-{/* Shipping block */}
-<input autoComplete="shipping street-address" />
-<input autoComplete="shipping postal-code" />
+<fieldset>
+  <legend>Shipping address</legend>
+  <label>Address <input name="shipAddress" autoComplete="shipping street-address" /></label>
+  <label>ZIP code <input name="shipZip" autoComplete="shipping postal-code" /></label>
+</fieldset>
 
-{/* Billing block (when distinct from shipping) */}
-<input autoComplete="billing street-address" />
-<input autoComplete="billing postal-code" />
+{/* Only when it differs from the shipping address */}
+<fieldset>
+  <legend>Billing address</legend>
+  <label>Address <input name="billAddress" autoComplete="billing street-address" /></label>
+  <label>ZIP code <input name="billZip" autoComplete="billing postal-code" /></label>
+</fieldset>
 
 {/* Payment block — see A11Y-061 for cc-* token enumeration; just don't disable autofill: */}
-<input name="cardnum" autoComplete="cc-number" inputMode="numeric" pattern="[0-9 ]+" />
+<label>Card number <input name="cardnum" autoComplete="cc-number" inputMode="numeric" pattern="[0-9 ]+" /></label>
 {/* NOT: <input name="cardnum" autoComplete="off" /> */}
 ```
 
@@ -170,6 +175,7 @@ Rules in this subfile are conversion-rate-and-UX-oriented (cart abandonment, fri
 
 **Correct pattern**:
 ```jsx
+<label htmlFor="cardnum">Card number</label>
 <input id="cardnum" type="text"
        autoComplete="cc-number"
        inputMode="numeric"

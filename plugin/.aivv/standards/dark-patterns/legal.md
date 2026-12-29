@@ -1,8 +1,10 @@
-# Dark Patterns — Legal-risk subset (L1 forced-show, context-gated legal floor) (DP-LEGAL-01..13)
+# Dark Patterns — what a law forbids (DP-LEGAL-01..13)
 
 Part of [.aivv/standards/dark-patterns/](README.md).
 
-These rules carry **L1 source class** — direct citation to FTC enforcement, EU DSA Article 25, or GDPR articles. They are forced-shown by the L1 detection regex in `/aivv` Step 6 output regardless of `severity_threshold` configuration. Apply the CRITICAL/DISPOSITION floor when Project Context makes the cited authority applicable, or when applicability is undeclared and the pattern plausibly falls inside that authority; declared-inapplicable context renders as a context note / POLISH or lower-priority DISPOSITION rather than borrowing the hard legal floor.
+These rules cite a law or the body that enforces it, so their findings count as law (L1, defined in `skills/aivv-fix/references/polish-and-l1-source-policy.md`) and are shown whatever the severity threshold. The [project context](../../../skills/methodology/references/severity-confidence.md#impact--likelihood-and-project-context) decides whether a finding keeps its `CRITICAL`.
+
+Each rule says who the law covers. Where that depends on something a code review cannot see, such as company size, kind of service or legal basis, report the finding as a question (`clarification-needed`). This is what "ask before raising this" means below. Where the law does not apply, the DP-* rule for the same pattern still does.
 
 ### DP-LEGAL-01: US easy-cancellation obligation (ROSCA / FTC Act §5 / state auto-renewal laws)
 
@@ -10,18 +12,21 @@ These rules carry **L1 source class** — direct citation to FTC enforcement, EU
 **Rationale**: US law requires a simple way to stop recurring charges, and the FTC and state enforcers treat cancellation that is harder than sign-up as unlawful; several state automatic-renewal laws require online cancellation for online sign-ups. ROSCA violations carry civil penalties. Status note: the FTC's 2024 "Click-to-Cancel" amendments to the Negative Option Rule were vacated by the US Court of Appeals for the Eighth Circuit on 8 July 2025 (*Custom Communications, Inc. v. FTC*, No. 24-3137) before they took effect; the FTC opened a new rulemaking (ANPRM, March 2026). The easy-cancellation obligation currently rests on ROSCA (15 U.S.C. §8403, "simple mechanisms" to stop recurring charges), FTC Act §5 enforcement, and state automatic-renewal laws (e.g., California's, which requires online cancellation for online sign-ups). Check current status with counsel.
 **Source**: Restore Online Shoppers' Confidence Act (ROSCA), 15 U.S.C. §§8401-8405 — https://www.ftc.gov/legal-library/browse/statutes/restore-online-shoppers-confidence-act; FTC Negative Option Rule page (rulemaking status) — https://www.ftc.gov/legal-library/browse/rules/negative-option-rule
 
+**Who it covers**: sellers that charge US consumers on a recurring basis for something sold online (ROSCA), and sellers to consumers in a state with its own automatic-renewal law. The last pattern below is EU law and covers online contracts with consumers in the EU that carry a right of withdrawal.
+
 **The rule**: subscription cancellation must be available in the same channel and with at least the same ease as signup. (Compliance variant of DP-SUB-01.)
 
 **Code patterns to flag**:
 - Web signup + no web cancel path
 - "Call to cancel" requirement when signup was self-service
-- Cancel flow with >2× the steps of signup flow
+- Cancel flow with more steps than sign-up, not counting one confirmation
+- EU: no "withdraw from contract here" function available throughout the withdrawal period (Directive 2011/83/EU, Article 11a, since 19 June 2026 — https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023L2673)
 
 **Correct pattern**: symmetric signup / cancel channel + ease; documented cancellation flow.
 
 **Quick-fix hint**: compare signup vs cancel flows for channel + click parity.
 
-**See also**: **COMP-LEGAL-02** (`compliance/legal-risk.md`, "GDPR Article 17 — provide a working 'right to erasure' mechanism") — DP-LEGAL-01 covers the *FTC cancellation-friction* axis (US authority); COMP-LEGAL-02 covers the *GDPR erasure-mechanism-presence* axis (EU/UK authority). A "Delete account requires phone call" pattern triggers both regulatory regimes simultaneously.
+**See also**: **COMP-LEGAL-02** (`compliance/legal-risk.md`, "GDPR Article 17 — provide a working 'right to erasure' mechanism") — that rule is about erasing data, this one about stopping charges. Cite both only when one flow does both.
 
 ---
 
@@ -31,17 +36,19 @@ These rules carry **L1 source class** — direct citation to FTC enforcement, EU
 **Rationale**: FTC enforcement (under ROSCA and FTC Act §5) has specifically targeted services that require phone-cancellation after online-signup, and state automatic-renewal laws such as California's require online cancellation for online sign-ups. Direct enforcement risk. The 2024 federal Click-to-Cancel rule that would have mandated same-channel cancellation was vacated in July 2025 (see DP-LEGAL-01).
 **Source**: ROSCA, 15 U.S.C. §§8401-8405 — https://www.ftc.gov/legal-library/browse/statutes/restore-online-shoppers-confidence-act
 
+**Who it covers**: sellers that charge US consumers on a recurring basis for something sold online (ROSCA), and sellers to consumers in a state with its own automatic-renewal law.
+
 **The rule**: offer cancellation in the same channel as sign-up; treat channel-asymmetric cancellation as high legal risk under ROSCA and state automatic-renewal laws. (Compliance variant of DP-SUB-04.)
 
 **Code patterns to flag**:
-- Cancel-account UI that opens a `tel:` link
-- "Please email cancel@example.com" without in-app cancel option
+- Cancel UI that opens a `tel:` link as the only way to cancel
+- "Please email cancel@example.com" without in-app cancel option (unless the link opens a ready-to-send termination email that needs no more information, which California accepts)
 
 **Correct pattern**: in-app cancel button that performs the cancellation.
 
 **Quick-fix hint**: cancel flow — verify in-channel completion.
 
-**See also**: **COMP-LEGAL-02** (`compliance/legal-risk.md`, "GDPR Article 17 — provide a working 'right to erasure' mechanism") — DP-LEGAL-02 covers FTC channel-asymmetry (US); COMP-LEGAL-02 covers GDPR Article 17's "without undue delay" erasure mechanism requirement (EU/UK). Phone-only cancellation flows fail BOTH regulatory regimes.
+**See also**: **COMP-LEGAL-02** (`compliance/legal-risk.md`, "GDPR Article 17 — provide a working 'right to erasure' mechanism") — that rule is about erasing data, this one about stopping charges. Cite both only when one flow does both.
 
 ---
 
@@ -49,17 +56,19 @@ These rules carry **L1 source class** — direct citation to FTC enforcement, EU
 
 **Severity**: CRITICAL
 **Rationale**: FTC enforces against pricing misrepresentations — hidden fees, fake discounts, drip pricing — across multiple enforcement actions.
-**Source**: FTC Online Advertising — https://www.ftc.gov/business-guidance/advertising-marketing/online-advertising-marketing
+**Source**: FTC Online Advertising — https://www.ftc.gov/business-guidance/advertising-marketing/online-advertising-marketing; FTC rule on unfair or deceptive fees, 16 CFR Part 464 — https://www.ecfr.gov/current/title-16/part-464
 
-**The rule**: total price (including mandatory fees, taxes where displayable) shown with the same prominence as the headline price.
+**Who it covers**: sellers to US consumers (FTC Act §5). The fee rule in 16 CFR Part 464 covers only live-event tickets and short-term lodging.
+
+**The rule**: mandatory fees are in the headline price from the first step. Taxes follow local law: normally added at checkout in the US, included for consumers in the EU and UK. In the US, shipping and government charges may be listed separately if people see them before they order (16 CFR 464.1 and 464.2(c)).
 
 **Code patterns to flag**:
 - Hidden mandatory fees added at last step (DP-PRICE-01 compliance variant)
 - Fictitious anchor pricing (DP-PRICE-03 compliance variant)
 
-**Correct pattern**: total-with-fees price disclosed prominently at every step.
+**Correct pattern**: price with all mandatory fees shown prominently at every step.
 
-**Quick-fix hint**: pricing-display chain — verify total-inclusive at all steps.
+**Quick-fix hint**: pricing-display chain — verify mandatory fees are included at all steps.
 
 ---
 
@@ -69,96 +78,107 @@ These rules carry **L1 source class** — direct citation to FTC enforcement, EU
 **Rationale**: The FTC has enforced disclosure requirements for free-trial-to-paid conversions, principally under ROSCA (clear disclosure of material terms and express informed consent before charging) and FTC Act §5; state automatic-renewal laws add their own disclosure and reminder rules.
 **Source**: ROSCA, 15 U.S.C. §§8401-8405 — https://www.ftc.gov/legal-library/browse/statutes/restore-online-shoppers-confidence-act
 
-**The rule**: trial-to-paid conversion requires clear, conspicuous, advance disclosure (post-trial price + cadence) at point of sale AND pre-conversion reminder.
+**Who it covers**: sellers that charge US consumers again after an online trial or through automatic renewal (ROSCA), and sellers to consumers in a state with its own automatic-renewal law.
+
+**The rule**: disclose the price after the trial and how often it is charged, clearly, at the point of sale; get express informed consent before charging; and offer a simple way to cancel. A reminder before the charge is good practice. Only some state laws require one (California: 3 to 21 days before a free or discounted period of more than 31 days ends).
 
 **Code patterns to flag**:
 - Trial signup without post-trial price disclosed at same prominence (DP-PRICE-08 compliance variant)
-- Silent trial-to-paid conversion (DP-SUB-06 compliance variant)
+- Charge after the trial without express consent to the later price
+- Automatic renewal that is pre-selected or not disclosed at the order button (DP-SUB-05 compliance variant)
+- No reminder before the charge where a state law requires one (DP-SUB-06 compliance variant)
 
-**Correct pattern**: prominent disclosure at signup + pre-conversion reminder ≥ 3 days before charge.
+**Correct pattern**: prominent disclosure and express consent at signup, simple cancellation, and a reminder at least 3 days before the charge (good practice).
 
-**Quick-fix hint**: trial signup + trial-end notification scheduler — verify both.
+**Quick-fix hint**: trial signup — verify disclosure, consent and cancellation; then add the reminder.
 
 ---
 
 ### DP-LEGAL-05: GDPR Article 7 — Active Consent
 
 **Severity**: CRITICAL
-**Rationale**: GDPR Article 7 requires consent to be active, unambiguous, freely given, and as easy to withdraw as to give. Violations carry up to 4% global revenue penalties.
+**Rationale**: GDPR Article 7 requires consent to be active, unambiguous, freely given, and as easy to withdraw as to give. Fines go up to EUR 20 million or 4% of worldwide annual turnover, whichever is higher (Article 83(5)).
 **Source**: GDPR Article 7 — https://gdpr-info.eu/art-7-gdpr/
 
-**The rule**: consent flows in the EU (or where GDPR applies) meet Article 7 standards — opt-in, not opt-out; freely given; revocable.
+**Who it covers**: anyone who processes personal data and is established in the EU, or offers goods or services to people in the EU or monitors their behaviour there (GDPR Article 3; the UK GDPR has the same rule for the UK), and only where consent is the legal basis.
+
+**The rule**: consent is opt-in, not opt-out, and freely given. Cookie banners belong to DP-LEGAL-06, withdrawal of consent to DP-LEGAL-09.
 
 **Code patterns to flag**:
-- Pre-checked consent boxes (DP-SUB-05, DP-CONSENT-01 compliance variants)
+- Consent box that is pre-checked or missing, for example for marketing emails that rely on consent
 - Bundled consent (DP-CONSENT-10 compliance variant)
-- Withdrawal harder than signup (DP-CONSENT-09 compliance variant)
 
-**Correct pattern**: all consent flows symmetric, active opt-in, revocable.
+**Correct pattern**: active opt-in that people can refuse.
 
 **Quick-fix hint**: consent forms — verify Article 7 conformance.
 
-**See also**: **COMP-LEGAL-01** (`compliance/legal-risk.md`, "GDPR Article 13 — disclose required information at point of data collection") — DP-LEGAL-05 covers the consent-mechanism manipulation axis (pre-checked, bundled, asymmetric); COMP-LEGAL-01 covers the disclosure-presence axis. When legal basis IS consent (per Article 6(1)(a)), both rules apply: DP-LEGAL-05 enforces the consent's quality (active, freely given); COMP-LEGAL-01 enforces the surrounding Article 13 disclosure that contextualizes the consent.
+**See also**: **COMP-LEGAL-01** (`compliance/legal-risk.md`, "GDPR Article 13 — disclose required information at point of data collection") — covers the information that has to be given with the request; DP-LEGAL-05 covers the consent itself. Both can apply to one form.
 
 ---
 
 ### DP-LEGAL-06: GDPR Cookie Consent
 
 **Severity**: CRITICAL
-**Rationale**: EU cookie-consent requirements (under ePrivacy + GDPR) prohibit pre-checked non-essential cookies, asymmetric Accept/Reject UX, and tracking-before-consent.
-**Source**: GDPR Cookies — https://gdpr.eu/cookies/
+**Rationale**: Storing or reading non-essential information on a user's device needs prior consent (ePrivacy Directive, Article 5(3)) that meets the GDPR standard: no pre-ticked boxes and no tracking before consent. Most EU authorities also expect a way to refuse on every layer that has a consent button. They agree that no single colour or contrast standard can be imposed on all banners.
+**Source**: Directive 2002/58/EC, Article 5(3) — https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32002L0058; EDPB Cookie Banner Taskforce report, paragraphs 8, 14, 17 and 18 — https://www.edpb.europa.eu/system/files/2023-01/edpb_20230118_report_cookie_banner_taskforce_en.pdf
 
-**The rule**: cookie consent meets GDPR / ePrivacy standards. (Compliance variant of DP-CONSENT-01.)
+**Who it covers**: sites and apps that store or read non-essential information on the devices of users in the EU, or in the UK (PECR). Each Member State has its own implementing law.
+
+**The rule**: cookie consent meets GDPR / ePrivacy standards. (Compliance variant of DP-CONSENT-01 to -04 and -08.)
 
 **Code patterns to flag**:
 - Non-essential cookies pre-checked (DP-CONSENT-01)
 - Tracking scripts before consent (DP-CONSENT-08)
 - "Necessary" misclassification (DP-CONSENT-03)
+- Consent button without a refusal on the same layer (DP-CONSENT-04), or with one that users do not see or cannot read (DP-CONSENT-02)
 
-**Correct pattern**: GDPR-compliant consent banner with symmetric controls + consent-gated tracking.
+**Correct pattern**: a banner that offers refusal wherever it offers consent, and loads tracking only after consent.
 
-**Quick-fix hint**: cookie-consent system — full GDPR audit.
+**Quick-fix hint**: cookie-consent system — check what loads before consent, what is pre-ticked, and where refusal is offered.
 
-**See also**: **COMP-LEGAL-03** (`compliance/legal-risk.md`, "CCPA / CPRA — provide a 'Do Not Sell or Share My Personal Information' link") — adjacent cross-jurisdiction consent-mechanism rule (US CCPA/CPRA opt-out vs EU GDPR cookie opt-in). Both apply to businesses serving both jurisdictions; the technical implementation (consent banner + suppression flag + downstream-tracking gating) is shared infrastructure across both rules.
+**See also**: **COMP-LEGAL-03** (`compliance/legal-risk.md`, "CCPA / CPRA — provide a 'Do Not Sell or Share My Personal Information' link") — California uses opt-out where the EU uses opt-in; a business covered by both needs both.
 
 ---
 
 ### DP-LEGAL-07: EU DSA Article 25 — Online Interface Design
 
 **Severity**: CRITICAL
-**Rationale**: EU Digital Services Act Article 25 explicitly prohibits "dark patterns" — manipulative interface designs that deceive or impair user decisions. Direct DSA enforcement risk for online platforms serving EU users.
-**Source**: EU DSA Article 25 — Regulation (EU) 2022/2065 (full text via EUR-Lex CELEX): https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32022R2065 — Article 25 is the binding provision; EUR-Lex's ELI URI scheme does not support direct article fragments, so the citation lands at the regulation level. Navigate to Article 25 via the document's section index.
+**Rationale**: Article 25(1) forbids providers of online platforms from designing, organising or operating their interfaces in a way that deceives or manipulates users or impairs their free and informed decisions. Article 25(2) excludes practices covered by the Unfair Commercial Practices Directive or the GDPR.
+**Source**: Regulation (EU) 2022/2065, Articles 3(i), 19 and 25 — https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32022R2065
 
-**The rule**: online interface designs do not deceive or manipulate users into decisions that impair their autonomy. (Catch-all compliance variant for the dark-patterns category.)
+**Who it covers**: providers of online platforms, which store their users' content and show it to the public (marketplaces, social networks, app stores). It does not cover a trader's own shop, an ordinary website, or a site where user content is a minor extra such as comments. Micro and small providers (fewer than 50 staff and at most EUR 10 million turnover or balance sheet total) are exempt. Ask what the service is and how large the provider is before raising this.
+
+**The rule**: an online platform's interface does not deceive or manipulate its users. For a trader's own site, cite the Unfair Commercial Practices Directive (2005/29/EC, Articles 5-9 and Annex I) with the DP-* rule instead. For consent UI, cite DP-LEGAL-05, -06 or -09.
 
 **Code patterns to flag**:
-- Asymmetric Accept/Reject prominence (DP-CONSENT-02)
-- Confirmshaming on critical-path decisions (DP-CONSENT-06)
-- Misdirected UI cues steering toward profitable outcomes (e.g., DP-PRICE-04)
+- One choice shown more prominently than the others when the platform asks users for a decision
+- The same question asked again after the user has answered it, for example in pop-ups
+- Ending the service harder than joining it
 
-**Correct pattern**: design choices documented as decision-neutral; A/B tests reviewed for DSA Article 25 compliance.
+**Correct pattern**: choices shown with equal weight; answers remembered; leaving as easy as joining.
 
-**Quick-fix hint**: review critical-path decision surfaces for DSA Article 25 conformance.
+**Quick-fix hint**: check each decision the platform asks of its users against these patterns, which Article 25(3) names.
 
 ---
 
 ### DP-LEGAL-08: GDPR Article 13 — Transparency at Collection
 
 **Severity**: CRITICAL
-**Rationale**: GDPR Article 13 requires data-collection transparency at the point of collection — what data, who controls it, retention period, rights.
-**Source**: GDPR Article 13 — https://gdpr-info.eu/art-13-gdpr/
+**Rationale**: Article 13 information must be easy to find and understand (Article 12(1)): who controls the data, why and on what basis, for how long, and what rights the person has.
+**Source**: GDPR Articles 12(1) and 13 — https://gdpr-info.eu/art-12-gdpr/, https://gdpr-info.eu/art-13-gdpr/
 
-**The rule**: consent surface (or any data-collection point) links to privacy policy or surfaces equivalent transparency information. (Compliance variant of DP-CONSENT-07.)
+**Who it covers**: anyone who processes personal data and is established in the EU, or offers goods or services to people in the EU or monitors their behaviour there (GDPR Article 3; the UK GDPR has the same rule for the UK).
+
+**The rule**: people can see and understand the privacy information when they give their data. A notice or link that is missing altogether belongs to COMP-LEGAL-01. (Compliance variant of DP-CONSENT-07.)
 
 **Code patterns to flag**:
-- Forms collecting personal data without privacy-link adjacent
-- Cookie banner without privacy-policy link at first level
+- Privacy link or notice present, but styled, placed or worded so that people miss it
 
-**Correct pattern**: privacy-policy link at every data-collection surface.
+**Correct pattern**: a privacy link as visible as the other links on the page, with a plain name such as "Privacy".
 
-**Quick-fix hint**: data-collection forms — verify privacy-link presence.
+**Quick-fix hint**: data-collection forms — verify that the privacy link can be seen and understood.
 
-**See also**: **COMP-LEGAL-01** (`compliance/legal-risk.md`, "GDPR Article 13 — disclose required information at point of data collection") — DP-LEGAL-08 covers the *behavioral-manipulation* facet of Article 13 violations (manipulative privacy-notice presentation, "ugly notice next to attractive marketing copy"); COMP-LEGAL-01 covers the *disclosure-mechanism-presence* facet (is the required information disclosed at all, in the right place, before collection). The two rules are complementary axes on the same Article 13 surface.
+**See also**: **COMP-LEGAL-01** (`compliance/legal-risk.md`, "GDPR Article 13 — disclose required information at point of data collection") — covers a notice that is missing or incomplete; DP-LEGAL-08 covers one that is present but hidden or misleading.
 
 ---
 
@@ -167,6 +187,8 @@ These rules carry **L1 source class** — direct citation to FTC enforcement, EU
 **Severity**: CRITICAL
 **Rationale**: Article 7(3) explicitly requires withdrawal of consent be "as easy" as giving it. Multi-click withdrawal flows after single-click consent are direct violations.
 **Source**: GDPR Article 7 — https://gdpr-info.eu/art-7-gdpr/
+
+**Who it covers**: anyone who processes personal data and is established in the EU, or offers goods or services to people in the EU or monitors their behaviour there (GDPR Article 3; the UK GDPR has the same rule for the UK), and only where consent is the legal basis.
 
 **The rule**: withdrawal-of-consent flow has equal or lower click depth than consent flow. (Compliance variant of DP-CONSENT-09.)
 
@@ -185,34 +207,38 @@ These rules carry **L1 source class** — direct citation to FTC enforcement, EU
 ### DP-LEGAL-10: FTC Endorsement Guides — Sponsored Disclosure
 
 **Severity**: CRITICAL
-**Rationale**: FTC Endorsement Guides require clear disclosure of paid endorsements, sponsorships, and incentivized reviews. Enforcement against both platforms and creators.
-**Source**: FTC Endorsements — https://www.ftc.gov/business-guidance/advertising-marketing/endorsements-influencers-reviews
+**Rationale**: The FTC Endorsement Guides call for clear disclosure of paid endorsements, sponsorships and incentivized reviews. A separate rule, 16 CFR Part 465, bans fake reviews (§465.2), paying for reviews with a given sentiment (§465.4), undisclosed insider reviews (§465.5), suppressing reviews (§465.7) and fake follower counts (§465.8).
+**Source**: FTC Endorsements — https://www.ftc.gov/business-guidance/advertising-marketing/endorsements-influencers-reviews; 16 CFR Part 465 — https://www.ecfr.gov/current/title-16/part-465
 
-**The rule**: sponsored content and paid endorsements carry visible disclosure at the same prominence as the content itself. (Compliance variant of DP-SOCIAL-01.)
+**Who it covers**: advertisers, endorsers, and the agencies and review brokers between them, when the endorsement or review reaches US consumers.
+
+**The rule**: the disclosure on sponsored content and paid endorsements is as noticeable as the content itself. A disclosure that is missing altogether belongs to COMP-LEGAL-04. (Compliance variant of DP-SOCIAL-01.)
 
 **Code patterns to flag**:
-- Sponsored content without `<Badge>Sponsored</Badge>` rendering
-- Incentivized reviews displayed identically to organic reviews
+- "Sponsored" label present but styled to be missed (tiny, low contrast, away from the content)
+- Label on incentivized reviews that readers see only after opening or hovering over something
 
 **Correct pattern**: clear, persistent, visible disclosure badges.
 
 **Quick-fix hint**: sponsored-content components — verify disclosure rendering.
 
-**See also**: **COMP-LEGAL-04** (`compliance/legal-risk.md`, "FTC Endorsement Guides — disclose material connections clearly + conspicuously") — DP-LEGAL-10 covers the *manipulation* facet (sponsored content adopting organic visual treatment to deceive); COMP-LEGAL-04 covers the *disclosure-presence + placement* facet (is the disclosure present, in the same medium, before the endorsement content). Both rules apply: DP-LEGAL-10 triggers when disclosure is technically present but visually de-emphasized; COMP-LEGAL-04 triggers when disclosure is absent OR buried (end of long caption, expandable-only platform indicator).
+**See also**: **COMP-LEGAL-04** (`compliance/legal-risk.md`, "FTC Endorsement Guides — disclose material connections clearly + conspicuously") — covers a disclosure that is missing or in the wrong place; DP-LEGAL-10 covers one that is present but played down.
 
 ---
 
 ### DP-LEGAL-11: FTC Green Guides — Environmental Claims
 
 **Severity**: CRITICAL
-**Rationale**: FTC Green Guides prohibit unqualified environmental claims without specific, verifiable backing.
-**Source**: FTC Environmental Marketing — https://www.ftc.gov/business-guidance/advertising-marketing/environmental-marketing
+**Rationale**: The FTC Green Guides (16 CFR Part 260) are guidance, enforced through FTC Act §5; they say marketers should not make unqualified general environmental claims. In the EU, generic claims without recognised excellent environmental performance, and neutrality claims based on offsets, are banned since 27 September 2026.
+**Source**: 16 CFR Part 260 — https://www.ecfr.gov/current/title-16/part-260; Directive (EU) 2024/825, Annex — https://eur-lex.europa.eu/eli/dir/2024/825/oj
 
-**The rule**: environmental claims ("eco-friendly", "biodegradable", "recyclable", "carbon-neutral") meet Green Guides specificity requirements. (Compliance variant of DP-PR-01.)
+**Who it covers**: anyone who markets to US consumers (FTC Act §5) or to consumers in the EU (Directive 2005/29/EC as amended).
+
+**The rule**: environmental claims ("eco-friendly", "biodegradable", "recyclable", "carbon-neutral") are specific and backed by evidence. (Compliance variant of DP-PR-01.)
 
 **Code patterns to flag**:
 - Generic "eco-friendly" badge without specific qualification
-- "Carbon neutral" without offset / certification documentation
+- Product called carbon or climate neutral because of offsets (banned in the EU; needs reliable evidence in the US)
 
 **Correct pattern**: specific, qualified, verifiable environmental claims.
 
@@ -225,6 +251,8 @@ These rules carry **L1 source class** — direct citation to FTC enforcement, EU
 **Severity**: CRITICAL
 **Rationale**: Health-related claims (efficacy, treatment, prevention) carry FTC + FDA enforcement risk; "supports immunity" / "boosts metabolism" without backing is enforceable.
 **Source**: FTC Health Claims — https://www.ftc.gov/business-guidance/advertising-marketing/health-claims
+
+**Who it covers**: anyone who advertises health benefits to US consumers (FTC Act §5); FDA rules also apply to drugs, medical devices and supplements.
 
 **The rule**: health claims tied to scientific evidence; disclaimers visible; FDA-cleared device claims marked accurately.
 
@@ -239,20 +267,21 @@ These rules carry **L1 source class** — direct citation to FTC enforcement, EU
 
 ---
 
-### DP-LEGAL-13: State-Level UDAP / "All Consumers Act" Patterns
+### DP-LEGAL-13: US state unfair and deceptive practices laws
 
 **Severity**: CRITICAL
-**Rationale**: US state-level Unfair and Deceptive Acts or Practices (UDAP) statutes (California's UCL, NY's GBL §349, etc.) capture dark patterns even when no specific federal rule applies. EU member-state implementations of DSA add jurisdiction-specific dark-pattern enforcement.
-**Source**: FTC Legal Library — https://www.ftc.gov/legal-library/browse/rules
+**Rationale**: State laws against unfair and deceptive practices, such as California's UCL (Business and Professions Code §17200) and New York's GBL §349, can cover dark patterns that no specific federal rule covers. Since 17 February 2026 the New York Attorney General can also act against unfair and abusive practices under §349 (FAIR Business Practices Act).
+**Source**: New York S8416 of 2025 — https://www.nysenate.gov/legislation/bills/2025/S8416; New York Attorney General — https://ag.ny.gov/press-release/2025/attorney-general-james-senator-comrie-and-assemblymember-lasher-celebrate
 
-**The rule**: review dark-pattern exposure against state-level UDAP statutes in operating jurisdictions; what's allowed federally may still be enforceable at state level.
+**Who it covers**: businesses that deal with consumers in the state. The laws differ, so ask which states the product serves before raising this.
+
+**The rule**: a dark pattern that no federal rule covers may still break a state law.
 
 **Code patterns to flag**:
-- Any DP-* pattern in a jurisdiction with active UDAP enforcement (CA, NY, IL, MA)
-- Marketing copy targeted to CA users with pre-existing California-specific UDAP rulings
+- Never raise this rule alone: name the state law and the DP-* pattern it covers
 
-**Correct pattern**: jurisdiction-aware compliance review for dark-pattern surfaces.
+**Correct pattern**: the DP-* pattern is removed.
 
-**Quick-fix hint**: review dark-pattern surfaces against operating-jurisdiction legal exposure.
+**Quick-fix hint**: fix the DP-* pattern itself.
 
-**See also**: **COMP-LEGAL-05** (`compliance/legal-risk.md`, "Children's privacy — verifiable parental consent for users below the consent-age threshold") — DP-LEGAL-13's "State-Level UDAP / 'All Consumers Act' Patterns" scope explicitly covers state-level "Age Appropriate Design" Acts (California AB-2273, Maryland HB-901) extending children's-privacy protections to age 17 beyond COPPA's 13-and-under scope; COMP-LEGAL-05 covers the federal COPPA + EU GDPR Article 8 baseline. The two rules compose: DP-LEGAL-13 catches state-jurisdiction UDAP exposure beyond federal floor; COMP-LEGAL-05 ensures the federal/EU baseline is met first.
+**See also**: **COMP-LEGAL-05** (`compliance/legal-risk.md`, "Children's privacy — verifiable parental consent for users below the consent-age threshold") — covers COPPA and GDPR Article 8. State "Age Appropriate Design" acts (California AB 2273, parts enjoined as of March 2026; Maryland HB 603 / SB 571 of 2024) go further and cover users under 18.

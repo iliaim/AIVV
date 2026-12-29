@@ -1,18 +1,19 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "AIVV User Preferences (Golden Additive Schema)",
-  "description": "Golden additive schema for .aivv/config.json (project) and ~/.aivv/config.json (user). This is the single schema for all config keys. Unknown keys are allowed for forward compatibility.",
+  "title": "AIVV settings",
+  "description": "All settings of <project>/.aivv/config.json and ~/.aivv/config.json, with their values and defaults. Unknown keys are allowed, so that an older AIVV can read the file of a newer one.",
   "type": "object",
   "additionalProperties": true,
   "properties": {
     "schema_version": {
       "type": "integer",
+      "description": "Version of the file format. A new setting does not change it.",
       "minimum": 1,
-      "default": 6,
-      "description": "Compatibility/minimum-reader metadata. Additive config-key work does not bump this value; bump only for a genuine breaking config format change."
+      "default": 6
     },
     "default_reviewers": {
       "type": "integer",
+      "description": "Number of reviewers when a review has one lens and the user names no number.",
       "minimum": 1,
       "maximum": 9,
       "default": 1
@@ -29,11 +30,12 @@
           }
         }
       ],
-      "default": "general",
-      "description": "Lens set used when callers do not select lenses. New setups default to general; an explicit configured or command-line lens set remains in effect."
+      "description": "Lens or list of lenses for a review that names none. The lenses are the files in .aivv/lenses/.",
+      "default": "general"
     },
     "severity_threshold": {
       "type": "string",
+      "description": "Lowest severity of the problems that are shown. Problems about a law or a required accessibility criterion are always shown, and POLISH does not depend on it.",
       "enum": [
         "CRITICAL",
         "MAJOR",
@@ -43,6 +45,7 @@
     },
     "auto_chain_fix": {
       "type": "string",
+      "description": "What follows a review that finds problems. always: go on with /aivv-fix. ask and never: show them and stop.",
       "enum": [
         "always",
         "ask",
@@ -124,64 +127,42 @@
     },
     "polish_collapsed": {
       "type": "boolean",
+      "description": "true: show POLISH findings as one line with their number.",
       "default": false
     },
     "post_review_html_viewer": {
       "type": "boolean",
-      "default": true,
-      "description": "When true, /aivv renders a static HTML report after durable review/fix state is available. Recommended default for readability; first interactive setup asks before persisting the preference. Browser-open failures never fail review/fix workflows. Pair with post_review_html_open_mode to control link-only vs auto-open behavior."
+      "description": "true: write an HTML report after a review and after a fix.",
+      "default": true
     },
     "post_review_html_open_mode": {
       "type": "string",
+      "description": "link: show a link to the report. open: also open it in the browser.",
       "enum": [
         "link",
         "open"
       ],
-      "default": "link",
-      "description": "Controls what happens after a post-review HTML report is generated. link: show a clear Open report link/path without changing browser focus (recommended). open: ask the active platform adapter to open the report when it provides that capability; otherwise use the viewer’s OS opener. Open failures never fail the workflow."
+      "default": "link"
     },
     "default_lens_replicate": {
       "type": "integer",
+      "description": "Reviewers for each lens in a review with a --full... option. Without it, each option has its own number.",
       "minimum": 1,
-      "maximum": 5,
-      "default": 2
+      "maximum": 5
     },
     "default_M": {
       "type": "integer",
+      "description": "Old name of default_lens_replicate.",
       "minimum": 1,
-      "maximum": 5,
-      "default": 2,
-      "description": "Deprecated v1 spelling for default_lens_replicate. Readers should map this to default_lens_replicate when the modern key is absent; new writes should use default_lens_replicate."
-    },
-    "runtime_driver_optin": {
-      "type": "boolean",
-      "default": false
+      "maximum": 5
     },
     "default_target": {
       "type": [
         "string",
         "null"
       ],
+      "description": "Folder to work in when the user gives no --target.",
       "default": null
-    },
-    "rule_id_back_fill": {
-      "type": "boolean",
-      "default": false
-    },
-    "project_kind": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "enum": [
-        "ui",
-        "backend",
-        "mixed",
-        "library",
-        null
-      ],
-      "default": null,
-      "description": "Optional project-kind metadata for setup and reporting. It does not derive or replace default_lenses."
     },
     "outer_loop_mode": {
       "type": "string",
@@ -208,28 +189,28 @@
     },
     "lens_detection_mode": {
       "type": "string",
+      "description": "ask: suggest another lens that fits the work. smart: add it. off: neither.",
       "enum": [
         "ask",
         "smart",
         "off"
       ],
-      "default": "ask",
-      "description": "Smart lens detection. Default/wizard ask reports optional ceiling candidates without adding them or blocking the requested review; manual-provenance ask requests a choice when interactive. smart adds relevant lenses within scope and announces the final method; off neither adds nor reports any. See review-shape-resolution.md for the mode contract."
+      "default": "ask"
     },
     "severity_model": {
       "type": "string",
+      "description": "legacy_4pass: the reviewer decides the severity from the harm. impact_likelihood: it looks it up in a table of impact and likelihood.",
       "enum": [
         "legacy_4pass",
         "impact_likelihood"
       ],
-      "default": "legacy_4pass",
-      "description": "Selects the severity-derivation model. legacy_4pass: the current 4-pass blast-radius→tone→source-class→improvement inference (the shipped default). impact_likelihood: the forthcoming impact×likelihood model, under active rollout. Optional; absent ⇒ legacy_4pass."
+      "default": "legacy_4pass"
     },
     "project_context": {
       "type": "object",
+      "description": "Facts about the project that change how severe a problem is and which laws apply.",
       "additionalProperties": true,
       "default": {},
-      "description": "Optional environmental context for impact×likelihood severity calibration and legal-applicability gating. deployment feeds the EXPOSURE sub-factor of likelihood. data_classes, jurisdictions, and compliance_targets tell reviewers when hard-statute compliance rules are applicable, inapplicable, or undeclared-context findings.",
       "properties": {
         "deployment": {
           "type": "string",
@@ -238,7 +219,7 @@
             "internal",
             "public"
           ],
-          "description": "Deployment exposure profile. personal starts exposure low, internal starts medium, public can be high for ordinary/customer-facing paths."
+          "description": "Who can reach it: only the owner, people inside an organization, or anyone."
         },
         "data_classes": {
           "type": "array",
@@ -257,7 +238,7 @@
           },
           "uniqueItems": true,
           "default": [],
-          "description": "Declared data classes handled by the project. pii/payments/health/financial/credentials/confidential/children can raise impact and determine whether statute-specific privacy or safety rules are applicable; none means no regulated data class declared and is mutually exclusive with every other data class.",
+          "description": "Kinds of data it handles. \"none\" cannot stand next to another one.",
           "allOf": [
             {
               "if": {
@@ -278,7 +259,7 @@
           },
           "uniqueItems": true,
           "default": [],
-          "description": "Declared legal or market jurisdictions such as EU, US, UK, CA, or project-specific region tags. Used as applicability context; absence means the reviewer must state an applicability assumption rather than auto-applying a legal floor."
+          "description": "Where it is offered, such as EU, US, UK or CA."
         },
         "compliance_targets": {
           "type": "array",
@@ -287,14 +268,14 @@
           },
           "uniqueItems": true,
           "default": [],
-          "description": "Declared compliance commitments or contractual standards such as gdpr, ccpa, coppa, ada, section-508, eaa, wcag-aa, or project-specific target names. A declared target can turn an otherwise advisory rule into a required DISPOSITION floor."
+          "description": "Laws and standards it has to meet, such as gdpr, ccpa, coppa, ada, section-508, eaa or wcag-aa."
         }
       }
     },
     "severity_cell_map": {
       "type": "object",
+      "description": "Other values for cells of the table that impact_likelihood uses, such as {\"SEVERE\": {\"UNLIKELY\": \"MAJOR\"}}. The table is in .aivv/methodology.md.",
       "additionalProperties": false,
-      "description": "Optional team override for the impact_likelihood defect-track 4x4 lookup table. Omitted cells use the shipped default in .aivv/methodology.md.",
       "patternProperties": {
         "^(CATASTROPHIC|SEVERE|MODERATE|NEGLIGIBLE)$": {
           "type": "object",
@@ -316,52 +297,53 @@
     },
     "thoroughness": {
       "type": "string",
+      "description": "Effort of a review: the number of reviewers for each lens, what is shown, and whether a fix is reviewed again.",
       "enum": [
         "fast",
         "balanced",
         "thorough",
         "exhaustive"
       ],
-      "default": "balanced",
-      "description": "Persisted thoroughness dial tier. Resolved precedence: --thoroughness flag > repo key > user key > built-in default (balanced). balanced is the identity overlay (no behavior change). exhaustive is the runtime top tier (see skills/aivv/references/thoroughness-dial.md). Optional; absent ⇒ balanced."
+      "default": "balanced"
     },
     "direction": {
       "type": "boolean",
-      "default": true,
-      "description": "Toggles the graduated direction-challenge posture (fit-to-goal + negative-space reasoning). true (default after the R19 maintainer eval passed) = posture active; false = pre-feature review behavior. Flag --no-direction/--direction overrides this key for one invocation. Optional; absent ⇒ true."
+      "description": "true: the reviewer also says so when the goal itself looks wrong or a better way exists.",
+      "default": true
     },
     "scope_confirmation_mode": {
       "type": "string",
+      "description": "announce: show what will be reviewed and start. ask: wait for a yes before every review.",
       "enum": [
         "ask",
         "announce"
       ],
-      "default": "announce",
-      "description": "announce=show resolved scope/method before a clear explicit read-only review and proceed; a manually configured ask value requests scope/method confirmation each run. Old wizard/default ask values resolve in-memory to announce unless --ask-scope is explicit. Ambiguity, missing authority, or material scope expansion always requires clarification. v1–v5 configs predate the key and resolve to announce on read."
+      "default": "announce"
     },
     "issue_sync_mode": {
       "type": "string",
+      "description": "What AIVV may do with GitHub issues. off and draft-local: nothing. confirm-github: write after a yes. auto-github: write without asking.",
       "enum": [
         "off",
         "draft-local",
         "confirm-github",
         "auto-github"
       ],
-      "default": "confirm-github",
-      "description": "Controls GitHub issue sync for local issue lifecycle mirrors. off=no GitHub operations; draft-local=local records only; confirm-github=plan remote operations but require explicit --confirm; auto-github=allow eligible non-sensitive operations without per-operation confirmation."
+      "default": "confirm-github"
     },
     "issue_sync_public_repo_policy": {
       "type": "string",
+      "description": "What happens to a record with private evidence when the repository is public. block-sensitive: it is not published. confirm-sensitive: only after a separate yes. allow: like any other record. Secrets, e-mail addresses and home folders are always removed.",
       "enum": [
         "block-sensitive",
         "confirm-sensitive",
         "allow"
       ],
-      "default": "block-sensitive",
-      "description": "Controls publishing sensitive lifecycle issue content to public GitHub repositories. block-sensitive refuses sensitive records on public repos; confirm-sensitive requires explicit --confirm-sensitive; allow permits publication when the ordinary sync mode allows it."
+      "default": "block-sensitive"
     },
     "_provenance": {
       "type": "string",
+      "description": "Who wrote the file: the setup, a --config-set command, or AIVV itself.",
       "enum": [
         "wizard",
         "manual",
@@ -374,10 +356,12 @@
         "string",
         "null"
       ],
+      "description": "When the tip about --setup was shown. Only in the file of the user.",
       "default": null
     },
     "_walkthrough_hints_shown": {
       "type": "object",
+      "description": "When a notice that appears only once was shown. Only in the file of the user.",
       "additionalProperties": {
         "type": [
           "string",
@@ -388,27 +372,27 @@
     },
     "multi_model_enabled": {
       "type": "boolean",
-      "default": false,
-      "description": "Feature gate for multi-model dispatch. When false (default), /aivv behavior is identical to v0.1."
+      "description": "true: ask reviewers of other providers in every review, as with --multi-model.",
+      "default": false
     },
     "model_policy": {
       "type": "string",
+      "description": "aivv-recommended: the model that tools/model-catalog.json names. pinned: the one in model_overrides. family-latest: old, the same as aivv-recommended.",
       "enum": [
         "aivv-recommended",
         "family-latest",
         "pinned"
       ],
-      "default": "aivv-recommended",
-      "description": "Runtime-backed model selection policy. aivv-recommended uses the central provider catalog. family-latest is a deprecated compatibility alias that currently resolves to the catalog recommendation because provider model-list ordering is adapter-specific. pinned uses model_overrides by provider ID; legacy reviewer_primary/secondary/fast values remain supported during migration."
+      "default": "aivv-recommended"
     },
     "model_overrides": {
       "type": "object",
+      "description": "Model for each provider ID. Used only with model_policy \"pinned\".",
       "default": {},
       "additionalProperties": {
         "type": "string",
         "minLength": 1
-      },
-      "description": "Optional exact model IDs keyed by provider ID. Consumed when model_policy is pinned; a per-request model takes precedence."
+      }
     },
     "reviewer_primary": {
       "oneOf": [
@@ -419,8 +403,8 @@
           "type": "null"
         }
       ],
-      "default": null,
-      "description": "Deprecated compatibility override for the provider assigned the primary legacy slot. Prefer model_overrides keyed by provider ID."
+      "description": "Old way to set a model. Use model_overrides.",
+      "default": null
     },
     "reviewer_secondary": {
       "oneOf": [
@@ -431,8 +415,8 @@
           "type": "null"
         }
       ],
-      "default": null,
-      "description": "Deprecated compatibility override for the provider assigned the secondary legacy slot. Prefer model_overrides keyed by provider ID."
+      "description": "Old way to set a model. Use model_overrides.",
+      "default": null
     },
     "reviewer_fast": {
       "oneOf": [
@@ -443,81 +427,21 @@
           "type": "null"
         }
       ],
-      "default": null,
-      "description": "Deprecated compatibility override for the provider assigned the fast legacy slot. Prefer model_overrides keyed by provider ID."
-    },
-    "dispatch_strategy": {
-      "type": "string",
-      "enum": [
-        "single",
-        "parallel",
-        "cascade",
-        "auto"
-      ],
-      "default": "single",
-      "description": "How reviewer slots are activated. single: reviewer.primary only. parallel: all enabled slots. cascade: fast first, escalate to primary on low-findings+complex-diff. auto: rule-based routing (lens+security-pattern+size)."
-    },
-    "synthesis_enabled": {
-      "type": "boolean",
-      "default": true,
-      "description": "When true, run the blind synthesis pass (Stage 6) to merge findings from multiple reviewers into a single attributed description."
-    },
-    "parallel_quorum": {
-      "type": "number",
-      "minimum": 0.5,
-      "maximum": 1,
-      "default": 0.67,
-      "description": "Minimum fraction of dispatched reviewers that must respond before synthesis proceeds. floor(N * parallel_quorum) reviewers required."
-    },
-    "reviewer_timeout_seconds": {
-      "type": "integer",
-      "minimum": 60,
-      "maximum": 600,
-      "default": 300,
-      "description": "Per-reviewer hard timeout in seconds. AbortController cancels the fetch after this duration."
-    },
-    "routing_rules": {
-      "type": "array",
-      "maxItems": 4,
-      "default": [],
-      "description": "User override routing rules (max 4). Each rule is a structured object with when + strategy/slots. Rules evaluated in order; first match wins.",
-      "items": {
-        "type": "object",
-        "properties": {
-          "when": {
-            "type": "object"
-          },
-          "strategy": {
-            "type": "string",
-            "enum": [
-              "single",
-              "parallel",
-              "cascade"
-            ]
-          },
-          "slots": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "escalate": {
-            "type": "boolean"
-          }
-        }
-      }
+      "description": "Old way to set a model. Use model_overrides.",
+      "default": null
     },
     "auth_mode": {
       "type": "string",
+      "description": "How to sign in to a provider that is not in provider_auth_modes. auto: whatever works, with its own program or a key. api_key: only a key.",
       "enum": [
         "auto",
         "api_key"
       ],
-      "default": "auto",
-      "description": "Default authentication mode used when the selected provider has no provider_auth_modes override. The active provider adapter defines the available authentication routes."
+      "default": "auto"
     },
     "provider_auth_modes": {
       "type": "object",
+      "description": "How to sign in, for each provider ID. auto: whatever works. cli: only its own program. api_key: only a key.",
       "default": {},
       "additionalProperties": {
         "type": "string",
@@ -526,8 +450,7 @@
           "cli",
           "api_key"
         ]
-      },
-      "description": "Optional provider-specific auth mode keyed by provider ID. Each provider adapter defines which modes are supported. Unconfigured providers inherit auth_mode."
+      }
     },
     "auth_mode_anthropic": {
       "oneOf": [
@@ -543,9 +466,9 @@
           "type": "null"
         }
       ],
+      "description": "Old way to set provider_auth_modes for this provider.",
       "deprecated": true,
-      "default": null,
-      "description": "Legacy compatibility alias for provider_auth_modes.anthropic. Prefer the generic provider_auth_modes map."
+      "default": null
     },
     "auth_mode_gemini": {
       "oneOf": [
@@ -561,9 +484,9 @@
           "type": "null"
         }
       ],
+      "description": "Old way to set provider_auth_modes for this provider.",
       "deprecated": true,
-      "default": null,
-      "description": "Legacy compatibility alias for provider_auth_modes.gemini. Prefer the generic provider_auth_modes map."
+      "default": null
     },
     "auth_mode_openai": {
       "oneOf": [
@@ -579,44 +502,39 @@
           "type": "null"
         }
       ],
+      "description": "Old way to set provider_auth_modes for this provider.",
       "deprecated": true,
-      "default": null,
-      "description": "Legacy compatibility alias for provider_auth_modes.openai. Prefer the generic provider_auth_modes map."
+      "default": null
     },
     "reviewer_provider_priority": {
       "type": "array",
+      "description": "Provider IDs from tools/model-catalog.json in the order in which to try them. One that is not in the list is not used. Empty: all, in the order of the catalog.",
       "items": {
         "type": "string",
         "minLength": 1
       },
       "uniqueItems": true,
-      "default": [],
-      "description": "Optional priority override using provider IDs from tools/model-catalog.json. An empty list derives the default order from the central provider registry. Reorder to change selection; omit a provider entirely to disable it even when available."
+      "default": []
     },
     "multi_model_fallback_strategy": {
       "type": "string",
+      "description": "What takes the place of a provider that gives no answer. subagents: a normal separate reviewer. none: nobody. ask: the user decides.",
       "enum": [
         "subagents",
         "none",
         "ask"
       ],
-      "default": "ask",
-      "description": "What to do when a provider fails (quota, timeout, auth). ask (default): prompt the user with 4 choices (skip / replicate-with-default-provider / always-skip / always-replicate) — the last two persist the choice by rewriting this key to 'none' or 'subagents' respectively. subagents: dispatch one independent reviewer using the first resolved provider in reviewer_provider_priority per failed provider to maintain reviewer count — same behavior as --reviewers=N for the failed slots. none: proceed with only the successful providers' findings."
-    },
-    "multi_model_disclosure_shown": {
-      "type": "boolean",
-      "default": false,
-      "description": "Suppresses the data egress disclosure banner after first showing. Set to true manually or via the one-time banner prompt."
+      "default": "ask"
     },
     "workspace_drift_policy": {
       "type": "string",
+      "description": "What happens when project files change during a review. investigate and warn: keep the review and name the reviewed files that changed. void: discard the review.",
       "enum": [
         "investigate",
         "warn",
         "void"
       ],
-      "default": "investigate",
-      "description": "What happens when project files change while a review runs. 'investigate' (default) and 'warn' keep the finished review and name the reviewed files that changed, because findings on them may be out of date; other changes are only a note. 'void' discards the review."
+      "default": "investigate"
     },
     "max_challenges_per_invocation": {
       "type": "integer",

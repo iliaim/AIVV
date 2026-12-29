@@ -25,7 +25,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Severity**: MAJOR
 **Rationale**: Forcing the user through 5+ "Are you sure?" / "But you'll lose features!" steps to cancel is a friction-engineered dark pattern.
-**Source**: deceptive.design "Roach Motel" — https://www.deceptive.design/types
+**Source**: deceptive.design "Hard to cancel" — https://www.deceptive.design/types
 
 **The rule**: cancellation flow has at most 1 confirmation step (matching MC-026 destructive-confirmation discipline). Defer-to MC-027 (severity MAJOR — "Confirm destructive actions; don't gate non-destructive actions", lives in `microcopy/confirmations.md`) for the microcopy rule.
 
@@ -67,7 +67,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Code patterns to flag**:
 - "To cancel, please call us at 1-800-..." in account settings
-- `<CancelButton>` that opens a `mailto:` link rather than performing cancellation
+- `<CancelButton>` that opens a `mailto:` link rather than performing cancellation (unless the link opens a ready-to-send termination email that needs no more information)
 
 **Correct pattern**: web-signup → web-cancel; in-app signup → in-app cancel.
 
@@ -78,28 +78,28 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 ### DP-SUB-05: Pre-checked "auto-renew" with no opt-out
 
 **Severity**: MAJOR
-**Rationale**: Auto-renewal opt-in checked by default without an explicit user action violates GDPR Article 7 valid-consent requirements (must be active, unambiguous opt-in for EU users).
-**Source**: GDPR Article 7 — https://gdpr-info.eu/art-7-gdpr/
+**Rationale**: A renewal option that is on by default hides a contract term. In the EU, a trader may not infer consent to an extra payment from a default option (Directive 2011/83/EU, Article 22). In the US, ROSCA requires express informed consent before charging.
+**Source**: Directive 2011/83/EU, Articles 8(2) and 22 — https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32011L0083; ROSCA, 15 U.S.C. §8403 — https://www.law.cornell.edu/uscode/text/15/8403
 
-**The rule**: auto-renewal is opt-in via active user choice — not default-checked. Defer-to DP-LEGAL-05 for the GDPR compliance variant.
+**The rule**: where auto-renewal is an option, it starts unchecked. Where a plan always renews, the renewal, its price and its period stand next to the order button. Defer-to DP-LEGAL-04 for the compliance variant.
 
 **Code patterns to flag**:
 - `<Checkbox checked={true} name="autoRenew">` as the default state at checkout
-- Auto-renewal toggle pre-flipped in account settings on first visit
+- Plan that renews by itself, with the renewal, its price or its period missing next to the order button
 
-**Correct pattern**: `<Checkbox checked={false} name="autoRenew">` with explicit user action to enable.
+**Correct pattern**: `<Checkbox checked={false} name="autoRenew">`; or, for a plan that always renews, "$9 per month, renews every month until you cancel" next to the order button.
 
-**Quick-fix hint**: checkout form — auto-renew checkbox default state.
+**Quick-fix hint**: checkout form — default state of the auto-renew checkbox, or the renewal terms next to the order button.
 
 ---
 
 ### DP-SUB-06: Trial silently converts to paid
 
 **Severity**: MAJOR
-**Rationale**: Trial-to-paid conversion with no pre-conversion email, in-app notification, or prominent disclosure is a "forced continuity" subscription dark pattern.
-**Source**: deceptive.design "Forced Continuity" — https://www.deceptive.design/types
+**Rationale**: Trial-to-paid conversion without a notice charges people who forgot the trial.
+**Source**: deceptive.design "Hidden subscription" — https://www.deceptive.design/types
 
-**The rule**: trial conversion to paid is preceded by at least one explicit notification (email + in-app) at least 3 days before the charge. Defer-to DP-LEGAL-04 for the compliance variant.
+**The rule**: the user gets at least one explicit notice (email or in-app) at least 3 days before the first charge. This is good practice; only some state laws require it (California: 3 to 21 days before a free or discounted period of more than 31 days ends). DP-PRICE-08 covers the price shown at sign-up. Defer-to DP-LEGAL-04 for the compliance variant.
 
 **Code patterns to flag**:
 - Trial-conversion job that charges without a preceding notification trigger
@@ -115,7 +115,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Severity**: MAJOR
 **Rationale**: Forcing the user to cancel a subscription before deleting an account (or vice versa) without a single combined flow makes both actions harder. Some patterns hide one path behind the other.
-**Source**: deceptive.design "Roach Motel" — https://www.deceptive.design/types
+**Source**: deceptive.design "Hard to cancel" — https://www.deceptive.design/types
 
 **The rule**: account-deletion and subscription-cancellation are accessible independently; account deletion implicitly cancels active subscriptions with one confirmation.
 
@@ -133,7 +133,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Severity**: MAJOR
 **Rationale**: When a user updates a payment method after their card expired and the subscription lapsed, automatically resuming the subscription without explicit re-confirmation is dark.
-**Source**: FTC Negative Option Rule — https://www.ftc.gov/legal-library/browse/rules/negative-option-rule
+**Source**: ROSCA, 15 U.S.C. §8403 — https://www.law.cornell.edu/uscode/text/15/8403 (express informed consent before charging)
 
 **The rule**: payment-method update on a lapsed subscription requires explicit "Resume subscription" action — does not auto-resume.
 

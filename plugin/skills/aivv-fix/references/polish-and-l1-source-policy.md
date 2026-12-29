@@ -25,20 +25,17 @@ The L1-source refusal guard fires regardless of `apply_polish_mode` value when t
 
 #### L1-source detection logic (load-bearing for `--apply-all-polish` refusal guard and `severity_threshold` forced-override)
 
-This subsection is the **canonical home** for the L1-source detection regex.
+This is the only definition of L1; other files refer to it. L1 marks a finding that rests on a law, or on a WCAG criterion of Level A or AA, the levels that laws refer to. No program decides this: decide it when you read the finding.
 
-A finding qualifies as **L1-source** if either condition holds:
+A finding is L1 when at least one of these is true:
 
-1. **Rule-ID prefix match:** `findings[i].rule_id` starts with `COMP-LEGAL-` OR `A11Y-` OR `DP-LEGAL-` (the WCAG-derived A11Y-* rule-ID space, including `A11Y-2.4.11` and similar; the COMP-LEGAL-* and DP-LEGAL-* legal-risk rule-ID spaces). The `rule_id` field is optional on the envelope (`.aivv/schemas/finding.json`); findings without `rule_id` skip this match condition and fall through to the regex match below.
-2. **Source-citation regex match:** scan all textual content on the finding object — primarily `findings[i].summary` (required envelope field per `.aivv/schemas/finding.json`), and any `findings[i].grounded_by[*].source_ref` / `grounded_by[*].excerpt` strings (the typed-citation surface where authoritative-source URLs and quotes live). Match the regex: `WCAG\s*[0-9]|\bFTC\b|\bGDPR\b|EU[\s-]?DSA\b|\bDSA\s+Article|\bADA\b|Section\s*508|ARIA[\s-]+APG` (case-insensitive). A match in any of these fields qualifies the finding as L1-source.
+1. Its `rule_id` is a `COMP-LEGAL-*` or `DP-LEGAL-*` rule.
+2. Its `rule_id` is an `A11Y-*` rule that names a WCAG success criterion of Level A or AA (see the rule's **WCAG** line).
+3. Its `summary`, or a `source_ref` or `excerpt` in `grounded_by`, cites such a criterion, a law or the body that enforces it, such as the GDPR, the DSA, the ADA, Section 508 or the FTC.
 
-   Word boundaries (`\b`) on the bare-acronym alternatives `FTC`/`GDPR`/`DSA`/`ADA` prevent false-positive matches on substrings like `ECDSA`, `metadata`, `ADAPTABLE`, or `ADAGIO`. The `EU[\s-]?DSA` alternative permits zero separators (matches compressed `EUDSA` observed in citations); the `ARIA[\s-]+APG` alternative requires at least one separator (compressed `ARIAAPG` is implausible in real citations) — the asymmetry is intentional. `\bGDPR\b` covers DP-LEGAL-* rules whose sources cite only GDPR. `DP-LEGAL-` is also a prefix match, so DP-LEGAL findings are forced-shown via `rule_id` even when the citation regex does not fire (two independent triggers for the same forced-show class).
-
-   *(Regex flavor: PCRE / Python `re` / JavaScript / `grep -P` — `\s`, `\b`, and `[0-9]` semantics are equivalent across these flavors. POSIX BRE has no `\s`/`\b` and is not supported; the orchestrator agent applies the match in-context, so flavor pinning is informational rather than a runtime gate.)*
+These do not make a finding L1: a WCAG criterion of Level AAA, the ARIA Authoring Practices Guide (APG), guidance on cognitive accessibility (COGA), any other best practice, or the word "legal".
 
 Implementation:
-- The orchestrator scans each finding's text content with the pinned regex above before applying any batch flag.
+- The orchestrator checks every finding against this definition before applying any batch flag.
 - For `--apply-all-polish`: if ≥1 POLISH finding qualifies as L1-source and the cited authority is applicable or applicability is undeclared, refuse batch-apply with a per-finding line: `<rule_id>: L1-source finding (<matched-citation>) is applicable or undeclared-context; manual review required.` If declared `project_context` makes a legal statute inapplicable, do not refuse batch-apply by bare citation alone.
 - For `severity_threshold` filter (Step 6 output rendering): L1-source findings ARE FORCED-SHOWN regardless of threshold setting (CRITICAL+L1, MAJOR+L1, MINOR+L1, POLISH+L1 all rendered). `/aivv` applies this rule in [Show the Result](../../aivv/references/native-solo.md#7-show-the-result).
-
-Free-text keyword matching (e.g., "legal" alone) is too imprecise and not used; the regex above is authoritative.

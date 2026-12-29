@@ -59,10 +59,10 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-001..003, A11Y-072).
 **WCAG**: 3.1.2 Level AA
 **Source**: https://www.w3.org/WAI/WCAG21/Understanding/language-of-parts.html
 
-**The rule**: Content whose language differs from the page's declared `lang` must be wrapped in an element carrying its own `lang` attribute.
+**The rule**: Content whose language differs from the page's declared `lang` must be wrapped in an element carrying its own `lang` attribute. Exceptions: proper names, technical terms, words of no particular language, and foreign words that have become part of the surrounding language.
 
 **Code patterns to flag**:
-- Inline foreign phrases without wrapping element + `lang`
+- Inline foreign phrases without wrapping element + `lang` (not names, technical terms or borrowed words)
 - Mixed-language quotations inside a page declared in a single language
 
 **Correct pattern**:
@@ -76,32 +76,25 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-001..003, A11Y-072).
 
 ---
 
-### A11Y-072: Prefer BCP 47 region-qualified `lang` values for screen-reader pronunciation
+### A11Y-072: Keep `lang` values short; add a region or script only where it matters
 
 **Severity**: MINOR
-**WCAG**: WCAG 3.1.1 (covered by A11Y-001) requires `lang`; BCP 47 region-qualification is best-practice for screen-reader pronunciation quality, not a specific SC mandate.
-**Source**: https://www.rfc-editor.org/info/bcp47, https://www.w3.org/WAI/WCAG21/Understanding/language-of-page.html
+**WCAG**: none. 3.1.1 (A11Y-001) asks for the right language, not for a region or script.
+**Source**: https://www.w3.org/International/questions/qa-choosing-language-tags, https://www.rfc-editor.org/info/bcp47
 
-**The rule**: When the content's locale is known, prefer the region-qualified form (`lang="en-US"`, `lang="pt-BR"`, `lang="zh-Hans-CN"`) over the language-only form (`lang="en"`, `lang="pt"`, `lang="zh"`). Some screen readers pronounce vocabulary differently across regions (American vs British English; Brazilian vs European Portuguese); the region subtag helps voice synthesis pick the right phoneme set.
+**The rule**: Use the shortest tag that is right: `en`, `de`, `ja`. Add a region or script only when it tells readers or screen readers something they need, such as `pt-BR` or `pt-PT` for Portuguese and `zh-Hans` or `zh-Hant` for Chinese. A longer tag that is correct (`en-US`) is not a finding.
 
 **Code patterns to flag**:
-- `<html lang="en">` on a US-locale site where `lang="en-US"` is more accurate
-- `<html lang="pt">` on a Brazilian-Portuguese site where `lang="pt-BR"` is more accurate
-- `<html lang="zh">` ambiguous between Simplified/Traditional and Mainland/Taiwan — should be `lang="zh-Hans-CN"` / `zh-Hant-TW`
-- i18n libraries that emit only the 2-letter language tag without the region subtag
+- `<html lang="pt">` on a site written in Brazilian Portuguese: `pt-BR`
+- `<html lang="zh">`, which leaves open whether the text is Simplified or Traditional: `zh-Hans` or `zh-Hant`
 
 **Correct pattern**:
 ```html
-<!-- US-locale English site -->
-<html lang="en-US">
-
-<!-- Brazilian Portuguese -->
+<html lang="en">
 <html lang="pt-BR">
-
-<!-- Simplified Chinese, Mainland -->
-<html lang="zh-Hans-CN">
+<html lang="zh-Hans">
 ```
 
-**Quick-fix hint**: Use BCP 47 region-qualified codes when the locale is known; language-only is acceptable when content genuinely spans regions (e.g., a generic English documentation site).
+**Quick-fix hint**: Drop subtags that tell the reader nothing new; keep the region or script where the variants differ.
 
-**See also**: **I18N-STR-03** (`i18n/strings.md`, "Runtime `<html lang>` value matches the active user-language locale") — A11Y-072 governs the FORMAT of the lang value (region-qualified per BCP 47); I18N-STR-03 governs the VALUE itself matches the rendered locale at runtime. The two rules compose: a multilingual SPA passing A11Y-072's format check (always uses region-qualified codes) may still fail I18N-STR-03's runtime correctness check (always emits `en-US` regardless of rendered content). **I18N-FMT-08** (`i18n/formatters.md`, "Locale tag handling uses `Intl.Locale` for canonical BCP 47 manipulation") — A11Y-072 governs the FORMAT preference (region-qualified per BCP 47); I18N-FMT-08 provides the canonical PARSER / NORMALIZER for that format via `Intl.Locale` (`.language`/`.region`/`.script` accessors + `.maximize()` / `.minimize()` for canonicalization).
+**See also**: **I18N-STR-03** (`i18n/strings.md`, "Runtime `<html lang>` value matches the active user-language locale") — whether the value matches the language on screen. **I18N-FMT-08** (`i18n/formatters.md`, "Locale tag handling uses `Intl.Locale` for canonical BCP 47 manipulation") — how to parse and normalise tags.

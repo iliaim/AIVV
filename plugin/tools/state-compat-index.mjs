@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import process from "node:process";
 
-import { reviewFindingFingerprint } from "./aivv-review-log.mjs";
+import { reviewFindingFingerprint } from "./pre-write-validator.mjs";
 import { canonicalPath, withExistingStorageReadLock, readStorageContext, resolveStorage } from "./storage-paths.mjs";
 import { isImportPathVisible } from "./state-import.mjs";
 

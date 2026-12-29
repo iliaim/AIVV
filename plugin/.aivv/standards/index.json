@@ -43,91 +43,91 @@
       "rule_id": "A11Y-048",
       "title": "Combobox — input + popup with full ARIA pattern",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 96,
+      "line": 100,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-049",
       "title": "Dialog (Modal) — focus trap + initial focus + Esc + return focus",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 134,
+      "line": 140,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-050",
       "title": "Disclosure — `<button aria-expanded>` toggling a region",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 167,
+      "line": 181,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-051",
       "title": "Listbox — `role=\"listbox\"` + `role=\"option\"` + `aria-selected`",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 198,
+      "line": 212,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-052",
       "title": "Menu / Menubar — `role=\"menu\"` + `role=\"menuitem\"` + roving-tabindex",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 220,
+      "line": 234,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-053",
       "title": "Menu Button — `<button aria-haspopup aria-expanded aria-controls>`",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 246,
+      "line": 260,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-054",
       "title": "Radio Group — `<fieldset><legend>` or `role=\"radiogroup\"` with name",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 277,
+      "line": 291,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-055",
       "title": "Slider — `role=\"slider\"` + `aria-valuemin/max/now` + `aria-valuetext` where needed",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 305,
+      "line": 319,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-056",
       "title": "Switch — `role=\"switch\"` + `aria-checked`",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 336,
+      "line": 350,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-057",
       "title": "Tabs — `role=\"tablist\"` + `role=\"tab\"` + `role=\"tabpanel\"` + roving tabindex",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 361,
+      "line": 374,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-058",
       "title": "Toolbar — `role=\"toolbar\"` + arrow-key + roving tabindex",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 384,
+      "line": 397,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-059",
       "title": "Tooltip — `role=\"tooltip\"` + `aria-describedby` + hover + focus + Esc",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 410,
+      "line": 423,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-060",
       "title": "Tree View — `role=\"tree\"` + `role=\"treeitem\"` + `aria-expanded` / `aria-level`",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 439,
+      "line": 452,
       "family": "accessibility"
     },
     {
@@ -169,7 +169,7 @@
       "rule_id": "A11Y-029",
       "title": "Use `disabled` on native controls; `aria-disabled` only when needed",
       "file": ".aivv/standards/accessibility/aria/fundamentals.md",
-      "line": 140,
+      "line": 139,
       "family": "accessibility"
     },
     {
@@ -204,28 +204,28 @@
       "rule_id": "A11Y-034",
       "title": "Do not disable viewport zoom",
       "file": ".aivv/standards/accessibility/color-motion.md",
-      "line": 61,
+      "line": 69,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-035",
       "title": "Error notifications must not auto-dismiss",
       "file": ".aivv/standards/accessibility/color-motion.md",
-      "line": 83,
+      "line": 91,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-070",
-      "title": "Respect `prefers-reduced-motion` for animations",
+      "title": "Respect `prefers-reduced-motion` for animations (see A11Y-033)",
       "file": ".aivv/standards/accessibility/color-motion.md",
-      "line": 108,
+      "line": 115,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-071",
       "title": "Respect `prefers-color-scheme` for theme",
       "file": ".aivv/standards/accessibility/color-motion.md",
-      "line": 154,
+      "line": 121,
       "family": "accessibility"
     },
     {
@@ -251,7 +251,7 @@
     },
     {
       "rule_id": "A11Y-072",
-      "title": "Prefer BCP 47 region-qualified `lang` values for screen-reader pronunciation",
+      "title": "Keep `lang` values short; add a region or script only where it matters",
       "file": ".aivv/standards/accessibility/document-language.md",
       "line": 79,
       "family": "accessibility"
@@ -272,7 +272,7 @@
     },
     {
       "rule_id": "A11Y-011",
-      "title": "Common inputs should declare `autocomplete`",
+      "title": "Common inputs should declare `autocomplete` (see A11Y-061)",
       "file": ".aivv/standards/accessibility/forms.md",
       "line": 59,
       "family": "accessibility"
@@ -281,70 +281,70 @@
       "rule_id": "A11Y-012",
       "title": "Required fields must be programmatically indicated",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 86,
+      "line": 65,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-013",
       "title": "Error messages must be associated with their inputs",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 109,
+      "line": 88,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-014",
       "title": "Do not use `autofocus` on page load",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 136,
+      "line": 115,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-042",
       "title": "Do not require redundant entry of previously-provided information",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 156,
+      "line": 135,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-043",
       "title": "Authentication must not require cognitive function tests without alternative",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 191,
+      "line": 169,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-044",
       "title": "Authentication must not rely solely on object/media recognition",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 230,
+      "line": 198,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-061",
       "title": "Use HTML `autocomplete` attribute on personal-information fields",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 250,
+      "line": 217,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-062",
-      "title": "Pair HTML `required` with `aria-required` redundantly for assistive-tech coverage",
+      "title": "Expose required state: `required` on native inputs, `aria-required` on custom widgets",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 282,
+      "line": 250,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-063",
       "title": "Multi-step processes must indicate current step via `aria-current=\"step\"`",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 313,
+      "line": 277,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-064",
       "title": "Destructive actions require confirmation OR undo",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 345,
+      "line": 309,
       "family": "accessibility"
     },
     {
@@ -363,7 +363,7 @@
     },
     {
       "rule_id": "A11Y-022",
-      "title": "`<video>` and `<audio>` must not autoplay with sound",
+      "title": "`<video>` and `<audio>` must not autoplay with sound (see A11Y-068)",
       "file": ".aivv/standards/accessibility/images-media.md",
       "line": 60,
       "family": "accessibility"
@@ -372,7 +372,7 @@
       "rule_id": "A11Y-023",
       "title": "Video needs a captions `<track>`",
       "file": ".aivv/standards/accessibility/images-media.md",
-      "line": 82,
+      "line": 66,
       "family": "accessibility"
     },
     {
@@ -400,14 +400,14 @@
       "rule_id": "A11Y-018",
       "title": "Do not use positive `tabindex` values",
       "file": ".aivv/standards/accessibility/interactive-elements.md",
-      "line": 81,
+      "line": 82,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-019",
       "title": "Links that open in a new tab/window must announce that",
       "file": ".aivv/standards/accessibility/interactive-elements.md",
-      "line": 106,
+      "line": 107,
       "family": "accessibility"
     },
     {
@@ -435,7 +435,7 @@
       "rule_id": "A11Y-069",
       "title": "Session timeout warning + extend mechanism BEFORE expiration",
       "file": ".aivv/standards/accessibility/interactive-elements.md",
-      "line": 230,
+      "line": 232,
       "family": "accessibility"
     },
     {
@@ -489,51 +489,51 @@
     },
     {
       "rule_id": "A11Y-006",
-      "title": "Heading hierarchy must be logical and not skip levels",
+      "title": "Headings must be real heading elements",
       "file": ".aivv/standards/accessibility/semantic-structure.md",
-      "line": 60,
+      "line": 61,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-007",
       "title": "Use list elements for list content",
       "file": ".aivv/standards/accessibility/semantic-structure.md",
-      "line": 89,
+      "line": 88,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-008",
       "title": "Tabular data must use `<table>` with header cells",
       "file": ".aivv/standards/accessibility/semantic-structure.md",
-      "line": 115,
+      "line": 114,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-041",
       "title": "Help mechanism placement must be consistent across pages",
       "file": ".aivv/standards/accessibility/semantic-structure.md",
-      "line": 149,
+      "line": 148,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-065",
       "title": "Each page should have a clear, descriptive `<h1>` (typically one) near the top of main content",
       "file": ".aivv/standards/accessibility/semantic-structure.md",
-      "line": 173,
+      "line": 171,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-066",
       "title": "Heading levels in source order should not skip (best practice)",
       "file": ".aivv/standards/accessibility/semantic-structure.md",
-      "line": 205,
+      "line": 204,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-067",
       "title": "Breadcrumb navigation uses `<nav aria-label=\"breadcrumb\">` + `aria-current=\"page\"`",
       "file": ".aivv/standards/accessibility/semantic-structure.md",
-      "line": 234,
+      "line": 233,
       "family": "accessibility"
     },
     {
@@ -715,112 +715,112 @@
       "rule_id": "COMP-APG-01",
       "title": "Carousel — `aria-roledescription=\"carousel\"` + rotation control + per-slide naming",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 13,
+      "line": 11,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-02",
       "title": "Checkbox (tri-state / mixed) — `role=\"checkbox\"` + `aria-checked=\"mixed\"` cycle",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 54,
+      "line": 56,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-03",
       "title": "Combobox — `role=\"combobox\"` + `aria-expanded` + `aria-activedescendant` + popup `role=\"listbox\"`",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 93,
+      "line": 91,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-04",
       "title": "Feed — `role=\"feed\"` + `aria-busy` + per-article `aria-posinset` / `aria-setsize`",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 148,
+      "line": 145,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-05",
       "title": "Grid — `role=\"grid\"` + cell navigation keyboard model + `aria-rowindex` / `aria-colindex` for virtual grids",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 190,
+      "line": 185,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-06",
       "title": "Spinbutton — `role=\"spinbutton\"` + `aria-valuemin/max/now` + arrow-key step",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 239,
+      "line": 231,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-07",
       "title": "Date Picker Dialog — text input + button trigger + dialog with `role=\"grid\"` calendar + full keyboard model",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 286,
+      "line": 281,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-08",
       "title": "Slider (Multi-thumb) — each thumb is `role=\"slider\"` with independent valuenow + mutually-constrained min/max",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 340,
+      "line": 336,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-09",
       "title": "Treegrid — `role=\"treegrid\"` + `aria-expanded` on parent rows + `aria-level` + cell navigation with expand/collapse",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 391,
+      "line": 387,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-10",
       "title": "Meter — `role=\"meter\"` + `aria-valuenow/min/max` for static measurement (NOT progress)",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 438,
+      "line": 434,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-11",
       "title": "Window Splitter — `role=\"separator\"` + `aria-controls` + arrow-key resize + Enter to collapse/restore",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 476,
+      "line": 471,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-12",
       "title": "Tabs (full keyboard model) — automatic-vs-manual activation choice + full keyboard set",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 523,
+      "line": 521,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-13",
       "title": "Listbox (multi-select with virtual focus) — `aria-multiselectable` + `aria-activedescendant` + range-extending keyboard model",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 601,
+      "line": 597,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-14",
       "title": "Dialog (Modal) — initial-focus selection rule + return-focus exceptions",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 665,
+      "line": 664,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-15",
-      "title": "Table (interactive sorting) — `aria-sort` on `columnheader` + grid-role when interactivity dominates",
+      "title": "Table (interactive sorting) — `aria-sort` on `columnheader` + grid-role when interactivity dominates (see UX-037)",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 713,
+      "line": 730,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-01",
       "title": "GDPR Article 13 — disclose required information at point of data collection",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 13,
+      "line": 15,
       "family": "compliance"
     },
     {
@@ -834,49 +834,49 @@
       "rule_id": "COMP-LEGAL-03",
       "title": "CCPA / CPRA — provide a \"Do Not Sell or Share My Personal Information\" link",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 122,
+      "line": 124,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-04",
       "title": "FTC Endorsement Guides — disclose material connections clearly + conspicuously",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 176,
+      "line": 184,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-05",
       "title": "Children's privacy — verifiable parental consent for users below the consent-age threshold",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 223,
+      "line": 233,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-06",
       "title": "ADA Title III — public-accommodation digital accessibility (WCAG 2.1 AA as practical baseline)",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 275,
+      "line": 285,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-07",
       "title": "Section 508 — US federal procurement accessibility minimum (revised 2018, WCAG 2.0 AA)",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 304,
+      "line": 310,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-08",
       "title": "GDPR Article 20 — provide data portability mechanism (structured, machine-readable export)",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 326,
+      "line": 334,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-09",
-      "title": "EU Accessibility Act 2025 — accessibility requirements for in-scope products + services (effective June 28 2025)",
+      "title": "EU Accessibility Act 2025 — accessibility requirements for in-scope products + services (applies from 28 June 2025)",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 349,
+      "line": 357,
       "family": "compliance"
     },
     {
@@ -897,91 +897,91 @@
       "rule_id": "COMP-WCAG-AAA-03",
       "title": "Avoid images-of-text except for pure-decoration or essential-presentation",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 82,
+      "line": 80,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-04",
       "title": "Full keyboard operability (No Exception — no path-dependent input)",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 123,
+      "line": 120,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-05",
       "title": "No timing constraints on essential interactions (except synchronized media + real-time events)",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 165,
+      "line": 150,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-06",
       "title": "No flashing more than 3 times per second regardless of brightness/size",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 207,
+      "line": 185,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-07",
       "title": "Identify purpose of UI components, icons, and regions",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 249,
+      "line": 221,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-08",
       "title": "Re-authenticating must preserve user data",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 289,
+      "line": 261,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-09",
       "title": "Provide location information within a set of pages",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 340,
+      "line": 308,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-10",
       "title": "Link purpose identifiable from link text alone",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 382,
+      "line": 348,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-11",
       "title": "Context changes only on user request",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 422,
+      "line": 388,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-12",
       "title": "Error prevention for all submissions (reversible / checked / confirmed)",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 471,
+      "line": 424,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-13",
       "title": "Context-sensitive help is available",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 518,
+      "line": 469,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-14",
       "title": "Section headings organize the content",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 556,
+      "line": 502,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-15",
       "title": "Warn users of inactivity timeouts that could cause data loss",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 598,
+      "line": 544,
       "family": "compliance"
     },
     {
@@ -1044,7 +1044,7 @@
       "rule_id": "DP-CONSENT-03",
       "title": "\"Necessary\" cookie misclassification",
       "file": ".aivv/standards/dark-patterns/consent-privacy.md",
-      "line": 41,
+      "line": 42,
       "family": "dark-patterns"
     },
     {
@@ -1084,7 +1084,7 @@
     },
     {
       "rule_id": "DP-CONSENT-09",
-      "title": "Withdrawal at least as hard as consent",
+      "title": "Withdrawal harder than giving consent",
       "file": ".aivv/standards/dark-patterns/consent-privacy.md",
       "line": 149,
       "family": "dark-patterns"
@@ -1184,91 +1184,91 @@
       "rule_id": "DP-LEGAL-01",
       "title": "US easy-cancellation obligation (ROSCA / FTC Act §5 / state auto-renewal laws)",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 7,
+      "line": 9,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-02",
       "title": "FTC Channel-Asymmetric Cancellation",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 28,
+      "line": 33,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-03",
       "title": "FTC Misrepresentation of Pricing",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 48,
+      "line": 55,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-04",
       "title": "FTC Trial-to-Paid Disclosure",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 66,
+      "line": 75,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-05",
       "title": "GDPR Article 7 — Active Consent",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 84,
+      "line": 97,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-06",
       "title": "GDPR Cookie Consent",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 105,
+      "line": 119,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-07",
       "title": "EU DSA Article 25 — Online Interface Design",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 126,
+      "line": 143,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-08",
       "title": "GDPR Article 13 — Transparency at Collection",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 145,
+      "line": 164,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-09",
       "title": "GDPR Article 7(3) — Withdrawal as Easy as Consent",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 165,
+      "line": 185,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-10",
       "title": "FTC Endorsement Guides — Sponsored Disclosure",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 185,
+      "line": 207,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-11",
       "title": "FTC Green Guides — Environmental Claims",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 205,
+      "line": 229,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-12",
       "title": "FTC Health Claims Disclosure",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 223,
+      "line": 249,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-13",
-      "title": "State-Level UDAP / \"All Consumers Act\" Patterns",
+      "title": "US state unfair and deceptive practices laws",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 242,
+      "line": 270,
       "family": "dark-patterns"
     },
     {
@@ -1338,77 +1338,77 @@
       "rule_id": "DP-PRICE-02",
       "title": "Hidden mandatory fees",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 26,
+      "line": 25,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-03",
       "title": "Fake \"compare\" / strike-through pricing",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 45,
+      "line": 44,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-04",
       "title": "Anchor-pricing manipulation in tiered plans",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 64,
+      "line": 63,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-05",
       "title": "Per-unit price obfuscation",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 83,
+      "line": 81,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-06",
       "title": "Currency / unit switching mid-flow",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 101,
+      "line": 99,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-07",
       "title": "Tax-inclusive vs tax-exclusive inconsistency",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 119,
+      "line": 117,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-08",
       "title": "Trial-to-paid price obscured",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 138,
+      "line": 136,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-09",
       "title": "Renewal price hike without notice",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 156,
+      "line": 154,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-10",
       "title": "Free / freemium with credit-card-required",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 174,
+      "line": 172,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-11",
       "title": "Bait-and-switch pricing across devices",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 192,
+      "line": 190,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-12",
       "title": "Coupon-code field as friction lever",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 210,
+      "line": 208,
       "family": "dark-patterns"
     },
     {
@@ -1646,21 +1646,21 @@
       "rule_id": "I18N-FMT-02",
       "title": "Numbers use `Intl.NumberFormat` with explicit locale (never hardcoded `1,000.00` or `1.000,00`)",
       "file": ".aivv/standards/i18n/formatters.md",
-      "line": 55,
+      "line": 56,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-FMT-03",
-      "title": "Currency uses `Intl.NumberFormat({style: \"currency\"})` with explicit currency code (never hardcoded `$` prefix or assumed-USD display)",
+      "title": "Currency uses `new Intl.NumberFormat(locale, { style: \"currency\", currency })` (never hardcoded `$` prefix or assumed-USD display)",
       "file": ".aivv/standards/i18n/formatters.md",
-      "line": 102,
+      "line": 103,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-FMT-04",
       "title": "Relative time uses `Intl.RelativeTimeFormat` (never hardcoded \"3 hours ago\" / \"in 2 days\" English phrasing)",
       "file": ".aivv/standards/i18n/formatters.md",
-      "line": 150,
+      "line": 151,
       "family": "i18n"
     },
     {
@@ -1681,28 +1681,28 @@
       "rule_id": "I18N-FMT-07",
       "title": "Text segmentation (grapheme/word/sentence) uses `Intl.Segmenter` (never `String.prototype.split(\" \")` or per-character iteration)",
       "file": ".aivv/standards/i18n/formatters.md",
-      "line": 291,
+      "line": 289,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-FMT-08",
       "title": "Locale tag handling uses `Intl.Locale` for canonical BCP 47 manipulation (never substring-based parsing)",
       "file": ".aivv/standards/i18n/formatters.md",
-      "line": 338,
+      "line": 336,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-FMT-09",
-      "title": "Date storage + transport in UTC; display in user's IANA timezone (never `new Date()` arithmetic in local TZ)",
+      "title": "Store moments in UTC and show them in the user's IANA time zone; keep calendar dates and future local times as they are",
       "file": ".aivv/standards/i18n/formatters.md",
-      "line": 386,
+      "line": 383,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-FMT-10",
-      "title": "Locale detection prefers explicit user preference; falls through to `Accept-Language` server-side / `navigator.languages` client-side (never trust `navigator.language` alone)",
+      "title": "Take the locale from the URL, then the user's saved choice, then `Accept-Language` or `navigator.languages` (never `navigator.language` alone)",
       "file": ".aivv/standards/i18n/formatters.md",
-      "line": 432,
+      "line": 440,
       "family": "i18n"
     },
     {
@@ -1730,49 +1730,49 @@
       "rule_id": "I18N-RTL-04",
       "title": "Directional icons mirror under RTL; non-directional icons do NOT mirror",
       "file": ".aivv/standards/i18n/rtl-bidi.md",
-      "line": 139,
+      "line": 137,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-RTL-05",
-      "title": "Use HTML bidi markup (`<bdi>` / `dir`) — never bare Unicode bidi control characters (U+202A..U+202E, U+2066..U+2069)",
+      "title": "Use HTML bidi markup (`<bdi>` / `dir`) — Unicode bidi control characters only where markup is impossible; reject them in identifiers",
       "file": ".aivv/standards/i18n/rtl-bidi.md",
-      "line": 194,
+      "line": 175,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-RTL-06",
       "title": "Form-control alignment respects `dir` attribute — native controls auto-handle; custom controls need explicit logical alignment",
       "file": ".aivv/standards/i18n/rtl-bidi.md",
-      "line": 236,
+      "line": 215,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-RTL-07",
-      "title": "Dir-attribute propagation crosses SPAs / iframes / shadow-DOM boundaries on locale change",
+      "title": "After a locale change, iframes and components that stored the direction are updated too",
       "file": ".aivv/standards/i18n/rtl-bidi.md",
-      "line": 286,
+      "line": 269,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-RTL-08",
       "title": "Prefer HTML `dir` attribute over CSS `direction` property for typical RTL toggling",
       "file": ".aivv/standards/i18n/rtl-bidi.md",
-      "line": 358,
+      "line": 315,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-RTL-09",
       "title": "RTL-aware animations + transforms — slide-in originates from logical-inline-start (`translateX` mirrors under RTL)",
       "file": ".aivv/standards/i18n/rtl-bidi.md",
-      "line": 406,
+      "line": 354,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-RTL-10",
       "title": "Mixed-direction layouts — global nav LTR + RTL content (or vice versa) via per-region `dir` attribute + bidi isolation",
       "file": ".aivv/standards/i18n/rtl-bidi.md",
-      "line": 470,
+      "line": 418,
       "family": "i18n"
     },
     {
@@ -1786,63 +1786,63 @@
       "rule_id": "I18N-STR-02",
       "title": "Pluralization must use CLDR-aware library (NOT `if count === 1` or `count !== 1`)",
       "file": ".aivv/standards/i18n/strings.md",
-      "line": 41,
+      "line": 44,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-STR-03",
       "title": "Runtime `<html lang>` value matches the active user-language locale (composes with A11Y-001)",
       "file": ".aivv/standards/i18n/strings.md",
-      "line": 85,
+      "line": 88,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-STR-04",
       "title": "Gender / grammatical agreement uses ICU `select` (not English-only conditionals)",
       "file": ".aivv/standards/i18n/strings.md",
-      "line": 132,
+      "line": 135,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-STR-05",
       "title": "Never concatenate translated fragments — use a single message with placeholders",
       "file": ".aivv/standards/i18n/strings.md",
-      "line": 180,
+      "line": 185,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-STR-06",
-      "title": "Locale fallback chain follows CLDR parent-locale inheritance — never English-as-default for non-English locales",
+      "title": "Locale fallback follows CLDR parents, then the app's declared default language",
       "file": ".aivv/standards/i18n/strings.md",
-      "line": 220,
+      "line": 227,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-STR-07",
       "title": "Locale-aware sorting uses `Intl.Collator` (not `Array.sort()` default lexicographic order)",
       "file": ".aivv/standards/i18n/strings.md",
-      "line": 271,
+      "line": 262,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-STR-08",
       "title": "Accent-insensitive search/comparison uses `Intl.Collator` with `sensitivity: \"base\"`",
       "file": ".aivv/standards/i18n/strings.md",
-      "line": 311,
+      "line": 302,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-STR-09",
       "title": "Missing-translation handling must signal the defect — never silently render empty / fallback-to-English-only",
       "file": ".aivv/standards/i18n/strings.md",
-      "line": 356,
+      "line": 342,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-STR-10",
       "title": "Message keys use stable namespaced identifiers — never embed presentation data or feature-prefix branding",
       "file": ".aivv/standards/i18n/strings.md",
-      "line": 409,
+      "line": 393,
       "family": "i18n"
     },
     {
@@ -2535,14 +2535,14 @@
       "rule_id": "UX-035",
       "title": "Use `inputmode=\"numeric\"` on numeric-only payment inputs",
       "file": ".aivv/standards/ui-ux/checkout-payment.md",
-      "line": 157,
+      "line": 162,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-036",
       "title": "Preserve entered form data on validation failure",
       "file": ".aivv/standards/ui-ux/checkout-payment.md",
-      "line": 186,
+      "line": 192,
       "family": "ui-ux"
     },
     {

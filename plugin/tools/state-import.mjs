@@ -241,7 +241,9 @@ export function previewImport({ context: ctx, source }) {
   // Two legacy stores can map to one canonical filename; require separate scoped imports.
   if (new Set(files.map((entry) => entry.destination)).size !== files.length) fail('STORAGE_IMPORT_COLLISION', 'multiple source files map to one destination; preview each legacy store separately');
   const body = { version: 1, source: fs.realpathSync(source), target: ctx.target, target_dir: ctx.target_dir, files };
-  return { ...body, preview_sha256: hash(JSON.stringify(body)) };
+  // Without the place of the store: for a folder that was just made, it is settled only when the store is made.
+  const content = { ...body, target_dir: undefined, files: files.map((entry) => ({ ...entry, destination: undefined })) };
+  return { ...body, preview_sha256: hash(JSON.stringify(content)) };
 }
 function writePrivate(file, bytes) {
   fs.writeFileSync(file, bytes, { mode: 0o600, flag: 'wx' });

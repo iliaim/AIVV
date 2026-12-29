@@ -5,18 +5,18 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 ### DP-PR-01: Greenwashing in product copy
 
 **Severity**: MAJOR
-**Rationale**: Sustainability / carbon-neutral / eco-friendly claims without verifiable backing. FTC Green Guides apply.
-**Source**: FTC Green Guides — https://www.ftc.gov/business-guidance/advertising-marketing/environmental-marketing
+**Rationale**: Green claims without evidence mislead buyers. In the US, the FTC Green Guides apply. In the EU, generic green claims without recognised excellent environmental performance, and claims that a product is neutral because of offsets, are banned since 27 September 2026.
+**Source**: FTC Green Guides — https://www.ftc.gov/business-guidance/advertising-marketing/environmental-marketing; Directive (EU) 2024/825 — https://eur-lex.europa.eu/eli/dir/2024/825/oj
 
-**The rule**: environmental claims tied to specific, verifiable measurements or third-party certifications. Defer-to DP-LEGAL-11 for the FTC compliance variant.
+**The rule**: environmental claims are specific, say what they cover and are backed by evidence. Defer-to DP-LEGAL-11 for the compliance variant.
 
 **Code patterns to flag**:
-- Product badge "Eco-friendly" / "Carbon neutral" / "Sustainable" without certification reference
-- Marketing copy "100% green" without offset disclosure
+- Generic badge ("Eco-friendly", "Green", "Sustainable") with no specific, substantiated claim
+- Product called carbon or climate neutral because of offsets (banned in the EU; needs reliable evidence in the US)
 
-**Correct pattern**: claims tied to certifications (LEED, Energy Star, B Corp, etc.) with verifiable references.
+**Correct pattern**: "Bottle made of 80% recycled plastic" with a link to the evidence, instead of "Eco-friendly bottle".
 
-**Quick-fix hint**: sustainability badges / copy — verify backing certification.
+**Quick-fix hint**: sustainability badges / copy — look for the evidence behind each claim.
 
 ---
 
@@ -24,7 +24,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Severity**: MAJOR
 **Rationale**: Marketing features as "AI-powered" / "ML-driven" / "Smart" when the underlying implementation is heuristic / rules-based / lookup-table — misrepresents capability.
-**Source**: FTC Health Claims / Online Advertising — https://www.ftc.gov/business-guidance/advertising-marketing/health-claims
+**Source**: FTC order against accessiBe (unproven claims about an AI tool) — https://www.ftc.gov/news-events/news/press-releases/2025/04/ftc-approves-final-order-requiring-accessibe-pay-1-million
 
 **The rule**: AI / ML claims accurately describe the underlying technology; "smart"-prefix features document what makes them smart.
 

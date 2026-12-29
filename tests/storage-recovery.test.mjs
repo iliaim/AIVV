@@ -310,6 +310,25 @@ test('importing a moved project\'s own store makes its records active again', { 
   assert.deepEqual(lines(importer('preview', '--target', moved, '--source', old)).files.map((file) => file.classification), ['eligible', 'target-mismatch']);
 });
 
+test('an import goes on when the creation time of a new folder becomes known after the preview', { skip: process.platform !== 'linux' }, (t) => {
+  const f = fixture(t);
+  const old = path.join(f.target, '.aivv/state');
+  fs.mkdirSync(old, { recursive: true });
+  fs.writeFileSync(path.join(old, 'fix-f1.json'), '{"id":"f1"}');
+  // Until something changes in a new folder, its change time and its creation time are the same.
+  const early = path.join(f.root, 'early.cjs');
+  fs.writeFileSync(early, `const fs = require('node:fs'); const { statSync } = fs;
+fs.statSync = (...args) => { const stats = statSync(...args); if (stats?.birthtimeNs) stats.ctimeNs = stats.birthtimeNs; return stats; };
+require('node:module').syncBuiltinESMExports();`);
+  const importer = (node, ...args) => lines(spawnSync(process.execPath, [...node, path.join(tools, 'state-import.mjs'), ...args, '--target', f.target, '--source', old], { encoding: 'utf8', env: f.env }));
+  const preview = path.join(f.root, 'preview.json');
+  fs.writeFileSync(preview, JSON.stringify(importer(['--require', early], 'preview')));
+  const { birthtimeNs } = fs.statSync(f.target, { bigint: true });
+  do fs.writeFileSync(path.join(f.target, 'later'), `${Math.random()}`); while (fs.rmSync(path.join(f.target, 'later')), fs.statSync(f.target, { bigint: true }).ctimeNs === birthtimeNs);
+  assert.deepEqual(importer([], 'import', '--preview', preview).files.map((file) => file.action), ['copied']);
+  assert.deepEqual(lines(f.list()), ['fix-f1.json']);
+});
+
 test('write refuses records nothing could read back', (t) => {
   const f = fixture(t);
   lines(f.write('wont-fix-registry.json', '{"entries":[1]}\n'));

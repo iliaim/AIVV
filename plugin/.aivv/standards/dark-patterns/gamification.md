@@ -40,17 +40,17 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 ### DP-GAME-03: Endless scroll / no stopping cues
 
-**Severity**: MAJOR
+**Severity**: MINOR
 **Rationale**: Removing pagination / endpoints / "Done for the day?" prompts to maximize session duration is dark engagement (a documented pattern).
-**Source**: deceptive.design — https://www.deceptive.design/types
+**Source**: deceptive.design "Addictive design" — https://www.deceptive.design/types
 
-**The rule**: long content feeds include stopping cues (pagination, daily-limit, summary-of-progress) at reasonable intervals; not infinite-scroll without breaks. Defer-to UX-025 (lives in `ui-ux/data-performance.md` — "Use 'Load more' over pure infinite scroll", severity MINOR).
+**The rule**: long content feeds include stopping cues (pagination, daily-limit, summary-of-progress) at reasonable intervals; not infinite-scroll without breaks. For task-oriented lists, defer-to UX-025 ("Load more" button; `ui-ux/data-performance.md`, severity MINOR).
 
 **Code patterns to flag**:
 - `<InfiniteScroll>` with no `<EndOfDay>` or pagination break
 - Feed where the "you're caught up" state never renders
 
-**Correct pattern**: include "you're caught up" / "load more" affordances; defer-to UX-025.
+**Correct pattern**: include "you're caught up" / "load more" affordances.
 
 **Quick-fix hint**: infinite-scroll component — verify stopping-cue presence.
 
@@ -114,7 +114,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Severity**: MINOR
 **Rationale**: Time-limited "special events" / "double XP weekends" that pressure users to engage during specific windows or miss out.
-**Source**: deceptive.design "Urgency" / "Scarcity" — https://www.deceptive.design/types
+**Source**: deceptive.design "Addictive design" — https://www.deceptive.design/types
 
 **The rule**: time-limited events are clearly bounded with reasonable advance notice; engagement isn't punitive outside event windows.
 

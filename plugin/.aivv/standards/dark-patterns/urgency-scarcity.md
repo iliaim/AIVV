@@ -1,6 +1,6 @@
 # Dark Patterns — Urgency & Scarcity manipulation (DP-URGENCY-01..08 + DP-SCARCITY-01..06)
 
-Part of [.aivv/standards/dark-patterns/](README.md). Combined per master spec retrofit naming.
+Part of [.aivv/standards/dark-patterns/](README.md).
 
 ## Urgency (DP-URGENCY-01..08)
 
@@ -8,7 +8,7 @@ Part of [.aivv/standards/dark-patterns/](README.md). Combined per master spec re
 
 **Severity**: MAJOR
 **Rationale**: Countdown timers that reset on page reload (or expire and start over) manufacture false urgency. FTC and EU regulators have enforced against this.
-**Source**: deceptive.design "Urgency" — https://www.deceptive.design/types
+**Source**: deceptive.design "Fake urgency" — https://www.deceptive.design/types
 
 **The rule**: countdown timers reflect real deadlines persisted server-side; do not restart on reload.
 
@@ -44,7 +44,7 @@ Part of [.aivv/standards/dark-patterns/](README.md). Combined per master spec re
 
 **Severity**: MINOR
 **Rationale**: "Last chance to lock in this price!" without an actual price change scheduled is manufactured urgency.
-**Source**: deceptive.design "Urgency" — https://www.deceptive.design/types
+**Source**: deceptive.design "Fake urgency" — https://www.deceptive.design/types
 
 **The rule**: "last chance" framing is backed by a documented future change; not perpetual messaging.
 
@@ -62,7 +62,7 @@ Part of [.aivv/standards/dark-patterns/](README.md). Combined per master spec re
 
 **Severity**: MINOR
 **Rationale**: "Complete your purchase in 10:00 or items will be released!" pressure when there's no actual inventory contention.
-**Source**: deceptive.design "Urgency" — https://www.deceptive.design/types
+**Source**: deceptive.design "Fake urgency" — https://www.deceptive.design/types
 
 **The rule**: cart-expiration timers reflect real inventory lock semantics (e.g., concert tickets where inventory IS reserved); otherwise remove.
 
@@ -97,7 +97,7 @@ Part of [.aivv/standards/dark-patterns/](README.md). Combined per master spec re
 ### DP-URGENCY-06: Browser-tab manipulation for urgency
 
 **Severity**: MAJOR
-**Rationale**: Updating browser tab title with `(1) Cart expiring!` when user switches tabs is manipulative urgency. Also affects accessibility (interrupts focus).
+**Rationale**: Updating browser tab title with `(1) Cart expiring!` when user switches tabs is manipulative urgency.
 **Source**: NN/g deceptive patterns — https://www.nngroup.com/articles/deceptive-patterns/
 
 **The rule**: `document.title` does not change to manipulate user back to tab; notification badges acceptable for legitimate updates (new messages) but not for urgency-engineering.
@@ -116,7 +116,7 @@ Part of [.aivv/standards/dark-patterns/](README.md). Combined per master spec re
 
 **Severity**: MINOR
 **Rationale**: "12 people just signed up in the last hour!" or "Your friend just purchased!" toast notifications often surface fake or stale data.
-**Source**: deceptive.design "Social Proof" — https://www.deceptive.design/types
+**Source**: deceptive.design "Fake social proof" — https://www.deceptive.design/types
 
 **The rule**: toast notifications about user activity tie to real, recent, verifiable data sources.
 
@@ -154,7 +154,7 @@ Part of [.aivv/standards/dark-patterns/](README.md). Combined per master spec re
 
 **Severity**: MAJOR
 **Rationale**: Stock-count messaging that doesn't reflect actual inventory misleads users into bias-driven purchase decisions.
-**Source**: deceptive.design "Scarcity" — https://www.deceptive.design/types
+**Source**: deceptive.design "Fake scarcity" — https://www.deceptive.design/types
 
 **The rule**: "only N left" messaging ties to real inventory counts from the source-of-truth system; not hardcoded thresholds.
 
@@ -172,7 +172,7 @@ Part of [.aivv/standards/dark-patterns/](README.md). Combined per master spec re
 
 **Severity**: MAJOR
 **Rationale**: "12 people are viewing this listing right now!" with no real concurrent-viewer tracking is fabricated scarcity.
-**Source**: deceptive.design "Social Proof" / "Scarcity" — https://www.deceptive.design/types
+**Source**: deceptive.design "Fake social proof" / "Fake scarcity" — https://www.deceptive.design/types
 
 **The rule**: concurrent-viewer counts reflect real session telemetry; not randomized.
 
@@ -190,7 +190,7 @@ Part of [.aivv/standards/dark-patterns/](README.md). Combined per master spec re
 
 **Severity**: MAJOR
 **Rationale**: Travel / booking sites that surface "booked X times in 24h" without verifiable activity data manipulate via fabricated demand signals.
-**Source**: deceptive.design "Scarcity" — https://www.deceptive.design/types
+**Source**: deceptive.design "Fake scarcity" — https://www.deceptive.design/types
 
 **The rule**: booking-activity counts tie to real booking-log data.
 
@@ -226,7 +226,7 @@ Part of [.aivv/standards/dark-patterns/](README.md). Combined per master spec re
 
 **Severity**: MAJOR
 **Rationale**: "1 of these is in someone else's cart!" or "Hurry — almost out!" introduced in the checkout flow (not the product page) is engineered to overcome late-stage abandonment.
-**Source**: deceptive.design "Scarcity" — https://www.deceptive.design/types
+**Source**: deceptive.design "Fake scarcity" — https://www.deceptive.design/types
 
 **The rule**: scarcity messaging (if shown) is consistent across product page and checkout; not introduced at the final purchase moment to coerce.
 

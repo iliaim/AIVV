@@ -20,7 +20,7 @@ For exact rule IDs per file, run `node <plugin>/tools/standards-lookup.mjs --fam
 
 Findings emitted under HEU-* rules should populate `rule_id` in the calibration entry per [.aivv/calibration/README.md](../../calibration/README.md). The aggregator can then track per-heuristic FP rate and calibration evolution.
 
-When a heuristic conflicts with an L1 source-class rule (WCAG, FTC, EU-DSA, ADA, Section 508, ARIA APG), the L1 rule wins per the methodology's source-precedence layers.
+When a heuristic conflicts with a law or a WCAG criterion of Level A or AA (L1, defined in [polish-and-l1-source-policy.md](../../../skills/aivv-fix/references/polish-and-l1-source-policy.md)), the law or the criterion wins.
 
 ## Maintenance
 

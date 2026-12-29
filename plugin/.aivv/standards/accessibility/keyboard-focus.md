@@ -24,9 +24,9 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-030..031, A11Y-036..03
 }
 ```
 
-**Quick-fix hint**: If you remove `outline`, always pair with a visible `:focus-visible` style (border/ring/box-shadow).
+**Quick-fix hint**: If you remove `outline`, always pair with a visible `:focus-visible` style (border/ring/box-shadow). Forced-colors mode removes `box-shadow`, so set `outline: 2px solid transparent` with it instead of `outline: none`.
 
-**See also**: **VVT-063** (`visual-verification-triggers/state-interaction.md`) — runtime-verification trigger when code adds or modifies `:focus-visible` rules; this rule defines the WCAG 2.4.7 compliance policy, VVT-063 flags when code changes warrant runtime check (UA heuristic behavior, mouse-click no-ring default, @supports fallback, JS-driven focus paths). **VVT-066** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger when code adds `appearance: none` on form controls; stripping UA chrome removes the native focus ring and triggers this rule's policy.
+**See also**: **VVT-063** (`visual-verification-triggers/state-interaction.md`) — runtime-verification trigger when code adds or modifies `:focus-visible` rules; this rule defines the WCAG 2.4.7 compliance policy, VVT-063 flags when code changes warrant runtime check (UA heuristic behavior, mouse-click no-ring default, @supports fallback, JS-driven focus paths). **VVT-066** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger when code adds `appearance: none` on form controls; `appearance: none` keeps the native focus ring; the `outline: none` or `all: unset` that often comes with it removes the ring.
 
 ---
 
@@ -36,7 +36,7 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-030..031, A11Y-036..03
 **WCAG**: 2.4.3 Level A
 **Source**: https://www.a11yproject.com/checklist/
 
-**The rule**: An element hidden with `display: none` is already out of the tab order, but `visibility: hidden` content, off-screen menus kept visible-for-transition, and `.sr-only` wrappers that accidentally contain interactive children must not remain in the tab order.
+**The rule**: `display: none`, `visibility: hidden` and `hidden` take an element out of the tab order. Off-screen menus kept visible for a transition, and `.sr-only` wrappers that accidentally contain interactive children, stay in it and must not.
 
 **Code patterns to flag**:
 - Off-canvas / collapsed nav with focusable descendants and no `inert`, `tabindex="-1"`, or conditional rendering
@@ -106,7 +106,7 @@ html { scroll-padding-top: 4rem; /* matches sticky header height */ }
 **WCAG**: 2.4.13 Level AAA (WCAG 2.2 NEW)
 **Source**: https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance.html
 
-**The rule**: Focus indicators (outline, ring, shadow) must occupy an area at least equivalent to a 2 CSS pixel perimeter around the focused element AND have a contrast ratio of at least 3:1 between the focused and unfocused states. The simpler reading "outline-width ≥ 2px" is the safe conservative interpretation, but thin-line-plus-offset-glow patterns (e.g., 1px outline + 2px outline-offset + 2px outer ring) can also satisfy the SC's area threshold.
+**The rule**: Focus indicators (outline, ring, shadow) must occupy an area at least equivalent to a 2 CSS pixel perimeter around the focused element AND have a contrast ratio of at least 3:1 between the focused and unfocused states. The simpler reading "outline-width ≥ 2px" is the safe conservative interpretation, but thin-line-plus-offset-glow patterns (e.g., 1px outline + 2px outline-offset + 2px outer ring) can also satisfy the SC's area threshold. The browser's own indicator passes if the author changes neither it nor the background behind it.
 
 **Code patterns to flag**:
 - `:focus-visible { outline: 1px solid ... }` (under 2px minimum thickness)
@@ -126,4 +126,4 @@ html { scroll-padding-top: 4rem; /* matches sticky header height */ }
 
 **Runtime caveat**: actual contrast ratio depends on rendered colors against rendered backgrounds — code review can confirm thickness; visual verification confirms contrast.
 
-**See also**: **VVT-063** (`visual-verification-triggers/state-interaction.md`) — runtime-verification trigger for `:focus-visible` rules; pair these whenever code adds or modifies focus-indicator styling (VVT-063 flags the trigger; A11Y-038 specifies the WCAG 2.4.13 thickness + contrast policy). **VVT-066** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger when code adds `appearance: none` on form controls; the custom focus ring that replaces stripped UA chrome must meet this rule's thickness + contrast minimums.
+**See also**: **VVT-063** (`visual-verification-triggers/state-interaction.md`) — runtime-verification trigger for `:focus-visible` rules; pair these whenever code adds or modifies focus-indicator styling (VVT-063 flags the trigger; A11Y-038 specifies the WCAG 2.4.13 thickness + contrast policy). **VVT-066** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger when code adds `appearance: none` on form controls; a custom focus ring there must meet this rule's thickness + contrast minimums.

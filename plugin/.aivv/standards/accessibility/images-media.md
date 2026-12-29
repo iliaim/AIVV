@@ -31,7 +31,7 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-020..023).
 
 **Severity**: MAJOR
 **WCAG**: 1.1.1 Level A, 4.1.2 Level A
-**Source**: https://developer.mozilla.org/en-US/docs/Web/SVG/Attribute/role
+**Source**: https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/img_role
 
 **The rule**: Inline `<svg>` that conveys meaning needs `role="img"` plus an accessible name (`<title>` referenced by `aria-labelledby`, or `aria-label`). Decorative SVGs need `aria-hidden="true"` (and often `focusable="false"`).
 
@@ -57,25 +57,9 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-020..023).
 
 ---
 
-### A11Y-022: `<video>` and `<audio>` must not autoplay with sound
+### A11Y-022: `<video>` and `<audio>` must not autoplay with sound (see A11Y-068)
 
-**Severity**: MAJOR
-**WCAG**: 1.4.2 Level A
-**Source**: https://www.w3.org/WAI/WCAG21/Understanding/audio-control.html
-
-**The rule**: Media that plays automatically for more than 3 seconds must have a pause/stop/mute mechanism; the safe default in code review is: flag any `autoplay` that is not also `muted`.
-
-**Code patterns to flag**:
-- `<video autoplay>` without `muted`
-- `<audio autoplay>`
-- JS calling `.play()` on page load without user gesture
-
-**Correct pattern**:
-```html
-<video src="/hero.mp4" autoplay muted loop playsinline></video>
-```
-
-**Quick-fix hint**: Remove `autoplay`, or pair with `muted` and provide controls.
+Same rule as [A11Y-068](interactive-elements.md); use and cite that one.
 
 ---
 
@@ -85,10 +69,10 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-020..023).
 **WCAG**: 1.2.2 Level A
 **Source**: https://www.w3.org/WAI/WCAG21/Understanding/captions-prerecorded.html
 
-**The rule**: Pre-recorded `<video>` with audio must include a `<track kind="captions">` (or `subtitles`) referencing a captions file.
+**The rule**: Pre-recorded `<video>` with audio must have captions: speech and the sounds needed to understand it. In HTML that is a `<track kind="captions">`; a `subtitles` track counts only if it also carries those sounds. Captions burned into the picture or supplied by the player or stream count too. A video that only repeats text already on the page, and says so, needs none.
 
 **Code patterns to flag**:
-- `<video>` with audio content and no `<track kind="captions">`
+- `<video>` with speech or other needed sound and no captions from any of these sources
 - `<track>` with a `src` that does not resolve (404) — code review can catch by pointing at non-existent path
 - Missing `srclang` or `label` on `<track>`
 

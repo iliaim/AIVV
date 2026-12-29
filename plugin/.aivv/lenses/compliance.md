@@ -1,6 +1,6 @@
 ---
 name: compliance
-description: Regulatory + accessibility-conformance + legal-risk review lens — WCAG 2.2 AAA realistic subset, full ARIA APG widget conformance, FTC + GDPR + CCPA/CPRA + COPPA + ADA + Section 508 + EU EAA legal-risk subset
+description: Regulatory + accessibility-conformance + legal-risk review lens — WCAG 2.2 AAA realistic subset, ARIA APG widget patterns, FTC + GDPR + CCPA/CPRA + COPPA + ADA + Section 508 + EU EAA legal-risk subset
 calibration_lens: compliance
 applies_to: source code touching WCAG-AAA-relevant surfaces, ARIA-widget implementations, legal-risk surfaces (cookie consent, account deletion, age verification, marketing copy, opt-out flows, payment forms)
 detect_paths: "**/*consent*, **/*cookie*, **/*gdpr*, **/*ccpa*, **/*privacy*, **/*terms*, **/*tracking*, **/*analytics*, **/*.tsx, **/*.jsx, **/*.vue, **/*.svelte, **/*.html"
@@ -21,32 +21,32 @@ Apply these review concerns **in addition to** the universal Phase 2 VERIFY rule
 AAA conformance is opt-in beyond AA-baseline (which is covered by the `visual` lens via `accessibility/`). The COMP-WCAG-AAA-* rules surface code-observable AAA criteria most commonly project-targeted:
 
 - COMP-WCAG-AAA-01 Contrast Enhanced (7:1 for normal text, 4.5:1 for large text)
-- COMP-WCAG-AAA-02 Visual Presentation (5-sub-req: line-spacing, paragraph-spacing, letter/word-spacing, line-length ≤ 80 chars, justification, foreground/background user-selectable)
+- COMP-WCAG-AAA-02 Visual Presentation (5 sub-requirements: user-selectable colors, line length ≤ 80 chars, no justified text, line + paragraph spacing, 200% text resize)
 - COMP-WCAG-AAA-03 Images of Text No Exception
 - COMP-WCAG-AAA-04 Keyboard No Exception
 - COMP-WCAG-AAA-05 No Timing
-- COMP-WCAG-AAA-06 Three Flashes (general flash threshold)
-- COMP-WCAG-AAA-07 Identify Purpose (input purpose + region/landmark purpose)
+- COMP-WCAG-AAA-06 Three Flashes (no exception for size or brightness)
+- COMP-WCAG-AAA-07 Identify Purpose (components, icons, regions)
 - COMP-WCAG-AAA-08 Re-authenticating data preservation
-- COMP-WCAG-AAA-09 Location (breadcrumbs/site-map for multi-page processes)
+- COMP-WCAG-AAA-09 Location (one cue is enough: breadcrumb, marked navigation link or site map)
 - COMP-WCAG-AAA-10 Link Purpose Link Only
 - COMP-WCAG-AAA-11 Change on Request (no auto-context-change without explicit user action)
-- COMP-WCAG-AAA-12 Error Prevention All (legal/financial/data-modification: review + confirm + reverse)
+- COMP-WCAG-AAA-12 Error Prevention All (every submission is reversible, checked or confirmed)
 - COMP-WCAG-AAA-13 Help (context-sensitive help available)
 - COMP-WCAG-AAA-14 Section Headings
-- COMP-WCAG-AAA-15 Timeouts (warning + extension required)
+- COMP-WCAG-AAA-15 Timeouts (tell users the inactivity limit)
 
 **Default severity:** MINOR. Escalate to MAJOR when project declares AAA conformance as a target (per project's accessibility statement or contract requirement).
 
-### Full ARIA APG widget conformance (see `.aivv/standards/compliance/aria-apg-full.md`)
+### ARIA APG widget patterns in full (see `.aivv/standards/compliance/aria-apg-full.md`)
 
-The COMP-APG-* rules cover full conformance to ARIA Authoring Practices Guide (APG) patterns where the `visual` lens's A11Y APG baseline subset is not sufficient. Full-conformance applies when project declares ARIA APG conformance OR when implementing the widget at production-quality level (custom date picker, complex grid, treegrid, multi-thumb slider, listbox with virtual focus, etc.):
+The COMP-APG-* rules describe patterns of the ARIA Authoring Practices Guide (APG) in more detail than the `visual` lens's A11Y APG subset. Apply them when the project names the APG as its target or when the change builds a custom widget (date picker, complex grid, treegrid, multi-thumb slider, listbox with virtual focus, etc.):
 
 - COMP-APG-01 Carousel
 - COMP-APG-02 Checkbox tri-state (mixed)
 - COMP-APG-03 Combobox (4 aria-autocomplete variants + virtual focus)
 - COMP-APG-04 Feed
-- COMP-APG-05 Grid (cell navigation + virtualization + cell-edit mode)
+- COMP-APG-05 Grid (cell editing + virtualized rows)
 - COMP-APG-06 Spinbutton
 - COMP-APG-07 Date Picker Dialog (composes Dialog + Grid)
 - COMP-APG-08 Multi-thumb Slider
@@ -55,37 +55,36 @@ The COMP-APG-* rules cover full conformance to ARIA Authoring Practices Guide (A
 - COMP-APG-11 Window Splitter
 - COMP-APG-12 Tabs full keyboard (automatic-vs-manual activation choice)
 - COMP-APG-13 Listbox virtual focus
-- COMP-APG-14 Dialog initial-focus decision tree
-- COMP-APG-15 Table interactive sorting
+- COMP-APG-14 Dialog: where focus starts
+- COMP-APG-15 Table interactive sorting (see UX-037)
 
-**Default severity:** MAJOR. APG conformance is part of WCAG 4.1.2 Name/Role/Value when ARIA roles are used — code shipping `role="<APG-pattern>"` without conforming to the APG keyboard + state-management requirements is a compliance defect.
+**Default severity:** MINOR. The APG is informative guidance with no conformance model. Raise to MAJOR only when the deviation also fails a WCAG Level A or AA criterion (usually 2.1.1 or 4.1.2) or a MUST in WAI-ARIA 1.2 or ARIA in HTML, and cite that requirement.
 
 ### Regulatory + statutory legal-risk subset (see `.aivv/standards/compliance/legal-risk.md`)
 
-The COMP-LEGAL-* rules cover L1 source-class patterns from primary statute, regulation, or regulator guidance. **Default handling:** forced-show always; CRITICAL/DISPOSITION floor only when declared or plausibly undeclared Project Context makes the cited authority applicable. If declared `project_context` makes the cited authority inapplicable, render the L1 citation as a context note / POLISH or lower-priority DISPOSITION rather than applying the hard-statute floor. Per-rule "Consult counsel" notes are mandatory inline.
+The COMP-LEGAL-* rules rest on a law or on the regulator's own guidance. Each one says who the law covers. Where the code cannot show that (size of the company, kind of business, legal basis), report the finding as a question, with the category `clarification-needed`. Keep the rule's "Consult counsel" note. The [project context](../../skills/methodology/references/severity-confidence.md#impact--likelihood-and-project-context) decides whether a legal finding keeps its `CRITICAL`.
 
 - COMP-LEGAL-01 GDPR Article 13 (Information at Collection)
 - COMP-LEGAL-02 GDPR Article 17 (Right to Erasure / Right to be Forgotten)
-- COMP-LEGAL-03 CCPA/CPRA Do-Not-Sell-Or-Share-My-PI link + clear-and-conspicuous
+- COMP-LEGAL-03 CCPA/CPRA opt-out of sale and sharing (for businesses above a threshold)
 - COMP-LEGAL-04 FTC Endorsement Guides 16 CFR Part 255 §255.5 (Material Connection Disclosure)
 - COMP-LEGAL-05 Children's Privacy (COPPA + GDPR Article 8 + UK ICO AADC)
-- COMP-LEGAL-06 ADA Title III (WCAG 2.1 AA practical baseline; range-cite to entire `accessibility/` catalog)
+- COMP-LEGAL-06 ADA Title III (WCAG 2.1 AA as the practical target; name the failed criterion)
 - COMP-LEGAL-07 Section 508 (US federal procurement + VPAT 2.5)
 - COMP-LEGAL-08 GDPR Article 20 (Data Portability)
-- COMP-LEGAL-09 EU Accessibility Act 2019/882 (in-force 2025-06-28)
+- COMP-LEGAL-09 EU Accessibility Act 2019/882 (applies from 28 June 2025)
 
 **Code patterns to flag — common across LEGAL rules:**
 - Cookie consent banner that auto-accepts on page-load without user interaction (GDPR violation)
-- "Sign Up" button that creates account without explicit consent checkbox for terms/privacy
 - Affiliate link, sponsored content, or paid endorsement without disclosure (FTC violation)
-- Age-gate that accepts a clicked "I am 13+" without verification when service collects PII (COPPA violation)
-- "Delete my account" UX that requires email-to-support rather than self-service deletion (GDPR Art 17 friction)
+- Age screen that is not neutral, or that turns children away from a child-directed service (COPPA)
+- Account deletion that can be requested only by phone or post (GDPR Art 17)
 - Personal data export that returns unstructured PDF rather than machine-readable JSON/CSV (GDPR Art 20)
-- E-commerce checkout in EU market without screen-reader-accessible form-control labels (EU EAA violation post-2025-06-28)
+- E-commerce checkout in EU market without screen-reader-accessible form-control labels (EAA; very small service providers are exempt)
 
 ## Severity anchors
 
-When `severity_model: impact_likelihood` is active, use these anchors for compliance accessibility-conformance findings (WCAG AAA and ARIA APG). Otherwise, treat them as reviewer reasoning guidance, not an override of the configured shared severity model. Legal-risk COMP-LEGAL-* findings keep the context-gated policy in the section above; do not force GDPR/FTC/COPPA findings into the accessibility task-blocking taxonomy.
+When `severity_model: impact_likelihood` is active, use these anchors for compliance accessibility-conformance findings (WCAG AAA and ARIA APG). Otherwise, treat them as reviewer reasoning guidance, not an override of the configured shared severity model. They do not fit COMP-LEGAL-* findings about privacy, advertising or children: for those, see the section above.
 
 ### IMPACT: accessibility task-blocking harm
 
@@ -105,14 +104,12 @@ Runtime axe-core evidence remains deterministic when available: preserve RTV-AXE
 
 ## Trigger patterns
 
-These patterns produce findings that must be rendered. Apply the hard-statute CRITICAL/DISPOSITION floor when `project_context` makes the cited authority applicable, or when context is undeclared and the code pattern plausibly falls inside that authority. If declared context makes the authority inapplicable, render a context note / POLISH or lower-priority DISPOSITION instead of the legal floor:
+Always report these, with the severity that the project context allows:
 
 - Cookie consent that pre-checks marketing/analytics options
-- Subscription cancellation flow with materially more steps than the signup flow (ROSCA / state automatic-renewal laws; dark-pattern DP-LEGAL-01 also fires)
-- Hardcoded "13+" age-gate without subsequent age verification on service collecting child PII
-- Account deletion UX requiring email-to-support OR multi-step phone-call confirmation
-- Marketing copy with `<a href="...amazon.com/...?tag=...">` affiliate link without `rel="sponsored"` AND without disclosure within the same content view
-- Federal-agency public-facing site that fails Section 508 baseline (no `<html lang>`, no skip-links, no alt text)
+- Subscription cancellation flow with materially more steps than the signup flow (ROSCA / state automatic-renewal laws: DP-LEGAL-01)
+- Affiliate-tagged link (e.g. `?tag=`) with no plain-language paid-link disclosure in the same content view
+- Federal-agency public-facing site that fails a WCAG 2.0 Level A or AA criterion (e.g. no `<html lang>`, no alt text)
 - Cookie that sets `Set-Cookie: ...; SameSite=None; Secure` for tracking without prior consent
 
 ## Standards to consult
@@ -120,12 +117,12 @@ These patterns produce findings that must be rendered. Apply the hard-statute CR
 - [.aivv/standards/compliance/wcag-aaa.md](../standards/compliance/wcag-aaa.md) — COMP-WCAG-AAA-*
 - [.aivv/standards/compliance/aria-apg-full.md](../standards/compliance/aria-apg-full.md) — COMP-APG-*
 - [.aivv/standards/compliance/legal-risk.md](../standards/compliance/legal-risk.md) — COMP-LEGAL-*
-- [.aivv/standards/accessibility/](../standards/accessibility/) — A11Y baseline (COMP-LEGAL-06 ADA Title III range-cites the entire catalog)
-- [.aivv/standards/dark-patterns/legal.md](../standards/dark-patterns/legal.md) — DP-LEGAL-* (L1 dark-pattern subset; forced-show, context-gated legal floor)
+- [.aivv/standards/accessibility/](../standards/accessibility/) — A11Y-*: a code-review subset of WCAG A and AA
+- [.aivv/standards/dark-patterns/legal.md](../standards/dark-patterns/legal.md) — DP-LEGAL-* (dark patterns that a law forbids)
 
 ## L1-source detection
 
-The compliance lens has the highest density of L1-source rules in AIVV's catalog. Per the `skills/aivv-fix/references/polish-and-l1-source-policy.md` L1-source detection regex `^(COMP-LEGAL-|A11Y-|DP-LEGAL-)`, ALL COMP-LEGAL-* findings are forced-shown regardless of `severity_threshold` config. The L1 forced-show is the canonical defense against silent-suppression of legal-risk-class findings. Forced-show does not itself decide applicability: use `project_context.data_classes`, `project_context.jurisdictions`, and `project_context.compliance_targets` to state whether the rule is applicable, inapplicable, or undeclared-context.
+[polish-and-l1-source-policy.md](../../skills/aivv-fix/references/polish-and-l1-source-policy.md) defines which findings count as law (L1): all COMP-LEGAL-* and DP-LEGAL-* findings do, COMP-APG-* and COMP-WCAG-AAA-* findings only when they also cite a WCAG Level A or AA criterion or a law. L1 findings are shown whatever the `severity_threshold`. That does not say that the law applies: say whether it does, does not, or cannot be told from what the project declares.
 
 ## Graceful degradation
 
