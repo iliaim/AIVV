@@ -19,7 +19,7 @@ The portable role tells you what to do, what to receive, what to output (includi
 
 Your prompt includes the portable role's full input contract. In particular, the `Review Dispatch Metadata` section gives you:
 
-- **Reviewer label** — your dispatch identity (`solo`, `alpha`, `beta`, `gamma`, …, including provider-backed and fallback reviewers).
+- **Reviewer label** — your name in this review, such as `reviewer` or `sec-2`.
 - **Review mode** — the orchestrator-declared mode (`cold_single_review`, `cold_multi_review`, `cold_multi_model`, `same_agent_review`, or `evidence_only_review`).
 - **Lens** — the assigned review lens for this pass.
 - **Capability degradations** — host capabilities or dispatch promises the orchestrator could not honor, or `none`.

@@ -48,12 +48,16 @@ no automated check: review every new or edited surface against them by hand.
 
 ## Structural delimiter enforcement
 
-Provider prompts are rendered with random nonce-delimited `<AIVV_UNTRUSTED_*_nonce>`
-fences. Native host prompt templates generate one fresh nonce per dispatch with the shipped
-`tools/native-prompt-boundary.mjs --nonce` helper. Each substituted placeholder value is
-passed through that helper's `--wrap <nonce> <FIELD>` mode, which emits a matching
-`<AIVV_UNTRUSTED_<nonce>_<FIELD>>` pair around the exact stdin bytes.
-`tests/security/native-prompt-boundary.test.mjs` tests fresh nonce generation, wrapper output,
-and prompt-shaped input. The native host has no separate post-assembly prompt validator, so
-the dispatch templates require the orchestrator to use the helper output for each substituted
-value and keep the resulting prompt available for normal review.
+Every value that is put into a prompt stands between a pair of `<AIVV_UNTRUSTED_…>` tags
+with a random number, which nothing in the value can know.
+
+- `tools/aivv-prompt-bundle.mjs` does this for reviewers of other providers, and
+  `tools/stage-native-solo-review.mjs prepare` for every other reviewer. Nobody fills in
+  these prompts by hand.
+- For the templates of `/aivv-fix`, the orchestrator makes one number for each dispatch with
+  `tools/native-prompt-boundary.mjs --nonce` and passes each value through `--wrap <nonce>
+  <FIELD>` of the same tool. Nothing checks the finished prompt, so use the output of the
+  tool for every value.
+
+`tests/security/native-prompt-boundary.test.mjs` and `tests/review-publication.test.mjs`
+test both ways with text that looks like a prompt.

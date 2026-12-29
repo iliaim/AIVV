@@ -34,11 +34,9 @@ Every lens carries Focus, Trigger patterns, Standards to consult, and Graceful d
 
 ## How lenses compose
 
-`/aivv` with no `--lens=` defaults to `general`. The shared general review checklist is required for every lens; the selected lens file adds its focus. When the user explicitly selects one or more lenses, use exactly that selection; do not add `general` implicitly. The orchestrator:
-1. Resolves the lens name → `.aivv/lenses/<name>.md` (plugin-root-relative).
-2. Reads the file; if missing, errors with the list of shipped lenses.
-3. Parses frontmatter + body. The body content under `## Focus`, `## Trigger patterns`, and `## Standards to consult` is injected into the reviewer prompt under a **Lens-specific focus** section after the shared checklist and Scope and Artifact Coherence Check.
-4. `calibration_lens` from frontmatter names the folder for this lens's calibration files; each run writes its own file there ([self-calibration.md](../../skills/aivv/references/self-calibration.md)).
+`/aivv` with no `--lens=` defaults to `general`. The shared general review checklist is required for every lens; the selected lens file adds its focus. When the user explicitly selects one or more lenses, use exactly that selection; do not add `general` implicitly. A `--lens` without a file here stops with the list of shipped lenses. The reviewer reads its whole lens file; a reviewer of another provider gets the text of the file in its prompt.
+
+`calibration_lens` from frontmatter names the folder for this lens's calibration files; each run writes its own file there ([self-calibration.md](../../skills/aivv/references/self-calibration.md)).
 
 ## Current lenses
 
@@ -56,7 +54,7 @@ Every lens carries Focus, Trigger patterns, Standards to consult, and Graceful d
 
 ## Full-* shortcut flags
 
-The multi-lens shortcut flags (`--full-visual`, `--full-ui-ux`, `--full-a11y`, `--full`, `--full-with-journey`), their lens lists, and default M/N are defined in [`skills/aivv/references/argument-parsing.md`](../../skills/aivv/references/argument-parsing.md) (Review Shape). `--full-with-journey` defaults to N=16, which exceeds the tested ceiling of N=14, so dispatch warns.
+The multi-lens shortcut flags (`--full-visual`, `--full-ui-ux`, `--full-a11y`, `--full`, `--full-with-journey`), their lens lists, and default M/N are defined in [`skills/aivv/references/review-shape-resolution.md`](../../skills/aivv/references/review-shape-resolution.md#count). `--full-with-journey` defaults to N=16, which exceeds the tested ceiling of N=14, so dispatch warns.
 
 ## Not-yet-implemented (file absent = error at dispatch)
 

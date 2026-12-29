@@ -22,7 +22,7 @@ This lens supports two modes:
 
 ## Severity anchors
 
-When `severity_model: impact_likelihood` is active, use these anchors for user-journey findings. In legacy mode, treat them as reviewer reasoning guidance, not an override of the configured shared severity model. Journey severity follows whether a zero-knowledge user can discover, activate, perceive, and complete the intended task.
+When `severity_model: impact_likelihood` is active, use these anchors for user-journey findings. Otherwise, treat them as reviewer reasoning guidance, not an override of the configured shared severity model. Journey severity follows whether a zero-knowledge user can discover, activate, perceive, and complete the intended task.
 
 ### IMPACT: journey failure if encountered
 
@@ -56,28 +56,28 @@ When both conditions hold, BEFORE forming the verdict, answer the four operation
 Two failure modes, both emit as MAJOR findings against the task file (not the implementation), routed to spec author for revision before verdict:
 - **AC text describes implementation invariant** — cite `UJ-AC-01a`.
 - **AC text describes user-observable outcome but reviewer's cited evidence is code-side** — cite `UJ-AC-01b`.
-Under `severity_model: impact_likelihood`, treat MAJOR as the legacy/default label guidance for common AC-framing failures and assign final severity through the IMPACT and LIKELIHOOD anchors above.
+Under `severity_model: impact_likelihood`, treat MAJOR as the default label guidance for common AC-framing failures and assign final severity through the IMPACT and LIKELIHOOD anchors above.
 
 ### Question 2: Discoverability
 
 *Without reading the task file, the spec, or source code, what visible cue on the page tells a first-time user that this feature exists? Quote the exact DOM text, image, or interaction the user sees.*
 
 If the only entry point is an unmarked keyboard shortcut, hover-revealed control, or hidden menu — cite the appropriate `UJ-DISC-*` rule. Severity at minimum MAJOR (UJ-DISC-01) or MINOR (UJ-DISC-02..04) for new features.
-Under `severity_model: impact_likelihood`, treat those labels as legacy/default label guidance and still assign final severity through the IMPACT and LIKELIHOOD anchors above.
+Under `severity_model: impact_likelihood`, treat those labels as default label guidance and still assign final severity through the IMPACT and LIKELIHOOD anchors above.
 
 ### Question 3: Perceptible state-change-on-activation
 
 *Take a screenshot (or, if static, describe the rendered surface) before and after the primary activation action. Describe in one sentence what visibly changes.*
 
 If a user could not tell the action took effect by looking at the screen — cite the appropriate `UJ-ACT-*` rule. Severity MAJOR by default.
-Under `severity_model: impact_likelihood`, treat MAJOR as the legacy/default anchor for common primary-flow activation gaps; lower or raise only when the shared table and the anchors above justify it.
+Under `severity_model: impact_likelihood`, treat MAJOR as the default anchor for common primary-flow activation gaps; lower or raise only when the shared table and the anchors above justify it.
 
 ### Question 4: Time-to-first-success (zero-knowledge walkthrough)
 
 *Describe in plain prose the sequence of perceptions and actions a user with no prior knowledge of this feature would follow to use it successfully.*
 
 If the walkthrough requires the user to read source, read documentation, or have been told about a shortcut — cite `UJ-TFS-01`. If it requires a multi-step undocumented sequence with no breadcrumb — cite `UJ-TFS-02`. Severity MAJOR (TFS-01) / MINOR (TFS-02).
-Under `severity_model: impact_likelihood`, treat those labels as legacy/default anchors and map the final severity from journey impact plus how many target users reach the path.
+Under `severity_model: impact_likelihood`, treat those labels as default anchors and map the final severity from journey impact plus how many target users reach the path.
 
 **Walkthrough protocol — Cognitive Walkthrough (Polson-Lewis) + Heuristic Evaluation (Nielsen-Molich) layered:**
 For Question 4 only, set aside what the session context told you and walk through the flow as a first-time user. Use the session context again for synthesis and verdict.
@@ -89,7 +89,7 @@ For Question 4 only, set aside what the session context told you and walk throug
 - Race conditions, wrong-default-value bugs, performance regressions
 - Security-axis findings — `sec` lens
 - WCAG conformance per se — `visual` and `compliance` lenses
-- Agent-only / admin-only features with no end-user persona: return zero findings — "User-journey lens: no end-user persona for this feature class; no findings applicable."
+- Agent-only / admin-only features with no end-user persona
 - Incremental modifications to already-discoverable, already-functional features (style tweaks, copy edits, internal refactors that do not add new entry points) — skip Questions 2 and 4; apply Questions 1 and 3.
 
 **Review cue:** A flow may appear correct in code while remaining undiscoverable or unclear to a first-time user. Verify the visible entry point, activation feedback, and completion path from the user's perspective.
@@ -106,7 +106,5 @@ The `user-journey` lens operates statically — cognitive walkthrough of source 
 
 **When runtime evidence is supplied:** Question 3 (perceptible state-change-on-activation) may upgrade to empirical screenshot-diff observation using generated probe scaffolds, user-run Playwright results, or an explicitly supported host runtime adapter. Runtime upgrade is **optional**. The lens functions fully without it.
 
-**No-UI-in-change-set case:** if the review target contains no UI code and no task file with ACs, return zero findings: "User-journey lens: no UI surface or AC set in review target; no findings applicable."
-
-**Pre-implementation mode:** if the review target is a task file without an associated diff, run only Question 1 (AC-framing audit). In legacy mode, return MAJOR findings for each AC that fails UJ-AC-01a or UJ-AC-01b framing; under `severity_model: impact_likelihood`, treat MAJOR as legacy/default label guidance and assign final severity through the IMPACT and LIKELIHOOD anchors above.
+**Pre-implementation mode:** if the review target is a task file without an associated diff, run only Question 1 (AC-framing audit). Return MAJOR findings for each AC that fails UJ-AC-01a or UJ-AC-01b framing; under `severity_model: impact_likelihood`, treat MAJOR as default label guidance and assign final severity through the IMPACT and LIKELIHOOD anchors above.
 

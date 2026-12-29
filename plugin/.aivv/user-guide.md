@@ -28,7 +28,7 @@ Start with `/aivv`. Add shape only when the work needs it:
 - Use `--full-a11y` for accessibility conformance review.
 - Use `--full` only when broad coverage is worth the cost and time.
 
-The full flag catalog remains available through `/aivv --help` and `skills/aivv/references/argument-parsing.md`.
+The full flag catalog remains available through `/aivv --help`.
 
 Before each review, AIVV uses the available chat and artifacts to resolve the
 goal, materials, boundaries, and intended review method. Clear requests proceed
@@ -36,8 +36,7 @@ without a second approval. If a material boundary or method is unclear, answer
 one concise clarification; without it, the review waits and does not dispatch
 reviewers or start fixes. Outer-loop passes reuse the initiating request while
 the scope stays within it. Use `--ask-scope` when you want approval even for a
-clear proposal. Legacy `announce` preferences and `--auto-scope` are accepted
-with a warning and use the default clarification behavior.
+clear proposal. `--auto-scope` turns that off for one review.
 
 The reviewer selects relevant questions and evidence from the
 [general review checklist](../skills/methodology/references/general-review-checklist.md).
@@ -95,7 +94,6 @@ Concise definitions for AIVV's core vocabulary. Full contracts live in the shipp
   - `evidence_only_review` — review from supplied evidence artifacts only.
 - **Severity tiers (defect track)** — **CRITICAL** (catastrophic/severe harm reachable under real-world conditions), **MAJOR** (serious impact after likelihood and exposure), **MINOR** (real defect, limited or bounded impact).
 - **POLISH** — orthogonal to the defect tiers. A value-add improvement suggestion where the reviewer can establish a present need, the specific improvement, and its net value. If any of the three is missing, the finding is dropped instead of downgraded to MINOR.
-- **Trust Card** — a compact block rendered before findings that summarizes `review_mode`, reviewers, lenses, capability degradations, applied filters, and evidence posture — so you can calibrate how much to trust the run. See `skills/aivv/references/result-rendering-policy.md`.
 - **Thoroughness (dial)** — effort tier controlling review depth: `fast` | `balanced` (default) | `thorough` | `exhaustive`. Configured via the `thoroughness` config key or `--thoroughness=` flag. Full mechanics: `skills/aivv/references/thoroughness-dial.md`.
 - **wont-fix registry** — a persisted fingerprint list (`wont-fix-registry.json` in the resolved external state directory) of findings the user explicitly accepted as not-to-fix; prevents re-surfacing on later runs.
 - **Calibration** — the append-only JSONL corpus (`<lens>/*.jsonl` per-invocation shards in the resolved external calibration directory) recording per-invocation reviewer outcomes for FP/TP analytics. Persisted per-target-project. Format: `.aivv/calibration/README.md`.
