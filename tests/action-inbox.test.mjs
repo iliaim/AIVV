@@ -104,6 +104,9 @@ test('only the page can queue findings, only those of its review, and each only 
   assert.equal((await queue(['F999'])).code, 'ACTION_INBOX_FINDING_NOT_IN_REVIEW');
   assert.equal((await queue(['F001'], { review_id: 'r2' })).code, 'ACTION_INBOX_REVIEW_MISMATCH');
   assert.equal((await queue(['F001'], { command: 'rm x' })).code, 'ACTION_INBOX_INVALID_REQUEST');
+  for (const decision of [{ finding_id: 'F001', notes: null, command: 'rm x' }, { finding_id: 'F002', notes: null }, { finding_id: 'F001', notes: 7 }, null]) {
+    assert.equal((await queue(['F001'], { decisions: [decision] })).code, 'ACTION_INBOX_INVALID_DECISIONS', JSON.stringify(decision));
+  }
   const first = await queue(['F001', 'F002']);
   assert.equal(first.status, 201);
   assert.equal((await queue(['F003', 'F002'])).error.message, `F002 already waits for your agent. Give it this command: ${first.command}`);

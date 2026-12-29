@@ -228,6 +228,40 @@ describe('saved reviews', { skip }, () => {
     assert.ok(!html.includes('Escaped the value by hand.'));
   });
 
+  test('a finding looks no better than its records prove', () => {
+    const cases = [
+      // What the fix log recorded last, the state it proves, and what people see.
+      ['disposition', 'closed', 'verified_resolved', 'Verified resolved'],
+      ['disposition', 'closed_with_residual_risk', 'verified_resolved', 'Resolved, some risk remains'],
+      ['disposition', 'accepted_risk', 'wont_fix', 'Risk accepted'],
+      ['disposition', 'false_positive', 'wont_fix', 'Not a real problem'],
+      ['disposition', 'deferred', 'deferred', 'Deferred'],
+      ['disposition', 'needs_evidence', 'addressed_unverified', 'Addressed, proof missing'],
+      ['disposition', 'needs_rework', 'open', 'Open, the fix needs rework'],
+      ['disposition', 'reopened', 'open', 'Reopened'],
+      ['fix_outcome', 'resolved', 'verified_resolved', 'Verified resolved'],
+      ['fix_outcome', 'verifier-pass-with-residual-warning', 'verified_resolved', 'Resolved, some risk remains'],
+      ['fix_outcome', 'regression-introduced', 'open', 'Open, the fix broke something'],
+      ['fix_outcome', 'escalated', 'open', 'Open, needs a decision'],
+      ['fix_outcome', 'abandoned', 'open', 'Open, the fix was given up'],
+      ['status', 'verified_resolved', 'verified_resolved', 'Verified resolved'],
+      ['status', 'verified_unresolved', 'open', 'Open'],
+      ['status', 'needs_rework', 'open', 'Open'],
+      ['status', 'something new', 'addressed_unverified', 'Addressed, not verified'],
+    ].map((entry, index) => [`F${String(index + 1).padStart(3, '0')}`, ...entry]);
+    const recorded = (field) => cases.filter(([, name]) => name === field).map(([finding_id, , value]) => ({ finding_id, [field]: value }));
+    const states = path.join(root, 'states');
+    saveReview({ id: 'states', findings: cases.map(([id]) => ({ id, severity: 'MAJOR', summary: `Problem ${id}.` })) }, states);
+    saveFix({
+      id: 'fix', source_review_id: 'states', findings_addressed: cases.map(([id]) => id),
+      final_dispositions: recorded('disposition'), changes_summary: recorded('fix_outcome'), verification_cycles: recorded('status'),
+    }, states);
+    assert.deepEqual(
+      [...view(['states', '--html', '--state-dir', states]).matchAll(/>(F\d+)<\/span>\s*<span class="chip status-(\w+)">([^<]+)</g)].map((match) => match.slice(1)),
+      cases.map(([id, , , state, shown]) => [id, state, shown]),
+    );
+  });
+
   test('findings that are numbered per severity keep their own results', () => {
     const lettered = path.join(root, 'lettered');
     saveReview({
