@@ -306,7 +306,7 @@ Part of [.aivv/standards/](README.md). RTV-* rule namespace. Opt-in via `/aivv -
 - Viewport-specific layout issues that pass at 1280×800 but fail at common mobile widths (375×667 iPhone SE, 390×844 iPhone 12)
 - Responsive breakpoint defects requiring multi-viewport screenshot batch
 
-**See also**: VVT-001..073 (visual-verification triggers — when static review emits ⚠ Visual verification required); RTV-DIFF-02 (multi-viewport batch).
+**See also**: VVT-001..073 (what a static review asks someone to look at); RTV-DIFF-02 (multi-viewport batch).
 
 ---
 

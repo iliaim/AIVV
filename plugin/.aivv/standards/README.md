@@ -20,7 +20,7 @@ One row per family. Each family README (or single file) holds its own index; for
 |---|---|
 | [`accessibility/`](accessibility/README.md) | WCAG 2.1 AA + WCAG 2.2 + ARIA APG + COGA code-reviewable baseline |
 | [`ui-ux/`](ui-ux/README.md) | UI/UX patterns — forms, state handling, navigation, checkout, tables, search |
-| [`visual-verification-triggers/`](visual-verification-triggers/README.md) | When the reviewer emits "⚠ Visual verification required" |
+| [`visual-verification-triggers/`](visual-verification-triggers/README.md) | What someone has to look at on the rendered page |
 | [`microcopy/`](microcopy/README.md) | UX-writing patterns — buttons, labels, errors, empty states, confirmations |
 | [`ux-heuristics/`](ux-heuristics/README.md) | Operationalized heuristics — Nielsen, Shneiderman, Laws of UX, cognitive biases |
 | [`interaction-states/`](interaction-states/README.md) | Per-primitive state inventories — buttons, forms, async lists, dialogs, navigation, toasts |
@@ -64,10 +64,10 @@ Reviewers **conditionally consult** these standards — not every review needs t
 When triggered, the reviewer:
 1. Reads [`accessibility/README.md`](accessibility/README.md) and [`ui-ux/README.md`](ui-ux/README.md) to look up specific rules matching the diff's patterns
 2. Emits findings at the rule's documented severity (CRITICAL / MAJOR / MINOR) citing the rule ID and authoritative source
-3. Separately checks [`visual-verification-triggers/README.md`](visual-verification-triggers/README.md) to decide whether to emit a `⚠ Visual verification required` advisory block after the findings
+3. Checks [`visual-verification-triggers/README.md`](visual-verification-triggers/README.md) for changes that someone has to look at on the rendered page, and names them with what it could not check
 
 The reviewer should **NOT**:
-- Try to verify rendered-output properties (color contrast ratios, focus ring visibility, animation timing, layout at different viewports). Those are runtime checks; the reviewer emits the visual-verification advisory so the user runs them externally.
+- Try to verify rendered-output properties (color contrast ratios, focus ring visibility, animation timing, layout at different viewports). Only a run shows them, so the reviewer says what to look at instead.
 - Invent rules not in these standards. If a diff pattern looks problematic but no rule covers it, the reviewer can still flag it using general code-review judgment but MUST NOT cite one of these rule IDs.
 - Re-derive WCAG criteria from first principles. The standards doc curates what matters; trust it.
 

@@ -1,47 +1,30 @@
-# Runtime Visual Verification
+# How It Looks and Runs
 
-Read this before runtime or visual verification; static review continues when runtime artifacts or host adapters are unavailable.
+Read this when the work changes what people see, or when only a run would show whether it is right. You read; you do not start the program.
 
-Contents:
-- Runtime correctness
-- UI/UX/accessibility trigger conditions
-- Visual verification advisory
+## What Only a Run Shows
 
-#### Runtime Correctness (when code changes exist)
+Type checks, linters and compilers check structure. For every change that is not trivial, ask what the browser, the framework or the service on the other side will do with it: the order of events, states that exclude each other, defaults that nobody wrote down, what happens when a part appears or goes away. "It compiles" answers none of this.
 
-Static analysis — type checks, linters, compilation — verifies structure. It does not verify runtime semantics. For any non-trivial code change, ask: **what does the runtime environment do with this, independently of what the type checker said?**
+If your prompt names results of a run, such as a screenshot or a test report, use them as evidence of the kind `runtime`.
 
-This is especially important when the session context claims something "passes" or "compiles clean." Passing the type checker is necessary but not sufficient. Look for cases where the framework, browser, runtime, or external system will behave differently from what the code assumes — particularly around ordering, mutual exclusivity, implicit defaults, and lifecycle events.
+## What Someone Has to Look At
 
-#### UI/UX/Accessibility (when diff touches UI surfaces)
+A change to markup, styles, images, icons, forms, states or navigation can look wrong although the code reads well. If one of the [triggers](../../../.aivv/standards/visual-verification-triggers/README.md) fits, say what to look at, where, and the ID of the trigger. For example:
 
-**Trigger conditions** (apply when ANY match — see `.aivv/standards/visual-verification-triggers/README.md` for the full list):
-- Diff touches files matching `**/*.{html,tsx,jsx,vue,svelte}`
-- Diff touches `**/*.{css,scss,sass,less,styl,module.css,module.scss}`
-- Diff touches assets: `**/*.{png,jpg,jpeg,webp,avif,gif,svg,ico}`
-- Diff touches frontend-package paths (`app/`, `pages/`, `components/`, `src/ui/`, `src/frontend/`, `web/`, `client/`)
-- Diff touches viewport / document-level files (`index.html`, `app/layout.*`, `_document.*`, `head.*`)
-- Diff adds/modifies form handling, validation, state rendering, or navigation
+> How the header behaves while scrolling and under an open dialog, on a phone and on a desktop (`src/Navbar.module.css`, VVT-001, VVT-002)
 
-**Topic-based triggers** (apply when session context matches, even if the diff is backend-only or absent):
-- Session topic involves **error handling, error messages, or user-facing error UX** — consult UX-005, UX-013, UX-028, UX-029, UX-036, MC-004, MC-017, A11Y-035 at minimum
-- Session topic involves **notifications, toasts, snackbars, or alert systems** — consult UX-013, A11Y-028, A11Y-035
-- Session topic involves **form validation or input error states** — consult UX-004, UX-005, UX-028, UX-036, A11Y-012, A11Y-013
-- Session topic involves **e-commerce checkout, payment forms, or cart abandonment** — consult UX-030 through UX-036 + A11Y-061 (cc-* token enumeration authority)
-- Session topic involves **data tables, sortable lists, ARIA grid widgets, or pagination controls** — consult UX-037 through UX-041 + A11Y-008 (`<table>` + `<caption>` + `<th scope>` baseline)
-- Session topic involves **search inputs, filter panels, faceted-navigation checkboxes, tri-state select-all, or result-count announcements** — consult UX-042 through UX-046 + A11Y-048 (combobox) + HEU-LUX-doherty (debounce timing) + MC-023 (empty filter-result microcopy)
-- Session reviews a **plan or design document** (no diff) that describes user-facing behavior — apply all UI/UX/a11y standards to the planned behavior as described, not just to code
+This is something you could not check, not a finding. In an answer without findings it goes into `not_checked`, otherwise into your text, where you say what you could not check. If no trigger fits, say nothing about it.
 
-**Visual verification advisory** — emit after the findings section when ANY `VVT-NNN` trigger matches the diff:
+## A Subject Without a Diff
 
-```
-## ⚠ Visual verification required
+A session, a plan or a design about a user interface has to meet the same rules. Open the file for its topic in [`.aivv/standards/`](../../../.aivv/standards/README.md):
 
-This change alters rendered behavior in {files/components}. Code-level review found {N} findings; runtime rendered-output verification is needed to catch issues code review cannot (visual regressions, computed contrast, focus-ring appearance, cross-viewport layout, accessibility tree behavior).
-
-Matched triggers: {comma-separated VVT-IDs with one-line descriptions}
-
-Verify externally via Playwright-class browser automation, Chrome DevTools-class in-browser inspection, or manual screenshot comparison before merge. When using the B3 workflow inside `/aivv`, use its pinned and preflighted `AIVV_ROOT`, then run `node "$AIVV_ROOT/tools/runtime-evidence.mjs" emit --review <review-log.json>`, fill in and run the specs in the target project with the command it prints, and ingest Playwright JSON with `node "$AIVV_ROOT/tools/runtime-evidence.mjs" ingest --review <review-log.json> --results <results.json>`. Specific things to verify per trigger are documented at `.aivv/standards/visual-verification-triggers/README.md`.
-```
-
-If NO triggers match, do NOT emit this block — code-level review stands on its own.
+| Topic | File |
+|---|---|
+| Error messages | `microcopy/errors.md`, `ui-ux/forms.md` |
+| Notifications | `ui-ux/feedback-confirmation.md` |
+| Forms | `ui-ux/forms.md`, `accessibility/forms.md` |
+| Checkout and payment | `ui-ux/checkout-payment.md` |
+| Tables and pages of results | `ui-ux/tables-pagination.md` |
+| Search and filters | `ui-ux/search-filter-status.md` |

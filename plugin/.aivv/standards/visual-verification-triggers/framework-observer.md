@@ -30,7 +30,7 @@ Framework behavior changes between versions: read the page in the rule's Source 
 
 ### VVT-044: Shadow DOM encapsulation (imperative `attachShadow` + Declarative Shadow DOM) + Custom Element lifecycle
 
-**Pattern (diff-observable)** — note: this trigger fires on SHADOW-DOM-attaching components specifically. A `customElements.define(...)` for a *light-DOM* custom element (no `attachShadow`, no `<template shadowrootmode>`) has lifecycle concerns only — those are non-controversial vs `<div>`-based components and rarely warrant the visual-verification advisory:
+**Pattern (diff-observable)** — note: this trigger fires on SHADOW-DOM-attaching components specifically. A `customElements.define(...)` for a *light-DOM* custom element (no `attachShadow`, no `<template shadowrootmode>`) has lifecycle concerns only — those are non-controversial vs `<div>`-based components and rarely need a look at the rendered page:
 - **Imperative shadow DOM**: `attachShadow({mode: 'open'|'closed'})` calls, `class extends HTMLElement` with `attachShadow` in the constructor, framework wrappers (Lit `LitElement` default-creates a shadow root, Stencil `shadow: true`, Vue 3 `customElement` with shadow option, React `createRoot` mounted inside a custom element's shadow root)
 - **Declarative Shadow DOM**: `<template shadowrootmode="open|closed">...</template>` HTML usage (server-side-rendered shadow DOM, Lit-SSR / Astro shadow-streaming) — pure-HTML diff with no JS surface
 - **Custom element form participation**: classes with `static formAssociated = true` + `attachInternals()` (ElementInternals API)

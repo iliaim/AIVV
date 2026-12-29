@@ -42,11 +42,10 @@ Apply these concerns **in addition to** the universal Phase 2 VERIFY rules. The 
 - ARIA: prefer native semantics; `role=` and `aria-*` used correctly if at all (broken ARIA is worse than no ARIA)
 - `prefers-reduced-motion` honored for every large movement, however short; anything that moves by itself for more than 5 seconds can be paused (WCAG 2.2.2)
 
-### Visual verification triggers (see `.aivv/standards/visual-verification-triggers/README.md`)
+### What someone has to look at
 
-When a diff matches a VVT-* pattern, emit `⚠ Visual verification required` as part of the finding. This advisory tells the user that runtime rendered-output verification (Playwright, Chrome DevTools, manual screenshot comparison) is needed in addition to this static review. Code-level review stands on its own; the advisory is a heads-up, not a finding.
+A change that fits a [VVT-* rule](../standards/visual-verification-triggers/README.md) needs a look at the rendered page. Say what to look at and the ID, where you say [what you could not check](../../skills/methodology/references/runtime-visual-verification.md#what-someone-has-to-look-at). It is not a finding. Common triggers:
 
-Common triggers:
 - Positioning (`position`, `top/right/bottom/left`) — VVT-001
 - `z-index` — VVT-002
 - `transform`, `filter`, `perspective`, `will-change` or `opacity` on a layout ancestor — VVT-003
@@ -54,7 +53,7 @@ Common triggers:
 - Flex and grid structure — VVT-005
 - Swapped layout or wrapper component — VVT-010
 
-List the matched VVT-IDs in the advisory. For any other change, find the ID in the README named above; do not guess.
+For any other change, find the ID in the files that the README names; do not guess.
 
 ## Severity anchors
 
@@ -65,7 +64,7 @@ When `severity_model: impact_likelihood` is active, use these anchors for visual
 - **CATASTROPHIC** — primary flow is unusable or inaccessible, critical content/action is hidden, focus is trapped/lost in a way that blocks recovery, or a required legal/financial/data-modification task cannot be completed.
 - **SEVERE** — core component, form, modal, navigation, or assistive-technology path is substantially degraded; users can recover only with non-obvious workarounds.
 - **MODERATE** — visible layout, labeling, focus, motion, or semantic issue creates friction or confusion but the task remains completable.
-- **NEGLIGIBLE** — cosmetic inconsistency, low-risk visual drift, advisory VVT trigger without observed breakage, or design-system preference with no user-visible harm.
+- **NEGLIGIBLE** — cosmetic inconsistency, low-risk visual drift, or design-system preference with no user-visible harm.
 
 ### LIKELIHOOD: exposure in rendered use
 
@@ -81,7 +80,7 @@ Runtime axe-core evidence remains deterministic when available: preserve RTV-AXE
 - `className` composition that depends on state — prefer `clsx`/`cn` helpers over string concatenation with spaces
 - Conditional classes that produce different element-boxes between states (e.g., `p-2` ↔ `p-4` causes layout shift — flag)
 - Arbitrary values `[123px]` — flag as design-system drift unless context justifies
-- Tailwind v3 → v4 upgrade markers (`@tailwind`, `@apply`, preflight) require VVT advisory
+- Tailwind v3 → v4 upgrade markers (`@tailwind`, `@apply`, preflight) need a look at the rendered page
 
 ## Trigger patterns
 
@@ -102,7 +101,7 @@ Runtime axe-core evidence remains deterministic when available: preserve RTV-AXE
 
 - [.aivv/standards/ui-ux/README.md](../standards/ui-ux/README.md) — UX-* (form UX, navigation, error and loading states, checkout, tables and pagination, search and filters)
 - [.aivv/standards/accessibility/README.md](../standards/accessibility/README.md) — A11Y-* (WCAG 2.1 AA + WCAG 2.2 new SC + ARIA APG widget patterns + COGA + SR-divergence code-reviewable baseline).
-- [.aivv/standards/visual-verification-triggers/README.md](../standards/visual-verification-triggers/README.md) — VVT-* (when to emit the runtime-verification advisory)
+- [.aivv/standards/visual-verification-triggers/README.md](../standards/visual-verification-triggers/README.md) — VVT-* (what someone has to look at in a browser)
 - [.aivv/standards/visual-design/README.md](../standards/visual-design/README.md) — VD-* (typography, spacing, color, iconography, motion, layout — code-reviewable aesthetic baselines, predominantly POLISH severity).
 - [.aivv/standards/dark-patterns/README.md](../standards/dark-patterns/README.md) — DP-* (manipulative-UX detection: pricing, subscription, consent, urgency, scarcity, social-proof, gamification, accessibility-trap, dark-PR; **DP-LEGAL-*** subset is L1 source class — forced-shown regardless of `severity_threshold`; hard legal floor is context-gated). DP-LEGAL-* live in `dark-patterns/legal.md`.
 - [.aivv/standards/runtime-visual.md](../standards/runtime-visual.md) — RTV-AXE-*, RTV-CONTRAST-*, RTV-DIFF-* runtime-visual rules. **Opt-in via `/aivv --runtime` or explicit runtime-evidence emit/ingest flags.** B3 default behavior is to generate reviewable Playwright probe scaffolds and ingest user-run JSON results. Host Playwright/DevTools drivers are optional adapters, not the default review path. RTV-AXE-* catches a11y defects axe-core surfaces only at runtime; RTV-CONTRAST-* measures rendered computed-pixel contrast; RTV-DIFF-* operationalizes screenshot-diff advisories when runtime artifacts exist. When no runtime artifacts are supplied, static A11Y/UX/VVT/VD/DP coverage remains the lens baseline.
@@ -117,6 +116,6 @@ The visual lens is a **static review** — JSX/HTML/CSS/component-code inspectio
 
 **Runtime evidence path:** AIVV generates probe scaffolds and a manifest under `<target>/.aivv/runtime-probes/<review-id>/`; the user or target project runs those specs; AIVV ingests Playwright JSON reporter output back into review-log `runtime_evidence`. Runtime upgrade is **opt-in** and **not required for the lens to function**.
 
-**Host adapter detection:** if an explicitly supported browser driver is available, the orchestrator may name it as an optional read-only evidence source. If absent, do not mark the review failed; emit/runtime-ingest workflow remains available and the static-review baseline stands on its own. The VVT-* advisory remains the hand-off mechanism for "user should run Playwright externally" when runtime artifacts are missing.
+**Host adapter detection:** if an explicitly supported browser driver is available, the orchestrator may name it as an optional read-only evidence source. If absent, do not mark the review failed; emit/runtime-ingest workflow remains available and the static-review baseline stands on its own. Without results of a run, the VVT-* notes tell the user what to look at.
 
 Do not force-apply UI heuristics to non-UI code.
