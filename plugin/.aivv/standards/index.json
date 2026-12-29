@@ -2022,7 +2022,7 @@
     },
     {
       "rule_id": "IS-026",
-      "title": "External links must be marked",
+      "title": "Links that leave the page in a new tab must say so (see A11Y-019)",
       "file": ".aivv/standards/interaction-states/navigation.md",
       "line": 29,
       "family": "interaction-states"

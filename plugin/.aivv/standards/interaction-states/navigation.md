@@ -26,18 +26,6 @@ Same rule as [UX-015](../ui-ux/navigation.md); use and cite that one.
 
 ---
 
-### IS-026: External links must be marked
+### IS-026: Links that leave the page in a new tab must say so (see A11Y-019)
 
-**Severity**: MINOR
-**Rationale**: Links that leave the application without indication surprise users — violating user-control (HEU-NN3) and Jakob's-Law convention (HEU-LUX-jakob, lives in `ux-heuristics/laws-of-ux/mental-models.md`).
-**Source**: https://www.nngroup.com/articles/new-browser-windows-and-tabs/
-
-**The rule**: external links visually marked (icon, "External" label) and announced to assistive tech (visually hidden text). If opening in a new tab, communicate that.
-
-**Code patterns to flag**:
-- `<a href="https://example.com">` with no external indicator
-- `target="_blank"` without indication ("opens in new tab")
-
-**Correct pattern**: `<a href={url} target="_blank">Billing docs<span className="sr-only"> (opens in new tab)</span> <ExternalIcon aria-hidden="true" /></a>`. An `aria-label` would replace the link text.
-
-**Quick-fix hint**: would the user be surprised when this link launches a new tab or leaves the app?
+Only a link that opens a new tab or window has to say so: use and cite [A11Y-019](../accessibility/interactive-elements.md). A link to another site needs no mark.

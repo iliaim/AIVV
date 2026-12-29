@@ -84,7 +84,7 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-006..010).
 **Rationale**: Sentence case ("Save changes") matches the predominant casing convention used in major web design systems (Polaris, Atlassian, Material 3, GOV.UK). ALL CAPS for full words reduces legibility for users skimming UI and reads as shouting in conversational contexts; established UX-writing guidance reserves ALL CAPS for short single-word labels at most.
 **Source**: https://atlassian.design/foundations/content/language-and-grammar
 
-**The rule**: Button labels use sentence case by default. Title Case is acceptable only when the project's design system or brand guideline mandates it. ALL CAPS is acceptable as a *visual treatment* (CSS `text-transform: uppercase`) for short single-word labels in some design systems, but the source string itself should be sentence case so screen readers don't spell it.
+**The rule**: Button labels use sentence case by default. Title Case is acceptable only when the project's design system or brand guideline mandates it. ALL CAPS is acceptable as a *visual treatment* (CSS `text-transform: uppercase`) for short single-word labels in some design systems; the source string itself stays in sentence case.
 
 **Code patterns to flag**:
 - `<button>Save Changes</button>` / `<button>SAVE CHANGES</button>` (with no design-system mandate)

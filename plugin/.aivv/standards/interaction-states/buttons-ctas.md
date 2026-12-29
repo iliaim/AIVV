@@ -35,9 +35,9 @@ Part of [.aivv/standards/interaction-states/](README.md) (IS-001..005).
 - Promise chains with `.then(() => setLoading(false))` and no `.catch().finally()`
 - `useEffect(() => { fetch().then(...).then(() => setLoading(false)) }, [])` without error path
 
-**Correct pattern**: `try { await ...; } catch (e) { setError(e); } finally { setLoading(false); }`.
+**Correct pattern**: `try { await ...; } catch (e) { setError(e); } finally { setLoading(false); }`. If a newer request can abort this one, the newer one is still loading: `finally { if (!signal.aborted) setLoading(false); }`.
 
-**Quick-fix hint**: any pending state must clear regardless of outcome — success, failure, or aborted.
+**Quick-fix hint**: any pending state must clear after success and after failure.
 
 ---
 

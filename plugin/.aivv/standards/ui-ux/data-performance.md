@@ -98,13 +98,13 @@ const status = params.get("status") ?? "all";
 ### UX-026: Responsive tables use an overflow container, card layout, or priority columns — not silent clipping
 
 **Severity**: MAJOR
-**Rationale**: A raw `<table>` on mobile overflows the viewport; content is clipped or triggers horizontal page-scroll on the whole body.
+**Rationale**: On a phone a wide table is cut off or makes the whole page scroll sideways. A table with a few short columns fits and needs nothing.
 **Source**: https://css-tricks.com/under-engineered-responsive-tables/
 
-**The rule**: Tables ship with either (a) a wrapping overflow container (`overflow-x: auto`, focusable with role="region"), (b) a mobile card-view breakpoint, or (c) a priority-columns strategy.
+**The rule**: A table with many or wide columns has either (a) a wrapping overflow container (`overflow-x: auto`, focusable with role="region"), (b) a mobile card-view breakpoint, or (c) a priority-columns strategy.
 
 **Code patterns to flag**:
-- Bare `<table>` with no wrapping `div` and no mobile-specific styles
+- A `<table>` with many or wide columns, no wrapping `div` and no styles for small screens
 - `table { overflow-x: auto }` (wrong element; belongs on a wrapper)
 - Wrapping div has overflow but no `tabindex="0"` / `role="region"` / aria label
 
