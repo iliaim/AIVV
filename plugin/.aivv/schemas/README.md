@@ -6,7 +6,7 @@ anything.
 | Schema | Describes | Written by | Used by |
 |---|---|---|---|
 | [`review-log.json`](review-log.json) | A review: `review-<id>.json` | `/aivv` | `/aivv-fix`, `/aivv-view` |
-| [`finding.json`](finding.json) | One finding in the answer of a reviewer. [reviewer-role.md](../prompts/reviewer-role.md) shows the form. | The reviewer | `/aivv` |
+| [`finding.json`](finding.json) | One finding in the answer of a reviewer. [reviewer-answer.md](../prompts/reviewer-answer.md) shows the form. | The reviewer | `/aivv` |
 | [`fix-log.json`](fix-log.json) | A fix: `fix-<id>.json` | `/aivv-fix` | `/aivv-fix`, `/aivv-view` |
 | [`decisions.json`](decisions.json) | What the user decided on the findings of one review | The user, by copying it from a report | `/aivv-fix --resume` and `--resolve`, `/aivv-view` |
 | [`calibration.json`](calibration.json) | One line of `<lens>/<invocation-id>.jsonl`. [The page on calibration](../calibration/README.md) explains the kinds. | `/aivv`, `/aivv-fix` | `/aivv-calibrate` |

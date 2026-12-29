@@ -253,7 +253,7 @@
   // Print every finding opened. CSS alone cannot open <details> in every browser.
   var closed = [];
   window.addEventListener('beforeprint', function () {
-    closed = document.querySelectorAll('.card:not([open]), .run-details:not([open])');
+    closed = document.querySelectorAll('.card:not([open]), details.panel:not([open])');
     closed.forEach(function (d) { d.open = true; });
   });
   window.addEventListener('afterprint', function () {

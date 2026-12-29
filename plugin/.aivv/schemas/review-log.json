@@ -392,7 +392,7 @@
     },
     "reviewer_roster": {
       "type": "array",
-      "description": "Optional reviewer roster tying reviewer labels to provider/model dispatch metadata and finding refs.",
+      "description": "Who reviewed, where each reviewer ran, and what each one answered.",
       "items": {
         "type": "object",
         "required": ["label", "display_name", "dispatch_path", "lens", "status"],
@@ -411,6 +411,10 @@
           "finding_refs": {
             "type": "array",
             "items": {"type": "string", "pattern": "^F[0-9]{3,}$"}
+          },
+          "answer": {
+            "type": ["string", "null"],
+            "description": "What this reviewer wrote for the user, without the finding objects. Absent in older records."
           }
         }
       }
@@ -488,12 +492,12 @@
     "predecessor_review_id": {
       "type": ["string", "null"],
       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}-[0-9]{2}-[0-9]{2}-[0-9a-f]{4}$",
-      "description": "When this review is a re-review of a prior cycle's fixes. Either explicit (via `--predecessor-review-id=<id>` flag; detection_method: 'explicit-flag') or auto-detected per the tightened heuristic: most-recent prior review on same target with deduplicated Jaccard overlap of `findings[].file` sets ≥0.7, written within 24h, with at least one intervening `/aivv-fix` invocation (NOT bare git commit), status:completed on the candidate, and target-path canonical match. null when no predecessor. Format (when non-null) matches the `id` field pattern."
+      "description": "The review whose findings /aivv-fix had fixed before this review. /aivv-fix then sees which problems came back. Absent or null when there is none."
     },
     "predecessor_detection_method": {
       "type": ["string", "null"],
       "enum": ["explicit-flag", "auto-heuristic", "user-cleared", null],
-      "description": "Detection-source provenance for predecessor_review_id. null for reviews with no predecessor."
+      "description": "How predecessor_review_id was found. Only in older records."
     },
     "fix_invocation_id": {
       "type": ["string", "null"],
@@ -615,10 +619,10 @@
             "required": ["present_problem", "simplest_viable_correction", "net_complexity", "why_current_shape_insufficient"],
             "additionalProperties": false,
             "properties": {
-              "present_problem": {"type": "string", "minLength": 8},
-              "simplest_viable_correction": {"type": "string", "minLength": 8},
-              "net_complexity": {"type": "string", "minLength": 8},
-              "why_current_shape_insufficient": {"type": "string", "minLength": 8}
+              "present_problem": {"type": "string", "pattern": "\\S"},
+              "simplest_viable_correction": {"type": "string", "pattern": "\\S"},
+              "net_complexity": {"type": "string", "pattern": "\\S"},
+              "why_current_shape_insufficient": {"type": "string", "pattern": "\\S"}
             }
           }
         },

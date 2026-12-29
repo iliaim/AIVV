@@ -22,7 +22,9 @@ node "$AIVV_ROOT/tools/model-selection.mjs" --build-request-settings < "$D/setti
 
 It prints the order in which to try the providers (`reviewer_provider_priority`), how to
 sign in to each (`effective_auth_modes`) and `model_selection` for step 2. Check the
-providers in that order until you have enough. This sends nothing from the project:
+providers in that order until you have enough. This sends nothing from the project. The
+last option is needed here too, because the check may ask the provider's server whether the
+user's key works:
 
 ```bash
 provider="<ID>"; provider_auth_mode="<its mode>"
@@ -61,9 +63,12 @@ Name each reviewer in the request. One without `provider` is a normal reviewer. 
 
 `prepare` then writes one finished `request` for each provider and prints where it is.
 It holds the question, the session context and one file with the material: the reviewed
-file, or all changes and new files, or only the question. If the material is outside the
-project, put its full path into `target_file` there. The task that `prepare` prints as
+file, or all changes and new files, or only the question. The task that `prepare` prints as
 well is only for normal reviewers.
+
+A file outside the project is not in there yet: put its full path into `target_file` of
+each `request`. In `final_scope`, name it without its folders if every reviewer is of a
+provider.
 
 See what would be sent:
 
@@ -75,14 +80,13 @@ node "$AIVV_ROOT/tools/aivv-prompt-bundle.mjs" --provider "$provider" --auth-mod
 `prompt` is the whole text. Secrets in it are already replaced by `[REDACTED:...]`.
 `PROVIDER_TRUST_BLOCKED` names files that are never sent, such as `.env` or a key file;
 `AIVV_PROVIDER_TRUST_DENYLIST` holds more patterns for such files, separated by commas.
-List the other files in `included_files` and prepare again. For your own diff:
-`git diff <base> -- . ':(exclude).env'`. The tool knows such a file only by its name, so
-never paste its content into a request.
+List the other files in `included_files` and prepare again. The tool knows such a file only
+by its name, so never paste its content into a request.
 
 ## 3. Ask and Send
 
 Show the announcement. Then say what leaves this computer: the session context, the files
-in `sent_files` that `prepare` printed, and from each preview the size (`prompt_bytes`)
+in `sent_files` that `prepare` printed, a file that you put into `target_file`, and from each preview the size (`prompt_bytes`)
 and the `model`. If the user chose no model, a provider's own program may use the one that
 is set in it instead: say so. Ask for permission to send. Without a yes, send nothing:
 offer a normal review instead.

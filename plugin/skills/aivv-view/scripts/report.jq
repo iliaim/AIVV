@@ -123,6 +123,10 @@ def handover($inbox):
     "<details><summary>Show the JSON</summary><pre id=\"decisions-preview\"></pre></details>",
     "</section>";
 
+# What the reviewers wrote themselves.
+def written:
+  .review_meta.in_words[] | (.by | recorded | "<h3>\(text)</h3>"), "<p dir=\"auto\">\(.text | text)</p>";
+
 # Incidents, problems and issues that belong to this review.
 def linked_records:
   def entry($kind; $title; badges; facts):
@@ -196,10 +200,14 @@ def report($assets; $page):
         | select(. != []) | "<p class=\"scope\">\(map("<strong>\(.[0]):</strong> <span dir=\"auto\">\(.[1] | text)</span>") | join("\n"))</p>"),
       ($meta.unfinished_sentence | values | "<p class=\"unfinished\">\(text)</p>"),
       (.notices | notes),
-      (select($total == 0 and $meta.unfinished_sentence == null)
-        | "<section class=\"panel\"><h2>No findings</h2><p>\(
-            if .notices == [] then "The review finished and found nothing to report."
-            else "The review found nothing to report. Read the notes above before you take the code as clean." end)</p></section>"),
+      (if $total == 0 and $meta.unfinished_sentence == null then
+         "<section class=\"panel words\"><h2>No findings</h2>",
+         (if $meta.in_words != [] then written else "<p>The review finished and found nothing to report.</p>" end),
+         (select(.notices != []) | "<p>Read the notes above before you take the work as sound.</p>"),
+         "</section>"
+       else
+         select($meta.in_words != []) | "<details class=\"panel words\"><summary><h2>\($meta.in_words | in_words_title)</h2></summary>", written, "</details>"
+       end),
       ($groups[]
         | "<section id=\"\(.class)\" class=\"findings\"><h2 class=\"\(.class)\">\(.class | ascii_upcase) <span class=\"sev-desc\">\(.class | ascii_upcase | severity_desc)</span></h2>",
           (.findings[] | card($inbox)),

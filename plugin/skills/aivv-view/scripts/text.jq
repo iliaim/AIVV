@@ -40,6 +40,7 @@ def summary:
           "",
           (.findings | sort_by(severity_rank)[] | finding_card, "")),
       (select($total == 0 and $meta.unfinished_sentence == null) | "  No findings.", ""),
+      ($meta.in_words | select(. != []) | "  \(in_words_title):", (.[] | "    \(joined(.by, .text; ": ") | clean("    "))"), ""),
       (select($meta.based_on != []) | "  What the review is based on:", ($meta.based_on[] | "    · \(clean("      "))"), ""),
       "  Other views: --html, --json, and --list for every review."
     ]

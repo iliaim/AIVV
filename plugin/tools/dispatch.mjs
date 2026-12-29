@@ -202,7 +202,7 @@ function isCompleteProportionalRemediation(value) {
     && !Array.isArray(value)
     && Object.keys(value).length === PROPORTIONAL_REMEDIATION_FIELDS.length
     && PROPORTIONAL_REMEDIATION_FIELDS.every(field =>
-      typeof value[field] === 'string' && value[field].trim().length >= 8
+      typeof value[field] === 'string' && value[field].trim()
     )
   );
 }
@@ -213,7 +213,7 @@ function validateFinding(f, idx) {
   if (!SEVERITY_ENUM.has(f.severity)) errs.push('severity: must be CRITICAL/MAJOR/MINOR/POLISH, got: ' + f.severity);
   if (!CONFIDENCE_ENUM.has(f.confidence)) errs.push('confidence: must be HIGH/MEDIUM/LOW, got: ' + f.confidence);
   if (!CATEGORY_ENUM.has(f.category)) errs.push('category: invalid, got: ' + f.category);
-  if (typeof f.summary !== 'string' || f.summary.length < 8) errs.push('summary: must be string ≥ 8 chars');
+  if (typeof f.summary !== 'string' || !f.summary.trim()) errs.push('summary: must be text');
   if (f.lens != null && !LENS_ENUM.has(f.lens)) {
     process.stderr.write('[AIVV WARN] Finding ' + providerDiagnostic(f.id, 100) + ': unknown lens "' + providerDiagnostic(f.lens, 100) + '" — defaulting to code\n');
     f.lens = 'code';
@@ -573,12 +573,13 @@ function isInsideClaudeCodeSession() {
 // ── What every provider is told about the form of the answer ──────────────
 const MODERN_FINDING_FILE_EXAMPLE = '{"id":"F001","severity":"CRITICAL|MAJOR|MINOR|POLISH","confidence":"HIGH|MEDIUM|LOW","category":"code-bug|design-flaw|process-violation|documentation-gap|clarification-needed|improvement","summary":"description","value":null,"effort":null,"quality_profile":"modern","file":"path/to/file","evidence":[{"kind":"internal-repo|websearch|webfetch|runtime|command|state-log|thread|unverified|unverifiable","ref":"source reference","excerpt":"short excerpt or null"}],"impact":"user or maintenance impact","severity_rationale":"why this severity is justified","recommended_next_step":"fix-now|investigate-first|document|defer-with-rationale|accept-risk","verification_path":"deterministic way to verify the fix","proportional_remediation":{"present_problem":"current evidenced problem","simplest_viable_correction":"minimum sufficient change","net_complexity":"moving pieces added or removed","why_current_shape_insufficient":"why no change or a smaller correction is insufficient"}}';
 const MODERN_FINDING_SCOPED_EXAMPLE = '{"id":"F002","severity":"CRITICAL|MAJOR|MINOR|POLISH","confidence":"HIGH|MEDIUM|LOW","category":"code-bug|design-flaw|process-violation|documentation-gap|clarification-needed|improvement","summary":"description","value":null,"effort":null,"quality_profile":"modern","scope_ref":{"kind":"process|session|artifact|user-journey|project","ref":"stable scope reference"},"evidence":[{"kind":"internal-repo|websearch|webfetch|runtime|command|state-log|thread|unverified|unverifiable","ref":"source reference","excerpt":"short excerpt or null"}],"impact":"user or maintenance impact","severity_rationale":"why this severity is justified","recommended_next_step":"fix-now|investigate-first|document|defer-with-rationale|accept-risk","verification_path":"deterministic way to verify the fix","proportional_remediation":{"present_problem":"current evidenced problem","simplest_viable_correction":"minimum sufficient change","net_complexity":"moving pieces added or removed","why_current_shape_insufficient":"why no change or a smaller correction is insufficient"}}';
-const MODERN_FINDING_FORMAT = '{"findings":[' + MODERN_FINDING_FILE_EXAMPLE + ']} or {"findings":[' + MODERN_FINDING_SCOPED_EXAMPLE + ']}';
+const MODERN_FINDING_FORMAT = '{"summary":"one to three sentences: the answer to the question, or what you found and whether the approach is right","findings":[' +
+  MODERN_FINDING_FILE_EXAMPLE + ',' + MODERN_FINDING_SCOPED_EXAMPLE + '],"not_checked":["what you could not check"]}';
 
-const ANTHROPIC_CLI_SYSTEM_PROMPT = 'You are an AIVV independent reviewer. Follow the role/methodology prompt pack supplied on stdin, then return findings ONLY as a JSON object matching this structure: ' + MODERN_FINDING_FORMAT + '. Use exactly one location field: for file-backed findings use file and omit scope_ref; for non-file findings omit file and use scope_ref. No markdown, no explanation outside the JSON object. Empty findings array if no issues.';
+const ANTHROPIC_CLI_SYSTEM_PROMPT = 'You are an AIVV independent reviewer. Follow the role/methodology prompt pack supplied on stdin, then return findings ONLY as a JSON object matching this structure: ' + MODERN_FINDING_FORMAT + '. Use exactly one location field: for file-backed findings use file and omit scope_ref; for non-file findings omit file and use scope_ref. No markdown, no explanation outside the JSON object. No issues: an empty findings array.';
 
 // Response format appended to every prompt that has no system prompt to carry it.
-const JSON_RESPONSE_SUFFIX = '\n\nRESPONSE FORMAT: Return ONLY a valid JSON object — no markdown fences, no text before or after. Structure: ' + MODERN_FINDING_FORMAT + '. Use exactly one location field: for file-backed findings use file and omit scope_ref; for non-file findings omit file and use scope_ref. Empty array if no issues: {"findings":[]}';
+const JSON_RESPONSE_SUFFIX = '\n\nRESPONSE FORMAT: Return ONLY a valid JSON object — no markdown fences, no text before or after. Structure: ' + MODERN_FINDING_FORMAT + '. Use exactly one location field: for file-backed findings use file and omit scope_ref; for non-file findings omit file and use scope_ref. No issues: an empty findings array.';
 
 // ── The programs of the providers ─────────────────────────────────────────
 async function askClaude(model, prompt, timeoutSecs) {
@@ -891,8 +892,13 @@ async function main() {
     emitNDJSON(finding);
   }
   // Emit terminal metadata record
+  const { summary, not_checked } = answer.value;
+  const isText = value => typeof value === 'string' && value.trim() !== '';
   emitNDJSON({
     _meta: true,
+    // The answer in words, if it has the right form.
+    summary: isText(summary) ? summary : undefined,
+    not_checked: Array.isArray(not_checked) && not_checked.every(isText) ? not_checked : undefined,
     reviewer_id: args.reviewerId,
     provider: args.provider,
     // Null when a CLI answered with the default model set in it.

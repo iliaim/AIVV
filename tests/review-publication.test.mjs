@@ -177,7 +177,7 @@ test('prepared native dispatch and raw AGY message publish with exact readback',
       assert.ok(prompt.includes(absolute), relative);
       assert.ok(fs.statSync(absolute).isFile());
     }
-    const [example, cleanExample] = [...prompt.matchAll(/```jsonl\n(\{[^\n]+\})\n```/g)].map(m => m[0]);
+    const [cleanExample, example] = [...prompt.matchAll(/```jsonl\n(\{[^\n]+\})\n```/g)].map(m => m[0]);
     assert.equal(f.ok(n.parse(`## Findings (machine-readable)\n\n${example}`)).findings[0].severity, 'MAJOR');
     assert.deepEqual(f.ok(n.parse(cleanExample)).findings, []);
     if (!clean) rejected(n.parse(n.message(JSON.stringify({ ...n.row, evidence: 'wrong shape' }))), /REVIEWER_OUTPUT.*evidence/);
@@ -364,6 +364,19 @@ test('a scope is all a request needs; the rest is filled in and saved', t => {
     [{ method: { lenses: ['general', 'sec'], reviewer_count: 1 } }, /1 reviewer cannot cover 2 lenses/],
     [{ session_context: { goal: 'x' } }, /session_context cannot set goal/], [{ scope: 'x' }, /cannot set scope/],
   ]) rejected(request(f, {}, more).result, new RegExp(`PARENT_INPUT.*${reason.source}`));
+  for (const field of ['base', 'method', 'include_files']) {
+    rejected(request(f, { [field]: 'x' }).result, new RegExp(`PARENT_INPUT.*review_scope cannot set ${field}`));
+  }
+});
+
+test('a review names the review before the fix that it looks at', t => {
+  const f = fixture(t);
+  const before = '2026-11-05T20-45-00-ab01';
+  const review = request(f, {}, { predecessor_review_id: before });
+  f.ok(review.stage(cleanMessage));
+  f.ok(f.run('publish-review'));
+  assert.equal(JSON.parse(fs.readFileSync(f.source, 'utf8')).predecessor_review_id, before);
+  rejected(request(f, {}, { predecessor_review_id: 'the last one' }).result, /PARENT_INPUT.*predecessor_review_id/);
 });
 
 test('the prompt is finished: own words outside, everything from the project or the chat fenced', t => {
@@ -385,10 +398,11 @@ test('the prompt is finished: own words outside, everything from the project or 
   assert.match(session, /\nNone in this session: Problems Encountered\./);
   assert.match(session, /\nNot known: Files Touched, Approaches Tried, Trade-offs & Risks\./);
   const own = prompt.replace(/<(AIVV_UNTRUSTED_[a-f0-9]{32}_[A-Z_]+)>[\s\S]*?<\/\1>/g, '');
-  assert.equal(own.match(/^## Your Answer$/gm).length, 1);
+  const pages = [...own.matchAll(/^- Your role: (.+)$|^- The method: (.+)$/gm)].map(([, role, method]) => fs.readFileSync(role ?? method, 'utf8'));
+  assert.equal([own, ...pages].join('\n').match(/^## Your Answer$/gm).length, 1, 'the reviewer reads the form of the answer once');
   assert.doesNotMatch(own, /Report nothing|Redis|importer|\{[a-z_]+\}|undefined/);
   for (const line of ['- Reviewer label: reviewer', '- Lens: sec', '- Thoroughness: thorough', '- Direction: off',
-    '- Severity model: impact_likelihood', '- Capability degradations: WORKSPACE_DRIFT_UNVERIFIED: non-Git target; no explicit files to compare']) {
+    '- Severity model: impact_likelihood', '- Capability degradations: none']) {
     assert.ok(own.includes(`${line}\n`), line);
   }
   assert.equal(new Set(prompt.match(/AIVV_UNTRUSTED_[a-f0-9]{32}/g)).size, 1, 'one nonce for one prompt');
@@ -449,6 +463,22 @@ test('the reviewer gets every change or knows how to read it', t => {
   rejected(request(f, { subject_type: 'session' }, { ...session, base: 'no-such-commit' }).result, /PARENT_INPUT.*base.*no-such-commit/);
 });
 
+test('a review of a file outside the project is not about the open changes of the project', t => {
+  const f = fixture(t, { gitRepo: true });
+  fs.writeFileSync(path.join(f.context.target, 'secret-plan.js'), 'const unrelated = 1;\n');
+  for (const [subject_type, name] of [['file', '/notes/offer.txt'], ['plan', '/notes/plan.md']]) {
+    const outside = { subject_type, final_scope: `Is ${name} right?` };
+    const review = request(f, outside);
+    assert.doesNotMatch(review.prompt, /secret-plan|^## Code Changes$/m, subject_type);
+    assert.deepEqual(review.workspace_guard, { kind: 'unavailable', reason: 'the reviewed file is not in the project' }, subject_type);
+    assert.equal(f.ok(review.parse(cleanMessage)).workspace_guard.status, 'unverified', subject_type);
+    const { requests, ...sent } = request(f, outside, { method: { reviewers: [{ provider: 'openai' }] } });
+    assert.deepEqual(sent.sent_files, [], subject_type);
+    const { target_file } = JSON.parse(fs.readFileSync(sent.reviewers[0].request, 'utf8'));
+    assert.equal(fs.readFileSync(target_file, 'utf8'), `Is ${name} right?\n`, subject_type);
+  }
+});
+
 test('neither the shell nor the project decides which repository is read or starts a program of its own', t => {
   const f = fixture(t, { gitRepo: true });
   const ran = f.scratch('started');
@@ -501,13 +531,13 @@ test('several answers become one saved review; who found what decides the agreem
       row('F003', 'POLISH', 20, 'Both general reviewers saw it too').replace('{', '{"effort":"trivial",'))),
     'general-2': answer('g2.md', n.message(row('F001', 'MINOR', 20, 'Both general reviewers saw it'))),
     'sec-1': answer('s1.md', n.message(row('F001', 'CRITICAL', 4, 'The first problem, seen as a risk'))),
-    'sec-2': answer('s2.md', cleanMessage.replace('src/fixture.js', 'sign-in')),
+    'sec-2': answer('s2.md', cleanMessage.replace('src/fixture.js', 'sign-in').replace('"checked"', '"summary":"Nothing here is a risk.","checked"')),
   };
   const read = f.ok(review.parse({ answers }));
   assert.deepEqual(read.answers['general-1'], ['F001 MINOR a.js:3 The first problem, seen from here',
     'F002 MAJOR a.js:9 Only one saw this one', 'F003 POLISH a.js:20 Both general reviewers saw it too']);
   assert.deepEqual(read.answers['sec-2'], []);
-  assert.deepEqual(read.clean, { 'sec-2': { summary: '', checked: ['sign-in'], not_checked: [] } });
+  assert.deepEqual(read.clean, { 'sec-2': { summary: 'Nothing here is a risk.', checked: ['sign-in'], not_checked: [] } });
   rejected(review.stage({ answers }), /PARENT_INPUT.*same/);
   const same = [['general-1:F001', 'sec-1:F001'], ['general-1:F003', 'general-2:F001']];
   const { findings } = f.ok(review.stage({ answers, same }));
@@ -521,8 +551,10 @@ test('several answers become one saved review; who found what decides the agreem
   const saved = JSON.parse(fs.readFileSync(f.source));
   assert.deepEqual([saved.review_mode, saved.reviewers, saved.lens, saved.trust_summary.agreement],
     ['cold_multi_review', 4, ['general', 'general', 'sec', 'sec'], 'mixed']);
-  assert.deepEqual(saved.reviewer_roster.map(({ label, status, finding_refs }) => [label, status, finding_refs]), [
-    ['general-1', 'completed', ['F001', 'F002', 'F003']], ['general-2', 'completed', ['F003']], ['sec-1', 'completed', ['F001']], ['sec-2', 'completed', []]]);
+  const words = 'The scoped review is complete.';
+  assert.deepEqual(saved.reviewer_roster.map(({ label, status, finding_refs, answer }) => [label, status, finding_refs, answer]), [
+    ['general-1', 'completed', ['F001', 'F002', 'F003'], words], ['general-2', 'completed', ['F003'], words],
+    ['sec-1', 'completed', ['F001'], words], ['sec-2', 'completed', [], 'Nothing here is a risk.']]);
   assert.deepEqual(saved.trust_summary.evidence_posture, ['sec-2 checked: sign-in']);
   assert.ok(saved.findings.every(finding => !Object.hasOwn(finding, 'reported_by')));
   fs.unlinkSync(f.source);
@@ -664,17 +696,23 @@ test('reviewers of other providers are announced, combined and saved like any ot
     'By: 2 separate reviewers (general, sec), normal depth, openai with its default model and gemini with some-model.');
   assert.deepEqual(review.reviewers.map(({ label, lens }) => [label, lens]), [['openai', 'general'], ['gemini', 'sec']]);
   const answers = { openai: send('openai', { findings: [{ ...row, summary: 'Nobody uses this constant' }] }), gemini: send('gemini', { findings: [] }) };
+  assert.deepEqual(f.ok(review.parse({ answers })).notes, ['gemini: The reviewer found nothing, but did not say what it checked.']);
+  send('gemini', { summary: ['Fine.'], findings: [], not_checked: 'nothing' });
+  assert.deepEqual(f.ok(review.parse({ answers })).notes, ['gemini: The reviewer found nothing, but did not say what it checked.'], 'words in a wrong form');
+  send('gemini', { summary: 'A constant is no risk.', findings: [], not_checked: ['who reads it'] });
   const read = f.ok(review.parse({ answers }));
   assert.deepEqual(read.answers, { openai: ['F001 MINOR a.js:1 Nobody uses this constant'], gemini: [] });
-  assert.deepEqual(read.notes, ['gemini: The reviewer found nothing, but did not say what it checked.']);
+  assert.deepEqual(read.clean, { gemini: { summary: 'A constant is no risk.', checked: [], not_checked: ['who reads it'] } });
+  assert.deepEqual(read.notes, []);
   f.ok(review.stage({ answers, same: [] }));
   f.ok(f.run('publish-review'));
   const saved = JSON.parse(fs.readFileSync(f.source));
   assert.equal(saved.review_mode, 'cold_multi_model');
-  assert.deepEqual(saved.reviewer_roster.map(({ label, display_name, lens, dispatch_path, provider, model, model_source, status }) =>
-    [label, display_name, lens, dispatch_path, provider, model, model_source, status]), [
-    ['openai', 'openai (some-model)', 'general', 'provider', 'openai', null, 'request', 'completed'],
-    ['gemini', 'gemini (some-model)', 'sec', 'provider', 'gemini', 'some-model', 'request', 'completed']]);
+  assert.deepEqual(saved.reviewer_roster.map(({ label, display_name, lens, dispatch_path, provider, model, model_source, status, answer }) =>
+    [label, display_name, lens, dispatch_path, provider, model, model_source, status, answer]), [
+    ['openai', 'openai (some-model)', 'general', 'provider', 'openai', null, 'request', 'completed', undefined],
+    ['gemini', 'gemini (some-model)', 'sec', 'provider', 'gemini', 'some-model', 'request', 'completed', 'A constant is no risk.']]);
+  assert.deepEqual(saved.trust_summary.evidence_posture, ['gemini did not check: who reads it']);
   assert.equal(saved.findings[0].lens, 'general', 'a finding has the lens of its reviewer');
   fs.unlinkSync(f.source);
   fs.writeFileSync(answers.gemini, '{"_meta":true,"status":"failed","failure_class":"quota","error":"Too many requests"}\n');
@@ -690,7 +728,7 @@ test('every problem in an answer is reported at once, with the finding, the fiel
   f.ok(n.prepare());
   const { evidence, verification_path, ...short } = n.row;
   const result = n.parse(n.message(
-    JSON.stringify({ ...n.row, severity: 'high', impact: 'Bad.', evidence: [{ kind: 'code', ref: '' }] }),
+    JSON.stringify({ ...n.row, severity: 'high', impact: ' ', evidence: [{ kind: 'code', ref: '' }] }),
     JSON.stringify({ ...short, id: 'F002', line: 0, scope_ref: { kind: 'project', ref: 'all' } }),
     JSON.stringify({ ...n.row, id: 'three', severity: 'POLISH' }),
     '{"id":"F004",',
@@ -699,11 +737,11 @@ test('every problem in an answer is reported at once, with the finding, the fiel
   const problems = result.stderr.trim().replace(/^Native solo REVIEWER_OUTPUT: /, '').split('\n');
   for (const expected of [
     /^F001 severity: .*CRITICAL, MAJOR, MINOR, POLISH.*"high"/,
-    /^F001 impact: .*at least 12 characters.*has 4/,
+    /^F001 impact: needs text, not " "$/,
     /^F001 evidence\[0\]\.kind: .*internal-repo/,
     /^F001 evidence\[0\]\.ref: /,
     /^F002 evidence: missing/,
-    /^F002 verification_path: missing.*at least 8 characters/,
+    /^F002 verification_path: missing, needs text$/,
     /^F002 line: .*1 or more/,
     /^F002 file\/scope_ref: /,
     /^finding 3 id: .*F001/,
@@ -711,6 +749,18 @@ test('every problem in an answer is reported at once, with the finding, the fiel
     /^sidecar: finding 4 is not valid JSON/,
   ]) assert.equal(problems.filter(problem => expected.test(problem)).length, 1, `${expected} in\n${result.stderr}`);
   assert.equal(problems.length, 11, result.stderr);
+});
+
+test('a short text is an answer', t => {
+  const f = fixture(t);
+  const n = nativeSolo(f);
+  f.ok(n.prepare());
+  const short = { summary: '合計が違う', impact: '全員', severity_rationale: '毎回', verification_path: 'npm test',
+    proportional_remediation: { present_problem: '1 円', simplest_viable_correction: '+1', net_complexity: 'None.', why_current_shape_insufficient: '誤り' } };
+  f.ok(n.stage(n.message(JSON.stringify({ ...n.row, ...short }))));
+  f.ok(f.run('publish-review'));
+  const [{ description, impact, proportional_remediation }] = JSON.parse(fs.readFileSync(f.source, 'utf8')).findings;
+  assert.deepEqual([description, impact, proportional_remediation.net_complexity], ['合計が違う', '全員', 'None.']);
 });
 
 test('formatting that hides nothing does not cost a finished review', t => {
@@ -736,10 +786,10 @@ test('formatting that hides nothing does not cost a finished review', t => {
   }
   const extra = f.ok(n.parse(n.message(JSON.stringify({ ...n.row, title: 'Not a field' }))));
   assert.deepEqual(extra.findings, findings);
-  assert.ok(extra.notes.some(note => /^F001: .*title/.test(note)), extra.notes.join());
+  assert.deepEqual(extra.notes, f.ok(n.parse(n.message(row))).notes, 'an extra field is nothing that the user has to know');
 });
 
-test('a clean answer says what was checked and what was not, and leaving that out is reported', t => {
+test('a clean answer has to say what was checked; what was not checked is reported when it is left out', t => {
   const f = fixture(t);
   const n = nativeSolo(f);
   f.ok(n.prepare());
@@ -750,15 +800,31 @@ test('a clean answer says what was checked and what was not, and leaving that ou
   assert.deepEqual(parsed.clean, { summary: 'The conversion is right.', checked: ['temperature.js'], not_checked: ['negative kelvin'] });
   assert.deepEqual(parsed.notes, []);
   assert.equal(f.ok(n.parse(block({ ...answer, not_checked: [] }))).notes.length, 0, 'nothing left unchecked is an answer');
-  for (const raw of ['```jsonl\n(no findings)\n```', block({ clean: true }), block({ clean: true, checked: [] })]) {
-    const { notes } = f.ok(n.parse(raw));
-    assert.equal(notes.length, 1, raw);
-    assert.match(notes[0], /did not say what it checked/);
+  for (const raw of ['```jsonl\n(no findings)\n```', block({ clean: true }), block({ clean: true, checked: [] }),
+    block({ clean: true, summary: 'I could not open any file.', checked: [' '], not_checked: ['everything'] })]) {
+    rejected(n.stage(raw), /REVIEWER_OUTPUT: checked: .*name what you read or ran.*could not read the work.*without a block/);
+    assert.equal(fs.existsSync(f.source), false, 'a review that saw nothing is not saved as one that found nothing');
   }
   assert.match(f.ok(n.parse(block({ clean: true, checked: ['temperature.js'] }))).notes[0], /did not say what it could not check/);
   rejected(n.parse(`The rounding is wrong.\n\n${block(answer)}`), /REVIEWER_OUTPUT.*sidecar.*other text/);
   rejected(n.parse(`\`\`\`jsonl\n${JSON.stringify(answer)}\n${JSON.stringify(n.row)}\n\`\`\``), /REVIEWER_OUTPUT.*sidecar/);
   rejected(n.parse(block({ ...answer, checked: 'temperature.js' })), /REVIEWER_OUTPUT.*checked/);
+});
+
+test("the reviewer's own words are saved with the review", t => {
+  const f = fixture(t);
+  const n = nativeSolo(f);
+  f.ok(n.prepare());
+  const saved = raw => {
+    fs.rmSync(f.source, { force: true });
+    f.ok(n.stage(raw));
+    return JSON.parse(fs.readFileSync(f.source, 'utf8')).reviewer_roster[0];
+  };
+  assert.equal(saved('```jsonl\n{"clean":true,"summary":"Yes: two servers share the count.","checked":["the idea"],"not_checked":[]}\n```').answer,
+    'Yes: two servers share the count.', 'the answer to a question');
+  assert.equal(saved(n.message(JSON.stringify(n.row))).answer, 'The scoped review is complete.');
+  assert.equal(Object.hasOwn(saved(cleanMessage), 'answer'), false);
+  f.ok(f.run('publish-review'));
 });
 
 test('what was not checked and what does not match is saved with the review', t => {
@@ -805,6 +871,7 @@ test('a quote or line that does not match the project is a note on the finding, 
     'removed line': { line: 2, excerpt: 'return f - 32 / 1.8;' },
     'not a quote from the project': { line: 2, kind: 'command', ref: 'npm test', excerpt: '1 failing' },
     'ref is not a file': { line: 2, ref: 'the conversion', excerpt: '(f - 32) / 1.8' },
+    'from a file outside the project': { line: 2, ref: '../README.md:3', excerpt: 'Temperatures are in Celsius.' },
   })) assert.deepEqual(notes(evidence), [], name);
   assert.match(notes({ line: 2, excerpt: 'return f * 1.8 + 32;' }).join('|'), /^F001: the quote "return f \* 1\.8 \+ 32;" is not in temperature\.js$/);
   assert.match(notes({ line: 40, excerpt: 'return (f - 32)' }).join('|'), /^F001: line 40 is past the end of temperature\.js, which has 3 lines$/);
@@ -1135,7 +1202,7 @@ test('the commands and examples in the instructions run in order and save the re
   const page = read('native-solo.md');
   const [start, prepare, save, finish] = blocks(page, 'bash');
   const [request] = blocks(page, 'json');
-  const [finding, clean] = blocks(read('../../../.aivv/prompts/reviewer-role.md'), 'jsonl');
+  const [clean, finding] = blocks(read('../../../.aivv/prompts/reviewer-answer.md'), 'jsonl');
   const run = (block, values = {}) => {
     const filled = Object.entries(values).reduce((text, [from, to]) => {
       assert.ok(text.includes(from), from);

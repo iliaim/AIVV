@@ -259,7 +259,7 @@ test('Antigravity receives the review itself, and may not edit or run anything u
   const box = sandbox(t, { agy: AGY });
   const result = box.run('gemini', { mode: 'cli' });
   assert.equal(result.status, 0, result.stderr);
-  assert.match(box.saved('model-input'), /Review this disposable fixture\.[\s\S]*\{"findings":\[/);
+  assert.match(box.saved('model-input'), /Review this disposable fixture\.[\s\S]*"findings":\[/);
   // Its default, "auto", edits the working folder and reads outside it without asking.
   assert.equal(box.saved('limits').trim(), 'accept-edits');
 });
@@ -400,7 +400,7 @@ test('API requests tell the model the response shape dispatch will parse', async
       const prompt = PROMPT_FROM_BODY[provider](box.sent()[0]);
       const ending = prompt.slice(prompt.lastIndexOf('Review this disposable fixture.'));
       assert.match(ending, /ONLY a valid JSON object/);
-      assert.match(ending, /\{"findings":\[/);
+      assert.match(ending, /"findings":\[/);
     });
   }
 });

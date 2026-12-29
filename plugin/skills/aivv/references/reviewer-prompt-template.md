@@ -4,8 +4,8 @@
 finished prompt to `review-prompt.md`. Do not fill it in by hand. A line without
 a value is left out, and so is a section without any value. Everything that
 comes from the user, the chat or the project is untrusted: it is put between
-tags with a random number that nothing in it can know. The answer format, the
-last section of `reviewer-role.md`, is added at the end.
+tags with a random number that nothing in it can know. How to answer, the page
+`.aivv/prompts/reviewer-answer.md`, is added at the end.
 
 ````markdown
 ADVISORY MODE: you are an independent AIVV reviewer. Read only; change nothing.

@@ -6,7 +6,7 @@ user-invocable: false
 
 # AIVV Review Methodology (Artifact-Centric)
 
-How an independent reviewer works. The role, `.aivv/prompts/reviewer-role.md`, says what you may do and how to answer. Users do not call this skill.
+How an independent reviewer works. The role, `.aivv/prompts/reviewer-role.md`, says what you may do, and your prompt says how to answer. Users do not call this skill.
 
 ## Core Mindset
 
@@ -40,5 +40,5 @@ The size of the work sets how deep you go:
 |---|---|
 | `fast` | A quick check. Report only `CRITICAL` and `MAJOR`. |
 | `balanced` | The default, as above. |
-| `thorough` | Also follow edge cases, claims and the evidence for them. Report down to `MINOR`. |
+| `thorough` | Also follow edge cases, claims and the evidence for them. |
 | `exhaustive` | Cover all you can within the scope. Every `CRITICAL` or `MAJOR` finding needs [`grounded_by`](references/source-grounding.md#how-to-write-it-down), also when the source is a file of the project. Drop what you cannot back up. |

@@ -18,6 +18,7 @@ const PLUGIN_ROOT = dirname(TOOLS_DIR);
 // The review method, in reading order. The lens follows.
 const METHOD_SOURCES = [
   '.aivv/prompts/reviewer-role.md',
+  '.aivv/prompts/reviewer-answer.md',
   'skills/methodology/SKILL.md',
   'skills/methodology/references/general-review-checklist.md',
   'skills/methodology/references/review-phases.md',

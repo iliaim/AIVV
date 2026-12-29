@@ -52,6 +52,7 @@ test('the prompt holds the review method, the lens and the material, and says ex
   const { prompt, source_list: sources } = box.render({ name: 'src/seats.js', text: 'export const seats = 20;\n' }, { request: { lens: 'sec' } });
   const method = [
     '.aivv/prompts/reviewer-role.md',
+    '.aivv/prompts/reviewer-answer.md',
     'skills/methodology/SKILL.md',
     'skills/methodology/references/general-review-checklist.md',
     'skills/methodology/references/review-phases.md',
@@ -177,7 +178,8 @@ test('the provider receives the prompt that the preview showed', { skip: windows
   assert.equal(sent.status, 0, sent.stderr);
   const [body, format] = withoutNonce(readFileSync(received, 'utf8')).split('\n\nRESPONSE FORMAT: ');
   assert.equal(body, withoutNonce(prompt));
-  assert.match(format, /^Return ONLY a valid JSON object/);
+  const form = JSON.parse(/^Return ONLY a valid JSON object.*? Structure: (\{.*\})\. /.exec(format)[1]);
+  assert.deepEqual(Object.keys(form), ['summary', 'findings', 'not_checked'], 'the answer to a question has a place too');
 });
 
 test('the prompt is also passed on in a sandbox that refuses shutdown(2)', { skip: skipNoShutdown }, (t) => {

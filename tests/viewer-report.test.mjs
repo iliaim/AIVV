@@ -378,6 +378,42 @@ describe('saved reviews', { skip }, () => {
     assert.deepEqual([found(header, told), found(body, told), found(summary, told)], [[], told, told]);
   });
 
+  test('a view shows what the reviewers wrote, with their names if there are several', () => {
+    const written = path.join(root, 'written');
+    const reviewer = (label, answer) => ({ label, display_name: label, status: 'completed', answer });
+    const finding = { id: 'F001', severity: 'MAJOR', summary: 'Problem F001.' };
+    saveReview({ id: 'question', reviewer_roster: [reviewer('reviewer', 'Yes: <both> servers share it.\n\nNothing simpler would do.')] }, written);
+    saveReview({ id: 'problem', findings: [finding], reviewer_roster: [reviewer('reviewer', 'The total is wrong.\nThe rest is sound.')] }, written);
+    saveReview({ id: 'several', reviewers: 2, findings: [finding],
+      reviewer_roster: [reviewer('code', 'The total is wrong.'), reviewer('sec', 'No risk here.'), reviewer('ux', null)] }, written);
+    const pages = Object.fromEntries(['question', 'problem', 'several'].map((id) => [id, view([id, '--html', '--state-dir', written])]));
+
+    const answered = textOf(pages.question);
+    assert.ok(answered.includes('No findings Yes: <both> servers share it. Nothing simpler would do.'), answered);
+    assert.ok(!answered.includes('found nothing to report'), 'the answer says more than this sentence');
+    assert.match(view(['question', '--summary', '--state-dir', written]),
+      /^  No findings\.\n\n  In the reviewer's words:\n    Yes: <both> servers share it\.\n    Nothing simpler would do\.\n/m);
+
+    // It repeats the findings, so it is closed at first, in a place where nobody overlooks it.
+    const [, closed] = /<details class="panel words">([^]*?)<\/details>/.exec(pages.problem);
+    assert.equal(textOf(closed).trim(), "In the reviewer's words The total is wrong. The rest is sound.");
+    assert.ok(pages.problem.indexOf(closed) < pages.problem.indexOf('Problem F001.'));
+    const summary = view(['problem', '--summary', '--state-dir', written]);
+    assert.deepEqual(found(summary, ['The total is wrong.', 'Problem F001.']), ['Problem F001.', 'The total is wrong.']);
+
+    assert.ok(textOf(pages.several).includes("In the reviewers' words code The total is wrong. sec No risk here."));
+    assert.match(view(['several', '--summary', '--state-dir', written]), /^  In the reviewers' words:\n    code: The total is wrong\.\n    sec: No risk here\.\n\n/m);
+  });
+
+  test('a finding about a plan is not described as code', () => {
+    const plans = path.join(root, 'plans');
+    saveReview({ id: 'plan', findings: [{
+      id: 'F001', severity: 'MAJOR', summary: 'Step 2 needs step 3.', evidence: [{ kind: 'internal-repo', ref: 'docs/plan.md:4' }],
+      proportional_remediation: { why_current_shape_insufficient: 'The order cannot work.' },
+    }] }, plans);
+    assert.match(view(['plan', '--summary', '--state-dir', plans]), /^ +File: docs\/plan\.md:4\n[^]*^ +Why it cannot stay as it is: The order cannot work\.$/m);
+  });
+
   test('a damaged record costs only what it recorded, and is named once', () => {
     const damaged = path.join(root, 'damaged');
     saveFixed(damaged);

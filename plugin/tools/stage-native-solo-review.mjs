@@ -18,17 +18,19 @@ const readJson = file => JSON.parse(readText(file));
 const writeJson = (file, value) => fs.writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
 const root = path.resolve(path.dirname(process.argv[1]), '..');
 const schemaPath = path.join(root, '.aivv/schemas/finding.json');
-const rolePath = path.join(root, '.aivv/prompts/reviewer-role.md');
+const answerPath = path.join(root, '.aivv/prompts/reviewer-answer.md');
 const templatePath = path.join(root, 'skills/aivv/references/reviewer-prompt-template.md');
 const intentFields = ['id', 'invoked_at', 'review_scope', 'method', 'session_context', 'base', 'project_context',
-  'model_selection', 'severity_cell_map', 'capability_degradations', 'target_project', 'policy_target', 'workspace_drift_policy'];
+  'model_selection', 'severity_cell_map', 'capability_degradations', 'target_project', 'policy_target', 'workspace_drift_policy',
+  'predecessor_review_id'];
+const scopeFields = ['subject_type', 'final_scope', 'dropped_scope', 'included_files', 'scope_confirmation', 'target_project', 'state_target'];
 const methodFields = ['reviewers', 'lenses', 'reviewer_count', 'review_mode', 'thoroughness', 'direction_enabled', 'severity_model',
   'dispatch_path', 'model', 'reasoning'];
 const sessionParts = { goals: 'Goals & Objectives', decisions: 'Decisions Made', files_touched: 'Files Touched',
   approaches: 'Approaches Tried', problems: 'Problems Encountered', tradeoffs: 'Trade-offs & Risks',
   current_state: 'Current State' };
 const completionFields = ['message_sha256', 'decision_checkpoint', 'warnings', 'plan_review',
-  'reviewer_evidence_packet', 'lens_detection', 'predecessor_review_id', 'predecessor_detection_method', 'review_prompt_profile'];
+  'reviewer_evidence_packet', 'lens_detection', 'review_prompt_profile'];
 
 class ReviewerOutputError extends Error {}
 
@@ -136,9 +138,14 @@ function captureGit(target, base) {
     ...git(target, 'ls-files', '--others', '--exclude-standard', '-z').split('\0').filter(Boolean)] };
 }
 
+const notBuilt = ({ subject_type }) => ['plan', 'idea'].includes(subject_type);
+// A file that is not in the project. The open changes of the project have nothing to do with it.
+const elsewhere = ({ subject_type, included_files = [] }) => ['file', 'plan'].includes(subject_type) && !included_files.length;
+
 const shorten = (list, most = 20) => list.length > most ? [...list.slice(0, most), `and ${list.length - most} more`] : list;
 
 function captureWorkspace(header, base) {
+  if (elsewhere(header.review_scope)) return { kind: 'unavailable', reason: 'the reviewed file is not in the project' };
   const target = header.target_project;
   const included = (header.review_scope.included_files ?? []).map(name => {
     const file = projectPath(target, path.resolve(target, name));
@@ -221,7 +228,7 @@ function resolveMethod({ reviewers: named, lenses: given = 'general', ...rest },
 function prepare(intent, context) {
   const now = new Date().toISOString().slice(0, 19);
   const { review_scope: scope, id = `${now.replaceAll(':', '-')}-${randomBytes(2).toString('hex')}`, invoked_at = `${now}Z`,
-    capability_degradations = [], policy_target = context.target } = intent;
+    capability_degradations = [], policy_target = context.target, predecessor_review_id } = intent;
   if (!text(scope?.final_scope) || !text(scope.subject_type)) throw new Error('review_scope needs subject_type and final_scope');
   const confirmation = { mode: 'announce', was_trivial: true,
     classification_reason: { file: 'explicit-file', plan: 'explicit-file', idea: 'explicit-idea' }[scope.subject_type] ?? 'single-topic-session',
@@ -236,6 +243,7 @@ function prepare(intent, context) {
     return expected;
   };
   const header = { id, invoked_at, capability_degradations, status: 'in-progress',
+    ...(predecessor_review_id === undefined ? {} : { predecessor_review_id }),
     target_project: bound(intent.target_project, context.target, 'target_project'),
     storage_context: { instance_key: context.instance_key, target_project: context.target, policy_target },
     review_scope: { ...scope,
@@ -285,8 +293,6 @@ function sessionText(context) {
     ...(none ? [`None in this session: ${none}.`] : []), ...(unknown ? [`Not known: ${unknown}.`] : [])].join('\n\n');
 }
 
-const notBuilt = ({ subject_type }) => ['plan', 'idea'].includes(subject_type);
-
 // The files that changed since `base`, the whole diff as a file, and a command that prints it. Outside the
 // checkout of the target the command would fail or print the changes of another checkout, so it is left out.
 function describeChanges(target, { subject_type, included_files = [] }, base, diffFile) {
@@ -333,7 +339,6 @@ function reviewPrompt(header, { session_context, project_context, severity_cell_
     return content ? `\n${wrapUntrusted(nonce, field, content).trimEnd()}` : '';
   };
   const changes = base && !notBuilt(scope) ? describeChanges(target, scope, base, diffFile) : {};
-  const role = readText(rolePath);
   return `${fillTemplate({ plugin_root: root, target, label: several ? 'LABEL' : reviewer.label, lens: several ? 'LENS' : reviewer.lens,
     review_mode: method.review_mode, thoroughness: method.thoroughness, direction: method.direction_enabled ? 'on' : 'off',
     severity_model: method.severity_model === 'default' ? '' : method.severity_model,
@@ -345,7 +350,7 @@ function reviewPrompt(header, { session_context, project_context, severity_cell_
     plan_line: scope.subject_type === 'plan' && 'Forward-looking plan review: implementation VERIFY is skipped; evaluate plan soundness, assumptions, sequencing, scope, evidence, and simpler alternatives.',
     session: session_context && fence('SESSION', sessionText(session_context)), ...changes,
     changed_files: fence('CHANGED_FILES', changes.changed_files), other_changes: fence('OTHER_CHANGES', changes.other_changes),
-  })}\n\n${role.slice(role.indexOf('\n## Your Answer\n') + 1)}`;
+  })}\n\n${readText(answerPath)}`;
 }
 
 // A reviewer of another provider sees only what is sent to it. So everything under review goes into one
@@ -399,9 +404,9 @@ function storedFinding(row, target) {
   return finding;
 }
 
-// The review record. `reported` maps each reviewer that answered to the findings it reported, `models`
-// to the model with which a provider says it answered.
-function project(header, findings, reported, models) {
+// The review record. `reported` maps each reviewer that answered to the findings it reported, `words`
+// to its answer in words, `models` to the model with which a provider says it answered.
+function project(header, findings, { reported, words, models } = {}) {
   const method = header.review_scope.scope_confirmation.resolved_method;
   const lens = method.lenses.length > 1 ? method.reviewers.map(reviewer => reviewer.lens) : method.lenses[0];
   return { ...header, schema_version: 2, command: 'aivv', lens, reviewers: method.reviewer_count,
@@ -410,7 +415,7 @@ function project(header, findings, reported, models) {
       display_name: models?.[reviewer.label]?.model ? `${reviewer.label} (${models[reviewer.label].model})` : reviewer.label,
       status: !reported ? 'unfilled' : reported[reviewer.label] ? 'completed' : 'failed',
       model_source: models?.[reviewer.label]?.model_source ?? (reviewer.model === 'inherited' ? 'host-inherited-unreported' : null),
-      finding_refs: reported?.[reviewer.label] ?? [] })),
+      finding_refs: reported?.[reviewer.label] ?? [], ...(words?.[reviewer.label] ? { answer: words[reviewer.label] } : {}) })),
     review_prompt_profile: { prompt_name: 'aivv-review', full_prompt_available: false, ...header.review_prompt_profile, lens,
       reviewer_count: method.reviewer_count, thoroughness: method.thoroughness, direction_enabled: method.direction_enabled,
       severity_model: method.severity_model },
@@ -426,7 +431,6 @@ function needs(schema, field) {
   if (type === 'array') return schema.items.required ? `a list of objects with ${schema.items.required.join(' and ')}` : 'a list of short texts';
   if (type === 'object') return `an object with ${schema.required.join(', ')}`;
   if (type === 'boolean') return 'true or false';
-  if (schema.minLength > 1) return `text of at least ${schema.minLength} characters`;
   return schema.pattern && schema.pattern !== '\\S' ? `text that matches ${schema.pattern}` : 'text';
 }
 
@@ -437,8 +441,7 @@ function checkValue(value, schema, field, report) {
   if (![schema.type].flat().includes(type) || (schema.enum && !schema.enum.includes(value))) {
     wrong(`not ${type === 'object' || type === 'array' ? `an ${type}` : JSON.stringify(value)}`);
   } else if (type === 'string') {
-    if (value.trim().length < (schema.minLength ?? 0)) wrong(`has ${value.trim().length}`);
-    else if (schema.pattern && !new RegExp(schema.pattern).test(value)) wrong(`not ${JSON.stringify(value)}`);
+    if (value.trim().length < (schema.minLength ?? 0) || (schema.pattern && !new RegExp(schema.pattern).test(value))) wrong(`not ${JSON.stringify(value)}`);
   } else if (type === 'integer') {
     if (value < (schema.minimum ?? value)) wrong(`not ${value}`);
   } else if (type === 'array') {
@@ -446,8 +449,7 @@ function checkValue(value, schema, field, report) {
     return value.map((item, index) => checkValue(item, schema.items, `${field}[${index}]`, report));
   } else if (type === 'object') {
     const at = key => field ? `${field}.${key}` : key;
-    const kept = Object.entries(value).filter(([key, entry]) => entry !== null &&
-      (Object.hasOwn(schema.properties, key) || report.note(`ignored the unknown field ${at(key)}`)));
+    const kept = Object.entries(value).filter(([key, entry]) => entry !== null && Object.hasOwn(schema.properties, key));
     for (const key of schema.required ?? []) if ((value[key] ?? null) === null) {
       report.problem(at(key), `missing, needs ${needs(schema.properties[key], at(key))}`);
     }
@@ -525,8 +527,9 @@ const stringList = { type: 'array', items: { type: 'string' } };
 const cleanSchema = { type: 'object', properties: { clean: { type: 'boolean' }, summary: { type: 'string' },
   checked: stringList, not_checked: stringList } };
 
-// Reads the whole answer in one pass, so that one correction can fix everything.
-function parseAnswer(raw, header, schema) {
+// Reads the whole answer in one pass, so that one correction can fix everything. A reviewer that
+// `sawOnlyText`, the one that was sent to it, has nothing else to name as checked.
+function parseAnswer(raw, header, schema, sawOnlyText = false) {
   const target = header.target_project;
   const problems = [], notes = [];
   const problem = (field, reason) => { problems.push(`${field}: ${reason}`); };
@@ -542,12 +545,11 @@ function parseAnswer(raw, header, schema) {
     try { value = JSON.parse(json); }
     catch (error) { problem('sidecar', `finding ${index + 1} is not valid JSON: ${error.message}`); continue; }
     if (value.clean === true) {
-      clean = checkValue(value, cleanSchema, '', { problem, note: () => false });
+      clean = checkValue(value, cleanSchema, '', { problem });
       continue;
     }
     const name = /^F[0-9]{3,}$/.test(value.id) ? value.id : `finding ${index + 1}`;
-    const report = { problem: (field, reason) => problem(`${name} ${field}`, reason),
-      note: text => { notes.push(`${name}: ${text}`); } };
+    const report = { problem: (field, reason) => problem(`${name} ${field}`, reason) };
     for (const key of repeatedMembers(json)) report.problem(key, 'given twice');
     const row = checkValue(value, { type: 'object', required: requiredFields, properties: schema.properties }, '', report);
     if ((row.severity === 'POLISH' || row.category === 'improvement') && !row.effort) {
@@ -568,10 +570,12 @@ function parseAnswer(raw, header, schema) {
   if (clean && objects.length > 1) problem('sidecar', 'the block says there are no findings, but it has more entries');
   else if (clean && prose) problem('sidecar', 'the block says there are no findings, but the answer has other text. ' +
     'Report a problem it describes as a finding, or send only the block and put remarks in its summary');
+  if (clean && !sawOnlyText && !(Array.isArray(clean.checked) && clean.checked.some(text))) problem('checked', 'name what you read or ran. ' +
+    'If you could not read the work, say so in plain text, without a block');
   if (problems.length) throw new ReviewerOutputError(problems.join('\n'));
   if (!clean) return { prose, findings: rows.map(row => storedFinding(row, target)), notes };
   const { summary = '', checked = [], not_checked } = clean;
-  if (!checked.length) notes.push('The reviewer found nothing, but did not say what it checked.');
+  if (!checked.length && !summary) notes.push('The reviewer found nothing, but did not say what it checked.');
   else if (!not_checked) notes.push('The reviewer did not say what it could not check.');
   return { prose, findings: [], clean: { summary, checked, not_checked: not_checked ?? [] }, notes };
 }
@@ -600,6 +604,7 @@ function quoteNotes({ ref, file, line, evidence }, target, base) {
   for (const { kind, ref: source, excerpt } of evidence) {
     if (kind !== 'internal-repo' || !excerpt) continue;
     const cited = source.replace(/(?::\d+(?:[-:]\d+)*|#L\d+(?:-L?\d+)?)$/, '');
+    if (!projectPath(target, path.resolve(target, cited))) continue;
     const name = versions(cited).length ? cited : file;
     const parts = plain(excerpt).split(/\s*(?:…|\.{3})\s*/);
     if (name !== undefined && !versions(name).some(version => parts.every(part => plain(version).includes(part)))) {
@@ -622,8 +627,9 @@ function readAnswer(file, reviewer, header, schema) {
   let run;
   try { run = JSON.parse(lines.pop()); } catch { /* cut off */ }
   if (!run?._meta || run.status !== 'complete') throw new ReviewerOutputError(`sidecar: the provider gave no answer: ${run?.error ?? 'the output is cut off'}`);
-  const { notes, ...answer } = parseAnswer(['```jsonl', ...(lines.length ? lines : ['{"clean":true}']), '```'].join('\n'), header, schema);
-  return { message_sha256, ...answer, notes: notes.filter(note => !note.includes('ignored the unknown field')),
+  const { summary, not_checked } = run;
+  const answer = parseAnswer(['```jsonl', ...(lines.length ? lines : [JSON.stringify({ clean: true, summary, not_checked })]), '```'].join('\n'), header, schema, true);
+  return { message_sha256, ...answer, prose: lines.length ? [summary, ...(not_checked ?? []).map(item => `Not checked: ${item}`)].filter(Boolean).join('\n') : '',
     answered_by: { model: run.model, model_source: run.model_source } };
 }
 
@@ -666,10 +672,12 @@ function readResult(file, { header, workspace }, context, schema) {
     checkReview(project(header, result.findings.map(({ reported_by, ...finding }) => finding)), context, ReviewerOutputError);
     return { ...result, notes: [...result.notes, ...result.findings.flatMap(finding => quoteNotes(finding, context.target, workspace.base))] };
   };
+  const inWords = ({ prose, clean }) => prose || clean?.summary;
   if (reviewers.length === 1) {
     const [reviewer] = reviewers;
     const { answered_by, ...answer } = readAnswer(file, reviewer, header, schema);
-    return checked({ ...answer, reported: { [reviewer.label]: answer.findings.map(({ ref }) => ref) }, models: { [reviewer.label]: answered_by } });
+    return checked({ ...answer, reported: { [reviewer.label]: answer.findings.map(({ ref }) => ref) },
+      words: { [reviewer.label]: inWords(answer) }, models: { [reviewer.label]: answered_by } });
   }
   const { answers: files, same } = readJson(file);
   if (!object(files) || !Object.keys(files).length) throw new Error('answers names no reviewer');
@@ -693,8 +701,8 @@ function readResult(file, { header, workspace }, context, schema) {
       ...Object.entries(answers).flatMap(([label, { notes }]) => notes.map(note => `${label}: ${note}`))] };
   if (same === undefined) return { ...result, answers: Object.fromEntries(Object.entries(answers).map(([label, { findings }]) => [label,
     findings.map(({ ref, severity, file: name, line, scope_ref, description }) => `${ref} ${severity} ${name ?? scope_ref.ref}${line ? `:${line}` : ''} ${description}`)])) };
-  return checked({ ...result, ...combine(answers, same, reviewers, schema.properties.severity.enum),
-    models: Object.fromEntries(Object.entries(answers).map(([label, { answered_by }]) => [label, answered_by])) });
+  const each = value => Object.fromEntries(Object.entries(answers).map(([label, answer]) => [label, value(answer)]));
+  return checked({ ...result, ...combine(answers, same, reviewers, schema.properties.severity.enum), words: each(inWords), models: each(answer => answer.answered_by) });
 }
 
 // What a saved review says about its result, taken from the answers.
@@ -733,7 +741,7 @@ function finalize(header, result, completion, context, workspace_sha_end, guard)
   const candidate = project({ ...header, ...resultFields(result, header, new Date().toISOString()), ...audit, status: 'completed',
     ...(workspace_sha_end ? { workspace_sha_end } : {}),
     ...(allWarnings.length ? { warnings: allWarnings } : {}),
-  }, result.findings.map(({ reported_by, ...finding }) => finding), result.reported, result.models);
+  }, result.findings.map(({ reported_by, ...finding }) => finding), result);
   if (audit.review_prompt_profile !== undefined) {
     if (!object(audit.review_prompt_profile)) throw new Error('review_prompt_profile must be an object');
     for (const field of ['lens', 'reviewer_count', 'thoroughness', 'direction_enabled', 'severity_model']) {
@@ -752,6 +760,7 @@ function main([command, ...args]) {
     const { context, ...binding } = readBinding(contextFile);
     const intent = readJson(intentFile);
     checkKeys(intent, intentFields, 'intent');
+    checkKeys(intent.review_scope ?? {}, scopeFields, 'review_scope');
     checkKeys(intent.method ?? {}, methodFields, 'method');
     checkKeys(intent.session_context ?? {}, Object.keys(sessionParts), 'session_context');
     const { workspace_drift_policy = 'investigate' } = intent;
@@ -761,14 +770,15 @@ function main([command, ...args]) {
       (runGit(context.target, 'rev-parse', '--verify', '--quiet', '--end-of-options', `${intent.base}^{commit}`).stdout ?? '').trim();
     if (since === '') throw new Error(`base is not a commit here: ${intent.base}`);
     const workspace = captureWorkspace(header, since);
-    const base = since ?? workspace.base;
-    if (workspace.sha256) header.workspace_sha_start = workspace.sha256;
-    if (workspace.kind === 'scoped-files') header.capability_degradations.push(`WORKSPACE_DRIFT_SCOPED: compared included_files only (${workspace.reason})`);
-    if (workspace.kind === 'unavailable') header.capability_degradations.push(`WORKSPACE_DRIFT_UNVERIFIED: ${workspace.reason}`);
-    const prepared = { ...binding, workspace, workspace_drift_policy, header };
+    const base = workspace.kind === 'unavailable' ? undefined : since ?? workspace.base;
     const scratch = path.dirname(path.resolve(preparedFile));
     const prompt = reviewPrompt(header, intent, base, path.join(scratch, 'review-changes.diff'));
     const outside = outsideRequests(header, intent, workspace, base, scratch);
+    if (workspace.sha256) header.workspace_sha_start = workspace.sha256;
+    // The user needs to know this, the reviewer does not: it limits the comparison and not the review.
+    if (workspace.kind === 'scoped-files') header.capability_degradations.push(`WORKSPACE_DRIFT_SCOPED: compared included_files only (${workspace.reason})`);
+    if (workspace.kind === 'unavailable') header.capability_degradations.push(`WORKSPACE_DRIFT_UNVERIFIED: ${workspace.reason}`);
+    const prepared = { ...binding, workspace, workspace_drift_policy, header };
     writeJson(preparedFile, prepared);
     fs.writeFileSync(path.join(scratch, 'review-prompt.md'), prompt, { mode: 0o600 });
     const { reviewers } = reviewMethod(header);
@@ -790,9 +800,9 @@ function main([command, ...args]) {
     const { sha256, guard: workspace_guard } = compareWorkspace(workspace, context.target, workspace_drift_policy);
     const completion = args.length === 6 ? readJson(args[4]) : {};
     checkKeys(completion, completionFields, 'completion');
-    const { reported, models, missing, ...result } = readResult(messageFile, prepared, context, readJson(schemaPath));
+    const { reported, words, models, missing, ...result } = readResult(messageFile, prepared, context, readJson(schemaPath));
     if (command === 'stage' && !reported) throw new Error('same is missing: list the findings that describe one problem, or [] for none');
-    if (command === 'stage') writeJson(args.at(-1), finalize(header, { ...result, reported, models, missing }, completion, context, sha256, workspace_guard));
+    if (command === 'stage') writeJson(args.at(-1), finalize(header, { ...result, reported, words, models, missing }, completion, context, sha256, workspace_guard));
     console.log(JSON.stringify({ ...result, workspace_guard }));
     return;
   }

@@ -17,7 +17,7 @@ was recorded. Times are in the time zone of the computer that runs the command.
 | Where | Fields |
 |---|---|
 | top level | `notices`: the sentences under "Heads up". `loader_warnings_anomalous`: the [warnings](loader-warnings.md) among them, with `sentence` and `count` |
-| `review_meta` | `lens_label`, `review_mode_label`, `ran_at_label`, `duration_label`, `left_out_label` (what the user left out of the review), `based_on` (a list: what the reviewers used, checked and did not check), `unfinished_sentence` (why the findings can be incomplete, or `null`) |
+| `review_meta` | `lens_label`, `review_mode_label`, `ran_at_label`, `duration_label`, `left_out_label` (what the user left out of the review), `in_words` (a list: what each reviewer wrote, with `by` if there are several reviewers), `based_on` (a list: what the reviewers used, checked and did not check), `unfinished_sentence` (why the findings can be incomplete, or `null`) |
 | `provider_trust` | `provider_trust_label` |
 | `reviewer_roster[]` | `lens_label` |
 | `findings[]` | `evidence_state`, `status_label`, `place_label`, `severity_class`, `severity_desc`, `impact_tier_label`, `likelihood_label`, `value_label`, `effort_label`, `reported_by_label`, `agreement_label`, `multi_model_agreement_label`, `next_step_label`, `decision_label`, `wont_fix_label`, `runtime_evidence_label`, `fix_plan_status_label`, `verification_cycle_status_label` |

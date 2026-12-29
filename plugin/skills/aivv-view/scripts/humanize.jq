@@ -215,7 +215,7 @@ def decision_label:
 
 def evidence_kind_label:
   words({
-    "internal-repo": "Code", "websearch": "Web search", "webfetch": "Web page", "runtime": "Runtime",
+    "internal-repo": "File", "websearch": "Web search", "webfetch": "Web page", "runtime": "Runtime",
     "command": "Command", "state-log": "AIVV record", "thread": "Conversation",
     "unverified": "Not verified", "unverifiable": "Cannot be verified"
   });
@@ -309,6 +309,9 @@ def notices:
     (.loader_warnings_anomalous[] | .sentence)
   ];
 
+def in_words_title:
+  "In the reviewer\(if length == 1 then "'s" else "s'" end) words";
+
 # What a card says about a humanized finding, in the order in which a reader needs it. The terminal
 # and the HTML report both print this list: [{title, items: [{label, ref, text, excerpt}]}].
 def card_parts:
@@ -328,7 +331,7 @@ def card_parts:
         {text: (.suggested_action // $remedy.simplest_viable_correction)},
         (select(.suggested_action != null) | {label: "Smallest fix", text: $remedy.simplest_viable_correction}),
         {label: "What it adds", text: $remedy.net_complexity},
-        {label: "Why the code cannot stay as it is", text: $remedy.why_current_shape_insufficient},
+        {label: "Why it cannot stay as it is", text: $remedy.why_current_shape_insufficient},
         {label: "Improvement", text: .improvement},
         {label: "How to check", text: .verification_path},
         (select(.evidence_state | IN("verified_resolved", "wont_fix") | not) | {label: "Next step", text: .next_step_label})),
@@ -349,6 +352,7 @@ def humanize:
   | .review_meta += {
       lens_label: (.review_meta.lens | lens_label),
       review_mode_label: (.review_meta.review_mode | mode_label($reviewers)),
+      in_words: [.reviewer_roster[]? | select(.answer | recorded) | {by: (if $reviewers == 1 then null else .display_name // .label end), text: .answer}],
       based_on: [.trust_summary.evidence_posture | each | recorded],
       left_out_label: joined([.review_scope | objects | .excluded_or_dropped_scope, .dropped_scope, (.scope_confirmation | objects | .dropped_scope) | each] | unique[]; "; "),
       ran_at_label: (.review_meta.invoked_at | date_label),

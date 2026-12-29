@@ -46,7 +46,7 @@
     },
     "summary": {
       "type": "string",
-      "minLength": 8,
+      "pattern": "\\S",
       "description": "One-line human-readable summary of the finding. Keep under ~200 characters for readable diff output."
     },
     "value": {
@@ -106,11 +106,11 @@
     },
     "impact": {
       "type": "string",
-      "minLength": 12
+      "pattern": "\\S"
     },
     "severity_rationale": {
       "type": "string",
-      "minLength": 12
+      "pattern": "\\S"
     },
     "recommended_next_step": {
       "type": "string",
@@ -118,7 +118,7 @@
     },
     "verification_path": {
       "type": "string",
-      "minLength": 8
+      "pattern": "\\S"
     },
     "proportional_remediation": {
       "type": "object",
@@ -132,19 +132,19 @@
       "properties": {
         "present_problem": {
           "type": "string",
-          "minLength": 8
+          "pattern": "\\S"
         },
         "simplest_viable_correction": {
           "type": "string",
-          "minLength": 8
+          "pattern": "\\S"
         },
         "net_complexity": {
           "type": "string",
-          "minLength": 8
+          "pattern": "\\S"
         },
         "why_current_shape_insufficient": {
           "type": "string",
-          "minLength": 8
+          "pattern": "\\S"
         }
       },
       "description": "The minimum-sufficient-remediation decision for this recommended change. New modern findings must state the current problem, smallest adequate correction, added/removed moving pieces, and why no change or a smaller local correction is insufficient."

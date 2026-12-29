@@ -28,6 +28,7 @@ const PREFLIGHT_FILES = {
     ".aivv/standards/README.md",
     ".aivv/standards/index.json",
     ".aivv/prompts/reviewer-role.md",
+    ".aivv/prompts/reviewer-answer.md",
     ".aivv/lenses/code.md",
     ".aivv/lenses/compliance.md",
     ".aivv/lenses/general.md",
