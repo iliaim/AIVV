@@ -67,8 +67,8 @@ Some problems need a certain way of looking:
 - The symptom is far from its source: go backward from the bad value, caller by caller, to
   the place that made it. Fix it there.
 - Shared state, timing, order, startup and shutdown, caches: ask which rule between two
-  parts nobody enforces. Is an action missing, harmful, too early, too late or in the
-  wrong order? Does a part act on an outdated picture of the state?
+  parts nobody enforces. Is an action missing, harmful, too early, too late, too long or in
+  the wrong order? Does a part act on an outdated picture of the state?
 - Several causes: say whether any one of them is enough, so that the fix must close all of
   them, or whether they only fail together.
 - You would have to run something to know: say what to measure and where, set
