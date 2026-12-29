@@ -164,6 +164,7 @@ def evidence_state:
         // $by_outcome[$fix.fix_outcome // "" | tostring]
         // $by_check[.verification_cycle.status // "" | tostring]
         // (if $fix.addressed then "addressed_unverified"
+            elif .wont_fix != null then "wont_fix"
             elif $fix.cycle_status == "deferred" then "deferred"
             else "open" end)
     end;

@@ -139,7 +139,7 @@ def linked_records:
       (.problems[]? | entry("Problem"; .summary; .status_label; .rca_status_label)),
       (.issues[]? | entry("Issue"; .title; (.status_label, .sync_status_label);
         (.owner | recorded | "owner \(.)"), (.due_at | date_label | recorded | "due \(.)"),
-        (.github | objects | "\(.owner)/\(.repo)#\(.number)"), (.labels | text | recorded | "labels \(.)")))
+        (.github | objects | "\(.owner)/\(.repo)#\(.number)"), (joined(.labels[]?; ", ") | recorded | "labels \(.)")))
     ]
   | select(. != []) | "<section class=\"panel\"><h2>Linked incidents, problems and issues</h2><ul class=\"records\">", .[], "</ul></section>";
 

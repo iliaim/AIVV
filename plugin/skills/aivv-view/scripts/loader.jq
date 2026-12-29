@@ -3,13 +3,14 @@
 
 # One spelling per finding id, so that records written in different styles join:
 #   "F001", "F1-some-slug" → "F1"
+#   "F-C1", "FC01" → "FC1"   (a letter tells findings apart: F-C1 and F-M1 are not the same)
 #   "F001-cls2", "F001-sib1" → "F1-cls2", "F1-sib1"   (the same problem in another place)
 #   anything else → as-is
 def fnorm:
   if . == null then null
   else tostring | if test("^F-?[A-Z]?[0-9]+([-_].*)?$") then
-    capture("^F-?[A-Z]?(?<num>[0-9]+)(?:[-_].*?)??(?<place>(-(cls[0-9]+|cls-overflow|sib[0-9]+))*)$")
-    | "F" + (.num | tonumber | tostring) + .place
+    capture("^F-?(?<letter>[A-Z]?)(?<num>[0-9]+)(?:[-_].*?)??(?<place>(-(cls[0-9]+|cls-overflow|sib[0-9]+))*)$")
+    | "F" + .letter + (.num | tonumber | tostring) + .place
   else . end end;
 
 def finding_id:
@@ -97,8 +98,8 @@ def project_finding($root; $decision_match):
       if $raw == null then null
       else
         ($raw | fnorm) as $canon |
-        # An id like F001 is shown as it was written.
-        if $raw | test("^F[0-9]+$") then {primary: $raw, review_ref: null}
+        # An id like F001 or F-C1 is shown as it was written.
+        if $raw | test("^F-?[A-Z]?[0-9]+$") then {primary: $raw, review_ref: null}
         else {primary: $canon, review_ref: (if $raw == $canon then null else $raw end)} end
       end
     ),
