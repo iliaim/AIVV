@@ -6,7 +6,7 @@
 **Shell requirement:** Unix-like shell (bash, zsh, WSL). On Windows, Claude Code has a `Bash` tool only if Git for Windows is installed.
 **Runtime dependencies:**
 - **Required:** `git` and `node` 22 or later. Resolve the installed runtime through [runtime-root.md](../runtime-root.md), then invoke its `tools/storage-paths.mjs` helper for the bound target’s external state/calibration paths. Use the shared storage read/write commands for active records; host-native file tools inspect source and explicit historical inputs. Python is not required.
-- **Soft-required:** `jq` for the `/aivv-fix` Step 6 step 2 pre-evaluation gate (`warnings_count` extraction from the fix-log via `jq '.warnings | length' <fix_log>`) and the `--list-wont-fix` raw-registry inspection fallback when the registry schema-gate hard-errors. Not pre-installed on macOS / Windows Git Bash / most Linux distros — users install via package manager (`brew install jq`, `apt install jq`, `winget install jq`, etc.). When `jq` is absent, the `Bash` tool surface returns a `command not found` error and the gate's warnings branch is unevaluable; orchestrator falls back to gate's `heading_count >= 3` branch alone (loses warnings-only fire). A future release may replace this dependency with a pure-shell parser if the soft-required posture proves too much friction. Python is not required by the shipped runtime.
+- **Viewer:** `/aivv-view` and the HTML reports need Bash and `jq` 1.6 or later (`brew install jq`, `apt install jq`, `winget install jqlang.jq`).
 - **Action Inbox:** uses the same required Node runtime for its short-lived loopback server and exclusive claim helper; opening the Inbox remains optional.
 
 This document maps AIVV's shared workflow concepts to Claude Code's concrete tool names, subagent-dispatch syntax, and packaging. Codex has its own adapter in `codex.md`; other hosts should get a separate adapter rather than changing the shared workflow contract.
@@ -111,7 +111,7 @@ Agent definitions declare preloaded methodology via `skills:` frontmatter. Plugi
 | Agent | Preloaded skills (`skills:` frontmatter values) |
 |---|---|
 | `aivv:reviewer` | `aivv:methodology` (merged — includes review methodology + project-context discovery) |
-| `aivv:investigator` | (none — the agent reads the shared Investigation Protocol in `.aivv/prompts/investigator-role.md`) |
+| `aivv:investigator` | (none — the agent reads `.aivv/prompts/investigator-role.md`) |
 
 Empirically confirmed 2026-04-21 via subprocess dispatch — a test agent with `skills: - aivv-test:test-methodology` in its frontmatter correctly accessed the plugin's bundled skill content.
 

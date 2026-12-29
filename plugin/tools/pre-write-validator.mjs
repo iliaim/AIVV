@@ -116,7 +116,7 @@ function boundaryProblem(file, scope, at) {
   return problem("fix-log-write-target-outside-explicit-inclusions", at, `${file} is outside included_paths (${scope.included_paths.join(", ")})`);
 }
 
-const parentOf = (id) => id.replace(/-(?:cls[1-9]\d*|cls-overflow|sib[1-9]\d*)$/, "");
+export const parentOf = (id) => id.replace(/-(?:cls[1-9]\d*|cls-overflow|sib[1-9]\d*)$/, "");
 
 function outsideScope(scope, id, at) {
   if (scope.finding_ids.includes(id) || scope.finding_ids.includes(parentOf(id))) return [];
@@ -139,7 +139,7 @@ export function intentSha(intent) {
   return edits.length > 0 ? multiEditSha(edits) : sha256(intent.exact_content_or_patch);
 }
 
-const KIND_OF_BRANCH = { A: "generated_patch", "C-fallthrough-A": "generated_patch", B: "verbatim_doc_content", D: "process_rule_content" };
+export const KIND_OF_BRANCH = { A: "generated_patch", "C-fallthrough-A": "generated_patch", B: "verbatim_doc_content", D: "process_rule_content" };
 
 function intentProblems(intent, at) {
   const schema = loadSchema("fix-log.json");

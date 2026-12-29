@@ -83,7 +83,7 @@
     "target_project": {"type": "string"},
     "storage_context": {
       "type": "object",
-      "description": "Storage target and policy lookup provenance only; never an authorization or approval record. Historical logs may omit this block.",
+      "description": "The store and the project folder of this run. It permits nothing. Older logs may omit it.",
       "required": [
         "instance_key",
         "target_project",
@@ -108,11 +108,11 @@
       }
     },
     "source_type": {
-      "description": "Legacy source-type field (pre-runtime-contract). New writers should also set the canonical `source` field; old readers continue to read this.",
+      "description": "Older logs only: what source says now.",
       "enum": ["review", "task-file", "literal", "resumed", "none"]
     },
     "source": {
-      "description": "Canonical FixSession.source per .aivv/runtime-contract.md. Names the finding origin. Older logs have source_type instead.",
+      "description": "Where the findings come from. Older logs have source_type instead.",
       "enum": ["conversation", "review_id", "literal", "task_file"]
     },
     "authorized_scope": {
@@ -143,11 +143,11 @@
     "source_review_relative_path": {
       "type": "string",
       "minLength": 1,
-      "description": "Exact active or archive-relative storage path selected during review-id resolution. New review-sourced fix logs retain it so the validator can re-read the source review and verify that authorized finding IDs came from that review."
+      "description": "The path of the source review in the store, also in archive/. With it, the check reads that review again and confirms that the selected findings are in it."
     },
     "lifecycle_context": {
       "type": "object",
-      "description": "Optional side-channel context for /aivv-fix invocations routed from incident/problem/local-issue/GitHub selectors. This does not change FixSession.source.",
+      "description": "The incident, problem or issue record that a run was started for. It does not change source.",
       "required": ["selector_type", "selector", "record_kind", "record_id", "record_path", "source_mode"],
       "properties": {
         "selector_type": {"enum": ["incident", "problem", "issue", "github_issue"]},
@@ -212,30 +212,6 @@
         }
       }
     },
-    "challenge_iterations": {
-      "type": "integer",
-      "minimum": 0,
-      "default": 0,
-      "description": "Diagnostic count of challenge revisions. The shared rework_retry_count is the only semantic rework cap."
-    },
-    "pre_write_validation_iterations": {
-      "type": "integer",
-      "minimum": 0,
-      "default": 0,
-      "description": "Diagnostic count of Step 5.4 pre-write re-authoring iterations; does not create a separate retry budget."
-    },
-    "stale_intent_regenerations": {
-      "type": "integer",
-      "minimum": 0,
-      "default": 0,
-      "description": "Diagnostic count of stale write-intent re-authoring re-entries; each consumes the shared rework_retry_count."
-    },
-    "class_verdict_reinvestigation_iterations": {
-      "type": "integer",
-      "minimum": 0,
-      "default": 0,
-      "description": "Diagnostic count of class-verdict re-investigation re-entries; each consumes the shared rework_retry_count."
-    },
     "dangerously_auto_apply": {
       "type": ["object", "null"],
       "description": "Invocation-local audit record for --dangerously-auto-apply runs. Null or absent unless the bypass was explicitly confirmed; never configured persistently.",
@@ -255,18 +231,17 @@
     },
     "decision_ledger": {
       "type": "array",
-      "description": "Per-finding execution decision ledger, persisted from Step 4.4 so a compaction, stop, or Resume keeps the plan. Records decisions, not applied changes. Entry fields and their values are defined in skills/aivv-fix/references/execution-decisioning.md.",
+      "description": "What was decided about each finding, saved from Step 4.4 on, so that a stopped run can go on. It records decisions, not changes. skills/aivv-fix/references/fix-log-contract.md says which step adds which field.",
       "items": {
         "type": "object",
         "required": ["finding_id"],
         "properties": {
           "finding_id": {"type": "string", "minLength": 1},
-          "class_scan": {"type": "object", "description": "Result of the Step 5 class-verdict scan when it ran early at Step 4.4.5; Step 5 and a resumed run reuse it instead of scanning again."},
           "red_run": {
             "type": "object",
             "required": ["status"],
             "properties": {
-              "status": {"enum": ["not-applicable", "deferred-to-step-5", "failed-right-reason", "failed-wrong-reason", "passed"]},
+              "status": {"enum": ["not-applicable", "deferred-to-step-5", "failed-right-reason", "failed-wrong-reason", "passed"], "description": "What the reproduction test showed before the fix. deferred-to-step-5 is in older logs only."},
               "test_intent_id": {"type": "string"},
               "command_argv": {"type": "array", "minItems": 1, "items": {"type": "string"}},
               "exit": {"type": "integer"},
@@ -278,7 +253,7 @@
     },
     "write_intents": {
       "type": "array",
-      "description": "B4 pre-write safety intents materialized at Step 4.4 and persisted with the plan-stage fix log, before Step 4.5 challenger dispatch and before host write primitives.",
+      "description": "The exact changes, written at Step 4.4 and saved before the plan is challenged and before anything is changed in the project.",
       "items": {
         "type": "object",
         "required": ["id", "finding_id", "branch", "target_file", "operation", "kind", "content_sha", "source_step", "pre_write_assertions"],
@@ -365,7 +340,8 @@
                 "minItems": 1,
                 "items": {"type": "string"}
               },
-              "required": {"type": "boolean"}
+              "required": {"type": "boolean"},
+              "before": {"type": "string", "description": "What it showed before the fix."}
             }
           }
         },
@@ -513,12 +489,12 @@
           "fix_confidence": {
             "type": "string",
             "enum": ["high", "medium", "low"],
-            "description": "Per-finding fix confidence score computed in Step 4 (9-predicate demotion algorithm). Recorded here for post-cycle calibration analysis. Optional — absent on older fix-logs."
+            "description": "How certain Step 4 was about the fix. Absent in older logs."
           },
           "fix_outcome": {
             "type": "string",
             "enum": ["resolved", "regression-introduced", "verifier-pass-with-residual-warning", "escalated", "abandoned"],
-            "description": "Step 6 verifier outcome for this change. Set after Step 6 returns; absent on changes still in cycle 1 pre-verify."
+            "description": "What Step 6 found out about this change. Absent before Step 6. abandoned: the fix does not hold and its change could not be taken back."
           },
           "dangerously_auto_apply": {
             "type": "boolean",
@@ -636,7 +612,7 @@
     },
     "findings_addressed": {"type": "array", "items": {"type": "string", "minLength": 1}},
     "findings_deferred": {"type": "array", "items": {"$ref": "#/definitions/finding_reference"}},
-    "findings_wont_fix": {"type": "array", "items": {"$ref": "#/definitions/finding_reference"}},
+    "findings_wont_fix": {"type": "array", "description": "Older logs only. final_dispositions says it now.", "items": {"$ref": "#/definitions/finding_reference"}},
     "warnings": {"type": "array"}
   }
 }

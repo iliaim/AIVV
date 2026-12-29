@@ -530,8 +530,8 @@ try {
   const pluginText = readdirSync(pluginRoot, { recursive: true })
     .filter((file) => /\.(md|json|mjs|toml)$/.test(file))
     .map((file) => [file, readFileSync(path.join(pluginRoot, file), 'utf8')]);
-  assert.deepEqual(pluginText.filter(([, text]) => /Step 4\.6/.test(text)).map(([file]) => file), [],
-    'nothing may point at the removed Step 4.6');
+  assert.deepEqual(pluginText.filter(([, text]) => /Step (?:4\.6|5\.[056])(?!\d)/.test(text)).map(([file]) => file), [],
+    'nothing may point at a step that was removed');
   assert.deepEqual(pluginText.filter(([file, text]) => file.endsWith('.md') && /max_rework_retries`?\s*[:=]\s*`?\d/.test(text))
     .map(([file]) => file), [], 'no instruction may hard-code the retry limit; it is the resolved setting');
 

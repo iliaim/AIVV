@@ -1,5 +1,15 @@
-# Codex Dispatch Preflight
+# Codex: Before the First Separate Agent
 
-<!-- Codex-SPECIFIC --> Read on Codex before the first native fix-phase subagent spawn (investigator, challenger, verifier) or any same-agent investigation or verification fallback. Other hosts skip this file.
+<!-- Codex-SPECIFIC --> Only on Codex, before the first investigator, challenger or verifier. That `spawn_agent` is not in your list of tools
+does not mean that it does not exist.
 
-**Codex preflight before fallback:** <!-- Codex-SPECIFIC --> When AIVV is running inside a Codex agent session, a missing visible `spawn_agent` tool is not by itself a capability failure. Before same-agent investigation or same-agent verification fallback, run this preflight: confirm the relevant TOML exists under `<codex-home>/agents/` or project `.codex/agents/`, checking both scopes before declaring TOML missing, and if the dispatch tool is not already loaded, use `tool_search` with `multi-agent subagent dispatch codex agents spawn_agent wait_agent close_agent`. If discovery returns `spawn_agent` / `wait_agent`, use cold subagent dispatch and do not record a dispatch degradation; if `close_agent` is absent, keep dispatch available but record cleanup as a lifecycle degradation per the Codex adapter. Explicit `/aivv-fix`, `$aivv-fix`, `/aivv --fix`, and `$aivv --fix` invocations authorize AIVV-owned read-only investigator/verifier subagents; do not require a second delegation phrase. If Codex host policy still blocks delegation despite visible dispatch tools and existing TOML, ask once for explicit delegation permission or halt with `codex-subagent-delegation-blocked`; do not silently continue as same-agent investigation/verification. When AIVV is running outside Codex and merely calls `codex exec` as a provider subprocess, this preflight does not apply; that is multi-model provider dispatch, not native Codex subagent dispatch.
+1. Look for the agent file, `aivv-investigator.toml` or `aivv-reviewer.toml`, in `<codex-home>/agents/` and in `.codex/agents/` of the
+   project. Look in both before you say that it is missing.
+2. If `spawn_agent` is not loaded, call `tool_search` with `multi-agent subagent dispatch codex agents spawn_agent wait_agent close_agent`.
+3. If both are there, use them. A request for `/aivv-fix` or `$aivv-fix` includes the permission for these agents, which only read. Do not
+   ask for it again. Without `close_agent`, they still work: add that to `capability_degradations`.
+4. If Codex forbids it although the tools and the file are there, ask the user once for the permission, or stop with
+   `codex-subagent-delegation-blocked`. Do not do the work yourself without saying so.
+5. Only if the tools or the file do not exist, do the work yourself, as [Step 3](investigation-dispatch.md) says.
+
+This is not about `codex exec`, which AIVV uses for reviews by several providers.

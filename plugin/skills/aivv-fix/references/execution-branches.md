@@ -1,64 +1,86 @@
-# Execution Branches
+# Step 5: Write the Fix
 
-Read before executing any Step 5 fix. Final Branch A/B/C/D/E/F dispatch ordering and route boundaries are centralized in [execution-decisioning.md](execution-decisioning.md); this file owns the branch mechanics after that route is selected. Branches B–F are in [execution-branches-b-to-f.md](execution-branches-b-to-f.md); read it only when a finding is dispatched to one of them.
+Only findings with an approved plan get here. Remove the intents of all others from
+`write_intents`, and [take back](#take-a-change-back) their tests.
 
-## Contents
+## 1. Readiness
 
-- [Apply the fix by category](#1-apply-the-fix-by-category) — root-cause verification, Branch A
-- [Execute the prevention decision](#2-execute-the-prevention-decision)
-- [Task integration](#3-task-integration)
-- [Dangerous auto-apply audit](#dangerous-auto-apply-audit-when-dangerously_auto_apply_confirmed--true)
+Fill in `change_readiness` once for the run, as in the
+[example](fix-log-contract.md#a-finished-log):
 
-For each approved fix, in priority order (CRITICAL first), after the session-change tracking in [fix-log-contract.md](fix-log-contract.md):
+- `risk_tier`: how much harm the riskiest of the fixes does if it is wrong. It is `high` for
+  everything that Step 4 asks about because of the harm.
+- `approval_mode`: `auto` if the user did not have to be asked about any of the fixes, otherwise
+  `user-confirmed`. `risk_tier: "high"` must not use `approval_mode: "auto"`.
+- `required_verification`: every check that has to pass, and at least one. These are the reproduction
+  test, the [project's tests](red-green-gate.md#the-projects-tests) with their result `before`, and for a
+  document a command that shows that its text is true. If there is none of these, use a command that shows
+  the fix at work.
+- `generated_verification`: `present` is `true` only if a fix adds a check script, a CI or build
+  gate or a hook. The reproduction test is none of these.
+- `rollback_plan`: how to take the fix back. `monitoring_plan`: what will show that it holds.
+- `go_no_go`: `go`. If a fix cannot be taken back, ask the user before you write this.
 
-## 1. Apply the fix by category
+## Step 5.4: Save and Check
 
-**Apply the strategic fix — dispatch by finding category**: Review each approved finding's `category` field from Step 2a (the user-facing triage column is labeled "Type" for readability; the machine field is `category` per `.aivv/schemas/finding.json`) and route to its branch: Branch A below, Branches B–F in [execution-branches-b-to-f.md](execution-branches-b-to-f.md). The "verify root cause" check applies to ALL branches — a fix that addresses symptom-not-cause is not acceptable regardless of category.
+Set `write_boundary_shown` to `true`. Name every file of the fixes in `files_modified` or
+`files_created`. Then run the three commands of
+[Save and Check](write-intents-and-prewrite-validation.md#save-and-check), and write only after
+`"status": "pass"`.
 
-**Root-cause verification (applies to every branch):**
-- State the root cause explicitly: *"The root cause is X. This fix eliminates X by doing Y."*
-- If available evidence does not support a clear root cause, stop this finding as unresolved; uncertainty alone does not trigger another investigation. Re-enter Step 3 only when a specific prior investigation defect is evidenced, a concrete in-scope correction path is available, and the shared `rework_retry_count` has room. Record that defect and evidence before re-entry; otherwise report the evidence gap without writing.
-- A fix that merely prevents the symptom from manifesting (e.g., catching an exception that should never be thrown, adding a guard that hides an underlying invariant violation) is NOT acceptable
-- Ask: *"If I apply this fix, could the same root cause produce a different symptom elsewhere?"* If yes, the fix is incomplete
+If the check halts now because an `old_string` is not in the file, somebody else changed it. Look at
+the change: the plan may still hold with new bytes, or it may not. Both are
+[rework](challenge-loop.md#rework) with the gate `stale-intent`.
 
-**Branch A — `code-bug` (default path, most common):**
-- REQUIRED before any host write primitive: consume the approved Step 4.4 `write_intents[]` entries for this finding. Branch A writes require `kind: "generated_patch"` with exact `proposed_edits[]` preimage/postimage pairs; opaque patch hunks or missing `proposed_edits[]` HALT as `no-pre-write-inspectable-intent`.
-- Immediately before each Edit/apply operation, recompute the Branch A intent hash from the exact pending old/new bytes. If the recomputed hash differs from `content_sha`, HALT as `stale-write-intent-content-mismatch`.
-- Fix all confirmed instances within `authorized_scope`. Do not read or modify an explicitly excluded area; report any known out-of-scope instance without treating it as authorization to expand the task.
-- Follow existing code patterns and conventions
-- **Log each change** to `session_changes.changes_summary` with `category: "code-bug"` and `type: "code-edit"` — record the file, what was changed, and which finding it addresses
+## 2. Write
 
-## 2. Execute the prevention decision
+Write with your normal tool for editing files, exactly the bytes of the intents and in their order.
+Start with the most harmful finding. If you notice that something is missing in the plan, do not add
+it: that is rework with the gate `pre-write`.
 
-If `prevention_plan.mechanism == "none-new"`, create no prevention artifact; record its bounded `rationale` and evidence in the fix log, then continue to task integration. The minimum defect-reproducing regression test required by Step 4.4.5 is verification evidence and may still be written even when prevention is `none-new`; it is not a prevention artifact. For any additional or generalized prevention mechanism, first verify the investigator supplied a valid `eligibility_basis` and concrete `eligibility_evidence` establishing confirmed recurrence, systemic failure class, high-impact safety/security exposure, or failure of an existing control. Missing evidence routes back to Step 4.5 as an unjustified-complexity revision; do not write the artifact. When eligible, implement the proposed prevention. Path conventions are project- and host-dependent — first check the project's existing convention via its `maintainer guidance`/`AGENTS.md`/contributing doc; otherwise use the closest match below:
-- `hook` → host's hook directory (`.claude/hooks/` on Claude Code projects; equivalent on other hosts) or project-level git hook (`.husky/`, `.git/hooks/`)
-- `validator` → `scripts/validators/`, `tools/`, or equivalent project-script directory
-- `test` → project's test directory (`tests/`, `test/`, `spec/`, language-conventional)
-- `pattern-doc` → project-conventional pattern directory (`.claude/patterns/` for Claude-using projects; `docs/patterns/` for many others)
-- `schema` → `.aivv/schemas/` for AIVV-internal schemas, project-schema dir otherwise
-- `rule` → project-conventional rules location (`.claude/rules/`, `.cursor/rules/`, or maintainer guidance / AGENTS.md inline)
+## 3. Test
 
-Preserve the existing convention if one is found; do NOT impose `.claude/` paths on projects that don't already use them.
+1. Run the reproduction test after each fix. After the last one, run the
+   [project's tests](red-green-gate.md#the-projects-tests) and compare them with the result from
+   before.
+2. Record each result in `objective_evidence`, and name in `satisfies` the checks that it proves.
+3. Add an entry to `changes_summary` for each finding and file, and set the `status` of its plan to
+   `applied`. The entry of a test has its `red_green_evidence`.
 
-## 3. Task integration
+If a test fails, go to [When a Fix Does Not Hold](#when-a-fix-does-not-hold). If all pass, go on to
+Step 6.
 
-If source was a task file (`/aivv-fix TASK-XXXX`):
-- Update `review_tracking.resolved_issues` with structured entries:
-  ```
-  "F001 [CRITICAL]: SQL injection — Root cause: missing input validation guardrail. Fixed: added validate_input() decorator to all API endpoints. Prevention: pre-commit hook checks for raw request.json usage."
-  ```
-- Remove resolved items from `open_issues`
+**Step 5.7: Run New Check Scripts.** Only if the setting `enable_step_57_execution` is on (the default is
+off), or the request has `--enable-step-57-execution`, read
+[mechanical-verification-checks.md](mechanical-verification-checks.md). Otherwise a new check script,
+gate or hook is not run by this workflow. Say so in the summary.
 
----
+## When a Fix Does Not Hold
 
-## Dangerous auto-apply audit (when `dangerously_auto_apply_confirmed == true`)
+This is so when the reproduction test still fails, when a test of the project fails that passed before,
+when the verifier shows that the problem is still there or that the fix broke something, or when the user
+refuses the fix.
 
-When `dangerously_auto_apply_confirmed == true`, initialize `session_changes.dangerously_auto_apply` with `{confirmed: true, confirmation_source, bypassed_gates: [...], applied_count: 0}` before the first write, if Step 4.4 has not already recorded it. Which findings are eligible, and which gates still apply, is defined under Dangerous bypass route in [apply-policy-and-gates.md](apply-policy-and-gates.md). For every eligible finding applied through the dangerous route, increment `applied_count` and include `dangerously_auto_apply: true` plus `bypassed_gates: [...]` on that finding's `changes_summary` entry. At the end of Step 5, emit a loud audit banner:
+1. Take the fix back, its last change first. Keep the reproduction test if another attempt follows, and
+   take it back otherwise.
+2. **Try once more** if the failure showed something new and there is room for
+   [rework](challenge-loop.md#rework), with [a new plan](challenge-loop.md#a-new-plan). The gate is
+   `red-green` if the reproduction test still fails, and `verification` otherwise.
+3. **Otherwise** the finding ends as `needs_rework`. Tell the user what was tried, what it showed, and
+   where you would look next.
 
-```text
-[aivv-fix] DANGEROUSLY AUTO-APPLIED <N> fix(es)
-[aivv-fix] Bypassed user prompts: CHALLENGE, L1-source/manual-review refusal, high-blast-radius pause, low-confidence escalation, batched decision surface (the challenger and all other gates still ran)
-[aivv-fix] Confirmation source: <interactive-exact-phrase | env:AIVV_DANGEROUSLY_AUTO_APPLY>
-```
+## Take a Change Back
 
-If `<N>` is zero, still emit the banner with `0` so the run log shows that the bypass was armed but did not affect any fix.
+A change is taken back only while the file still holds exactly what this run wrote there. The check finds
+that out:
+
+1. Add its reverse at the end of `write_intents`: `-undo` after the `id`, `old_string` and `new_string`
+   swapped, and the edits in reverse order. For a file that this run created, it is an `edit` with the whole
+   content as `old_string` and an empty `new_string`.
+2. Save and check. On `pass`, write the reverse. Delete the file if this run created it and it is empty now.
+3. On `halt`, somebody changed the same place since. Leave it as it is and tell the user.
+4. Remove the intent and its reverse. If the change is gone, also remove its entry in `changes_summary`, and
+   its file from `files_modified` or `files_created` unless another change of this run is in it. If it is
+   still there, keep the entry with the `fix_outcome` `abandoned`. If this run does not fix the finding any
+   more, also remove the checks that were only for it from `required_verification`.
+5. Add a warning with the `code` `fix-undone` or `fix-left-in-place`, the finding, the file and the reason.

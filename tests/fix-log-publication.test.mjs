@@ -27,7 +27,7 @@ function example(document, heading, values) {
 const examples = (target, instanceKey) => ({
   review: example('aivv/references/review-log-schema.md', '## Canonical Example', { '/path/to/project': target }),
   fix: example('aivv-fix/references/fix-log-contract.md', '**Schema**', {
-    '/absolute/path/resolved/at/Step/5.0': target, '<instance_key in the storage context file>': instanceKey,
+    '/path/to/project': target, '<instance_key in the storage context file>': instanceKey,
   }),
 });
 

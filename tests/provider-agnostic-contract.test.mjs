@@ -91,7 +91,8 @@ const providerAssumptionPattern = new RegExp(
   'i'
 );
 const portableSourceAssumptionPattern = new RegExp(
-  '\\b(?:Claude|Codex|' + catalogProviderModelPattern + ')\\b|claude-opus-[0-9]',
+  // CLAUDE.md is the name of a file that projects have, as AGENTS.md is. It assumes no host.
+  '\\b(?:Claude(?!\\.md\\b)|Codex|' + catalogProviderModelPattern + ')\\b|claude-opus-[0-9]',
   'i'
 );
 for (const term of catalogProviderModelTerms) {
@@ -118,13 +119,18 @@ const providerRegressionPhrases = [
 for (const phrase of providerRegressionPhrases) {
   assert.match(phrase, providerAssumptionPattern, 'provider/model regression phrase must be rejected: ' + phrase);
 }
-for (const phrase of ['GPT model', 'gpt-5.5', 'gpt-5']) {
+for (const phrase of ['GPT model', 'gpt-5.5', 'gpt-5', 'You are Claude.']) {
   assert.match(
     phrase,
     portableSourceAssumptionPattern,
-    'GPT regression phrase must be rejected by the portable-source guard: ' + phrase
+    'regression phrase must be rejected by the portable-source guard: ' + phrase
   );
 }
+assert.doesNotMatch(
+  "the project's own instruction files (`CLAUDE.md`, `AGENTS.md`)",
+  portableSourceAssumptionPattern,
+  'a rule must be able to name the instruction files of a project'
+);
 assert.doesNotMatch(
   'Claude Code host compatibility note',
   providerAssumptionPattern,

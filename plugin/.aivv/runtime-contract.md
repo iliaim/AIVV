@@ -162,8 +162,7 @@ snapshot and one invocation-wide `rework_retry_count` (soft limit from the `max_
 append-only retry history. This budget counts semantic fix-plan re-authoring
 and verification re-entry across all gates. Transport/format correction and
 the separately authorized outer review loop retain their own handling.
-Stage counters such as `challenge_iterations` and `cycle_count` remain
-diagnostic only; they are not independent rework budgets.
+`cycle_count` is diagnostic only and no budget of its own.
 
 The scope snapshot records explicit file/directory limits in canonical
 project-relative `included_paths` and `excluded_paths`; the pre-write and

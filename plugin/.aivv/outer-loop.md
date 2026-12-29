@@ -1,137 +1,89 @@
-# Outer-Loop Primitive (Step 6.5)
+# Step 6.5: Another Round
 
-> **Shared contract:** referenced by both `/aivv` and `/aivv-fix`. Changes here propagate to both orchestrators; skill-specific deltas stay in the calling SKILL.md.
+`/aivv-fix` can have its own work reviewed again and fix what the new review finds, until a review finds nothing
+that has to be fixed now. This is off by default.
 
-Shared home for the reverse-chain (`/aivv-fix` → `/aivv`) outer-loop mechanism. Referenced from [`skills/aivv-fix/SKILL.md`](../skills/aivv-fix/SKILL.md) Step 6.5 and from `/aivv`'s argument-parsing reference (the `--outer-cycle` / `--root-review-id` flag semantics).
+## When
 
-## State file schema
+After Step 6 of `/aivv-fix`, and only if all of this is true. Otherwise go on with Step 7.
 
-Outer-loop state is persisted at `<state_dir>/outer-loop-<root_review_id>.json`.
+- It is on: the setting `outer_loop_mode` is `until_clean`, or no settings file has it and a review with the thoroughness
+  `thorough` or `exhaustive` started this run.
+- The findings come from a saved AIVV review.
+- This run changed something, and Step 6 confirmed every fix.
 
-## State ownership
+`N` is the number in `--outer-cycle`, or 1. The root is the review in `--root-review-id`, or the source review of this
+run. The file of the loop is `outer-loop-<root>.json` in the store. Nobody else reads or writes it.
 
-The outer-loop primitive is the **sole read-modify-write owner** of
-`outer-loop-<root_review_id>.json`. It creates the file, reads prior state,
-merges cycle and scope inputs, updates it, and deletes it on clean termination.
-No other `/aivv` reference or helper may open this file for a read-modify-write
-operation or create an independent replacement.
+## Go On or Stop
 
-Scope resolution is input-only for this state: it returns
-`final_scope` to the orchestrator. The outer-loop owner records that value as
-`scope_confirmation.final_scope` during its next normal write. On cycle N>=2,
-the owner may supply the prior `scope_confirmation.final_scope` as context for
-the next scope resolution. Reuse the initiating request's authorization while
-the new scope remains within it; ask again only for a material expansion or new
-ambiguity. Prior paths are not automatically in scope. Scope resolution does
-not read the state file itself. This keeps state ownership with the outer-loop
-primitive without adding a redundant approval to each review pass.
+A finding counts if its `recommended_next_step` is `fix-now` or `investigate-first`. Without that field, it counts if its
+severity is at least `outer_loop_severity_floor` (default `MAJOR`). `POLISH` never counts. A finding about a law
+([L1](../skills/aivv-fix/references/polish-and-l1-source-policy.md)) does not count either, because people have to decide
+about it.
 
-```json
-{
-  "schema_version": 2,
-  "root_review_id": "<invocation_id from /aivv cycle 1>",
-  "outer_cycle_count": 1,
-  "last_fingerprint": "<SHA-1 hex | null on cycle 1>",
-  "started_at": "<ISO 8601 UTC — set on cycle 1, never changed>",
-  "updated_at": "<ISO 8601 UTC — updated each cycle>",
-  "scope_confirmation": {
-    "final_scope": "<optional prior review scope supplied only as proposal context>"
-  }
-}
-```
+Look at the source review of this run, and do the first that fits:
 
-**Field semantics:**
-- `root_review_id` — the `/aivv` invocation ID from outer cycle 1. Set on cycle 1; propagated unchanged via `--root-review-id=<id>` through all subsequent cycles. Anchors the state file path so cycle N+1 finds the same file as cycle 1.
-- `outer_cycle_count` — current cycle number. Bumped BEFORE writing state and BEFORE invoking the reverse-chain Skill tool (so crash between write-and-invoke leaves state at the new count, recoverable by manual `--outer-cycle=<count+1>`).
-- `last_fingerprint` — SHA-1 fingerprint of sorted finding signatures from the previous cycle. `null` on cycle 1 (no-progress check skipped on first entry). See No-progress algorithm below.
-- `started_at` — timestamp of cycle-1 state creation. Never mutated.
-- `updated_at` — timestamp of most recent state write.
-- `scope_confirmation.final_scope` — optional scope of the most recent review
-  supplied by the scope-resolution step. It is merged only by this primitive
-  and may inform a later cycle; it does not automatically authorize expanded
-  paths or topics.
+1. **None of its findings counts.** Show `Outer loop converged at cycle {N}. No continuation-counting findings remain.` If
+   L1 findings are still open, name them, because the loop has left them out. Remove the file of the loop, if there is one:
 
-**State cleanup:** on clean termination (no continuation-counting findings remain), delete the state file (history not needed post-success). On all other terminations (cap, no-progress, user-interrupt, capability-unavailable), leave the state file for user inspection. All mutations use the shared storage mutation helper under its target operation lock. Never delete or quarantine legacy originals.
+   ```bash
+   node "$AIVV_ROOT/tools/storage-paths.mjs" lock --context "$D/context.json" -- node -e 'require("fs").rmSync(process.argv[1], { force: true })' "<state_dir>/outer-loop-<root>.json"
+   ```
 
-## No-progress algorithm
+2. **Nothing is new.** From the second round on, compare with the review before, which is `last_review_id` in the file of the
+   loop. Every finding that counts was already in there: one fix would solve both, whatever their lines and words are
+   ([the rule](../skills/aivv-fix/references/finding-collection.md#de-duplication)). Show `No progress between outer cycles
+   {N-1} and {N}: the same {K} continuation-counting findings persist ({IDs}). Root review: {root}`.
+3. **`N` has reached `outer_loop_max_cycles`** (default 3). Show `Halted after {N} outer cycles (configured cap = {max}). {K}
+   continuation-counting findings were found in the last one. Root review: {root}`.
+4. **Otherwise**, start the next round.
 
-Compute the fingerprint of the current outer cycle's continuation-counting findings using the canonical `git hash-object` formula:
+## Start the Next Round
 
-**Step 1 — collect continuation-counting subset:**
-- Include findings where `recommended_next_step ∈ {fix-now, investigate-first}`
-- For legacy findings that lack `recommended_next_step`, include findings where `severity ≥ outer_loop_severity_floor` (CRITICAL or MAJOR per config value)
-- Exclude L1-source findings (WCAG/FTC/GDPR/ADA/Section 508/COMP-LEGAL-*/A11Y-*/DP-LEGAL-* per the `skills/aivv-fix/references/polish-and-l1-source-policy.md` L1-source detection regex)
-- Exclude POLISH-tier findings (POLISH never counts toward continuation)
+1. Write the file of the loop first. Then it is known which round comes next if the run stops here.
 
-**Step 2 — sort and serialize:**
-All signatures are normalized to 4-tuples `(severity, rule_id, file, line)` with empty string substituted for any missing or null field:
-- `rule_id` → empty string when the finding envelope lacks it (older records or reviewer-emitted without the optional field)
-- `file` → empty string when the finding has no file attribution (whole-project finding)
-- `line` → empty string when no line is attributed (file-level finding)
+   ```json
+   {
+     "schema_version": 2,
+     "root_review_id": "2026-12-06T08-00-00-a1b2",
+     "outer_cycle_count": 2,
+     "last_review_id": "2026-12-06T08-00-00-a1b2",
+     "started_at": "2026-12-06T09:10:00Z",
+     "updated_at": "2026-12-06T09:10:00Z",
+     "scope_confirmation": { "final_scope": "<final_scope in review_scope of the last review>" }
+   }
+   ```
 
-Sort all 4-tuples by tuple-comparison ascending (alphabetic string comparison on each field; empty string sorts before any non-empty value).
+   `outer_cycle_count` is N + 1, and `last_review_id` is the source review of this run. `started_at` stays the same in later
+   rounds.
 
-Concatenate all tuples as a newline-separated string with fixed-arity colon-delimited form:
-`<severity>:<rule_id>:<file>:<line>\n...`
+   ```bash
+   node "$AIVV_ROOT/tools/storage-paths.mjs" write --context "$D/context.json" --area state \
+     --relative "outer-loop-<root>.json" --source "<the file you wrote>"
+   ```
 
-Examples: a CRITICAL finding with no rule_id, no file, no line → `CRITICAL:::`; a MAJOR A11Y-001 finding at `src/foo.ts:42` → `MAJOR:A11Y-001:src/foo.ts:42`.
+2. Start `/aivv` with `--fix --outer-cycle=<N + 1> --root-review-id=<root>`, and with `--target=<dir>` if the user gave one.
+   On Claude Code, use `Skill` with `skill: "aivv:aivv"`. Nothing else is handed over: the new review looks at the project as
+   it is now, with new reviewers.
+3. The started run is nested. When it ends, this `/aivv-fix` run continues with its own Step 7. With several rounds, the last
+   one finishes first. If its review found nothing, do what the first point above says before you go on.
 
-**Step 3 — compute SHA-1:**
+If this host cannot start another skill, never review your own work instead. Add `outer_loop_reverse_chain_unavailable` to
+`capability_degradations` in the fix log, and show: `Outer-loop reverse-chain not available on this host; halting after current
+/aivv-fix cycle. Re-run /aivv --fix --root-review-id=<root> --outer-cycle=<N + 1> manually to continue.` Add the `--target` if
+there was one.
+
+A loop that was interrupted goes on with the same command and the number that is in its file.
+
+## The Review of a Later Round
+
+`/aivv` with `--outer-cycle=2` or higher reads the file of the loop:
 
 ```bash
-git hash-object --stdin --no-filters <<'EOF_AIVV_OL'
-<serialized tuples string>
-EOF_AIVV_OL
+node "$AIVV_ROOT/tools/storage-paths.mjs" read --context "$D/context.json" --area state --relative "outer-loop-<root>.json"
 ```
 
-(The single-quoted delimiter `'EOF_AIVV_OL'` suppresses shell parameter expansion and backtick interpretation — critical because finding `file` and `summary` fields may contain `$`, backticks, or other shell-special characters that would otherwise corrupt the hash input.)
-
-Capture the hex SHA-1 as `current_fingerprint`.
-
-**Step 4 — compare:**
-If `current_fingerprint == last_fingerprint` (and `outer_cycle_count > 1`): halt with no-progress banner. If not equal (or cycle 1): store `current_fingerprint` as `last_fingerprint` in state file; continue.
-
-**Rationale for rule_id over summary:** cold_multi_review produces LLM-text variance in `summary` across cycles even for identical defects. `rule_id` is the stable dedup-anchor already used by `/aivv` Step 6 consensus synthesis; it gives deterministic same-defect detection across outer cycles.
-
-## Reverse-chain Skill-tool invocation form
-
-```
-Skill tool:
-  skill: "aivv:aivv"
-  args: "--fix --outer-cycle=<new_count> --root-review-id=<root_id> [--target=<dir>] [--dry-run]"
-```
-
-Where `<new_count>` is the post-increment `outer_cycle_count` written to the state file in Step 6.5 Phase G (i.e., the prior count + 1), and `root_id` is the `root_review_id` from the state file (unchanged throughout the chain). The variable name `<new_count>` matches the SKILL.md Step 6.5 prose; the form `<N+1>` (where N is the PRIOR cycle count before increment) is equivalent but was previously ambiguously documented.
-
-**Return:** the re-entered `/aivv` run is nested. When it ends, control returns
-to this `/aivv-fix` cycle, which continues at its own Step 7. With several
-cycles, each earlier cycle runs Step 7 as the chain unwinds, latest cycle first.
-
-**`--target=<dir>` propagation:** propagate verbatim if set on the originating /aivv-fix invocation.
-**`--dry-run` propagation:** propagate verbatim if set.
-**All other args NOT propagated:** findings for the next cycle come from /aivv's fresh re-review of current code state, not from the prior /aivv-fix invocation's argument string.
-
-## Termination banners
-
-| Condition | Banner text |
-|---|---|
-| **Cap reached** (continuation-counting findings remain at max cycles) | `Halted after {N} outer cycles (configured cap = {max}). {K} continuation-counting findings still open — likely architectural / require human judgment. Root review: {root_review_id}. State: <state_dir>/outer-loop-{root_review_id}.json` |
-| **No-progress** (fingerprint identical between two consecutive cycles) | `No progress between outer cycles {N-1} and {N} — same {K} continuation-counting findings persist (rule_ids: {rule_id_list}). Halting to prevent infinite loop. Root review: {root_review_id}` |
-| **Clean** (no continuation-counting findings remain) | `Outer loop converged at cycle {N}. No continuation-counting findings remain.` |
-| **L1-regression at exit** (L1-source count non-zero at clean exit, or increased from prior cycle) | `⚠ Outer loop reached clean state on continuation-counting axis. BUT {L} L1-source findings remain — review legal/compliance implications before considering this cycle complete. L1 findings are forced-shown regardless of severity_threshold; they were excluded from continuation logic but require human disposition.` |
-| **User-interrupt** (Ctrl-C or explicit user halt at any `/aivv-fix` inner-loop gate) | `Outer loop interrupted at cycle {N}. {K} findings remain. Resume: /aivv --fix --root-review-id={root_review_id} --outer-cycle={N}` |
-
-**Notes:**
-- The `--dry-run` note: outer-loop check is structurally bypassed when `--dry-run` is set — `/aivv-fix` Step 4 halts before Step 6/6.5 are reached; the outer-loop trigger condition is defense-in-depth only. A one-line note emits at Step 4 dry-run output: `"Outer loop disabled under --dry-run (--dry-run halts at /aivv-fix Step 4; Step 6.5 outer-loop check is never reached)."` This is an informational note, not a banner.
-
-## Capability-unavailable degradation
-
-If reverse peer-skill invocation is unavailable on the active host, Step 6.5 surfaces:
-
-> "Outer-loop reverse-chain not available on this host; halting after current /aivv-fix cycle. Re-run `/aivv --fix --root-review-id=<id> --outer-cycle=<N+1>` manually to continue."
-
-This applies to Antigravity CLI even though it can read the peer skill file.
-Use the same bound target; include an originally explicit `--target` as shown
-above. Do not replace a fresh reverse review with same-agent continuation.
-
-Set `capability_degradations: ["outer_loop_reverse_chain_unavailable"]` in fix-log. Do NOT loop; do NOT use same-agent dispatch as a substitute for the reverse-chain (the independence guarantee requires the fresh `/aivv` invocation to run cold).
+Its `final_scope` is where the scope of the new review starts. It is no permission for more: ask the user before the scope gets
+clearly larger. `last_review_id` is the review that the new one follows, its `predecessor_review_id`. If the file is missing,
+say so and begin with the scope that the user gave.

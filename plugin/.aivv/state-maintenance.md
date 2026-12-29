@@ -1,6 +1,6 @@
 # AIVV Per-Invocation State Maintenance (Preamble)
 
-> **Shared contract:** `/aivv-fix` Step 1.0 and `/aivv` Step 1.9 use this mechanism. Bind the context in [target-resolution.md](target-resolution.md) first. No provisional-cwd maintenance or second target pass.
+> `/aivv` Step 1.9 and `/aivv --maintenance` use this mechanism. `/aivv-fix` does no maintenance; it sends you here only to import an old record. Bind the context in [target-resolution.md](target-resolution.md) first. No provisional-cwd maintenance or second target pass.
 
 ## External state only
 

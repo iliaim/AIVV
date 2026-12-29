@@ -1,32 +1,17 @@
-# Step 2.5 CONTAIN — immediate blast-radius reduction
+# Step 2.5: Stop the Harm First
 
-Canonical home for the containment examples, disruptive-action handling, and the right-now/when-triggered protocol.
+Only for a finding that does harm right now: data is leaking, amounts are wrong, users are locked out. If the harm needs
+something else to happen first, go on with Step 3.
 
-Before spawning investigators, ask: "Is there a reversible containment action available right now?"
+1. Look for the least disruptive step that limits the harm and can be taken back. From mild to drastic: reject the bad
+   input, switch off the affected feature, limit the number of requests, go back to the last good release, withdraw a
+   secret that may be known to others.
+2. Ask the user once for all such findings together. For each one, name the step and what it costs: "Withdrawing this key
+   stops the nightly export until the fix is in." All other findings go on meanwhile.
+3. If the user agrees, a change in the project goes the normal way: an intent, saved and checked, and then written
+   ([Step 4.4](write-intents-and-prewrite-validation.md), [Step 5](execution-branches.md)). It needs no reproduction test
+   and no challenge. A step outside the project is for the user to take, unless the user tells you to do it.
+4. Record it in `changes_summary` with the type `code-edit` and the text `CONTAINMENT: <what it does>. Temporary. Root cause
+   fix follows.` Then go on with Step 3. The fix of the cause removes it again.
 
-Containment is NOT the fix. It is a temporary measure to limit ongoing damage while the root cause is investigated.
-
-**Examples (ordered from least to most disruptive — always prefer the least disruptive option):**
-- Add an emergency guard that rejects malformed input until proper validation is implemented
-- Disable a feature flag that gates the vulnerable feature
-- Increase rate limits on an endpoint that is being exploited
-- Revert a recent deploy to a known-good state
-- Temporarily revoke a credential that may be compromised
-
-**Important for disruptive actions (deploy revert, credential revocation):**
-When recommending a containment action that itself causes service disruption, present the disruption cost alongside the recommendation — e.g., "Revoking this credential will cause [downstream service] to lose [capability] until the root-cause fix is applied." Default to the least-disruptive reversible action when multiple options exist.
-
-**Protocol:**
-1. For each finding that meets the Step 2.5 trigger in SKILL.md, ask: "Does this affect users/data RIGHT NOW or only when triggered?"
-   - If "right now" (e.g., data is actively leaking, financial transactions are wrong): surface immediately with "CONTAINMENT AVAILABLE?" prompt to user. Pause investigation until user decides on containment.
-   - If "when triggered" (e.g., bug exists but hasn't been exploited): proceed to Step 3 without containment, but note the available options in the triage output.
-
-   **When the same batch contains BOTH "right now" AND "when triggered" findings:**
-   Surface all "right now" findings together in a single containment prompt; "when triggered" findings in the same batch proceed to Step 3 in parallel without waiting for the containment decision.
-
-2. If the user chooses to apply a containment action:
-   - Apply it immediately (it is a fix to the symptom, not the root cause).
-   - Log it in `session_changes.changes_summary` with `type: "code-edit"` and `change: "CONTAINMENT: <description>. Temporary. Root cause fix follows."`.
-   - Note: the Step 4.4.5 RED-GREEN TEST GATE does NOT apply to containment actions (they are intentionally symptom-level). The test gate applies to the root-cause fix that follows.
-
-3. Proceed to Step 3 INVESTIGATE for all batches (containment does not replace investigation).
+In a dry run, only name the step.

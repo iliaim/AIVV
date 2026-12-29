@@ -146,11 +146,11 @@ for (const command of ["find .", "jq . README.md", "file README.md"]) {
 }
 
 // The agents are told exactly what to run, so each documented command must pass and be declared.
-for (const name of ["investigator", "reviewer"]) {
+for (const [name, count] of [["investigator", 7], ["reviewer", 6]]) {
   const agent = readFileSync(path.join(root, `plugin/agents/${name}.md`), "utf8");
   const declared = [...agent.match(/^tools: .*$/m)[0].matchAll(/Bash\(([^:]+):\*\)/g)].map(([, prefix]) => prefix);
   const documented = agent.match(/```text\n([\s\S]+?)\n```/)[1].split("\n");
-  assert.equal(documented.length, 6);
+  assert.equal(documented.length, count);
   for (const command of documented) {
     assert.equal(run(`aivv:${name}`, command).status, 0, `${name} is told to run: ${command}`);
     assert.ok(declared.some((prefix) => command.startsWith(`${prefix} `)), `${name} does not declare: ${command}`);

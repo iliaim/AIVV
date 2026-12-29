@@ -6,7 +6,7 @@
 **Shell requirement:** Host shell via `run_command` (zsh/bash on macOS/Linux).
 **Runtime dependencies:**
 - **Required:** `git` and `node` on `PATH`. Resolve the installed runtime once per invocation through [runtime-root.md](../runtime-root.md), then invoke its `tools/storage-paths.mjs` helper for the bound target's external state/calibration paths. Use the shared storage read/write commands for active records; host-native file tools inspect source and explicit historical inputs. Python is not required.
-- **Viewer:** Bash and `jq` (1.6+) are required. In `/aivv-fix` Step 6 only, the warnings-count check is optional and falls back to `heading_count >= 3` without `jq`.
+- **Viewer:** Bash and `jq` (1.6+) are required.
 - **Action Inbox:** uses the same required Node runtime for its short-lived loopback server and exclusive claim helper; opening the Inbox remains optional.
 
 This document maps AIVV's shared workflow concepts to Antigravity's native tool names, subagent-dispatch semantics, and capability boundaries. Shared methodology, state formats, schemas, and provider adapters remain in their existing AIVV locations.

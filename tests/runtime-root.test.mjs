@@ -183,7 +183,7 @@ try {
     assert.ok(skill.includes(`\`--preflight ${profile}\``));
     assert.ok(skill.includes('SKILL_BASE_DIR') && skill.includes(contract));
     assert.ok(skill.includes('`.aivv/runtime-root.md`'));
-    assert.doesNotMatch(skill, /node [^\n]*runtime-root\.mjs/, 'keep one executable bootstrap in runtime-root.md');
+    if (profile === 'aivv') assert.doesNotMatch(skill, /node [^\n]*runtime-root\.mjs/, 'keep one executable bootstrap in runtime-root.md');
     const snippet = readFileSync(path.join(realpathSync(skillDir), contract), 'utf8')
       .match(/```bash\n([\s\S]*?AIVV_SKILL_BASE_DIR[\s\S]*?)```/)[1]
       .replace('<profile>', profile);
@@ -191,6 +191,16 @@ try {
       cwd: temporaryRoot, encoding: 'utf8',
       env: { ...shellEnv, AIVV_ROOT: undefined, SKILL_BASE_DIR: skillDir, ...env },
     });
+  }
+
+  // /aivv-fix begins with a shorter block of its own, which must find the same installation or stop.
+  // Every later command starts with the last line that it prints.
+  function firstBlock(skillDir, env = {}) {
+    const block = /```bash\n([\s\S]*?)```/.exec(readFileSync(path.join(skillDir, 'SKILL.md'), 'utf8'))[1]
+      .replace('<folder of SKILL.md>', skillDir).replace('P="";', `P="${temporaryRoot}";`).replace('T=""', `T="${temporaryRoot}"`);
+    const shell = (commands) => spawnSync('bash', ['-c', commands], { cwd: temporaryRoot, encoding: 'utf8', env: { ...shellEnv, AIVV_ROOT: undefined, HOME: temporaryRoot, ...env } });
+    const first = shell(block);
+    return first.status === 0 ? shell(`${first.stdout.trimEnd().split('\n').at(-1)}\nprintf %s "$AIVV_ROOT"`) : first;
   }
 
   cpSync(vendoredRoot, standaloneRuntime, { recursive: true });
@@ -201,20 +211,30 @@ try {
     for (const file of ['.aivv/runtime-root.md', '.aivv/runtime-root.mjs']) {
       copyFileSync(path.join(vendoredRoot, file), path.join(local, file));
     }
+    const unrelated = { CLAUDE_PLUGIN_ROOT: unrelatedRoot, PLUGIN_ROOT: unrelatedRoot };
     for (const [result, expected] of [
       [bootstrap(linkedSkillDir(profile), '../../.aivv/runtime-root.md'), vendoredRoot],
       [bootstrap(local, '.aivv/runtime-root.md'), standaloneRuntime],
-      [bootstrap(local, '.aivv/runtime-root.md', { CLAUDE_PLUGIN_ROOT: unrelatedRoot, PLUGIN_ROOT: unrelatedRoot }), standaloneRuntime],
+      [bootstrap(local, '.aivv/runtime-root.md', unrelated), standaloneRuntime],
+      ...(profile === 'aivv-fix' ? [
+        [firstBlock(linkedSkillDir(profile)), vendoredRoot],
+        [firstBlock(local), standaloneRuntime],
+        [firstBlock(local, unrelated), standaloneRuntime],
+      ] : []),
     ]) {
       assert.equal(result.status, 0, result.stderr);
       assert.equal(result.stdout.trim(), expected);
     }
   }
 
-  const missingFixHelper = bootstrap(linkedSkillDir('aivv-fix'), '../../.aivv/runtime-root.md', { AIVV_ROOT: staleRuntime });
-  assert.equal(missingFixHelper.status, 3);
-  assert.equal(missingFixHelper.stdout, '');
-  assert.match(missingFixHelper.stderr, /aivv-fix-records\.mjs/);
+  for (const missingFixHelper of [
+    bootstrap(linkedSkillDir('aivv-fix'), '../../.aivv/runtime-root.md', { AIVV_ROOT: staleRuntime }),
+    firstBlock(linkedSkillDir('aivv-fix'), { AIVV_ROOT: staleRuntime }),
+  ]) {
+    assert.equal(missingFixHelper.status, 3);
+    assert.equal(missingFixHelper.stdout, '');
+    assert.match(missingFixHelper.stderr, /aivv-fix-records\.mjs/);
+  }
 
   for (const [override, diagnostic] of [
     [bootstrapDir, /AIVV_ROOT.*\.aivv/],

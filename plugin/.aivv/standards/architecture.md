@@ -6,7 +6,7 @@
 
 **Source-class:** All L3 (engineering convention — Ousterhout APoSD, Martin *Clean Architecture* / SOLID + component principles, Parnas information-hiding, Conway, Hunt/Thomas Pragmatic Programmer, Verraes). Several are peer-divergent on threshold (file size, boundary granularity) → POLISH-default with the mandatory three-part articulation/proportionality gate, mirroring CQ-013/CQ-021/CQ-022.
 
-**Scope boundary:** AIVV surfaces signals, not prescriptions. The reviewer names the present need, concrete improvement, and positive net value; the implementer decides the restructure. **Cross-file/structural fixes are NOT auto-applied by `/aivv-fix`** — AS-* `improvement` findings and improvement findings whose `investigation_mode` is `instrumentation-first` are surfaced as advisory "out-of-current-scope; separate effort" per Branch F, never auto-applied. Project conventions over external preferences (CQ-005 is the canonical authority; it applies cross-file too).
+**Scope boundary:** AIVV surfaces signals, not prescriptions. The reviewer names the present need, concrete improvement, and positive net value; the implementer decides the restructure. **Cross-file/structural fixes are NOT auto-applied by `/aivv-fix`** — AS-* `improvement` findings are surfaced as advisory "out-of-current-scope; separate effort" per Branch F, never auto-applied. Project conventions over external preferences (CQ-005 is the canonical authority; it applies cross-file too).
 
 **Relationship to CQ-*:** AS-003 is the cross-file complement to CQ-021 (within-file DRY); AS-001 is the file-level complement to CQ-013 (within-function size). The two catalogs share the `code` lens and the simplification philosophy; they differ only in altitude.
 
