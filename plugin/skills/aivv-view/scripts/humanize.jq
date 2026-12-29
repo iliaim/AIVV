@@ -12,6 +12,10 @@ def count($n; $one; $many):
 def recorded:
   select(. != null and . != "");
 
+# A list, also when only one value was recorded.
+def each:
+  if type == "array" then .[] else . end;
+
 # The recorded ones of these values, in one text.
 def joined(values; $separator):
   [values | recorded | tostring] | join($separator);
@@ -265,12 +269,28 @@ def warnings_to_show:
           | {
               "fix_log_unjoinable": "This review names a fix session, but its fix log was not found. Findings may already be fixed; check the code.",
               "addressed_unjoinable_id_shape": "The fix log lists findings that are not in this review, so the fix status shown here can be wrong.",
-              "finding_quality_legacy_weak": "\(count($n; "finding was"; "findings were")) saved without evidence, impact or a way to check. Confirm them in the code before you act on them.",
+              "finding_quality_legacy_weak": "\(count($n; "finding was"; "findings were")) saved without evidence, impact or a way to check. Look at the code before you act.",
               "field_shape_coerced": "Not shown, because it was recorded in an unknown form: \([$group[].detail | sub(" (coerced|dropped) .*"; "")] | unique | join(", "))."
             }[$kind] as $sentence
           | select($sentence != null) | $group[0] + {count: $n, sentence: $sentence}
         end
     );
+
+# The limits and warnings of a run. AIVV's own tools record them as a code, often with details behind it.
+def run_notes:
+  {
+    "WORKSPACE_DRIFT_UNVERIFIED": "Changes made to the project during the review would not have been noticed",
+    "WORKSPACE_DRIFT_SCOPED": "Only changes to the reviewed files would have been noticed during the review",
+    "workspace_drift_detected_in_scope": "Reviewed files changed during the review, so findings on them can be out of date",
+    "workspace_drift_detected_out_of_scope": "Other files of the project changed during the review",
+    "workspace_drift_detected_warn_mode": "Files of the project changed during the review, so findings on them can be out of date",
+    "SAME_AGENT_REVIEW": "There was no separate reviewer"
+  } as $sentences
+  | [.capability_degradations[]?, (.review_warnings[]? | if type == "object" then .message // .code else . end)]
+  | map(recorded | tostring | sub("^REVIEWER_MISSING: "; "") | sub("\\.$"; "")
+      | ((. / ":")[0] // "") as $code
+      | if $sentences[$code] == null then "Noted during the run: \(.)." else "\($sentences[$code])\(.[($code | length):])." end)
+  | unique[];
 
 def notices:
   def reason: if . == null or . == "" then "." else ": \(tostring | sub("\\.$"; ""))." end;
@@ -284,8 +304,7 @@ def notices:
           "unfilled": "\($name) was not started\($reason | reason) What it would have found is missing.",
           "degraded": "\($name) ran with limits\($reason | reason)"
         }[.status // "" | tostring] // empty),
-    (.capability_degradations[]? | "Limit of this run\(reason)"),
-    (.review_warnings[]? | if type == "object" then .message // .code else . end | "Noted during the run\(reason)"),
+    run_notes,
     (.loader_warnings_anomalous[] | .sentence)
   ];
 
@@ -329,7 +348,8 @@ def humanize:
   | .review_meta += {
       lens_label: (.review_meta.lens | lens_label),
       review_mode_label: (.review_meta.review_mode | mode_label($reviewers)),
-      evidence_label: (.trust_summary.evidence_posture | if type == "array" then joined(.[]; "; ") else . end),
+      based_on: [.trust_summary.evidence_posture | each | recorded],
+      left_out_label: joined([.review_scope | objects | .excluded_or_dropped_scope, .dropped_scope, (.scope_confirmation | objects | .dropped_scope) | each] | unique[]; "; "),
       ran_at_label: (.review_meta.invoked_at | date_label),
       duration_label: duration_label(.review_meta.invoked_at; .review_meta.completed_at),
       unfinished_sentence: unfinished_sentence

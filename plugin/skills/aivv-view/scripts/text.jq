@@ -28,9 +28,9 @@ def summary:
       ($meta.unfinished_sentence | values | "  \(.)\n"),
       "  Lens:          \($meta.lens_label // "not recorded" | clean) · \(count_label)",
       (.review_scope.final_scope | recorded | "  Scope:         \(clean)"),
+      ($meta.left_out_label | recorded | "  Left out:      \(clean)"),
       "  Ran:           \($meta.ran_at_label // "not recorded" | clean)\($meta.duration_label | if . == null then "" else " · took \(.)" end)",
       "  Reviewed by:   \($meta.review_mode_label // "not recorded" | clean)",
-      ($meta.evidence_label | recorded | "  Based on:      \(clean)"),
       "  Review ID:     \(.review_id // "not recorded" | clean)",
       "",
       (select(.notices != []) | "  Heads up:", (.notices[] | "    · \(clean("      "))"), ""),
@@ -40,6 +40,7 @@ def summary:
           "",
           (.findings | sort_by(severity_rank)[] | finding_card, "")),
       (select($total == 0 and $meta.unfinished_sentence == null) | "  No findings.", ""),
+      (select($meta.based_on != []) | "  What the review is based on:", ($meta.based_on[] | "    · \(clean("      "))"), ""),
       "  Other views: --html, --json, and --list for every review."
     ]
   | join("\n");

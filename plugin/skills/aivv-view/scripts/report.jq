@@ -152,7 +152,7 @@ def run_details:
       ["Reviewed", $scope.subject_type], ["Plan", $plan.plan_path], ["Implementation checked", $plan.implementation_verified],
       ["Why it was not checked", $plan.verify_skip_reason], ["Project", $scope.target_project],
       ["Records", (if $scope.state_target != $scope.target_project then $scope.state_target else null end)],
-      ["Included files", $scope.included_files], ["Left out", $scope.excluded_or_dropped_scope],
+      ["Included files", $scope.included_files],
       ["Below the severity limit of the chat", (.trust_summary.filtering | objects | .hidden_count | numbers | select(. > 0) | count(.; "finding, shown here"; "findings, shown here")) // null],
       ($scope.evidence_sources[]? | [(.kind // "Source" | text), joined(.summary, .ref; " · ")])),
     (.reviewer_roster | select(. != []) | "<h3>Reviewers</h3><ul class=\"records\">",
@@ -187,7 +187,7 @@ def report($assets; $page):
       ($page.back_href | values | "<a class=\"back-link\" href=\"\(text)\">← All reviews</a>"),
       "<h1>\($title)</h1>",
       "<div class=\"meta\">",
-      (["Reviewed by", $meta.review_mode_label], ["Based on", $meta.evidence_label],
+      (["Reviewed by", $meta.review_mode_label],
        ["Ran", joined($meta.ran_at_label, ($meta.duration_label | values | "took \(.)"); " · ")], ["Review ID", .review_id]
         | select(.[1] | . != null and . != "") | "<span><strong>\(.[0]):</strong> \(.[1] | text)</span>"),
       "</div>",
@@ -197,7 +197,8 @@ def report($assets; $page):
           "</div>");
         ["decisions-only", "[data-to-decide]", "Only findings to decide"],
         ["hide-resolved", ":not([data-resolution=addressed_unverified]):not([data-resolution=verified_resolved])", "Hide fixed"]));
-      (.review_scope.final_scope | recorded | "<p class=\"scope\"><strong>Scope:</strong> <span dir=\"auto\">\(text)</span></p>"),
+      ([["Scope", .review_scope.final_scope], ["Left out", $meta.left_out_label] | select(.[1] | . != null and . != "")]
+        | select(. != []) | "<p class=\"scope\">\(map("<strong>\(.[0]):</strong> <span dir=\"auto\">\(.[1] | text)</span>") | join("\n"))</p>"),
       ($meta.unfinished_sentence | values | "<p class=\"unfinished\">\(text)</p>"),
       (.notices | notes),
       (select($total == 0 and $meta.unfinished_sentence == null)
@@ -210,5 +211,6 @@ def report($assets; $page):
           "</section>"),
       (select($total > 0) | "<p id=\"no-match\" class=\"panel\" hidden>No findings match.</p>"),
       handover($inbox),
+      ($meta.based_on | select(. != []) | "<section class=\"panel\"><h2>What the review is based on</h2><ul>", (.[] | "<li dir=\"auto\">\(text)</li>"), "</ul></section>"),
       linked_records,
       run_details);

@@ -288,6 +288,32 @@ describe('saved reviews', { skip }, () => {
     assert.ok(!text.includes('Heads up'));
   });
 
+  test('a view says what was left out, what limited the run, and what the review is based on', () => {
+    const limited = path.join(root, 'limited');
+    saveReview({
+      id: 'limited',
+      review_scope: { final_scope: 'The login code.', excluded_or_dropped_scope: ['Payment.'], scope_confirmation: { dropped_scope: ['Payment.', 'Search.'] } },
+      findings: [{ id: 'F001', severity: 'MAJOR', summary: 'Problem F001.' }],
+      trust_summary: { evidence_posture: ['Checked: src/a.js', 'Not checked: live traffic'] },
+      capability_degradations: ['WORKSPACE_DRIFT_UNVERIFIED: non-Git target', 'REVIEWER_MISSING: ux gave no usable answer'],
+      warnings: ['workspace_drift_detected_in_scope', 'ux gave no usable answer.', 'F001: the quote is not in src/a.js'],
+    }, limited);
+    const summary = view(['limited', '--summary', '--state-dir', limited]);
+    assert.match(summary, /^  Left out:      Payment\.; Search\.$/m);
+    assert.equal(summary.match(/  Heads up:[^]*?\n\n/)[0], `  Heads up:
+    · Changes made to the project during the review would not have been noticed: non-Git target.
+    · Noted during the run: F001: the quote is not in src/a.js.
+    · Noted during the run: ux gave no usable answer.
+    · Reviewed files changed during the review, so findings on them can be out of date.
+    · 1 finding was saved without evidence, impact or a way to check. Look at the code before you act.
+
+`);
+    // The header can stay in view while the reader scrolls, so a list that grows has no place in it.
+    const [header, body] = view(['limited', '--html', '--state-dir', limited]).split('</header>').map(textOf);
+    const told = ['The login code.', 'Payment.; Search.', 'Problem F001.', 'What the review is based on', 'Checked: src/a.js', 'Not checked: live traffic'];
+    assert.deepEqual([found(header, told), found(body, told), found(summary, told)], [[], told, told]);
+  });
+
   test('a damaged record costs only what it recorded, and is named once', () => {
     const damaged = path.join(root, 'damaged');
     saveFixed(damaged);

@@ -33,8 +33,10 @@ Read this before you change `scripts/report.jq`, `scripts/browser.jq`,
   address and a token, and it can send only the findings that the user selects.
 - A review that failed, did not finish or could not be read must not look like a review
   without findings.
-- Order of a report: what makes the result less reliable, the findings by severity, the
-  step to hand over decisions, linked records, and last, closed, how the review was run.
+- Order of a report: the scope, what makes the result less reliable, the findings by
+  severity, the step to hand over decisions, what the review is based on, linked records,
+  and last, closed, how the review was run.
+- On a wide screen the header stays in view. Put nothing into it that can grow.
 - Order of a finding: what is wrong, where, why it matters, the evidence, the suggested
   fix, what was changed, who reported it, the decision.
 - A page works with the keyboard, on a phone, on paper, and in light and dark mode. Text
