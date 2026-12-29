@@ -1,53 +1,42 @@
 (function () {
   'use strict';
-  // Search (debounced 250ms — sits ~150ms below the Doherty Threshold of 400ms
-  // per Doherty & Thadani, IBM Systems Journal 1982 — <https://lawsofux.com/doherty-threshold/>.
-  // 250ms is comfortably inside Doherty's responsive band while not so aggressive
-  // that it triggers per-keystroke filter passes during typical typing speeds.)
   var searchT;
   var search = document.getElementById('search');
   var cards = document.querySelectorAll('.card');
   var liveRegion = document.getElementById('a11y-live');
-  var countChip = liveRegion;
   var queuedFindingIds = {};
   var queuePending = false;
 
   function applyFilters() {
     var q = (search ? search.value : '').toLowerCase();
-    var hideResolvedEl = document.getElementById('hide-resolved');
-    var hideResolved = hideResolvedEl ? hideResolvedEl.checked : false;
-    var decisionsOnlyEl = document.getElementById('decisions-only');
-    var decisionsOnly = decisionsOnlyEl ? decisionsOnlyEl.checked : false;
+    var keep = '';
+    document.querySelectorAll('[data-keep]').forEach(function (box) {
+      if (box.checked) keep += box.getAttribute('data-keep');
+    });
     var main = document.querySelector('main');
     var visibleSev = main ? (main.dataset.severityVisible || '') : '';
     var n = 0;
     cards.forEach(function (c) {
-      var text = (c.textContent || '').toLowerCase();
+      var text = (c.textContent + ' ' + (c.getAttribute('data-search') || '')).toLowerCase();
       var sev = c.getAttribute('data-severity') || '';
-      var hasDecision = c.getAttribute('data-has-decision') === 'true' || !!c.querySelector('.decision-capture');
-      var state = c.getAttribute('data-resolution') || '';
-      var resolved = state === 'addressed_unverified' || state === 'verified_resolved';
       var ok = text.indexOf(q) !== -1;
-      if (hideResolved && resolved) ok = false;
-      if (decisionsOnly && !hasDecision) ok = false;
+      if (keep && !c.matches(keep)) ok = false;
       if (visibleSev && visibleSev !== 'all' && visibleSev.indexOf(sev) === -1) ok = false;
       c.hidden = !ok;
       if (ok) n++;
     });
-    if (liveRegion) liveRegion.textContent = n + ' findings shown';
+    document.querySelectorAll('.findings').forEach(function (section) {
+      section.hidden = !section.querySelector('.card:not([hidden])');
+    });
+    var noMatch = document.getElementById('no-match');
+    if (noMatch) noMatch.hidden = n > 0;
+    if (liveRegion) liveRegion.textContent = n + liveRegion.getAttribute('data-of');
   }
 
+  // The browser scrolls to a linked finding by itself, but leaves it closed.
   function openHashTarget() {
-    if (!window.location.hash) return;
     var target = document.getElementById(window.location.hash.slice(1));
-    if (!target || !target.classList || !target.classList.contains('card')) return;
-    target.open = true;
-    var summary = target.querySelector('summary');
-    target.scrollIntoView({ block: 'start' });
-    if (summary && typeof summary.focus === 'function') {
-      summary.setAttribute('tabindex', '-1');
-      summary.focus();
-    }
+    if (target && target.tagName === 'DETAILS') target.open = true;
   }
 
   if (search) search.addEventListener('input', function () {
@@ -77,12 +66,17 @@
       applyFilters();
     });
   });
-  ['hide-resolved', 'decisions-only'].forEach(function (id) {
-    var el = document.getElementById(id);
-    if (el) el.addEventListener('change', applyFilters);
+  document.querySelectorAll('[data-keep]').forEach(function (box) {
+    box.addEventListener('change', applyFilters);
   });
   window.addEventListener('hashchange', openHashTarget);
   openHashTarget();
+
+  // The result of a copy or of a queued batch, next to its button.
+  function report(message) {
+    var status = document.getElementById('decision-status');
+    if (status) status.textContent = message;
+  }
 
   function selectedDecision(card) {
     var checked = card.querySelector('.decision-capture input[type="radio"]:checked');
@@ -158,7 +152,7 @@
     }
     document.querySelectorAll('.fix-only-btn').forEach(function (quickButton) { quickButton.disabled = true; });
     document.querySelectorAll('.decision-capture input, .decision-capture textarea').forEach(function (control) { control.disabled = true; });
-    if (liveRegion) liveRegion.textContent = 'Queueing remediation batch…';
+    report('Queueing remediation batch…');
     var payload = {
       kind: 'aivv.remediation-request.v1',
       request_id: requestId(),
@@ -189,16 +183,15 @@
         button.removeAttribute('aria-busy');
       }
       document.querySelectorAll('.decision-capture input, .decision-capture textarea').forEach(function (control) { control.disabled = false; });
-      // `view-html.sh` compacts JS without a parser; preserve CLI argument spaces
-      // with escapes so the copied handoff stays exact in the inline report.
-      var handoff = '/aivv-fix\x20--action-request=' + result.body.request_id + '\x20--target=' + quotedArgument(result.body.target_project);
+      var handoff = '/aivv-fix --action-request=' + result.body.request_id + ' --target=' + quotedArgument(result.body.target_project);
       var handoffWrap = document.getElementById('action-handoff');
       var handoffCommand = document.getElementById('action-handoff-command');
       if (handoffWrap && handoffCommand) {
         handoffCommand.textContent = handoff;
         handoffWrap.hidden = false;
+        document.getElementById('copy-action-handoff').focus();
       }
-      if (liveRegion) liveRegion.textContent = 'Remediation batch queued for ' + ids.length + ' finding' + (ids.length === 1 ? '' : 's') + '.';
+      report('Remediation batch queued for ' + ids.length + ' finding' + (ids.length === 1 ? '' : 's') + '.');
       renderBatchAction();
     }).catch(function (error) {
       queuePending = false;
@@ -209,7 +202,8 @@
       document.querySelectorAll('.fix-only-btn').forEach(function (quickButton) { quickButton.disabled = false; });
       document.querySelectorAll('.decision-capture input, .decision-capture textarea').forEach(function (control) { control.disabled = false; });
       renderBatchAction();
-      if (liveRegion) liveRegion.textContent = 'Could not queue remediation: ' + error.message + ' Use the manual fallback above: save the copied decisions JSON at its shown target state path, then run /aivv-fix --resolve.';
+      report('Could not queue remediation: ' + error.message.replace(/\.$/, '') + '. Copy the decisions JSON and hand it to /aivv-fix yourself, as described above.');
+      document.getElementById('copy-decisions').focus();
     });
   }
 
@@ -232,7 +226,17 @@
   function renderDecisionPreview() {
     var preview = document.getElementById('decisions-preview');
     if (!preview) return;
-    preview.textContent = JSON.stringify(decisionsPayload(), null, 2);
+    var payload = decisionsPayload();
+    var asked = 0;
+    document.querySelectorAll('.card[data-to-decide]').forEach(function (card) {
+      var checked = card.querySelector('.decision-capture input:checked');
+      var chip = card.querySelector('.decision-chip');
+      asked++;
+      chip.hidden = !checked;
+      if (checked) chip.textContent = 'Your decision: ' + checked.parentNode.textContent.trim();
+    });
+    preview.textContent = JSON.stringify(payload, null, 2);
+    document.getElementById('decision-count').textContent = payload.decisions.length + ' of ' + asked + ' finding' + (asked === 1 ? '' : 's');
   }
 
   function copyText(text) {
@@ -246,12 +250,13 @@
     ta.style.left = '-9999px';
     document.body.appendChild(ta);
     ta.select();
+    var copied = false;
     try {
-      document.execCommand('copy');
+      copied = document.execCommand('copy');
     } finally {
       document.body.removeChild(ta);
     }
-    return Promise.resolve();
+    return copied ? Promise.resolve() : Promise.reject();
   }
 
   document.querySelectorAll('.decision-capture input, .decision-capture textarea').forEach(function (el) {
@@ -263,7 +268,10 @@
     copyDecisions.addEventListener('click', function () {
       var payload = JSON.stringify(decisionsPayload(), null, 2);
       copyText(payload).then(function () {
-        if (liveRegion) liveRegion.textContent = 'Decisions JSON copied';
+        report('Decisions JSON copied.');
+      }, function () {
+        document.getElementById('decisions-preview').parentNode.open = true;
+        report('Could not copy. Select the JSON below and copy it yourself.');
       });
       renderDecisionPreview();
     });
@@ -274,7 +282,9 @@
       var handoffCommand = document.getElementById('action-handoff-command');
       if (!handoffCommand || !handoffCommand.textContent) return;
       copyText(handoffCommand.textContent).then(function () {
-        if (liveRegion) liveRegion.textContent = 'Action Inbox handoff copied';
+        report('Handoff copied.');
+      }, function () {
+        report('Could not copy. Select the handoff above and copy it yourself.');
       });
     });
   }
@@ -295,21 +305,13 @@
   renderDecisionPreview();
   renderBatchAction();
 
-  // Print prep — open all <details> on beforeprint; restore on afterprint.
-  // Required path per spec §4.6: CSS-only force does NOT bypass the UA shadow DOM
-  // that controls <details> disclosure. The JS listener is mandatory, not a fallback.
-  var priorOpen = null;
+  // Print every finding opened. CSS alone cannot open <details> in every browser.
+  var closed = [];
   window.addEventListener('beforeprint', function () {
-    priorOpen = [];
-    document.querySelectorAll('details').forEach(function (d) {
-      priorOpen.push(d.open);
-      d.open = true;
-    });
+    closed = document.querySelectorAll('.card:not([open]), .run-details:not([open])');
+    closed.forEach(function (d) { d.open = true; });
   });
   window.addEventListener('afterprint', function () {
-    if (!priorOpen) return;
-    var i = 0;
-    document.querySelectorAll('details').forEach(function (d) { d.open = priorOpen[i++]; });
-    priorOpen = null;
+    closed.forEach(function (d) { d.open = false; });
   });
 })();
