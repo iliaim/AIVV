@@ -1,6 +1,6 @@
 {
   "name": "aivv",
-  "description": "Agentic Independent Validation & Verification — general advisory review of session work, plans, documents, decisions, and code, with remediation and calibration.",
+  "description": "Get a second opinion on your AI agent's work. A separate agent reviews code, plans, documents and decisions, reports problems with evidence, and can fix them on request.",
   "keywords": [
     "code-review",
     "verification-and-validation",
