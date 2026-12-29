@@ -169,7 +169,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Severity**: MINOR
 **Rationale**: Account dashboard doesn't show the next billing date, current plan name, or cancellation status — forcing users to dig through emails or call support.
-**Source**: Baymard subscription-UX — https://www.baymard.com/blog
+**Source**: Apple Human Interface Guidelines, "Helping people manage their subscriptions" — https://developer.apple.com/design/human-interface-guidelines/apple-in-app-purchase
 
 **The rule**: subscription dashboard shows plan name, billing amount, next billing date, and cancellation status at a glance.
 

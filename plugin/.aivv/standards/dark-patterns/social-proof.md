@@ -77,18 +77,17 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 ### DP-SOCIAL-05: Manipulated review-summary statistics
 
 **Severity**: MAJOR
-**Rationale**: "4.8 stars (10,000 reviews)" prominently displayed while the actual displayed reviews show a much different rating distribution.
-**Source**: NN/g social proof — https://www.nngroup.com/articles/social-proof-ux/
+**Rationale**: "4.8 stars" misleads buyers when the bad reviews were left out of the average.
+**Source**: Directive 2005/29/EC, Annex I, point 23c (misrepresenting reviews to promote a product), added by Directive (EU) 2019/2161 — https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32019L2161
 
-**The rule**: summary statistics tie to the full review dataset; histogram (5/4/3/2/1 star breakdown) is shown.
+**The rule**: the average and the number count all reviews, except spam and fakes. A breakdown by stars is not required.
 
 **Code patterns to flag**:
-- `<RatingSummary>${product.avgRating}</RatingSummary>` without histogram
-- Summary computed on a filtered subset of reviews
+- Average or number computed after a filter on the rating or on criticism
 
-**Correct pattern**: summary on all reviews; histogram visible.
+**Correct pattern**: one query over all reviews of the product, with no condition on the rating.
 
-**Quick-fix hint**: rating-summary component — verify histogram + full-dataset computation.
+**Quick-fix hint**: find the query behind the average and read its filter.
 
 ---
 

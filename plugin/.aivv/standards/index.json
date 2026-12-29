@@ -993,7 +993,7 @@
     },
     {
       "rule_id": "DP-A11Y-02",
-      "title": "\"Skip to content\" link visually hidden permanently",
+      "title": "\"Skip to content\" link visually hidden permanently (see A11Y-005)",
       "file": ".aivv/standards/dark-patterns/accessibility-trap.md",
       "line": 23,
       "family": "dark-patterns"
@@ -1002,28 +1002,28 @@
       "rule_id": "DP-A11Y-03",
       "title": "ARIA-roles used to suppress accessibility warnings",
       "file": ".aivv/standards/dark-patterns/accessibility-trap.md",
-      "line": 41,
+      "line": 29,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-A11Y-04",
       "title": "Color-contrast falsely claimed via theme metadata",
       "file": ".aivv/standards/dark-patterns/accessibility-trap.md",
-      "line": 59,
+      "line": 47,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-A11Y-05",
       "title": "Auto-translate / TTS as accessibility substitute",
       "file": ".aivv/standards/dark-patterns/accessibility-trap.md",
-      "line": 77,
+      "line": 65,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-A11Y-06",
       "title": "\"Disability assistance\" gated behind extra steps",
       "file": ".aivv/standards/dark-patterns/accessibility-trap.md",
-      "line": 95,
+      "line": 83,
       "family": "dark-patterns"
     },
     {
@@ -1168,7 +1168,7 @@
     },
     {
       "rule_id": "DP-GAME-09",
-      "title": "Read receipts / \"last seen\" without symmetric disclosure",
+      "title": "Read receipts / \"last seen\" that people cannot turn off",
       "file": ".aivv/standards/dark-patterns/gamification.md",
       "line": 149,
       "family": "dark-patterns"
@@ -1287,7 +1287,7 @@
     },
     {
       "rule_id": "DP-PR-03",
-      "title": "Diversity / inclusion claims without practice",
+      "title": "Diversity / inclusion claims without practice (see DP-PR-08)",
       "file": ".aivv/standards/dark-patterns/pr-washing.md",
       "line": 41,
       "family": "dark-patterns"
@@ -1296,35 +1296,35 @@
       "rule_id": "DP-PR-04",
       "title": "Fake \"we listen to feedback\" UX",
       "file": ".aivv/standards/dark-patterns/pr-washing.md",
-      "line": 59,
+      "line": 47,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PR-05",
       "title": "Charity / donation washing",
       "file": ".aivv/standards/dark-patterns/pr-washing.md",
-      "line": 77,
+      "line": 64,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PR-06",
       "title": "Misleading user-count / scale claims",
       "file": ".aivv/standards/dark-patterns/pr-washing.md",
-      "line": 95,
+      "line": 82,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PR-07",
       "title": "Survey-bias reporting",
       "file": ".aivv/standards/dark-patterns/pr-washing.md",
-      "line": 113,
+      "line": 100,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PR-08",
-      "title": "Press / award badges with no link to source",
+      "title": "Award or certificate badges that do not say who gave them",
       "file": ".aivv/standards/dark-patterns/pr-washing.md",
-      "line": 131,
+      "line": 118,
       "family": "dark-patterns"
     },
     {
@@ -1406,7 +1406,7 @@
     },
     {
       "rule_id": "DP-PRICE-12",
-      "title": "Coupon-code field as friction lever",
+      "title": "Coupon-code field as friction lever (see UX-033)",
       "file": ".aivv/standards/dark-patterns/pricing.md",
       "line": 208,
       "family": "dark-patterns"
@@ -1450,21 +1450,21 @@
       "rule_id": "DP-SOCIAL-06",
       "title": "Stale activity feeds",
       "file": ".aivv/standards/dark-patterns/social-proof.md",
-      "line": 95,
+      "line": 94,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-SOCIAL-07",
       "title": "\"X friends like this\" without friend-list access",
       "file": ".aivv/standards/dark-patterns/social-proof.md",
-      "line": 113,
+      "line": 112,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-SOCIAL-08",
       "title": "Asymmetric review-response visibility",
       "file": ".aivv/standards/dark-patterns/social-proof.md",
-      "line": 131,
+      "line": 130,
       "family": "dark-patterns"
     },
     {

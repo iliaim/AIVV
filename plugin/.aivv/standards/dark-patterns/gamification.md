@@ -146,21 +146,21 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 ---
 
-### DP-GAME-09: Read receipts / "last seen" without symmetric disclosure
+### DP-GAME-09: Read receipts / "last seen" that people cannot turn off
 
 **Severity**: MINOR
-**Rationale**: Showing "last seen X minutes ago" or read receipts unilaterally — without giving the user the same visibility about who's watching them.
-**Source**: NN/g — https://www.nngroup.com/articles/
+**Rationale**: Others see when someone was online or read a message, and that person cannot prevent it.
+**Source**: online status: Cobb et al., PoPETs 2020 — https://petsymposium.org/popets/2020/popets-2020-0057.php; read receipts: Hoyle et al., CHI 2017 — https://www.cs.oberlin.edu/~rhoyle/papers/hoyle-chi17.pdf
 
-**The rule**: presence / last-seen / read-receipt features are reciprocal (you see what others see about you) and disable-able.
+**The rule**: people can turn off what others see of them: online status, "last seen" and read receipts.
 
 **Code patterns to flag**:
 - `<LastSeen>` component with no setting to hide own status
 - Read-receipt always-on with no toggle
 
-**Correct pattern**: presence features default to symmetric / disable-able.
+**Correct pattern**: a setting for each, such as "Show when I was last online".
 
-**Quick-fix hint**: presence components — verify settings + symmetry.
+**Quick-fix hint**: presence components — look for the setting.
 
 ---
 
