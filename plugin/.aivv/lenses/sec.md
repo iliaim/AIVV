@@ -97,7 +97,7 @@ These patterns should always produce a finding unless the surrounding context cl
 - `pickle.loads(`, `yaml.load(` (PyYAML without `SafeLoader`; js-yaml before version 4), `jsonpickle.decode(` on untrusted input
 - Hardcoded strings that look like secrets: `api_key = "sk_..."`, `password = "..."`, 40+ char hex strings (not commit SHAs, checksums or lockfile hashes), AWS/GCP key prefixes
 - `Math.random()` / `random.random()` in auth, token generation, CSRF tokens
-- `Access-Control-Allow-Credentials: true` with an `Access-Control-Allow-Origin` that repeats any request `Origin`: other sites can read a signed-in user's data. With `*`, browsers block requests that carry credentials, so that pair is a mistake but not a leak
+- `Access-Control-Allow-Credentials: true` with an `Access-Control-Allow-Origin` that repeats any request `Origin`: other sites can read a signed-in user's data. With `*`, the browser still sends the request but does not let the page read the answer, so that pair is a mistake but not a leak
 - Missing CSRF tokens on state-changing non-idempotent endpoints (POST/PUT/DELETE/PATCH) in session-cookie auth
 - JWT `alg: none`, JWT decoded but not verified, JWT signature check skipped in dev paths
 - SSL/TLS verification disabled (`verify=False`, `rejectUnauthorized: false`, `InsecureSkipVerify: true`)
