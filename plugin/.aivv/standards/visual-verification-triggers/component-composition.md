@@ -52,3 +52,16 @@ How to use these rules and how to look: [README.md](README.md).
 - In an `<iframe>`, only the iframe is blocked
 
 **Source**: https://developer.mozilla.org/en-US/docs/Web/API/HTMLDialogElement/showModal
+
+### VVT-074: New major version of a CSS framework, component library, icon set or font package
+
+**When**: `package.json` or a lockfile gets a new major version of such a package, for example Tailwind 3 to 4, or of the company's own design system. Its defaults change although no line of the project does.
+
+**Look at**, before and after, on the main pages, a form and a dialog:
+- Borders, focus rings, shadows, rounded corners, spacing and placeholder text. In Tailwind 4, a border without a color takes the text color, and `ring` is 1 px wide instead of 3 px
+- What the reset of the package touches: headings, lists, buttons, form fields, dialogs. In Tailwind 4, a `<dialog>` is no longer in the middle
+- A phone: in Tailwind 4, `hover:` does nothing there
+- Icons: none is missing, and size and line width are as before. Fonts: weights and line height are as before
+- The oldest browser that the project supports. Tailwind 4 does not work before Safari 16.4, Chrome 111 and Firefox 128
+
+**Source**: https://tailwindcss.com/docs/upgrade-guide

@@ -23,7 +23,7 @@ For the rules in each file, run `node <plugin>/tools/standards-lookup.mjs --fami
 | File | Changes |
 |---|---|
 | [css-styling.md](css-styling.md) | CSS and styling |
-| [component-composition.md](component-composition.md) | Components, layout, dialogs |
+| [component-composition.md](component-composition.md) | Components, layout, dialogs, new versions of UI packages |
 | [state-interaction.md](state-interaction.md) | State, interaction and form flows |
 | [assets.md](assets.md) | Images, SVG, media |
 | [responsive.md](responsive.md) | Responsive and mobile behavior |
@@ -40,4 +40,5 @@ Put a new trigger into the file of its domain, not into `modern-platform.md` or 
 | `Navbar.module.css` gets `position: sticky; top: 0; z-index: 40` | VVT-001, VVT-002 | The bar stays at the top while scrolling, does not cover dialogs or menus, and looks right on a phone, a tablet and a desktop |
 | `SignupForm.tsx` gets a validation schema, `aria-invalid`, `aria-describedby` and error texts | VVT-014, VVT-026 | Sending the empty form moves the focus to the first wrong field, a screen reader reads the error, and the error color has a contrast of 4.5:1 |
 | `Header.tsx` uses another icon of the same package | VVT-020 | The icon lines up with the text, has a contrast of 3:1, and its accessible name still fits |
+| `package.json` goes from Tailwind 3 to 4, and no component changes | VVT-074 | The main pages, a form and a dialog before and after: borders, focus rings, spacing, and where the dialog stands |
 | `dateFormat.ts` formats dates in another way, with no change to markup, styles or images | none | |

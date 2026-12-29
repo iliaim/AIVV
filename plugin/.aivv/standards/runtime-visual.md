@@ -302,7 +302,7 @@ AIVV does not open a browser. With `/aivv --runtime` it writes Playwright tests 
 - Viewport-specific layout issues that pass at 1280×800 but fail at common mobile widths (375×667 iPhone SE, 390×844 iPhone 12)
 - Responsive breakpoint defects requiring multi-viewport screenshot batch
 
-**See also**: VVT-001 to VVT-073 (what someone has to look at); RTV-DIFF-02 (multi-viewport batch).
+**See also**: VVT-001 to VVT-074 (what someone has to look at); RTV-DIFF-02 (multi-viewport batch).
 
 ---
 

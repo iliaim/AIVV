@@ -3876,6 +3876,13 @@
       "family": "visual-verification-triggers"
     },
     {
+      "rule_id": "VVT-074",
+      "title": "New major version of a CSS framework, component library, icon set or font package",
+      "file": ".aivv/standards/visual-verification-triggers/component-composition.md",
+      "line": 56,
+      "family": "visual-verification-triggers"
+    },
+    {
       "rule_id": "VVT-001",
       "title": "New or modified positioning rules",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
