@@ -34,8 +34,8 @@ question.
 
 ## Write the File
 
-Write only what differs from the default, because a saved value wins over options such as
-`--thoroughness` and `--full`:
+Write only what differs from the default. A value in the file stays in force even where
+`--thoroughness` or `--full` would choose another one.
 
 - For an answer without a value in braces, remove its key from the file. One exception:
   "No" to question 4 with "Thorough" writes `{"outer_loop_mode": "off"}`, because
@@ -45,8 +45,9 @@ Write only what differs from the default, because a saved value wins over option
   `polish_collapsed`, `outer_loop_max_cycles`, `scope_confirmation_mode` and
   `project_kind`. An older wizard saved them without asking.
 - Keep every other key, such as `default_lenses`.
-- Add `"schema_version": 6`, `"_provenance": "wizard"` and `"_setup_hint_shown_at"` with
-  the current UTC time.
+- Add `"schema_version": 6` and `"_setup_hint_shown_at"` with the current UTC time. Add
+  `"_provenance": "wizard"`, unless the file says `"manual"`: then it stays, because some
+  settings count only if the user made them.
 
 Before writing, show what will be in the file and ask for a yes. Afterwards show its path
 and:

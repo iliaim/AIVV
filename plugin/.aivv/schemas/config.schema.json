@@ -362,17 +362,6 @@
       "description": "When the tip about --setup was shown. Only in the file of the user.",
       "default": null
     },
-    "_walkthrough_hints_shown": {
-      "type": "object",
-      "description": "When a notice that appears only once was shown. Only in the file of the user.",
-      "additionalProperties": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "default": {}
-    },
     "multi_model_enabled": {
       "type": "boolean",
       "description": "true: ask reviewers of other providers in every review, as with --multi-model.",

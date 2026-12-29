@@ -10,9 +10,9 @@ Show it before anything is sent.
 - Ask when the subject is ambiguous, when you lack a permission, when the review would
   materially expand the request, or when the user wants to be asked.
 - The user wants to be asked with `--ask-scope`, or with `scope_confirmation_mode: "ask"`
-  in a file with manual config provenance (`"_provenance": "manual"`). `--auto-scope`
-  turns that off for one review.
-- An `ask` from the wizard or a default counts as `announce`.
+  in a settings file. `--auto-scope` turns that off for one review.
+- If that file says `"_provenance": "wizard"` or `"default"`, `ask` counts as `announce`:
+  an older AIVV wrote it, not the user.
 - Never broaden the scope silently. Choosing a lens never adds material.
 
 ## 2. How to Ask

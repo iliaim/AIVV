@@ -67,7 +67,7 @@ try {
     'a clear, explicit read-only review request authorizes the review: announce it, do not ask again');
   assertRule(scopePolicy, ['ask', 'ambiguous', 'materially expand'],
     'ask only when the subject is ambiguous or proceeding would materially expand the scope');
-  assertRule(scopePolicy, ['--ask-scope', 'scope_confirmation_mode: "ask"', 'manual config provenance'],
+  assertRule(scopePolicy, ['wants to be asked', '--ask-scope', 'scope_confirmation_mode: "ask"', 'settings file'],
     'an explicit user preference for scope confirmation remains honored');
   assertRule(scopePolicy, ['wizard', 'default', '`ask`', '`announce`'],
     'a persisted old default does not masquerade as an explicit user preference');

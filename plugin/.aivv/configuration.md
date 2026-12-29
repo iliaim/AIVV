@@ -149,7 +149,6 @@ ln -sf ~/dotfiles/aivv/config.json ~/.aivv/config.json
 | `schema_version` | Version of the file format |
 | `_provenance` | `wizard`, `manual` or `default`: written by the setup, changed with `--config-set`, or created by AIVV |
 | `_setup_hint_shown_at` | When you saw the tip about `--setup`. Set it to `null` with `--user` to see it again. |
-| `_walkthrough_hints_shown` | The same for notices that appear only once |
 
 ## Older Files
 
@@ -162,6 +161,6 @@ Files of older versions keep working.
 | `reviewer_primary`, `reviewer_secondary`, `reviewer_fast` | `model_overrides` |
 | `auth_mode_<provider ID>` | `provider_auth_modes` |
 | `model_policy`: `family-latest` | `aivv-recommended` |
-| `runtime_driver_optin`, `rule_id_back_fill`, `project_kind`, `dispatch_strategy`, `synthesis_enabled`, `parallel_quorum`, `reviewer_timeout_seconds`, `routing_rules`, `multi_model_disclosure_shown` | Gone. They had no effect. |
+| `runtime_driver_optin`, `rule_id_back_fill`, `project_kind`, `dispatch_strategy`, `synthesis_enabled`, `parallel_quorum`, `reviewer_timeout_seconds`, `routing_rules`, `multi_model_disclosure_shown`, `verification_command_map`, `step_57_timeout_seconds`, `_walkthrough_hints_shown` | Gone. They had no effect, or are not needed any more. |
 
-An older setup saved some values without asking. In a file with `"_provenance": "wizard"`, AIVV therefore ignores `default_lens_replicate` and the value `ask` of `scope_confirmation_mode`.
+Older versions saved some values that nobody had chosen. In a file with `"_provenance": "wizard"`, AIVV therefore ignores `default_lens_replicate`, and with `"wizard"` or `"default"` also the value `ask` of `scope_confirmation_mode`. If you want them, set them with `/aivv --config-set`.
