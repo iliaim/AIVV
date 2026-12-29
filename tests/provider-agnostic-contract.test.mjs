@@ -147,6 +147,7 @@ for (const relativePath of sharedPromptPaths) {
 const portableSourcePaths = [
   'plugin/.aivv/prompts/README.md',
   'plugin/.aivv/prompts/reviewer-role.md',
+  'plugin/.aivv/prompts/reviewer-answer.md',
   'plugin/.aivv/prompts/investigator-role.md',
   'plugin/.aivv/prompts/_untrusted-content.md',
   'plugin/.aivv/runtime-contract.md',

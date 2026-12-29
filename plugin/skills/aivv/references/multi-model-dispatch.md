@@ -86,10 +86,10 @@ by its name, so never paste its content into a request.
 ## 3. Ask and Send
 
 Show the announcement. Then say what leaves this computer: the session context, the files
-in `sent_files` that `prepare` printed, a file that you put into `target_file`, and from each preview the size (`prompt_bytes`)
-and the `model`. If the user chose no model, a provider's own program may use the one that
-is set in it instead: say so. Ask for permission to send. Without a yes, send nothing:
-offer a normal review instead.
+in `sent_files` that `prepare` printed, a file that you put into `target_file`, and from
+each preview the size (`prompt_bytes`) and the `model`. If the user chose no model, a
+provider's own program may use the one that is set in it instead: say so. Ask for
+permission to send. Without a yes, send nothing: offer a normal review instead.
 
 Then run the last command again with `--provider-egress-consent` in place of
 `--render-prompt-only` and `> "$D/<label>.ndjson"`. Start all of them together if you
