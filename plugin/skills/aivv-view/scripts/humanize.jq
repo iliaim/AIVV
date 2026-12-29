@@ -104,7 +104,7 @@ def agreement_label($reviewers):
       and (($reported > 0 and $reported < $reviewers and ($agreement | IN("unanimous", "majority")))
         or ($reported > 1 and ($agreement | IN("dissent", "lens-domain-catch"))))
     then "\($reported) of \($reviewers) reviewers reported this"
-    elif $agreement == "lens-domain-catch" then "Only the \($lens) reviewer reported this"
+    elif $agreement == "lens-domain-catch" then "Only one \($lens) reviewer reported this"
     elif $agreement == "cross-lens-convergence" then "Reviewers for \($lens) each reported this"
     elif $agreement == "intra-lens-convergence" then "All \($lens) reviewers reported this"
     elif $agreement | IN("alpha_unique", "solo-alpha", "unique-to-alpha", "unique-alpha", "solo_alpha") then "Reviewer A \($verb) this"
@@ -149,7 +149,7 @@ def evidence_state:
     else
       {
         "closed": "verified_resolved", "closed_with_residual_risk": "verified_resolved",
-        "accepted_risk": "wont_fix", "false_positive": "wont_fix",
+        "accepted_risk": "wont_fix", "false_positive": "wont_fix", "wont_fix": "wont_fix",
         "deferred": "deferred", "needs_evidence": "addressed_unverified",
         "needs_rework": "open", "reopened": "open"
       } as $by_decision
@@ -181,12 +181,15 @@ def state_label:
     "legacy_fixed_claim": "Marked fixed, no fix log"
   });
 
+# Proven to be fixed, or left as it is on purpose. Everything else still needs someone.
+def settled:
+  .evidence_state | IN("verified_resolved", "wont_fix");
+
 # The state, or a more exact word when the fix log has one.
 def status_label:
   evidence_state as $state
   | (.resolution.final_disposition.disposition // .resolution.fix_outcome // "" | tostring) as $result
-  | (.resolution.final_disposition.residual_risk // null) as $risk
-  | if $state == "verified_resolved" and ($risk != null or ($result | IN("closed_with_residual_risk", "verifier-pass-with-residual-warning")))
+  | if $state == "verified_resolved" and ($result | IN("closed_with_residual_risk", "verifier-pass-with-residual-warning"))
     then "Resolved, some risk remains"
     else {
       "false_positive": "Not a real problem",
@@ -205,9 +208,13 @@ def place_label:
     if (.line_anchors | type) == "array" and (.line_anchors | length) > 0 then ":L" + (.line_anchors | map(tostring) | join(",L"))
     elif .line != null then ":\(.line)" else "" end)" end;
 
+# A test that was skipped or could not run says nothing about the finding.
 def runtime_evidence_label:
-  if . == null then null
-  else "Runtime " + (.outcome // "unknown" | words({"confirmed": "confirmed", "refuted": "refuted"}) | tostring) end;
+  {"confirmed": "Confirmed in the running app", "refuted": "Refuted in the running app"}[.outcome? // "" | tostring];
+
+# What a closed card says after the status.
+def cautions:
+  [.runtime_evidence_label, .confidence_label | values];
 
 def decision_label:
   if . == null then null
@@ -215,7 +222,7 @@ def decision_label:
 
 def evidence_kind_label:
   words({
-    "internal-repo": "File", "websearch": "Web search", "webfetch": "Web page", "runtime": "Runtime",
+    "internal-repo": "File", "websearch": "Web search", "webfetch": "Web page", "context7": "Library documentation", "runtime": "Runtime",
     "command": "Command", "state-log": "AIVV record", "thread": "Conversation",
     "unverified": "Not verified", "unverifiable": "Cannot be verified"
   });
@@ -270,7 +277,7 @@ def warnings_to_show:
           | {
               "fix_log_unjoinable": "This review names a fix session, but its fix log was not found. Findings may already be fixed; check the code.",
               "addressed_unjoinable_id_shape": "The fix log lists findings that are not in this review, so the fix status shown here can be wrong.",
-              "finding_quality_legacy_weak": "\(count($n; "finding was"; "findings were")) saved without evidence, impact or a way to check. Look at the code before you act.",
+              "finding_quality_legacy_weak": "\(count($n; "finding was"; "findings were")) saved without evidence, impact or a way to check. Check it yourself before you act.",
               "field_shape_coerced": "Not shown, because it was recorded in an unknown form: \([$group[].detail | sub(" (coerced|dropped) .*"; "")] | unique | join(", "))."
             }[$kind] as $sentence
           | select($sentence != null) | $group[0] + {count: $n, sentence: $sentence}
@@ -280,15 +287,17 @@ def warnings_to_show:
 # The limits and warnings of a run. AIVV's own tools record them as a code, often with details behind it.
 def run_notes:
   {
-    "WORKSPACE_DRIFT_UNVERIFIED": "Changes made to the project during the review would not have been noticed",
+    "WORKSPACE_DRIFT_UNVERIFIED": "Changes made during the review would not have been noticed",
     "WORKSPACE_DRIFT_SCOPED": "Only changes to the reviewed files would have been noticed during the review",
     "workspace_drift_detected_in_scope": "Reviewed files changed during the review, so findings on them can be out of date",
     "workspace_drift_detected_out_of_scope": "Other files of the project changed during the review",
     "workspace_drift_detected_warn_mode": "Files of the project changed during the review, so findings on them can be out of date",
     "SAME_AGENT_REVIEW": "There was no separate reviewer"
   } as $sentences
+  # The list of reviewers says this already.
+  | [.reviewer_roster[]? | select(.status == "failed") | "\(.label) gave no usable answer"] as $said
   | [.capability_degradations[]?, (.review_warnings[]? | if type == "object" then .message // .code else . end)]
-  | map(recorded | tostring | sub("^REVIEWER_MISSING: "; "") | sub("\\.$"; "")
+  | map(recorded | tostring | sub("^REVIEWER_MISSING: "; "") | sub("\\.$"; "") | select(IN($said[]) | not)
       | ((. / ":")[0] // "") as $code
       | if $sentences[$code] == null then "Noted during the run: \(.)." else "\($sentences[$code])\(.[($code | length):])." end)
   | unique[];
@@ -306,6 +315,9 @@ def notices:
           "degraded": "\($name) ran with limits\($reason | reason)"
         }[.status // "" | tostring] // empty),
     run_notes,
+    ([.findings[].resolution | objects | .fix_invocation_id as $run
+      | {"in-progress": "has not finished", "failed": "failed", "abandoned": "was stopped"}[.cycle_status // "" | tostring]
+      | values | "The fix run \($run) \(.). What it changed in your files may be unchecked."] | unique[]),
     (.loader_warnings_anomalous[] | .sentence)
   ];
 
@@ -325,7 +337,7 @@ def card_parts:
       part("Why this severity"; {text: .severity_rationale}, {label: "Impact", text: .impact_tier_label}, {label: "Likelihood", text: .likelihood_label}),
       part("Evidence";
         (.evidence[] | {label: .kind_label, ref, excerpt}),
-        (.grounded_by[] | {label: .source_type, ref: .source_ref, excerpt}),
+        (.grounded_by[] | {label: (.source_type | evidence_kind_label), ref: .source_ref, excerpt}),
         (.runtime_evidence | values | {label: "Test in the running app", ref: .spec_path, text: joined(.outcome, .assertion_message; ": ")})),
       part("Suggested fix";
         {text: (.suggested_action // $remedy.simplest_viable_correction)},
@@ -334,11 +346,11 @@ def card_parts:
         {label: "Why it cannot stay as it is", text: $remedy.why_current_shape_insufficient},
         {label: "Improvement", text: .improvement},
         {label: "How to check", text: .verification_path},
-        (select(.evidence_state | IN("verified_resolved", "wont_fix") | not) | {label: "Next step", text: .next_step_label})),
+        (select(settled | not) | {label: "Next step", text: .next_step_label})),
       part("Planned fix"; select(($fix.changes // []) == []) | .fix_plan | values | {text: (.summary // .selected_approach)}),
       part("What was changed"; ($fix.changes[]? | {ref: .file, text: .change}), {label: "Cause", text: $fix.root_cause}),
       part("Check of the fix"; {text: .verification_cycle.evidence}, ($fix.evidence[]? | {label: (.outcome | sentence_label), ref, text: .summary})),
-      part("Outcome"; {label: "Remaining risk", text: $outcome.residual_risk}, {label: "Reason", text: $outcome.rationale}, {label: "Reopen when", text: $outcome.reopen_trigger}),
+      part("Outcome"; {label: "Remaining risk", text: $fix.final_disposition.residual_risk}, {label: "Reason", text: $outcome.rationale}, {label: "Reopen when", text: $outcome.reopen_trigger}),
       part("Same problem elsewhere"; .sub_findings[] | {ref: .id, text: joined(.status_label, (.resolution.changes[] | joined(.file, .change; ": ")); ". ")}),
       part("Dismissed before"; .wont_fix | values | {text: joined((.decided_at | date_label), .reason; ": ")}),
       part("Devil's advocate"; .devils_advocate_signals[]? | {label: .kind, text: .prose}),
@@ -379,6 +391,7 @@ def humanize:
         next_step_label: (.recommended_next_step | next_step_label),
         evidence: [.evidence[]? | . + {kind_label: (.kind | evidence_kind_label)}],
         runtime_evidence_label: (.runtime_evidence | runtime_evidence_label),
+        confidence_label: (if .confidence == "LOW" then "Low confidence" else null end),
         decision_label: (.decision | decision_label),
         place_label: place_label,
         fix_plan_status_label: (.fix_plan.status | sentence_label),

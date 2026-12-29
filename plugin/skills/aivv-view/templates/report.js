@@ -249,6 +249,8 @@
     });
   });
   renderDecisions();
+  // After Back, the browser fills in the search and the boxes again, and tells no one.
+  window.addEventListener('pageshow', function () { applyFilters(); renderDecisions(); });
 
   // Print every finding opened. CSS alone cannot open <details> in every browser.
   var closed = [];

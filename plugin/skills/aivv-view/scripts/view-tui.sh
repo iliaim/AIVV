@@ -18,7 +18,7 @@ case "${1:-}" in
       .findings | to_entries
       | map(select($polish == "show" or .value.severity != "POLISH"))
       | sort_by(.value | {severity: severity_rank, file: .place_label, lens, rule: .rule_id}[$group_by] // "~" | tostring)[]
-      | [.key, (.value.severity, .value.status_label, .value.place_label // "", .value.summary | clean | gsub("\\s+"; " "))]
+      | [.key, (.value.severity, .value.summary, .value.status_label, .value.place_label // "" | clean | gsub("\\s+"; " "))]
       | @tsv'
     exit ;;
 

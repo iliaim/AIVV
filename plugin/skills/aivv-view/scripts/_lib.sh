@@ -3,6 +3,10 @@ AIVV_VIEWER_VERSION="0.2.0"
 
 aivv_view_runtime_root() {
   local skill_dir folder
+  if ! command -v node >/dev/null 2>&1; then
+    echo "aivv-view: the viewer needs Node.js 22 or later. Get it from https://nodejs.org/en/download and try again." >&2
+    return 127
+  fi
   # The real path: a skill in a linked folder belongs to the installation that the link leads to.
   skill_dir="$(cd -P "$1/.." 2>/dev/null && pwd)" || return 1
   for folder in "$skill_dir/.aivv" "$skill_dir/../../.aivv" "$skill_dir/../../aivv-runtime/.aivv"; do
@@ -101,10 +105,10 @@ open_report() {
     xdg-open "$report_path" >/dev/null 2>&1 && return 0
   fi
   if command -v powershell.exe >/dev/null 2>&1; then
-    powershell.exe -NoProfile -Command 'Start-Process -LiteralPath $args[0]' "$report_path" >/dev/null 2>&1 && return 0
+    AIVV_REPORT="$report_path" powershell.exe -NoProfile -Command 'Start-Process -FilePath $env:AIVV_REPORT' >/dev/null 2>&1 && return 0
   fi
   if command -v powershell >/dev/null 2>&1; then
-    powershell -NoProfile -Command 'Start-Process -LiteralPath $args[0]' "$report_path" >/dev/null 2>&1 && return 0
+    AIVV_REPORT="$report_path" powershell -NoProfile -Command 'Start-Process -FilePath $env:AIVV_REPORT' >/dev/null 2>&1 && return 0
   fi
 
   echo "aivv-view: could not open '$report_path'. Open it yourself." >&2

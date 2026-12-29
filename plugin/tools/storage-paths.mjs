@@ -128,6 +128,10 @@ function relatedStores(root, identity, platform) {
     } catch { return []; } // Not a readable store.
   });
 }
+/** Stores with records of this folder from before it was moved, or of an earlier folder at its path. */
+export function otherStores(context) {
+  return relatedStores(context.root, context.identity, process.platform).filter(({ store }) => store !== context.target_dir);
+}
 function rootPaths(platform, home, env) {
   if (platform === 'darwin') return { root: path.join(home, 'Library', 'Application Support', 'AIVV'), cache_root: path.join(home, 'Library', 'Caches', 'AIVV') };
   if (platform === 'win32') {
@@ -540,8 +544,8 @@ async function main(argv) {
     if (command === 'list') {
       if (!result?.length) {
         console.error(`STORAGE_EMPTY: no matching ${area} records (${looked})`);
-        for (const { store, identity, same } of relatedStores(context.root, context.identity, process.platform)) {
-          if (store === context.target_dir || !fs.existsSync(path.join(store, area)) || !fs.readdirSync(path.join(store, area)).some((name) => !name.startsWith('.'))) continue;
+        for (const { store, identity, same } of otherStores(context)) {
+          if (!fs.existsSync(path.join(store, area)) || !fs.readdirSync(path.join(store, area)).some((name) => !name.startsWith('.'))) continue;
           console.error(`STORAGE_RELATED: ${store} holds ${area} records made for ${same ? 'this folder' : 'an earlier folder'} at ${identity.target}; import them to use them here (see state-maintenance.md)`);
         }
       }

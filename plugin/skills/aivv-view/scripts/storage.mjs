@@ -8,6 +8,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const objects = (value) => Array.isArray(value) ? value.filter(isObject) : [];
 const texts = (value) => Array.isArray(value) ? value.filter((item) => typeof item === 'string') : [];
+// A finding ID, or an object with the ID and the reason.
+const references = (value) => objects(Array.isArray(value) ? value.map((item) => typeof item === 'string' ? { finding_id: item } : item) : []);
 const compareText = (a, b) => a < b ? -1 : Number(a > b);
 // When a run started, as sortable text: its own time, else the time in its ID.
 const startedAt = (record, id) =>
@@ -87,7 +89,7 @@ export async function main(argv, options = {}) {
     return;
   }
   const tool = (name) => import(pathToFileURL(path.join(runtimeRoot, 'tools', name)));
-  const { resolveStorage, ensureReportCache, readStorageContext, requireWritable, withExistingStorageReadLock, validateContainedPath } = await tool('storage-paths.mjs');
+  const { resolveStorage, ensureReportCache, otherStores, readStorageContext, requireWritable, withExistingStorageReadLock, validateContainedPath } = await tool('storage-paths.mjs');
   const { pendingImports } = await tool('state-import.mjs');
   const contextIndex = args.indexOf('--storage-context');
   const contextFile = contextIndex >= 0 ? args.splice(contextIndex, 2)[1] : null;
@@ -190,7 +192,8 @@ export async function main(argv, options = {}) {
             invocation_id,
             status: fix.status ?? null,
             findings_addressed: texts(fix.findings_addressed),
-            findings_deferred: texts(fix.findings_deferred),
+            findings_deferred: references(fix.findings_deferred),
+            findings_wont_fix: references(fix.findings_wont_fix),
             fix_plans: objects(fix.fix_plans),
             changes_summary: objects(fix.changes_summary),
             verification_cycles: objects(fix.verification_cycles),
@@ -244,7 +247,7 @@ export async function main(argv, options = {}) {
       const directory = option('--fix-dir') ?? (path.basename(folder) === 'archive' ? path.dirname(folder) : folder);
       const registry = option('--wont-fix') ?? path.join(directory, 'wont-fix-registry.json');
       const store = withRead(directory, () => readStore(directory, registry, () => [file]));
-      if (store.reviews[0].error) throw new Error(`the review '${file}' ${store.reviews[0].error}.`);
+      if (store.reviews[0].error) throw new Error(`the review '${file}' ${store.reviews[0].error}. To open another one, --list shows them all.`);
       process.stdout.write(`${JSON.stringify({ named: true, ...store })}\n`);
     } else {
       const history = args.includes('--history') ? storageContext().legacy_state_dirs : [];
@@ -263,6 +266,13 @@ export async function main(argv, options = {}) {
     const context = storageContext();
     ensureReportCache(context);
     process.stdout.write(`${context.reports_dir}\n`);
+  } else if (command === 'elsewhere') {
+    for (const { store, identity, same } of otherStores(storageContext())) {
+      const directory = path.join(store, 'state');
+      if (!reviewFiles(directory).length) continue;
+      const which = same ? `this folder from ${identity.target}` : 'an earlier folder at this path';
+      process.stdout.write(` Reviews of ${which} are in ${directory}. To see them here, ask your agent to import them.`);
+    }
   } else if (['reviews', 'latest', 'list'].includes(command)) {
     const [stateDir, scope, prefix = ''] = args;
     const directories = new Set([stateDir, ...(scope === 'history' ? storageContext().legacy_state_dirs : [])]);

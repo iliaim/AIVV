@@ -29,7 +29,7 @@ for (const key of process.env.FZF_KEYS.split(' ').filter(Boolean)) {
   }
 }
 writeFileSync(process.env.FZF_SEEN, JSON.stringify({
-  keys: Object.keys(keys), rows: rows.map((row) => row.split('\\t').at(-1)), preview: run(values('--preview')[0]),
+  keys: Object.keys(keys), rows: rows.map((row) => row.split('\\t').slice(1)), preview: run(values('--preview')[0]),
 }));
 `;
 const EDITOR = `#!/usr/bin/env bash
@@ -77,7 +77,8 @@ const FINDINGS = [
 
 test('the list starts with the worst finding, and shows all of it', { skip }, (t) => {
   const { rows, preview, keys } = openList(t, FINDINGS);
-  assert.deepEqual(rows, ['Critical in c.', 'Minor in b.']);
+  // In a narrow terminal the end of a row is cut off, so the problem comes first.
+  assert.deepEqual(rows, [['CRITICAL', 'Critical in c.', 'No fix session yet', 'c.js:4'], ['MINOR', 'Minor in b.', 'No fix session yet', 'b.js']]);
   assert.equal(preview, `CRITICAL F3 · No fix session yet
   Critical in c.
   c.js:4
@@ -89,8 +90,9 @@ test('the list starts with the worst finding, and shows all of it', { skip }, (t
 });
 
 test('Ctrl-T adds the POLISH findings, and Ctrl-G groups by file', { skip }, (t) => {
-  assert.deepEqual(openList(t, FINDINGS, { keys: 'ctrl-t' }).rows, ['Critical in c.', 'Minor in b.', 'Polish in a.']);
-  assert.deepEqual(openList(t, FINDINGS, { keys: 'ctrl-t ctrl-g' }).rows, ['Polish in a.', 'Minor in b.', 'Critical in c.']);
+  const problems = (keys) => openList(t, FINDINGS, { keys }).rows.map(([, problem]) => problem);
+  assert.deepEqual(problems('ctrl-t'), ['Critical in c.', 'Minor in b.', 'Polish in a.']);
+  assert.deepEqual(problems('ctrl-t ctrl-g'), ['Polish in a.', 'Minor in b.', 'Critical in c.']);
 });
 
 test('an fzf that is too old is named, and the summary is printed instead', { skip }, (t) => {

@@ -48,7 +48,7 @@
     --heads-up-border: rgba(255, 176, 116, 0.45);
     --heads-up-text:   #ffcc99;
     --wont-fix:        #ce93d8;
-    --wont-fix-tint:   rgba(206, 147, 216, 0.18);
+    --wont-fix-tint:   rgba(206, 147, 216, 0.15);
     --unknown:         #ffe08a;
     --unknown-tint:    rgba(255, 224, 138, 0.16);
   }
@@ -70,6 +70,7 @@ pre { white-space: pre-wrap; padding: 8px 10px; border: 1px solid var(--border);
 :focus-visible { outline: 3px solid var(--minor); outline-offset: 2px; }
 
 /* Header: stays in view only where it leaves enough room to read. */
+html { scroll-padding-top: 250px; } /* What a link or the Tab key leads to stops below the header. */
 header { position: sticky; top: 0; z-index: 100; background: var(--card-bg); border-bottom: 1px solid var(--border); padding: 12px 20px; }
 h1 { font-size: 22px; line-height: 1.2; margin: 0 0 8px; }
 .back-link { display: inline-block; padding: 6px 0; font-size: 13px; font-weight: 700; }
@@ -118,9 +119,8 @@ h2.polish   { color: var(--polish); }
 .sev-desc { font-size: 13px; font-weight: 400; color: var(--muted); }
 summary { cursor: pointer; min-height: 32px; }
 
-/* Finding cards. The scroll margin keeps a linked card below the sticky header. */
+/* Finding cards */
 .card { border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; background: var(--card-bg); }
-.card, .handover { scroll-margin-top: 180px; }
 .card-header { list-style: none; padding: 12px 16px; display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 8px; }
 .card-header::-webkit-details-marker { display: none; }
 .card-header:focus-visible { outline-offset: -3px; border-radius: 8px; }
@@ -183,7 +183,7 @@ footer { text-align: center; font-size: 12px; color: var(--muted); padding: 24px
 
 @media (max-width: 900px), (max-height: 600px) {
   header { position: static; padding: 10px 16px; }
-  .card, .handover { scroll-margin-top: 8px; }
+  html { scroll-padding-top: 8px; }
 }
 
 @media (max-width: 600px) {
@@ -212,6 +212,6 @@ footer { text-align: center; font-size: 12px; color: var(--muted); padding: 24px
   .badge.minor    { color: var(--minor); }
   .badge.polish   { color: var(--polish); }
   .card-badges .chip { border: 1px solid currentColor; }
-  .card-body section, .records li, .review { break-inside: avoid; }
+  .card-header, .card-body section, .records li, .review { break-inside: avoid; }
   h2, .card-header { break-after: avoid; }
 }

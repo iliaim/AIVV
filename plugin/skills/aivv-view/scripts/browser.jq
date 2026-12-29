@@ -7,8 +7,7 @@ def state_chips:
   group_by(.)[] | .[0] as $state | "\($state | state_label): \(length)" | chip("status-\($state)");
 
 def needs_attention:
-  .review_meta.unfinished_sentence != null
-  or any(.findings[] | ., .sub_findings[]; .evidence_state | IN("open", "no_fix_session", "fix_unjoinable", "deferred", "legacy_fixed_claim"));
+  .review_meta.unfinished_sentence != null or any(.findings[] | ., .sub_findings[]; settled | not);
 
 # One review. $href leads to its report, which `--browser -o` writes next to the page.
 def review_card($href):
@@ -26,7 +25,7 @@ def review_card($href):
     (select($href == null and $meta.status != "unreadable") | "<p class=\"muted\">Open it with <code>/aivv-view \(.review_id | text) --html --open</code></p>"),
     (.findings | select(. != []) | with_anchors | sort_by(severity_rank)
       | "<details><summary>Show the \(count(length; "finding"; "findings"))</summary><ul class=\"records\">",
-        (.[] | "<li><span class=\"card-badges\"><span class=\"badge \(.severity_class)\">\(.severity | text)</span><span class=\"badge\">\(.f_id_display.primary | text)</span>\(.evidence_state as $state | .status_label | chip("status-\($state)"))</span>",
+        (.[] | "<li><span class=\"card-badges\"><span class=\"badge \(.severity_class)\">\(.severity | text)</span><span class=\"badge\">\(.f_id_display.primary | text)</span>\([status_chips] | join(""))</span>",
           "<div dir=\"auto\">\(link("#\(.anchor)"; .summary | text))</div>",
           "<div class=\"card-subtitle\">\(.place_label | recorded | "<code>\(text)</code>")</div></li>"),
         "</ul></details>"),
@@ -34,7 +33,8 @@ def review_card($href):
 
 # Reads one envelope per input. With $linked, first prints {name, html} for the report of each
 # review; the page itself comes last, with the name null.
-def browser($assets; $directory; $linked; $back_href):
+# $elsewhere: a sentence about reviews in another place, for when there are none here.
+def browser($assets; $directory; $linked; $back_href; $elsewhere):
   foreach (inputs, null) as $envelope ({cards: [], states: [], damaged: []};
     if $envelope == null then
       .print = {name: null, html: (
@@ -46,7 +46,7 @@ def browser($assets; $directory; $linked; $back_href):
             (select($n > 0) | filter_row("reviews"; $n; empty; ["needs-attention", "[data-attention]", "Only reviews that need attention"]));
             (.damaged | unique | notes),
             (.cards | sort_by(.started) | reverse[] | .html),
-            (if $n == 0 then "<section class=\"panel\"><h2>No reviews yet</h2><p>There are none in <code>\($directory | text)</code>. Run <code>/aivv</code> to make one.</p></section>"
+            (if $n == 0 then "<section class=\"panel\"><h2>No reviews yet</h2><p>There are none in <code>\($directory | text)</code>. Run <code>/aivv</code> to make one.\($elsewhere | text)</p></section>"
              else "<p id=\"no-match\" class=\"panel\" hidden>No reviews match.</p>" end))
       )}
     else

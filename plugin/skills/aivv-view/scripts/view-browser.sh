@@ -26,14 +26,18 @@ done
 [ -n "$STATE_DIR" ] || { echo "view-browser: --state-dir is required" >&2; exit 64; }
 
 envelopes="$(bash "$SCRIPT_DIR/view-loader.sh" "${LOADER_ARGS[@]}")" || exit $?
+elsewhere=""
+if [ -z "$envelopes" ] && [[ " ${LOADER_ARGS[*]} " == *" --history "* ]]; then
+  elsewhere="$(node "$SCRIPT_DIR/storage.mjs" "$(aivv_view_runtime_root "$SCRIPT_DIR")" elsewhere "${LOADER_ARGS[@]}")" || exit $?
+fi
 draw() {
-  printf '%s\n' "$envelopes" | render_html "$@" --arg directory "$STATE_DIR" --arg back "../$(basename "$OUTPUT")" -n 2>/dev/null
+  printf '%s\n' "$envelopes" | render_html "$@" --arg directory "$STATE_DIR" --arg back "../$(basename "$OUTPUT")" --arg elsewhere "$elsewhere" -n 2>/dev/null
 }
 if [ -z "$OUTPUT" ]; then
-  draw 'browser($assets; $directory; false; null) | .html'
+  draw 'browser($assets; $directory; false; null; $elsewhere) | .html'
 else
   mkdir -p "$(dirname "$OUTPUT")/reviews"
-  draw 'browser($assets; $directory; true; $back)' -c | node -e '
+  draw 'browser($assets; $directory; true; $back; $elsewhere)' -c | node -e '
     const fs = require("fs"), path = require("path"), [output] = process.argv.slice(1);
     for (const line of fs.readFileSync(0, "utf8").split("\n").filter(Boolean)) {
       const { name, html } = JSON.parse(line);

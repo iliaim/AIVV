@@ -10,9 +10,10 @@ def clean($indent):
 def clean: clean("  ");
 
 def finding_card:
-  def item: joined((.label, .ref, .text); ": ") + (.excerpt | if . == null or . == "" then "" else "\n  \(.)" end) | clean("    ");
+  def item: (joined((.label, .ref, .text); ": ") | clean("    "))
+    + (.excerpt | if . == null or . == "" then "" else "\n      " + (tostring | gsub("\t"; "    ") | clean("      ")) end);
   [
-    "\(.severity | clean) \(.f_id_display.primary // "" | clean) · \(.status_label)",
+    "\(.severity | clean) \(.f_id_display.primary // "" | clean) · \([.status_label, cautions[]] | join(" · "))",
     "  \(.summary | clean)",
     (.place_label | recorded | "  \(clean)"),
     # A first item without a label goes on the line of the title.

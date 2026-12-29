@@ -24,6 +24,12 @@ storage() {
   node "$SCRIPT_DIR/storage.mjs" "$RUNTIME_ROOT" "$@" ${STORAGE_CONTEXT[@]+"${STORAGE_CONTEXT[@]}"}
 }
 
+# Says that no review was found, and where this project has some from before it was moved.
+none_found() {
+  if [ "$SCOPE" = history ]; then set -- "$1$(storage elsewhere)"; fi
+  echo "aivv-view: $1" >&2
+}
+
 while [ $# -gt 0 ]; do
   case "$1" in
     --state-dir|--review-file|--review-id|--storage-context|-o)
@@ -109,6 +115,7 @@ fi
 if [ -n "$OUTPUT" ] && [ "$MODE" != html ] && [ "$MODE" != browser ]; then
   fail 64 "-o needs --html or --browser."
 fi
+[ ! -d "$OUTPUT" ] || fail 64 "-o needs a file, but '$OUTPUT' is a folder."
 if [ "$OPEN" = 1 ] && [ "$MODE" != html ] && [ "$MODE" != browser ]; then
   fail 64 "--open needs --html or --browser."
 fi
@@ -140,7 +147,7 @@ fi
 if [ "$MODE" = list ]; then
   list="$(storage list "$STATE_DIR" "$SCOPE")" || exit $?
   printf '%s\n' "$list"
-  if [ "$list" = "[]" ]; then echo "aivv-view: no reviews found in $STATE_DIR. Run /aivv first." >&2; fi
+  if [ "$list" = "[]" ]; then none_found "no reviews found in $STATE_DIR. Run /aivv first."; fi
   exit 0
 fi
 
@@ -158,7 +165,7 @@ if [ -n "$REVIEW_FILE" ]; then
   selected="$REVIEW_FILE"
 elif [ -n "$REVIEW_ID" ]; then
   selected="$(storage reviews "$STATE_DIR" "$SCOPE" "$REVIEW_ID")" || exit $?
-  [ -n "$selected" ] || fail 65 "no review matches prefix '$REVIEW_ID' in $STATE_DIR. --list shows every review; --state-dir <dir> reads another store."
+  [ -n "$selected" ] || { none_found "no review matches prefix '$REVIEW_ID' in $STATE_DIR. --list shows every review; --state-dir <dir> reads another store."; exit 65; }
   if [[ "$selected" == *$'\n'* ]]; then
     echo "aivv-view: more than one review starts with '$REVIEW_ID':" >&2
     printf '%s\n' "$selected" | sed -E 's|^.*/review-(.*)\.json$|  \1|' >&2
@@ -166,7 +173,7 @@ elif [ -n "$REVIEW_ID" ]; then
   fi
 else
   selected="$(storage latest "$STATE_DIR" "$SCOPE")" || exit $?
-  [ -n "$selected" ] || fail 65 "no reviews found in $STATE_DIR. Run /aivv first."
+  [ -n "$selected" ] || { none_found "no reviews found in $STATE_DIR. Run /aivv first."; exit 65; }
 fi
 
 # A review from an older store is joined only with the records in that store.

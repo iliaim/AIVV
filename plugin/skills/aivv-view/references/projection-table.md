@@ -75,7 +75,7 @@ oldest first, archived ones before active ones.
 |---|---|
 | `addressed` | `true` if that session lists the finding in `findings_addressed` |
 | `fix_invocation_id`, `cycle_status` | ID and status of that session |
-| `final_disposition` | the recorded decision about the finding. A finding that is only in `findings_deferred` counts as `deferred` |
+| `final_disposition` | the recorded decision about the finding. A finding that is only in `findings_deferred` has the `disposition` `deferred`, one that is only in `findings_wont_fix` has `wont_fix`, both with the recorded reason as `rationale` |
 | `evidence` | what that session recorded as proof for the finding, as `ref`, `outcome` and `summary` |
 | `fix_outcome` | the outcome of the last change in that session |
 | `changes` | the changes that stand, as `file` and `change`, from the last session that changed something for this finding. A change with the outcome `regression-introduced` or `abandoned` is left out if a later one changed the same file |

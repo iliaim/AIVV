@@ -52,8 +52,9 @@ def fix_session:
     changes: (.changes_summary | by_finding),
     checks: (.verification_cycles | by_finding),
     evidence: (.objective_evidence | by_finding),
-    # A finding that waits for the user's answer has no entry of its own. A later decision counts first.
-    decisions: ([.findings_deferred[] | {finding_id: ., disposition: "deferred"}] + .final_dispositions | by_finding)
+    # A finding can be on one of the two lists without an entry of its own. A later decision counts first.
+    decisions: (def listed($disposition): {finding_id, $disposition, rationale: (.rationale // .reason)};
+      [(.findings_deferred[] | listed("deferred")), (.findings_wont_fix[] | listed("wont_fix")), .final_dispositions[]] | by_finding)
   };
 
 # A change that did not hold gives way to a later one in the same file.
@@ -298,9 +299,7 @@ def saved_decisions($review_id):
   if .record == null then []
   elif .record.schema_version == 1 and .record.review_id == $review_id
        and (.record.decisions | type == "array" and all(
-         type == "object" and (.finding_id | type == "string")
-         and (.decision | IN("fix", "defer", "wont_fix", "needs_info"))
-         and (keys - ["finding_id", "finding_fingerprint", "decision", "notes", "decided_by", "decided_at"] | length == 0)))
+         type == "object" and (.finding_id | type == "string") and (.decision | IN("fix", "defer", "wont_fix", "needs_info"))))
   then .record.decisions | map({
     finding_id,
     finding_fingerprint: (.finding_fingerprint // null),

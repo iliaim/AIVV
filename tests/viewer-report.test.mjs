@@ -2,7 +2,7 @@
 // `--browser` renders them all.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
@@ -30,8 +30,8 @@ const environment = {
   PATH: process.env.PATH, HOME: root, TMPDIR: root, TZ: 'America/New_York', AIVV_HEADLESS: '1',
   XDG_STATE_HOME: path.join(root, 'xdg'), XDG_CACHE_HOME: path.join(root, 'cache'),
 };
-function bash(script, args, extra = { AIVV_ROOT: runtime }) {
-  const result = spawnSync('bash', [script, ...args], { cwd: root, encoding: 'utf8', timeout: 60_000, env: { ...environment, ...extra } });
+function bash(script, args, extra = { AIVV_ROOT: runtime }, cwd = root) {
+  const result = spawnSync('bash', [script, ...args], { cwd, encoding: 'utf8', timeout: 60_000, env: { ...environment, ...extra } });
   assert.ifError(result.error);
   return result;
 }
@@ -262,6 +262,73 @@ describe('saved reviews', { skip }, () => {
     );
   });
 
+  test('a reason stays with a finding that was deferred or left as it is', () => {
+    const reasons = path.join(root, 'reasons');
+    saveReview({ id: 'reasons', findings: ['F001', 'F002', 'F003', 'F004'].map((id) => ({ id, severity: 'MAJOR', summary: `Problem ${id}.` })) }, reasons);
+    saveFix({
+      id: 'fix', source_review_id: 'reasons',
+      findings_deferred: [{ finding_id: 'F001', reason: 'Needs a shared store.' }],
+      findings_wont_fix: [{ finding_id: 'F002', reason: 'The page goes away in June.' }, 'F003', 'F004'],
+      final_dispositions: [{ finding_id: 'F004', disposition: 'reopened' }],
+    }, reasons);
+    assert.deepEqual(view(['reasons', '--summary', '--state-dir', reasons]).match(/^MAJOR F.*$|Reason: .*/gm), [
+      'MAJOR F001 · Deferred', 'Reason: Needs a shared store.', "MAJOR F002 · Won't fix", 'Reason: The page goes away in June.',
+      "MAJOR F003 · Won't fix", 'MAJOR F004 · Reopened',
+    ]);
+  });
+
+  test('the text about a remaining risk is always shown, and the decision alone says that one remains', () => {
+    const risks = path.join(root, 'risks');
+    saveReview({ id: 'risks', findings: ['F001', 'F002'].map((id) => ({ id, severity: 'MAJOR', summary: `Problem ${id}.` })) }, risks);
+    saveFix({ id: 'fix', source_review_id: 'risks', final_dispositions: [
+      { finding_id: 'F001', disposition: 'closed', residual_risk: 'None.' },
+      { finding_id: 'F002', disposition: 'closed_with_residual_risk', residual_risk: 'Old hashes stay.' },
+    ] }, risks);
+    assert.deepEqual(view(['risks', '--summary', '--state-dir', risks]).match(/^MAJOR F.*$|Remaining risk: .*/gm), [
+      'MAJOR F001 · Verified resolved', 'Remaining risk: None.', 'MAJOR F002 · Resolved, some risk remains', 'Remaining risk: Old hashes stay.',
+    ]);
+  });
+
+  test('a closed finding shows the result of a test in the running app, and a low confidence', () => {
+    const tested = path.join(root, 'tested');
+    saveReview({ id: 'tested', findings: [['F001', 'refuted', 'LOW'], ['F002', 'confirmed', 'HIGH'], ['F003', 'skipped', 'MEDIUM']]
+      .map(([id, outcome, confidence]) => ({ id, severity: 'MAJOR', summary: `Problem ${id}.`, confidence, runtime_evidence: { outcome, spec_path: 'a.spec.ts' } })) }, tested);
+    const html = view(['tested', '--html', '--state-dir', tested]);
+    const headers = html.split('<summary class="card-header">').slice(1).map((card) => [...card.split('</h3>')[0].matchAll(/<span class="chip [^>]*">([^<]+)</g)].map(([, text]) => text));
+    const shown = [['No fix session yet', 'Refuted in the running app', 'Low confidence'], ['No fix session yet', 'Confirmed in the running app'], ['No fix session yet']];
+    assert.deepEqual(headers.map((chips) => chips.filter((text) => !text.startsWith('Your decision'))), shown);
+    assert.deepEqual(view(['tested', '--summary', '--state-dir', tested]).match(/^MAJOR F.*$/gm), shown.map((labels, index) => [`MAJOR F00${index + 1}`, ...labels].join(' · ')));
+  });
+
+  test('a fix run that did not finish is named', () => {
+    const runs = path.join(root, 'runs');
+    for (const status of ['in-progress', 'failed', 'abandoned', 'completed']) {
+      saveReview({ id: status, findings: [{ id: 'F001', severity: 'MAJOR', summary: 'Example.' }] }, runs);
+      saveFix({ id: `fix-of-${status}`, status, source_review_id: status, findings_addressed: ['F001'] }, runs);
+    }
+    const page = textOf(view(['--browser', '--state-dir', runs]));
+    assert.deepEqual(page.match(/The fix run \S+ [^.]*\. [^.]*\./g)?.sort(), [
+      'The fix run fix-of-abandoned was stopped. What it changed in your files may be unchecked.',
+      'The fix run fix-of-failed failed. What it changed in your files may be unchecked.',
+      'The fix run fix-of-in-progress has not finished. What it changed in your files may be unchecked.',
+    ]);
+  });
+
+  test('a finding counts as settled only with proof or a decision to leave it', () => {
+    // What waits for the reader's answer in FIXED: two deferred, one without proof, one left out.
+    assert.deepEqual([...report(FIXED).matchAll(/data-finding-id="(F\d+)"[^>]* data-to-decide/g)].map(([, id]) => id), ['F003', 'F004', 'F005', 'F006']);
+    assert.ok(textOf(report(FIXED)).includes('0 of 4 findings decided.'));
+    assert.match(report(FIXED), /data-keep=":not\(\[data-resolution=verified_resolved\]\)"> <span>Hide fixed</);
+
+    const settled = path.join(root, 'settled');
+    for (const disposition of ['closed', 'accepted_risk', 'needs_evidence']) {
+      saveReview({ id: disposition, findings: [{ id: 'F001', severity: 'MAJOR', summary: 'Example.' }] }, settled);
+      saveFix({ id: `fix-${disposition}`, source_review_id: disposition, final_dispositions: [{ finding_id: 'F001', disposition }] }, settled);
+    }
+    const cards = view(['--browser', '--state-dir', settled]).split('<article ').slice(1);
+    assert.deepEqual(cards.filter((card) => card.split('>')[0].includes('data-attention')).map((card) => /<code>([^<]+)</.exec(card)[1]), ['needs_evidence']);
+  });
+
   test('findings that are numbered per severity keep their own results', () => {
     const lettered = path.join(root, 'lettered');
     saveReview({
@@ -310,7 +377,7 @@ describe('saved reviews', { skip }, () => {
     assert.deepEqual(view(['three', '--summary', '--state-dir', agreed]).match(/Reported by: .*\n.*/g), [
       'Reported by: A, B, C\n    All reviewers reported this',
       'Reported by: A\n    1 of 3 reviewers reported this',
-      'Reported by: C\n    Only the user experience reviewer reported this',
+      'Reported by: C\n    Only one user experience reviewer reported this',
       ...['F004', 'F005', 'F006'].map(() => 'Reported by: A, B\n    2 of 3 reviewers reported this'),
     ]);
   });
@@ -319,6 +386,18 @@ describe('saved reviews', { skip }, () => {
     const html = report(OPEN);
     assert.match(html, /value="defer" checked/);
     assert.ok(textOf(html).includes('1 of 2 findings decided.'));
+    assert.match(html, /<noscript><p class="panel">Search, filters and decisions need JavaScript\.<\/p><\/noscript>/);
+  });
+
+  test('a saved decision is shown although it has a field that the viewer does not know', () => {
+    const noted = path.join(root, 'noted');
+    saveReview({ id: 'noted', findings: [{ id: 'F001', severity: 'MAJOR', summary: 'Example.' }] }, noted);
+    save(noted, 'decisions-noted.json', { schema_version: 1, review_id: 'noted', decisions: [{ finding_id: 'F001', decision: 'fix', notes: 'Before June.', priority: 1 }] });
+    assert.match(view(['noted', '--summary', '--state-dir', noted]), /Your decision: Fix: Before June\.$/m);
+    save(noted, 'decisions-noted.json', { schema_version: 1, review_id: 'noted', decisions: [{ finding_id: 'F001', decision: 'later' }] });
+    const unknown = view(['noted', '--summary', '--state-dir', noted]);
+    assert.doesNotMatch(unknown, /Your decision/);
+    assert.match(unknown, /decisions-noted\.json does not have the shape of an AIVV record\./);
   });
 
   test('a review that did not finish never looks clean', () => {
@@ -343,7 +422,7 @@ describe('saved reviews', { skip }, () => {
     );
     const refused = bash(viewer, [UNREADABLE, '--html', '--state-dir', store]);
     assert.equal(refused.status, 65);
-    assert.equal(refused.stderr, `aivv-view: the review '${path.join(store, `review-${UNREADABLE}.json`)}' is not valid JSON.\n`);
+    assert.equal(refused.stderr, `aivv-view: the review '${path.join(store, `review-${UNREADABLE}.json`)}' is not valid JSON. To open another one, --list shows them all.\n`);
   });
 
   test('a clean review has no warnings', () => {
@@ -356,26 +435,29 @@ describe('saved reviews', { skip }, () => {
     const limited = path.join(root, 'limited');
     saveReview({
       id: 'limited',
-      review_scope: { final_scope: 'The login code.', excluded_or_dropped_scope: ['Payment.'], scope_confirmation: { dropped_scope: ['Payment.', 'Search.'] } },
+      review_scope: { final_scope: 'The login code.', target_project: path.join(root, 'shop'), excluded_or_dropped_scope: ['Payment.'], scope_confirmation: { dropped_scope: ['Payment.', 'Search.'] } },
       findings: [{ id: 'F001', severity: 'MAJOR', summary: 'Problem F001.' }],
       trust_summary: { evidence_posture: ['Checked: src/a.js', 'Not checked: live traffic'] },
+      reviewers: 2, reviewer_roster: [{ label: 'code', status: 'completed', finding_refs: ['F001'] }, { label: 'ux', status: 'failed' }],
       capability_degradations: ['WORKSPACE_DRIFT_UNVERIFIED: non-Git target', 'REVIEWER_MISSING: ux gave no usable answer'],
       warnings: ['workspace_drift_detected_in_scope', 'ux gave no usable answer.', 'F001: the quote is not in src/a.js'],
     }, limited);
     const summary = view(['limited', '--summary', '--state-dir', limited]);
     assert.match(summary, /^  Left out:      Payment\.; Search\.$/m);
     assert.equal(summary.match(/  Heads up:[^]*?\n\n/)[0], `  Heads up:
-    · Changes made to the project during the review would not have been noticed: non-Git target.
+    · ux failed. What it would have found is missing.
+    · Changes made during the review would not have been noticed: non-Git target.
     · Noted during the run: F001: the quote is not in src/a.js.
-    · Noted during the run: ux gave no usable answer.
     · Reviewed files changed during the review, so findings on them can be out of date.
-    · 1 finding was saved without evidence, impact or a way to check. Look at the code before you act.
+    · 1 finding was saved without evidence, impact or a way to check. Check it yourself before you act.
 
 `);
     // The header can stay in view while the reader scrolls, so a list that grows has no place in it.
     const [header, body] = view(['limited', '--html', '--state-dir', limited]).split('</header>').map(textOf);
     const told = ['The login code.', 'Payment.; Search.', 'Problem F001.', 'What the review is based on', 'Checked: src/a.js', 'Not checked: live traffic'];
     assert.deepEqual([found(header, told), found(body, told), found(summary, told)], [[], told, told]);
+    // People pass a report on, and the home folder often holds a name.
+    assert.ok(body.includes('Project ~/shop'), body);
   });
 
   test('a view shows what the reviewers wrote, with their names if there are several', () => {
@@ -412,6 +494,17 @@ describe('saved reviews', { skip }, () => {
       proportional_remediation: { why_current_shape_insufficient: 'The order cannot work.' },
     }] }, plans);
     assert.match(view(['plan', '--summary', '--state-dir', plans]), /^ +File: docs\/plan\.md:4\n[^]*^ +Why it cannot stay as it is: The order cannot work\.$/m);
+  });
+
+  test('quoted lines keep their indentation, and the kind of a source is a word', () => {
+    const quoted = path.join(root, 'quoted');
+    saveReview({ id: 'quoted', findings: [{
+      id: 'F001', severity: 'MAJOR', summary: 'Example.',
+      evidence: [{ kind: 'internal-repo', ref: 'a.py:1', excerpt: 'if ready:\n\tsend()' }],
+      grounded_by: [{ source_type: 'webfetch', source_ref: 'https://example.com/a' }, { source_type: 'context7', source_ref: 'react@19' }],
+    }] }, quoted);
+    assert.match(view(['quoted', '--summary', '--state-dir', quoted]),
+      /^  Evidence:\n    File: a\.py:1\n      if ready:\n          send\(\)\n    Web page: https:\/\/example\.com\/a\n    Library documentation: react@19$/m);
   });
 
   test('a damaged record costs only what it recorded, and is named once', () => {
@@ -548,12 +641,40 @@ describe('saved reviews', { skip }, () => {
   test('a flag that would have no effect is an error', () => {
     for (const args of [
       [OPEN, '-o', 'report.html'], [OPEN, '--html', '-o'], [OPEN, '--summary', '--open'], [OPEN, '--browser'], [OPEN, '--list'],
-      ['--html', '--json'], ['--unknown'], [OPEN, CLEAN],
+      ['--html', '--json'], ['--unknown'], [OPEN, CLEAN], [OPEN, '--html', '-o', store], ['--browser', '-o', store],
     ]) {
       const result = bash(viewer, ['--state-dir', store, ...args]);
       assert.equal(result.status, 64, args.join(' '));
       assert.match(result.stderr, /^aivv-view: .+\n$/);
     }
+  });
+
+  test('a moved project says where its reviews are', { skip: process.platform !== 'linux' }, () => {
+    const project = path.join(root, 'before-move');
+    mkdirSync(project);
+    const ensured = spawnSync(process.execPath, [path.join(runtime, 'tools/storage-paths.mjs'), 'ensure', '--target', project], { encoding: 'utf8', env: environment });
+    assert.equal(ensured.status, 0, ensured.stderr);
+    const { state_dir } = JSON.parse(ensured.stdout);
+    saveReview({ id: 'kept' }, state_dir);
+    const moved = path.join(root, 'after-move');
+    renameSync(project, moved);
+    const hint = `Reviews of this folder from ${project} are in ${state_dir}. To see them here, ask your agent to import them.`;
+    const run = (...args) => bash(viewer, args, undefined, moved);
+    for (const args of [['--summary'], ['--list'], ['kept', '--summary']]) {
+      const { stderr } = run(...args);
+      assert.ok(stderr.endsWith(`${hint}\n`), `${args}: ${stderr}`);
+    }
+    assert.ok(textOf(run('--browser').stdout).includes(hint));
+    assert.ok(!run('--list', '--state-dir', path.join(root, 'nothing')).stderr.includes(hint), 'the user asked about another store');
+  });
+
+  test('a missing Node.js is named', () => {
+    const bin = path.join(root, 'without-node');
+    mkdirSync(bin);
+    for (const name of ['bash', 'jq', 'dirname', 'sed', 'cut']) symlinkSync(spawnSync('bash', ['-c', `command -v ${name}`], { encoding: 'utf8' }).stdout.trim(), path.join(bin, name));
+    const result = bash(viewer, ['--list', '--state-dir', store], { AIVV_ROOT: runtime, PATH: bin });
+    assert.equal(result.stderr, 'aivv-view: the viewer needs Node.js 22 or later. Get it from https://nodejs.org/en/download and try again.\n');
+    assert.equal(result.status, 127);
   });
 
   test('a store that cannot be listed is not reported as empty', () => {
