@@ -33,9 +33,9 @@ Say what is wrong and stop, without a review, if:
 | `--ask-scope`, `--auto-scope` | [scope-confirmation.md](scope-confirmation.md) |
 | `--multi-model`, `--no-multi-model` | [multi-model-dispatch.md](multi-model-dispatch.md) |
 | `--fix`, `--dry-run` | [auto-chain-handoff.md](auto-chain-handoff.md) |
-| `--predecessor-review-id` | [review-log-schema.md](review-log-schema.md#predecessor-linkage) |
+| `--predecessor-review-id` | [native-solo.md](native-solo.md#3-write-the-request) |
 | `--runtime`, `--emit-runtime-probes`, `--ingest-runtime-results` | [review-log-schema.md](review-log-schema.md#runtime-evidence) |
-| `--outer-cycle`, `--root-review-id` | [orchestration-workflow.md](orchestration-workflow.md#step-1-parse-arguments). `/aivv-fix` sets them. |
+| `--outer-cycle`, `--root-review-id` | [outer-loop.md](../../../.aivv/outer-loop.md#the-review-of-a-later-round). `/aivv-fix` sets them. |
 | `--show-polish` | Shows `POLISH` findings in full for this review, whatever `polish_collapsed` says. |
 
 ## Config Commands
@@ -52,5 +52,3 @@ defaults are in `.aivv/schemas/config.schema.json`.
   what is and write nothing. For a lens or a folder that does not exist, warn and write.
 - `--config-show`, `--config-get <key>`: print the value in use and where it comes from:
   the option, the project, the user or the default. Change nothing.
-
-Write the file to a temporary name next to it first, then rename it.

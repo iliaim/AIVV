@@ -20,9 +20,9 @@ step to its last. It is the only page you need for:
 /aivv --plan docs/plan.md     # a plan that is not built yet
 ```
 
-It also covers one `--lens`, `--target`, `--direction`, `--no-direction` and
-`--thoroughness=fast`. `--dry-run` changes nothing in a review; it only keeps a fix
-that follows from being applied.
+It also covers one `--lens`, `--target`, `--direction`, `--no-direction`,
+`--thoroughness=fast` and a review of what `/aivv-fix` just changed. `--dry-run` changes
+nothing in a review; it only keeps a fix that follows from being applied.
 
 ## Other Requests
 
@@ -42,10 +42,10 @@ A review with one of these needs `native-solo.md` and the page named here:
 | More than one reviewer: a number such as `/aivv 3`, `--reviewers`, several lenses, `--lens-replicate`, `--full…`, `--thoroughness=thorough` or `exhaustive`, `default_reviewers` | [review-shape-resolution.md](references/review-shape-resolution.md), then [several reviewers](references/review-dispatch-lifecycle.md#case-b-n--2) |
 | `--auto-lens`, `lens_detection_mode: smart` | [review-shape-resolution.md](references/review-shape-resolution.md#choose-lenses-automatically) |
 | `--multi-model`, `multi_model_enabled: true` | [multi-model-dispatch.md](references/multi-model-dispatch.md) |
-| `--ask-scope`, or a subject that is not clear | [scope-confirmation.md](references/scope-confirmation.md) |
+| `--ask-scope`, `scope_confirmation_mode: ask`, or a subject that is not clear | [scope-confirmation.md](references/scope-confirmation.md) |
 | `--fix`, `auto_chain_fix: always` | [auto-chain-handoff.md](references/auto-chain-handoff.md) |
 | `--runtime`, `--emit-runtime-probes`, `--ingest-runtime-results` | [review-log-schema.md](references/review-log-schema.md#runtime-evidence) |
-| `--outer-cycle`, `--root-review-id`, `--predecessor-review-id`, or a review of what `/aivv-fix` just changed | [orchestration-workflow.md](references/orchestration-workflow.md) |
+| `--outer-cycle`, `--root-review-id` | [outer-loop.md](../../.aivv/outer-loop.md#the-review-of-a-later-round) |
 | Anything else, or options that contradict each other | [argument-parsing.md](references/argument-parsing.md) |
 
 ## Before Any of These

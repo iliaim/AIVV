@@ -391,26 +391,26 @@ for (const item of [
 ]) {
   assert.ok(continuity.includes('`' + item + '`'), 'fixed progress item missing: ' + item);
 }
-for (const relativePath of [
-  'plugin/skills/aivv/references/orchestration-workflow.md',
-  'plugin/skills/aivv-fix/SKILL.md',
-]) {
-  const content = read(relativePath);
-  assertRule(content, ['MUST-READ', '.aivv/session-continuity.md', 'owns', 'progress items'],
-    relativePath + ' must require the shared session-continuity rule, which owns the progress items');
-  assertRule(content, ['session-continuity.md', 'in progress', 'phase begins'],
-    relativePath + ' must point to the in-progress marking rule');
-  assert.match(content, /Hand back section/, relativePath + ' must hand control back at its endings');
+const fixSkill = read('plugin/skills/aivv-fix/SKILL.md');
+assertRule(fixSkill, ['MUST-READ', '.aivv/session-continuity.md', 'owns', 'progress items'],
+  '/aivv-fix must require the shared session-continuity rule, which owns the progress items');
+assertRule(fixSkill, ['session-continuity.md', 'in progress', 'phase begins'], '/aivv-fix must point to the in-progress marking rule');
+assert.match(fixSkill, /Hand back section/, '/aivv-fix must hand control back at its endings');
+// A plain review needs one page, so that page carries these rules itself.
+const plainReview = read('plugin/skills/aivv/references/native-solo.md').replace(/\n(?=\S)/g, ' ');
+for (const item of ['AIVV review: prepare scope', 'AIVV review: run reviewers', 'AIVV review: present and record results']) {
+  assert.ok(plainReview.includes('`' + item + '`'), 'fixed progress item missing in the plain review: ' + item);
 }
+assertRule(plainReview, ['progress list', 'keep every item', 'cannot see the whole list, leave it alone'], 'a plain review must not overwrite the list of the user');
+assertRule(plainReview, ['hand back', 'only if the review was saved', 'CRITICAL', 'MAJOR'], 'a plain review goes on with other work only after a clean outcome');
 // Items move as phases run.
 assertRule(continuity, ['phase begins', 'in progress'], 'each AIVV item must be marked in progress as its phase begins');
 // A nested run returns control so the enclosing run reaches its own hand-back.
 assertRule(continuity, ['nested run', 'returns control', 'enclosing run', 'every ending'],
   'a nested run must return control to its enclosing run');
-const orchestration = read('plugin/skills/aivv/references/orchestration-workflow.md');
-assertRule(section(orchestration, '## Step 8: Auto-Chain'), ['/aivv-fix', 'continue', 'Ending'],
-  '/aivv --fix must resume at its Ending after the nested fix run');
-assertRule(section(orchestration, '## Ending'), ['nested', 'return control', 'enclosing run'],
+assertRule(read('plugin/skills/aivv/references/auto-chain-handoff.md'), ['/aivv-fix', 'ends', 'does not hand back', 'go on'],
+  '/aivv --fix must hand back itself after the nested fix run');
+assertRule(section(read('plugin/.aivv/outer-loop.md'), '## The Review of a Later Round'), ['does not hand back', '/aivv-fix', 'goes on'],
   'a nested /aivv run (outer loop) must return control instead of handing back');
 assertRule(handBackRules, ['nested run', 'enclosing run'], 'the Hand back section must send nested runs back to their enclosing run');
 assertRule(continuity, ['nested', 'decide', 'started', 'not from'],
@@ -419,21 +419,6 @@ assertRule(read('plugin/.aivv/outer-loop.md'), ['nested', '/aivv-fix', /\b(conti
   'the outer loop must say where a cycle resumes after the reverse chain');
 assertRule(read('plugin/skills/aivv-fix/SKILL.md'), ['**Hand back**', 'nested', 'return control', 'enclosing run'],
   '/aivv-fix must return control to an enclosing /aivv run');
-// Outline entries name the step headings they cover, so numbers cannot collide.
-const outline = orchestration.slice(orchestration.indexOf('Workflow outline'),
-  orchestration.indexOf('## Step 1: Parse Arguments'));
-assert.doesNotMatch(outline, /^\d+\. /m, 'outline must not use list numbers that collide with step numbers');
-const headings = new Set([...orchestration.matchAll(/^## Step ([\d./]+):/gm)].map((m) => m[1]));
-const outlineSteps = [...outline.matchAll(/Steps? ([\d./]+(?: \([^)]*\))?(?:,? (?:and )?[\d./]+(?: \([^)]*\))?)*)/g)]
-  .flatMap((m) => m[1].replace(/ \([^)]*\)/g, '').split(/,? (?:and )?/));
-const phaseLines = outline.split('\n').filter((line) => line.startsWith('- '));
-assert.equal(phaseLines.length, 13, 'outline must keep all thirteen phases');
-for (const line of phaseLines) {
-  assert.match(line, /: Steps? \d/, 'outline phase must name its step heading: ' + line);
-}
-for (const step of outlineSteps) {
-  assert.ok(headings.has(step), 'outline names Step ' + step + ' but no such heading exists');
-}
 const preflightSource = read('plugin/.aivv/runtime-root.mjs');
 for (const [profile, key] of [['aivv', '\n  aivv: ['], ['aivv-fix', '\n  "aivv-fix": [']]) {
   const start = preflightSource.indexOf(key);

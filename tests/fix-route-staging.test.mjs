@@ -86,12 +86,12 @@ test('fix native and standalone read contract uses only the preflighted runtime 
 
 test('prepare review decisions before publishing; clean up and preserve handoff boundaries', () => {
   const readReview = file => readFileSync(path.join(plugin, 'skills/aivv/references', file), 'utf8');
-  const workflow = readReview('orchestration-workflow.md').split('## Step 7.5: Review Log')[1];
-  assertOrdered(workflow, ['record `decision_checkpoint`', 'storage-paths.mjs publish-review', '## Step 7.5.5: Cleanup', '## Step 8: Auto-Chain']);
-  assert.match(workflow, /Do not open the viewer or chain to fix on a lock-cleanup warning/);
   const handoff = readReview('auto-chain-handoff.md');
   assert.match(handoff, /no fix handoff requested, record\n`required: false`/);
-  const command = handoff.split('## Durable Handoff')[1].split('## Stale-Cache Canary')[0];
+  assertOrdered(handoff, ['do this before step 6', 'Write the decision to `completion.json`', 'only after the review is saved']);
+  const command = handoff.split('## Durable Handoff')[1].split('## Fix Safety Gates')[0];
+  assert.match(command, /STORAGE_REVIEW_LOCK_CLEANUP_FAILED/, 'the store is still locked');
+  assert.match(command, /found nothing/, 'nothing to fix, no fix');
   for (const flag of ['--review-id', '--target', '--dry-run', '--root-review-id', '--outer-cycle']) assert.ok(command.includes(flag), flag);
   assert.match(command, /Permission to change files is never handed over/);
   const solo = readReview('review-dispatch-lifecycle.md').split('## Case A: N = 1')[1].split('## Case B')[0];

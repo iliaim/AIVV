@@ -85,5 +85,7 @@ node "$AIVV_ROOT/tools/storage-paths.mjs" read --context "$D/context.json" --are
 ```
 
 Its `final_scope` is where the scope of the new review starts. It is no permission for more: ask the user before the scope gets
-clearly larger. `last_review_id` is the review that the new one follows, its `predecessor_review_id`. If the file is missing
-(`STORAGE_NOT_FOUND`), say so and begin with the scope that the user gave.
+clearly larger. Announce every round like any review. `last_review_id` goes into `request.json` as `predecessor_review_id`. If the
+file is missing (`STORAGE_NOT_FOUND`), say so and begin with the scope that the user gave.
+
+This review runs inside the `/aivv-fix` run that started it. It does not hand back when it ends: that `/aivv-fix` run goes on.

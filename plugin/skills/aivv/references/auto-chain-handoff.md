@@ -44,8 +44,10 @@ If a fix is to follow, do this before step 6 of [native-solo.md](native-solo.md)
 
 ## Durable Handoff
 
-Start `/aivv-fix` only after the review is saved, and not if the user chose to stop. If
-the review found nothing, start it only when the user typed `--fix`. Give it:
+Start `/aivv-fix` only after the review is saved. Do not start it if the user chose to
+stop, if the review found nothing, or after `STORAGE_REVIEW_LOCK_CLEANUP_FAILED`, because
+then the store is still locked. In these cases the review ends as usual, with its report.
+Otherwise give it:
 
 - `--review-id=<id>` and `--target=<P>`, always;
 - `--dry-run`, if it was given or chosen;
@@ -58,17 +60,14 @@ Permission to change files is never handed over.
 Write no HTML report now; `/aivv-fix` writes one at its end. After `--dry-run` it does
 not, so give the user the command for it: `/aivv-view <id> --html`.
 
+When `/aivv-fix` ends, go on with the hand back in step 8 of `native-solo.md`, for the
+review and the fix together. A run inside another one does not hand back itself.
+
 <!-- CLAUDE-CODE-SPECIFIC --> Claude Code uses `Skill` with `skill: "aivv:aivv-fix"` and
 these options. In Codex, go on yourself with the `aivv-fix` skill.
 
 <!-- ANTIGRAVITY-SPECIFIC --> Antigravity has no tool that starts another skill, so the user
 starts the fix. Give them the whole command with the options above.
-
-## Stale-Cache Canary
-
-Claude Code may still hold an old copy of a skill. Before you call `Skill`, look for the
-text `storage-paths.mjs` in the loaded `aivv-fix/SKILL.md`. If it is missing, stop: the old
-copy would ignore `--target`. Ask the user to restart Claude Code and run the command again.
 
 ## Fix Safety Gates Still Apply
 

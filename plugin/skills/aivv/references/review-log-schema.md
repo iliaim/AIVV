@@ -27,22 +27,8 @@ node "$AIVV_ROOT/tools/stage-native-solo-review.mjs" stage "$D/context.json" "$D
 | `warnings` | A list of texts for the reader of the record. |
 | `decision_checkpoint` | A decision that the user made before saving. See [auto-chain-handoff.md](auto-chain-handoff.md#decision-checkpoint). |
 | `message_sha256` | From `parse`: proves that the user saw this answer before deciding. |
-| `predecessor_review_id`, `predecessor_detection_method` | See below. |
 
 `stage` fills in everything else.
-
-## Predecessor Linkage
-
-A review that comes after a fix can name the review before it. `/aivv-fix` then looks
-harder at a problem that came back.
-
-- `--predecessor-review-id=<id>`: that one. `none`: no link.
-- Otherwise the newest completed review of the same project from the last 24 hours, if
-  `/aivv-fix` has worked on it since, and at least 70% of the files in the findings of
-  both are the same. Its `predecessor_detection_method` is `"auto-heuristic"`.
-
-To add the link from an old review to its fix, use the separate
-[`backfill-review` route](../../aivv-fix/references/document-and-calibration.md#predecessor-backfill-on-fix-log--review-log).
 
 ## Runtime Evidence
 
@@ -188,7 +174,8 @@ A review of one file with one finding, as `stage` writes it:
       "display_name": "reviewer",
       "status": "completed",
       "model_source": "host-inherited-unreported",
-      "finding_refs": ["F001"]
+      "finding_refs": ["F001"],
+      "answer": "The limit works, but it never resets: after five failed logins in total, nobody can log in again. (…)"
     }
   ],
   "findings": [
