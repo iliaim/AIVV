@@ -189,7 +189,6 @@ Patterns were selected from the APG catalog by frequency in production codebases
 **Code patterns to flag**:
 - `<div onClick>` or `<a onClick>` toggling visibility (use `<button>`)
 - `aria-expanded` missing or hard-coded
-- Native `<details>` / `<summary>` would have been simpler — flag custom implementations as a refactor opportunity
 - "Show more" link that becomes "Show less" without `aria-expanded` updating
 
 **Correct pattern**:
@@ -242,8 +241,7 @@ Patterns were selected from the APG catalog by frequency in production codebases
 **Note on site-navigation use** (doctrinal split): MDN's [menu role reference](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/menu_role) explicitly recommends NOT using menu role for site navigation. The cited APG menubar page does publish a "Navigation Menubar Example" alongside the editor example as a recognized correct use case. Resolve by codebase preference: most production codebases follow MDN guidance (use `<nav>` + `<ul>` + `<a>` for site nav, no ARIA menu roles); APG-compliant site-nav menubars are also valid.
 
 **Code patterns to flag**:
-- `<nav role="menu">` site navigation when the codebase otherwise follows MDN-style "don't use menu for site nav" — surface as preference-driven recommendation, not strict defect
-- `<a role="menuitem">` for site links — menuitems are typically app actions; reframe as link or evaluate against codebase convention
+- `role="menu"` or `role="menuitem"` on site navigation without the arrow keys of a menu: people hear "menu", but its keys do nothing
 - All children have `tabindex="0"` AND no `aria-activedescendant` on container — should be roving-tabindex OR aria-activedescendant pattern
 - Esc does not close the menu / restore focus to the trigger
 
@@ -403,8 +401,7 @@ Patterns were selected from the APG catalog by frequency in production codebases
 **The rule**: A toolbar (a row of related buttons / toggles, e.g., a rich-text editor toolbar) uses `role="toolbar"` with `aria-label` or `aria-labelledby`. Tab moves the entire toolbar in/out of focus as a single stop; arrow keys move between toolbar items (roving tabindex).
 
 **Code patterns to flag**:
-- Tabbing through every toolbar button individually (no roving tabindex)
-- Toolbar without `role="toolbar"` or accessible name
+- `role="toolbar"` without arrow keys between its controls, or without an accessible name
 - Mixed-purpose action row labeled as toolbar (toolbar should be related controls)
 
 **Correct pattern**:
@@ -429,7 +426,7 @@ Patterns were selected from the APG catalog by frequency in production codebases
 **The rule**: Tooltips use `role="tooltip"` on the tooltip content and `aria-describedby` on the trigger referencing the tooltip's `id`. Tooltip must be triggered by BOTH hover AND keyboard focus (this is a WCAG 2.1.1 Keyboard / 2.4.7 Focus Visible requirement — APG describes both activation scenarios but does not strictly mandate both). WCAG 1.4.13 also requires dismissable via Esc without moving focus, hoverable without disappearing, and persistent until dismissed / focus lost. Note: APG tooltip pattern is marked as work-in-progress without task-force consensus.
 
 **Code patterns to flag**:
-- `title="…"` used as a tooltip — `title` is inconsistently exposed and broken on touch
+- `title="…"` as the only place for something people need: touch and keyboard users never see it (MINOR; for icon buttons see A11Y-009). A `title` that only adds a hint is not a finding: WCAG 1.4.13 exempts it.
 - Tooltip on hover only (no focus trigger) — keyboard users can't see it
 - Tooltip dismissed only on mouse-leave (no Esc handler)
 - Tooltip disappears when user moves pointer onto the tooltip

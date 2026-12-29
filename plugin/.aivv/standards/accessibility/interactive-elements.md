@@ -54,13 +54,13 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-015..019, A11Y-039..04
 **WCAG**: 2.1.1 Level A, 4.1.2 Level A
 **Source**: https://webaim.org/techniques/keyboard/
 
-**The rule**: If a non-interactive element is made clickable, it must also have `role`, `tabindex="0"`, and keyboard handlers for Enter/Space (for button semantics) or arrow keys (for composite widgets).
+**The rule**: If a non-interactive element is made clickable, it must also have `role`, `tabindex="0"`, and keyboard handlers for Enter/Space (for button semantics) or arrow keys (for composite widgets). This is not needed if another control on the page does the same by keyboard: a backdrop that closes a dialog is fine when Esc or a Close button does too.
 
 **Code patterns to flag**:
 - `<div onClick={...}>` with no `role`, no `tabindex`, no `onKeyDown`
 - `role="button"` with no `tabindex="0"` (unreachable by keyboard)
 - `tabindex="0"` on a clickable element with no keyboard handler (focusable but non-operable). Scroll areas and tab panels are not meant here: they take focus so that people can scroll or read them.
-- Using `onKeyPress` (deprecated) instead of `onKeyDown`
+- `onKeyPress` for arrow keys or Esc: it does not fire for them, only for Enter, Space and characters
 - Map, scrubber, slider or crop area that can only be dragged, with no keyboard way to do the same. Only input that depends on the path of the movement, such as freehand drawing, is exempt from 2.1.1.
 
 **Correct pattern** (prefer native `<button>`; this is the retrofit shape):
@@ -89,7 +89,6 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-015..019, A11Y-039..04
 
 **Code patterns to flag**:
 - Any `tabindex="<positive integer>"`
-- `tabindex="0"` added to already-focusable elements (`<button>`, `<a href>`, `<input>`) — redundant (MINOR), except in a widget with roving tabindex such as tabs or a toolbar
 
 **Correct pattern**:
 ```html
@@ -98,7 +97,7 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-015..019, A11Y-039..04
 <div tabindex="-1">…</div>     <!-- scripted focus target only -->
 ```
 
-**Quick-fix hint**: Remove positive values; rely on DOM order. Strip redundant `tabindex="0"` from native controls outside roving-tabindex widgets.
+**Quick-fix hint**: Remove positive values; rely on DOM order.
 
 **See also**: **COMP-APG-01** (`compliance/aria-apg-full.md`, "Carousel — `aria-roledescription='carousel'` + rotation control + per-slide naming") — A11Y-018 enforces the no-positive-tabindex rule across all widgets; COMP-APG-01 references this when establishing carousel tab order (rotation control first, then slide content, then slide-picker controls) — positive tabindex on carousel slide-picker controls breaks the APG-recommended sequence. **COMP-APG-05** (`compliance/aria-apg-full.md`, "Grid — `role='grid'` + cell navigation keyboard model + `aria-rowindex` / `aria-colindex` for virtual grids") — grid implementation uses roving-tabindex (one cell `tabIndex={0}`, rest `tabIndex={-1}`); positive tabindex violates A11Y-018 and breaks the grid's tab-as-single-stop semantics. **COMP-APG-11** (`compliance/aria-apg-full.md`, "Window Splitter — `role='separator'` + `aria-controls` + arrow-key resize + Enter to collapse/restore") — the splitter element gets `tabindex="0"` to enter the page tab sequence; nested controls inside the resized panes follow DOM order without positive tabindex. **COMP-APG-13** (`compliance/aria-apg-full.md`, "Listbox (multi-select with virtual focus) — `aria-multiselectable` + `aria-activedescendant` + range-extending keyboard model") — virtual-focus listbox keeps `tabIndex={0}` on the listbox container; options have NO tabindex (they're addressed only via aria-activedescendant). Positive tabindex on options breaks the virtual-focus pattern.
 
@@ -209,7 +208,6 @@ Keep the drag behavior for users who prefer it; add visible single-pointer alter
 - `<audio autoplay loop>` with no pause/stop control
 
 **Code patterns to flag (COGA-advisory, not WCAG violation)**:
-- `<video autoplay loop>` with NO audio track and NO `muted` attribute (defensive practice — set `muted` so any future audio track addition doesn't introduce a 1.4.2 violation)
 - Carousel of decorative `<video>` elements auto-playing on slide change (focus-disruption per COGA O5, even when silent)
 
 **Correct pattern**:

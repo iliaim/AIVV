@@ -64,70 +64,70 @@
       "rule_id": "A11Y-051",
       "title": "Listbox — `role=\"listbox\"` + `role=\"option\"` + `aria-selected`",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 212,
+      "line": 211,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-052",
       "title": "Menu / Menubar — `role=\"menu\"` + `role=\"menuitem\"` + roving-tabindex",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 234,
+      "line": 233,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-053",
       "title": "Menu Button — `<button aria-haspopup aria-expanded aria-controls>`",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 260,
+      "line": 258,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-054",
       "title": "Radio Group — `<fieldset><legend>` or `role=\"radiogroup\"` with name",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 291,
+      "line": 289,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-055",
       "title": "Slider — `role=\"slider\"` + `aria-valuemin/max/now` + `aria-valuetext` where needed",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 319,
+      "line": 317,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-056",
       "title": "Switch — `role=\"switch\"` + `aria-checked`",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 350,
+      "line": 348,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-057",
       "title": "Tabs — `role=\"tablist\"` + `role=\"tab\"` + `role=\"tabpanel\"` + roving tabindex",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 374,
+      "line": 372,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-058",
       "title": "Toolbar — `role=\"toolbar\"` + arrow-key + roving tabindex",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 397,
+      "line": 395,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-059",
       "title": "Tooltip — `role=\"tooltip\"` + `aria-describedby` + hover + focus + Esc",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 423,
+      "line": 420,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-060",
       "title": "Tree View — `role=\"tree\"` + `role=\"treeitem\"` + `aria-expanded` / `aria-level`",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 452,
+      "line": 449,
       "family": "accessibility"
     },
     {
@@ -141,35 +141,35 @@
       "rule_id": "A11Y-025",
       "title": "Do not put `aria-hidden=\"true\"` on focusable elements or their ancestors",
       "file": ".aivv/standards/accessibility/aria/fundamentals.md",
-      "line": 31,
+      "line": 30,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-026",
       "title": "`aria-label` / `aria-labelledby` require a valid target element",
       "file": ".aivv/standards/accessibility/aria/fundamentals.md",
-      "line": 58,
+      "line": 56,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-027",
       "title": "Accessible name must include visible label text (Label in Name)",
       "file": ".aivv/standards/accessibility/aria/fundamentals.md",
-      "line": 87,
+      "line": 84,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-028",
       "title": "`role=\"alert\"` / `role=\"status\"` / `aria-live` must be present before content changes",
       "file": ".aivv/standards/accessibility/aria/fundamentals.md",
-      "line": 111,
+      "line": 108,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-029",
       "title": "Use `disabled` on native controls; `aria-disabled` only when needed",
       "file": ".aivv/standards/accessibility/aria/fundamentals.md",
-      "line": 139,
+      "line": 136,
       "family": "accessibility"
     },
     {
@@ -288,63 +288,63 @@
       "rule_id": "A11Y-013",
       "title": "Error messages must be associated with their inputs",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 88,
+      "line": 87,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-014",
-      "title": "Do not use `autofocus` on page load",
+      "title": "Do not use `autofocus` on page load (see IS-012)",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 115,
+      "line": 114,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-042",
       "title": "Do not require redundant entry of previously-provided information",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 135,
+      "line": 120,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-043",
       "title": "Authentication must not require cognitive function tests without alternative",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 169,
+      "line": 154,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-044",
       "title": "Authentication must not rely solely on object/media recognition",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 198,
+      "line": 183,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-061",
       "title": "Use HTML `autocomplete` attribute on personal-information fields",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 217,
+      "line": 202,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-062",
       "title": "Expose required state: `required` on native inputs, `aria-required` on custom widgets",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 250,
+      "line": 235,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-063",
       "title": "Multi-step processes must indicate current step via `aria-current=\"step\"`",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 277,
+      "line": 262,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-064",
       "title": "Destructive actions require confirmation OR undo",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 309,
+      "line": 294,
       "family": "accessibility"
     },
     {
@@ -358,21 +358,21 @@
       "rule_id": "A11Y-021",
       "title": "Inline SVG needs accessible naming or hiding",
       "file": ".aivv/standards/accessibility/images-media.md",
-      "line": 30,
+      "line": 29,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-022",
       "title": "`<video>` and `<audio>` must not autoplay with sound (see A11Y-068)",
       "file": ".aivv/standards/accessibility/images-media.md",
-      "line": 60,
+      "line": 59,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-023",
       "title": "Video needs a captions `<track>`",
       "file": ".aivv/standards/accessibility/images-media.md",
-      "line": 66,
+      "line": 65,
       "family": "accessibility"
     },
     {
@@ -407,35 +407,35 @@
       "rule_id": "A11Y-019",
       "title": "Links that open in a new tab/window must announce that",
       "file": ".aivv/standards/accessibility/interactive-elements.md",
-      "line": 107,
+      "line": 106,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-039",
       "title": "Provide a single-pointer alternative for any dragging-based interaction",
       "file": ".aivv/standards/accessibility/interactive-elements.md",
-      "line": 131,
+      "line": 130,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-040",
       "title": "Pointer targets must be at least 24×24 CSS pixels (or have ≥24px spacing)",
       "file": ".aivv/standards/accessibility/interactive-elements.md",
-      "line": 161,
+      "line": 160,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-068",
       "title": "When media autoplays audio for >3 seconds, provide pause/stop or independent volume control",
       "file": ".aivv/standards/accessibility/interactive-elements.md",
-      "line": 196,
+      "line": 195,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-069",
       "title": "Session timeout warning + extend mechanism BEFORE expiration",
       "file": ".aivv/standards/accessibility/interactive-elements.md",
-      "line": 232,
+      "line": 230,
       "family": "accessibility"
     },
     {
@@ -484,56 +484,56 @@
       "rule_id": "A11Y-005",
       "title": "Provide a skip link to bypass repeated navigation",
       "file": ".aivv/standards/accessibility/semantic-structure.md",
-      "line": 34,
+      "line": 33,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-006",
       "title": "Headings must be real heading elements",
       "file": ".aivv/standards/accessibility/semantic-structure.md",
-      "line": 61,
+      "line": 60,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-007",
       "title": "Use list elements for list content",
       "file": ".aivv/standards/accessibility/semantic-structure.md",
-      "line": 88,
+      "line": 87,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-008",
       "title": "Tabular data must use `<table>` with header cells",
       "file": ".aivv/standards/accessibility/semantic-structure.md",
-      "line": 114,
+      "line": 113,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-041",
       "title": "Help mechanism placement must be consistent across pages",
       "file": ".aivv/standards/accessibility/semantic-structure.md",
-      "line": 148,
+      "line": 147,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-065",
       "title": "Each page should have a clear, descriptive `<h1>` (typically one) near the top of main content",
       "file": ".aivv/standards/accessibility/semantic-structure.md",
-      "line": 171,
+      "line": 170,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-066",
       "title": "Heading levels in source order should not skip (best practice)",
       "file": ".aivv/standards/accessibility/semantic-structure.md",
-      "line": 204,
+      "line": 203,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-067",
       "title": "Breadcrumb navigation uses `<nav aria-label=\"breadcrumb\">` + `aria-current=\"page\"`",
       "file": ".aivv/standards/accessibility/semantic-structure.md",
-      "line": 233,
+      "line": 232,
       "family": "accessibility"
     },
     {

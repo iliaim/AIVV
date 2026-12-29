@@ -4,18 +4,17 @@ Part of [.aivv/standards/accessibility/aria/](README.md) (A11Y-024..029). These 
 
 ### A11Y-024: Prefer native HTML over ARIA (first rule of ARIA)
 
-**Severity**: MAJOR
-**WCAG**: 4.1.2 Level A
+**Severity**: POLISH; a control that the keyboard cannot reach or use is A11Y-017
+**WCAG**: none (best practice)
 **Source**: https://www.w3.org/TR/using-aria/#rule1
 
-**The rule**: If a native HTML element or attribute provides the needed semantics and behavior, use it instead of repurposing a generic element with ARIA.
+**The rule**: If a native HTML element or attribute provides the needed semantics and behavior, use it instead of repurposing a generic element with ARIA. A generic element with the right role, name and keys works too, but is easier to break.
 
 **Code patterns to flag**:
 - `<div role="button">` where `<button>` would work
 - `<div role="link">` instead of `<a href>`
 - `<div role="navigation">` instead of `<nav>`
 - `<div role="heading" aria-level="2">` instead of `<h2>`
-- `<ul role="list">` (redundant — flag as MINOR; not where the list has `list-style: none`, because Safari then stops treating it as a list)
 
 **Correct pattern**:
 ```html
@@ -34,12 +33,11 @@ Part of [.aivv/standards/accessibility/aria/](README.md) (A11Y-024..029). These 
 **WCAG**: 4.1.2 Level A
 **Source**: https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-hidden
 
-**The rule**: `aria-hidden="true"` removes an element (and its subtree) from the accessibility tree. Applying it to an element that can receive focus — or that contains one — makes it operable but invisible to assistive tech.
+**The rule**: `aria-hidden="true"` removes an element (and its subtree) from the accessibility tree. Applying it to an element that can receive focus — or that contains one — makes it operable but invisible to assistive tech. A field that nothing focuses, such as a honeypot with `tabindex="-1"`, is fine.
 
 **Code patterns to flag**:
-- `aria-hidden="true"` on `<button>`, `<a href>`, `<input>`, `<select>`, `<textarea>`
+- `aria-hidden="true"` on a `<button>`, `<a href>`, `<input>`, `<select>` or `<textarea>` that Tab can reach
 - `aria-hidden="true"` on a container that holds any of the above
-- `aria-hidden="true"` combined with `display: none` / `hidden` attribute (redundant — flag as MINOR)
 - `aria-hidden="false"` on a child whose ancestor has `aria-hidden="true"` (has no effect)
 
 **Correct pattern**:
@@ -66,7 +64,6 @@ Part of [.aivv/standards/accessibility/aria/](README.md) (A11Y-024..029). These 
 **Code patterns to flag**:
 - `aria-labelledby="xyz"` where `id="xyz"` is not in the document
 - `aria-label=""` (empty)
-- `aria-label` duplicating the element's visible text verbatim (redundant, also risks failing 2.5.3 Label in Name if they don't match)
 - `aria-label` on a `<div>` / `<span>` with no role — ignored by AT
 
 **Correct pattern**:
@@ -78,7 +75,7 @@ Part of [.aivv/standards/accessibility/aria/](README.md) (A11Y-024..029). These 
 <nav aria-label="Footer">…</nav>
 ```
 
-**Quick-fix hint**: Verify the referenced `id` exists; remove empty / redundant labels.
+**Quick-fix hint**: Verify the referenced `id` exists; remove empty labels.
 
 **See also**: **COMP-WCAG-AAA-07** (`compliance/wcag-aaa.md`, "Identify purpose of UI components, icons, and regions") — A11Y-026 enforces correct attachment of `aria-label` / `aria-labelledby` to elements with naming-capable roles (WCAG 4.1.2 A); COMP-WCAG-AAA-07 builds on this baseline to require that the accessible names themselves convey component purpose programmatically (WCAG 1.3.6 AAA).
 
@@ -119,7 +116,7 @@ Part of [.aivv/standards/accessibility/aria/](README.md) (A11Y-024..029). These 
 **Code patterns to flag**:
 - `role="status"` or `aria-live` region created in the same step as its text: render the empty region first
 - `aria-live="assertive"` on non-urgent status (confirmations, saves) — should be `polite`
-- `role="alert"` *and* `aria-live="assertive"` on the same element: redundant, and VoiceOver on iOS reads the text twice
+- `role="alert"` *and* `aria-live="assertive"` on the same element: redundant, and VoiceOver on iOS reads the text twice (MINOR)
 
 **Correct pattern**:
 ```jsx
@@ -145,7 +142,6 @@ Part of [.aivv/standards/accessibility/aria/](README.md) (A11Y-024..029). These 
 **The rule**: Native form controls should use the `disabled` attribute (removes from tab order, blocks interaction). Use `aria-disabled="true"` only when the control must remain focusable (e.g., to explain *why* it's disabled) — and then block activation in JS.
 
 **Code patterns to flag**:
-- `<button disabled aria-disabled="true">` (redundant)
 - `<div role="button" disabled>` (`disabled` is not valid on `<div>`)
 - `aria-disabled="true"` on a control with no JS guard against click/Enter/Space
 - "Disabled" styling via CSS class alone, with no `disabled` / `aria-disabled` attribute
