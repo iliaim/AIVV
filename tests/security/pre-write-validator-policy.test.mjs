@@ -112,6 +112,9 @@ test("an intent carries its new content once, in the form its branch uses", () =
   halts({ ...good, proposed_edits: undefined }, "no-pre-write-inspectable-intent");
   halts({ ...good, exact_content_or_patch: "new" }, "no-pre-write-inspectable-intent", "either proposed_edits or exact_content_or_patch");
   halts({ ...good, branch: "B" }, "branch-kind-mismatch", '$.write_intents[0].kind: must be "verbatim_doc_content" for branch B');
+  const code = { branch: "A", kind: "generated_patch" };
+  passes(writing("src/new.js", "new\n", code), "a new file of code is given whole");
+  halts(writing("src/change.js", "new\n", { ...code, operation: "edit" }), "no-pre-write-inspectable-intent", "$.write_intents[0].proposed_edits: is required");
 });
 
 test("an intent must fit the file as it is", () => {
@@ -119,6 +122,7 @@ test("an intent must fit the file as it is", () => {
   put("src/crlf.js", "one\r\ntwo\r\n");
   put("src/empty.js", "");
   halts(editing("src/change.js", "missing", "new"), "write-intent-does-not-apply", "$.write_intents[0].proposed_edits[0].old_string: is not in the file");
+  halts(editing("src/change.js", "missing", ""), "write-intent-does-not-apply", "keep a line next to it in both strings", "a deletion leaves nothing that shows it was made");
   halts(editing("src/twice.js", "same", "new"), "write-intent-does-not-apply", "is in the file 2 times; add the text around it until it is there once");
   halts(editing("src/absent.js", "old", "new"), "write-intent-does-not-apply", '$.write_intents[0].target_file: does not exist, so operation must be "create", got "edit"');
   halts(editing("src/change.js", "", "new"), "write-intent-does-not-apply", "is empty, but the file already has content");
@@ -139,11 +143,51 @@ test("a change that is already in the file still fits, so a stopped run can go o
   passes(writing("src/done.js", "new\nadded\nline\n"));
 });
 
+test("several intents for one file fit, however far the run got", () => {
+  const code = { branch: "A", kind: "generated_patch" };
+  const intents = [
+    writing("test/shared.js", "one\n", code),
+    { ...editing("test/shared.js", "one\n", "one\ntwo\n"), id: "WI-2" },
+    { ...editing("test/shared.js", "one\n", "zero\none\n"), id: "WI-3" },
+  ];
+  passes(intents, "nothing is there yet");
+  for (const text of ["one\n", "one\ntwo\n", "zero\none\n", "zero\none\ntwo\n"]) {
+    put("test/shared.js", text);
+    passes(intents, JSON.stringify(text));
+  }
+  put("test/shared.js", "one\ntwo\nsomebody else\n");
+  halts(intents, "write-intent-does-not-apply", '$.write_intents[0].operation: is "create", but the file already has other content');
+
+  // The second finding changes the line that the first one wrote.
+  const chain = [editing("src/chain.js", "old", "middle"), { ...editing("src/chain.js", "middle", "new"), id: "WI-2" }];
+  for (const text of ["old\n", "middle\n", "new\n"]) {
+    put("src/chain.js", text);
+    passes(chain, JSON.stringify(text));
+  }
+  put("src/chain.js", "somebody else\n");
+  halts(chain, "write-intent-does-not-apply", "$.write_intents[0].proposed_edits[0].old_string: is not in the file");
+});
+
 test("later intents for a file see what the earlier ones made of it", () => {
   const first = editing("src/change.js", "old", "middle");
   const second = { ...editing("src/change.js", "middle", "new"), id: "WI-2" };
   passes([first, second]);
   halts([second, first], "write-intent-does-not-apply", "$.write_intents[0].proposed_edits[0].old_string: is not in the file");
+});
+
+test("a change can be taken back only while the file holds exactly what the run wrote", () => {
+  const edited = [editing("src/undo.js", "old", "new"), { ...editing("src/undo.js", "new", "old"), id: "WI-1-undo" }];
+  const created = [writing("src/made.js", "one\ntwo\n"), { ...editing("src/made.js", "one\ntwo\n", ""), id: "WI-1-undo" }];
+  for (const [now, made] of [["new\n", "one\ntwo\n"], ["old\n", ""]]) {
+    put("src/undo.js", now);
+    put("src/made.js", made);
+    passes(edited, `${JSON.stringify(now)}, before and after the reverse is written`);
+    passes(created, JSON.stringify(made));
+  }
+  put("src/undo.js", "changed by somebody else\n");
+  put("src/made.js", "one\nchanged by somebody else\n");
+  halts(edited, "write-intent-does-not-apply", "$.write_intents[0].proposed_edits[0].old_string: is not in the file");
+  halts(created, "write-intent-does-not-apply", '$.write_intents[0].operation: is "create", but the file already has other content');
 });
 
 const fence = (language, body) => `# Title\n\n\`\`\`${language}\n${body}\n\`\`\`\n`;

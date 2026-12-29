@@ -177,10 +177,27 @@ function byteProblems(intent, at) {
 
 const unixLines = (text) => text.replaceAll("\r\n", "\n");
 
+const editsOf = (intent) => list(intent.proposed_edits).map((edit) => [unixLines(edit.old_string), unixLines(edit.new_string)]);
+const timesIn = (text, part) => text.split(part).length - 1;
+const isWritten = (text, from, to) => (from === "" ? text === to : to !== "" && text.includes(to) && (to.includes(from) || !text.includes(from)));
+
+// The file as it was before an intent that is written already. null means that there is no file.
+function withoutIntent(file, intent) {
+  if (file === null) return null;
+  const edits = editsOf(intent);
+  if (edits.length === 0) return intent.operation === "create" && file === unixLines(intent.exact_content_or_patch) ? null : file;
+  return edits.reduceRight((text, [from, to]) => {
+    if (text === null || !isWritten(text, from, to)) return text;
+    if (from === "") return intent.operation === "create" ? null : "";
+    const earlier = text.replace(to, () => from);
+    return timesIn(earlier, from) === 1 ? earlier : text;
+  }, file);
+}
+
 // Gives { text }, the file as it will be, or { at, problem } when the intent does not fit the file.
 // before is null when there is no file. A change that is already in the file fits.
 function applyIntent(intent, before) {
-  const edits = list(intent.proposed_edits);
+  const edits = editsOf(intent);
   if (before === null && intent.operation !== "create") return { at: "target_file", problem: `does not exist, so operation must be "create", got "${intent.operation}"` };
   if (edits.length === 0) {
     const text = unixLines(intent.exact_content_or_patch);
@@ -190,13 +207,12 @@ function applyIntent(intent, before) {
     return { text: intent.operation === "edit" ? undefined : text };
   }
   let text = before ?? "";
-  for (const [index, edit] of edits.entries()) {
-    const [from, to] = [unixLines(edit.old_string), unixLines(edit.new_string)];
-    const times = from === "" ? Number(text === "") : text.split(from).length - 1;
-    if (from === "" ? text === to : text.includes(to) && (to.includes(from) || times === 0)) continue;
+  for (const [index, [from, to]] of edits.entries()) {
+    if (isWritten(text, from, to)) continue;
+    const times = from === "" ? Number(text === "") : timesIn(text, from);
     if (times !== 1) {
       return { at: `proposed_edits[${index}].old_string`, problem: from === "" ? "is empty, but the file already has content"
-        : times === 0 ? "is not in the file" : `is in the file ${times} times; add the text around it until it is there once` };
+        : times === 0 ? `is not in the file${to === "" ? "; if this run has deleted it already, keep a line next to it in both strings" : ""}` : `is in the file ${times} times; add the text around it until it is there once` };
     }
     text = text.replace(from, () => to);
   }
@@ -399,12 +415,14 @@ export function validateFixture(batch, { contextFile, proposalOnly = false, chec
   if (!proposalOnly) problems.push(...mustEqual("fix-log-change-readiness-approval-invalid", "the saved fix log, $.change_readiness.go_no_go", goNoGo, "go"));
 
   const notChecked = [];
-  // Later intents for a file see what the earlier ones made of it.
+  // Later intents for a file see what the earlier ones made of it. What this run has written already is taken back
+  // first, the last intent before the others, so that it fits although a later one changed it again.
   const texts = new Map();
   const textOf = (relative) => {
     if (!texts.has(relative)) {
       const file = path.join(project, relative);
-      texts.set(relative, fs.existsSync(file) ? unixLines(fs.readFileSync(file, "utf8")) : null);
+      const now = fs.existsSync(file) ? unixLines(fs.readFileSync(file, "utf8")) : null;
+      texts.set(relative, intents.filter((intent) => projectPath(intent.target_file) === relative).reduceRight(withoutIntent, now));
     }
     return texts.get(relative);
   };

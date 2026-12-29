@@ -285,8 +285,8 @@
         "allOf": [
           {
             "if": {
-              "properties": {"kind": {"const": "generated_patch"}},
-              "required": ["kind"]
+              "properties": {"kind": {"const": "generated_patch"}, "operation": {"const": "edit"}},
+              "required": ["kind", "operation"]
             },
             "then": {
               "required": ["proposed_edits"],
