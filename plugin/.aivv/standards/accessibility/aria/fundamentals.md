@@ -15,7 +15,7 @@ Part of [.aivv/standards/accessibility/aria/](README.md) (A11Y-024..029). These 
 - `<div role="link">` instead of `<a href>`
 - `<div role="navigation">` instead of `<nav>`
 - `<div role="heading" aria-level="2">` instead of `<h2>`
-- `<ul role="list">` (redundant — flag as MINOR)
+- `<ul role="list">` (redundant — flag as MINOR; not where the list has `list-style: none`, because Safari then stops treating it as a list)
 
 **Correct pattern**:
 ```html
@@ -64,7 +64,7 @@ Part of [.aivv/standards/accessibility/aria/](README.md) (A11Y-024..029). These 
 **The rule**: `aria-labelledby` and `aria-describedby` must reference `id` values that exist in the DOM; `aria-label` must have a non-empty string. These attributes apply to elements with a role that accepts naming (most interactive and landmark roles).
 
 **Code patterns to flag**:
-- `aria-labelledby="xyz"` where `id="xyz"` is not in the document (or is itself hidden)
+- `aria-labelledby="xyz"` where `id="xyz"` is not in the document
 - `aria-label=""` (empty)
 - `aria-label` duplicating the element's visible text verbatim (redundant, also risks failing 2.5.3 Label in Name if they don't match)
 - `aria-label` on a `<div>` / `<span>` with no role — ignored by AT
@@ -114,13 +114,12 @@ Part of [.aivv/standards/accessibility/aria/](README.md) (A11Y-024..029). These 
 **WCAG**: 4.1.3 Level AA
 **Source**: https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Guides/Live_regions
 
-**The rule**: Live-region containers must exist in the DOM before their content is updated. Adding `aria-live` at the same moment new text is injected leads to silent announcements.
+**The rule**: Live-region containers must exist in the DOM before their content is updated. A `role="status"` or `aria-live` region created together with its text is often not announced. `role="alert"` usually is even then, but an existing container is more reliable.
 
 **Code patterns to flag**:
-- JS that first `setAttribute("aria-live", "polite")` and *then* writes text — flip the order
+- `role="status"` or `aria-live` region created in the same step as its text: render the empty region first
 - `aria-live="assertive"` on non-urgent status (confirmations, saves) — should be `polite`
-- `role="alert"` *and* `aria-live="assertive"` on the same element (redundant; `role="alert"` implies `assertive`)
-- `aria-live="off"` (does not disable — misleading; use `aria-hidden` instead)
+- `role="alert"` *and* `aria-live="assertive"` on the same element: redundant, and VoiceOver on iOS reads the text twice
 
 **Correct pattern**:
 ```jsx
@@ -128,12 +127,12 @@ Part of [.aivv/standards/accessibility/aria/](README.md) (A11Y-024..029). These 
 <div role="status" aria-live="polite">{statusText}</div>
 
 {/* critical errors only */}
-{error && <div role="alert">{error}</div>}
+<div role="alert">{error ?? ""}</div>
 ```
 
 **Quick-fix hint**: Render the live region once as empty; update its text later. Reserve `assertive`/`alert` for errors and time-critical warnings.
 
-**See also**: **COMP-WCAG-AAA-11** (`compliance/wcag-aaa.md`, "Context changes only on user request") — A11Y-028 ensures dynamic-content updates ARE announced to assistive tech via live regions (WCAG 4.1.3 AA); COMP-WCAG-AAA-11 ensures dynamic-content updates are USER-initiated in the first place (WCAG 3.2.5 AAA) — the two rules are complementary axes on the dynamic-content surface. **COMP-APG-04** (`compliance/aria-apg-full.md`, "Feed — `role='feed'` + `aria-busy` + per-article `aria-posinset` / `aria-setsize`") — A11Y-028 governs live-region announcements for dynamic content generally; COMP-APG-04 covers the *in-pattern* announcement mechanism (`aria-busy` toggle) for the feed-specific lazy-loading case where the APG Feed pattern's own state announcement supersedes generic live-region announcements. **COMP-APG-10** (`compliance/aria-apg-full.md`, "Meter — `role='meter'` + `aria-valuenow/min/max` for static measurement (NOT progress)") — for unbounded dynamic values (view counts, real-time scores) that don't fit the meter pattern's "meaningful maximum" requirement, prefer plain text in an `aria-live` region per A11Y-028 instead of mis-using meter role.
+**See also**: **COMP-WCAG-AAA-11** (`compliance/wcag-aaa.md`, "Context changes only on user request") — A11Y-028 ensures dynamic-content updates ARE announced to assistive tech via live regions (WCAG 4.1.3 AA); COMP-WCAG-AAA-11 ensures dynamic-content updates are USER-initiated in the first place (WCAG 3.2.5 AAA) — the two rules are complementary axes on the dynamic-content surface. **COMP-APG-04** (`compliance/aria-apg-full.md`, "Feed — `role='feed'` + `aria-busy` + per-article `aria-posinset` / `aria-setsize`") — A11Y-028 governs live-region announcements for dynamic content generally; a feed is not a live region: `aria-busy` there only holds back updates while articles load. **COMP-APG-10** (`compliance/aria-apg-full.md`, "Meter — `role='meter'` + `aria-valuenow/min/max` for static measurement (NOT progress)") — for unbounded dynamic values (view counts, real-time scores) that don't fit the meter pattern's "meaningful maximum" requirement, use plain text instead of the meter role. Make it a live region only when people need to hear every change.
 
 ---
 

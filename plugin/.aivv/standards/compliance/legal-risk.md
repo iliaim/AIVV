@@ -1,12 +1,14 @@
 # Compliance — Legal risk
 
-Part of [.aivv/standards/compliance/](README.md) (COMP-LEGAL-NN). Each rule captures a **regulatory or statutory** legal-risk concern that may trigger civil enforcement, class-action liability, regulator fines, or platform bans when violated. These are the **L1 source class** of AIVV's severity framework — citations come from primary statute / regulation / formal regulator guidance, not from style guides or best-practice opinion. Per the L1-source detection logic at `skills/aivv-fix/references/polish-and-l1-source-policy.md` (canonical home; result rendering references this policy), COMP-LEGAL-* rule IDs match the forced-show prefix regex `^(COMP-LEGAL-|A11Y-|DP-LEGAL-)` — these findings always surface in reviewer output regardless of the severity threshold (the user has explicit visibility into legal-risk patterns even when filtering MAJOR/MINOR/POLISH).
+Part of [.aivv/standards/compliance/](README.md) (COMP-LEGAL-NN). Each rule covers a duty set by a statute or regulation, and cites that law or the regulator's own guidance. These findings count as law (L1, defined in `skills/aivv-fix/references/polish-and-l1-source-policy.md`), so they are shown whatever the severity threshold.
+
+Each rule says who the law covers. Where that depends on something a code review cannot see, such as company size, number of customers, kind of business or legal basis, ask before raising the finding.
 
 **⚠️ NOT LEGAL ADVICE.** AIVV is a code-review tool, not a legal advisor. Findings under COMP-LEGAL-* identify code patterns that *correlate with* documented enforcement actions, regulator guidance, or statutory text. They are NOT a substitute for review by qualified counsel in your jurisdiction. Statutes evolve; enforcement priorities shift; jurisdiction-specific interpretation matters. Treat AIVV findings as a screening layer that points at "this pattern has been the subject of [regulator] actions / [statute] §[N]" — then consult counsel before acting on the finding's "fix" suggestion in a production legal-sensitive context.
 
-**Severity convention:** COMP-LEGAL-* findings are forced-shown regardless of `severity_threshold`. Apply the CRITICAL/DISPOSITION floor when declared Project Context makes the cited authority applicable, or when applicability is undeclared and the code pattern plausibly falls inside that authority. If declared context makes the authority inapplicable, render the L1 citation as a context note / POLISH or lower-priority DISPOSITION rather than borrowing the hard-statute floor. Legal-risk findings carry high reviewer urgency because the cost of a false-negative can be regulator action / lawsuit / platform delisting — not user inconvenience.
+**Severity convention:** Apply the CRITICAL/DISPOSITION floor when declared Project Context makes the cited authority applicable, or when applicability is undeclared and the code pattern plausibly falls inside that authority. If declared context makes the authority inapplicable, render the L1 citation as a context note / POLISH or lower-priority DISPOSITION rather than borrowing the hard-statute floor. Legal-risk findings carry high reviewer urgency because the cost of a false-negative can be regulator action / lawsuit / platform delisting — not user inconvenience.
 
-**Scope-relationship to `dark-patterns/legal.md`:** The DP-LEGAL-* subset (DP-LEGAL-01..13) covers manipulative-UX patterns that ALSO trigger legal risk (forced-continuity subscriptions, hidden recurring fees, fake scarcity disclosures, etc.) — those rules are anchored on the *behavioral-manipulation* axis with legal authority as supporting weight. COMP-LEGAL-* in this file covers the **transparency / disclosure / data-subject-rights / accessibility-lawsuit** legal-risk axis directly, where the rule's primary anchor IS the statute (GDPR / CCPA / FTC / ADA / Section 508 / COPPA / EU DSA / etc.) and dark-pattern UX is incidental. Both files contribute to the L1-source-class forced-show set per the canonical L1-source detection logic at `skills/aivv-fix/references/polish-and-l1-source-policy.md`.
+**Scope-relationship to `dark-patterns/legal.md`:** The DP-LEGAL-* subset (DP-LEGAL-01..13) covers manipulative-UX patterns that ALSO trigger legal risk (forced-continuity subscriptions, hidden recurring fees, fake scarcity disclosures, etc.) — those rules are anchored on the *behavioral-manipulation* axis with legal authority as supporting weight. COMP-LEGAL-* in this file covers the **transparency / disclosure / data-subject-rights / accessibility-lawsuit** legal-risk axis directly, where the rule's primary anchor IS the statute (GDPR, CCPA, FTC, COPPA, ADA, Section 508, EAA) and dark-pattern UX is incidental.
 
 ---
 
@@ -16,14 +18,14 @@ Part of [.aivv/standards/compliance/](README.md) (COMP-LEGAL-NN). Each rule capt
 **Authority**: EU GDPR Regulation (EU) 2016/679, Article 13
 **Source**: https://gdpr-info.eu/art-13-gdpr/ — verbatim Article 13(1)(a): "the identity and the contact details of the controller and, where applicable, of the controller's representative". Verbatim Article 13(1)(c): "the purposes of the processing for which the personal data are intended as well as the legal basis for the processing".
 
-**The rule**: When personal data is collected directly from the data subject (signup forms, contact forms, account-creation flows, newsletter-subscribe, comment-submission, any form where the user types their name / email / phone / address / IP-derived location / etc.), GDPR Article 13 requires the controller to provide AT LEAST: (1) identity + contact details of the controller; (2) contact details of the Data Protection Officer (DPO) where applicable; (3) purposes of processing AND legal basis (consent / contract / legitimate interest / legal obligation / vital interests / public task); (4) recipients or categories of recipients; (5) any third-country transfers + the safeguards used; (6) retention period (or the criteria for determining it); (7) the data subject's rights (access, rectification, erasure, restriction, portability, objection, withdraw-consent, complain-to-supervisory-authority); (8) whether providing the data is statutory / contractual / required-to-enter-contract AND the consequences of not providing it. The information must be provided AT or BEFORE collection — a privacy policy link in the page footer that the user might never visit is borderline; an in-form "Why we need this" / "Privacy notice" disclosure adjacent to the submit button is the safer practice.
+**Who it covers**: anyone who processes personal data and is established in the EU, or offers goods or services to people in the EU or monitors their behaviour there (GDPR Article 3). The UK GDPR has the same rule for the UK. Purely personal or household use is exempt.
+
+**The rule**: When you collect personal data from the person it concerns (signup, contact, newsletter or comment forms), tell them at that moment: (1) who the controller is and how to contact it, and its EU representative if it has one; (2) how to contact the data protection officer, if there is one; (3) the purposes and the legal basis, and the legitimate interests if that is the basis; (4) who receives the data; (5) transfers outside the EU and their safeguards; (6) how long the data is kept, or how that is decided; (7) the rights to access, correction, erasure, restriction, objection, portability, withdrawal of consent and complaint to a supervisory authority; (8) whether the person must provide the data and what happens if they do not; (9) automated decisions under Article 22, with their logic and consequences. A clearly visible link to the privacy notice on every page is accepted; a link or notice on the page with the form is best practice (WP260 rev.01, https://ec.europa.eu/newsroom/article29/items/622227).
 
 **Code patterns to flag**:
-- Signup / contact / newsletter form with NO adjacent privacy notice / "View privacy policy" link / disclosure of purposes (legal exposure when data subject is EU resident)
+- Page that collects personal data with no visible link to a privacy notice, neither beside the form nor elsewhere on the page
 - Form submitting to `/api/signup` with retention period nowhere disclosed (Article 13(2)(a))
-- Cookie-only privacy policy link in footer (`<a href="/privacy">Privacy</a>`) with no form-adjacent disclosure
 - Newsletter subscribe component imported from a marketing-platform vendor (Mailchimp, ConvertKit, HubSpot) without confirming the vendor-rendered disclosure surfaces the required Article 13 items
-- B2C signup form with no separate consent checkbox for marketing (vs. required-for-service-delivery data) — consent must be specific and granular per Article 7
 
 **Correct pattern**:
 ```jsx
@@ -33,32 +35,30 @@ Part of [.aivv/standards/compliance/](README.md) (COMP-LEGAL-NN). Each rule capt
     <label>Email <input type="email" name="email" autoComplete="email" required /></label>
     <label>Name <input type="text" name="name" autoComplete="name" required /></label>
 
-    {/* Article 13 disclosure adjacent to submit */}
-    <div aria-describedby="signup-privacy">
-      <details id="signup-privacy">
-        <summary>How we use your data</summary>
-        <p>We (Acme Corp, EU rep: Acme EU Ltd, DPO: dpo@acme.com) collect this data to create your account
-           (legal basis: contract — Art. 6(1)(b)). We retain it until account deletion + 7 years for legal records.
-           You have rights to access, rectification, erasure, portability — see <a href="/privacy#rights">/privacy#rights</a>.
-           You can lodge a complaint with your supervisory authority.</p>
-      </details>
+    <details>
+      <summary>How we use your data</summary>
+      <p>We are Acme Corp, privacy@acme.example (EU representative: Acme EU Ltd; data protection officer: dpo@acme.example).
+         We need your email and name to run your account (contract, Art. 6(1)(b)); without them we cannot open one.
+         Our hosting and email providers receive them. We delete them when you close the account, except records the law
+         makes us keep. You can ask for access, correction, erasure, restriction or a copy of your data, object to its use,
+         and complain to your supervisory authority. <a href="/privacy">Full privacy notice</a></p>
+    </details>
 
-      <label>
-        <input type="checkbox" name="marketing_consent" />
-        Also send me product updates (optional; legal basis: consent — Art. 6(1)(a); withdraw any time)
-      </label>
-    </div>
+    <label>
+      <input type="checkbox" name="marketing_consent" />
+      Also send me product updates (optional; you can withdraw at any time)
+    </label>
 
     <button type="submit">Create account</button>
   </fieldset>
 </form>
 ```
 
-**Quick-fix hint**: For every form that collects personal data from EU/UK users (or where you can't reliably exclude EU/UK users), provide adjacent disclosure of: who you are, what you're collecting, why, on what legal basis, how long you keep it, and what rights the user has. The form-adjacent `<details>` / `<aside>` disclosure pattern is more defensible than a footer-only privacy policy link.
+**Quick-fix hint**: Put a clearly visible privacy-notice link on every page. Beside each form that collects personal data, add the link or a short notice: who you are, what you collect, why, on what legal basis, for how long, who receives it, and what rights the person has.
 
-**Consult counsel**: this rule identifies the code-reviewable form-adjacent disclosure gap. Determining the *correct content* of the Article 13 notice (purpose statement, legal basis, retention period, recipient categories) requires legal review of your specific data flows and downstream third-parties. AIVV cannot tell you what your retention period should be or whether your legal basis is "consent" vs "legitimate interest" — those are jurisdiction- + counsel-specific.
+**Consult counsel**: this rule finds missing notices in code. Determining the *correct content* of the Article 13 notice (purpose statement, legal basis, retention period, recipient categories) requires legal review of your specific data flows and downstream third-parties. AIVV cannot tell you what your retention period should be or whether your legal basis is "consent" vs "legitimate interest" — those are jurisdiction- + counsel-specific.
 
-**See also**: **DP-LEGAL-08** (`dark-patterns/legal.md`, "GDPR Article 13 — Transparency at Collection") — DP-LEGAL-08 covers the *behavioral-manipulation* facet of Article 13 violations (e.g., disclosure language designed to obscure rather than inform, "ugly" privacy notices contrasted with attractive marketing copy); COMP-LEGAL-01 covers the *disclosure-mechanism-presence* facet (is the required information disclosed at all, in the right place, before collection). The two rules are complementary axes on the same Article 13 surface — DP-LEGAL-08 triggers when disclosure is present-but-manipulative; COMP-LEGAL-01 triggers when disclosure is absent or insufficient. **DP-LEGAL-05** (`dark-patterns/legal.md`, "GDPR Article 7 — Active Consent") — sibling rule for the consent-mechanism axis when legal basis IS consent (pre-checked boxes / nested-consent dialogs are DP-LEGAL-05 findings; COMP-LEGAL-01 covers the disclosure-of-legal-basis axis regardless of which basis applies). **A11Y-061** (`accessibility/forms.md`, "Use HTML `autocomplete` attribute on personal-information fields") — the autocomplete tokens for personal-info fields are themselves a GDPR data-subject signal (the field is collecting personal data); ensure Article 13 disclosure presence whenever the form has `autocomplete` tokens for name/email/phone/address.
+**See also**: **DP-LEGAL-08** (`dark-patterns/legal.md`, "GDPR Article 13 — Transparency at Collection") — covers a notice that is present but hidden or misleading; COMP-LEGAL-01 covers one that is missing or incomplete. **DP-LEGAL-05** (`dark-patterns/legal.md`, "GDPR Article 7 — Active Consent") — covers how consent is asked for when consent is the legal basis.
 
 ---
 
@@ -68,17 +68,19 @@ Part of [.aivv/standards/compliance/](README.md) (COMP-LEGAL-NN). Each rule capt
 **Authority**: EU GDPR Regulation (EU) 2016/679, Article 17 ("Right to erasure / right to be forgotten")
 **Source**: https://gdpr-info.eu/art-17-gdpr/
 
-**The rule**: Data subjects (EU/UK residents) have the right under GDPR Article 17 to request erasure of their personal data without undue delay when one of six grounds applies (data no longer necessary, consent withdrawn, objection upheld, unlawful processing, legal obligation, child's data collected for information-society services). The controller MUST provide a working mechanism for this request — typically an in-app "Delete my account" flow OR a contact mechanism (email / form) that initiates the deletion process. The mechanism must be at least as easy to find as the account-creation flow. Critically, "Delete my account" buttons that route to a customer-service ticket queue with weeks-long backlogs may fail Article 17's "without undue delay" requirement.
+**Who it covers**: anyone who processes personal data and is established in the EU, or offers goods or services to people in the EU or monitors their behaviour there (GDPR Article 3). The UK GDPR has the same rule for the UK. Purely personal or household use is exempt.
+
+**The rule**: A person can ask for their personal data to be erased, and the controller must do so without undue delay when one of six grounds applies (data no longer needed, consent withdrawn, objection upheld, unlawful processing, a legal duty to erase, data collected from a child for an online service). Article 17(3) limits the right (legal obligations, legal claims, freedom of expression). The controller must answer within one month, extendable by two (Article 12(3)), and offer a way to ask electronically (Recital 59). An in-app "Delete my account" flow, a working email address or a web form all qualify; the GDPR does not require self-service.
 
 **Code patterns to flag**:
-- Account-settings page with NO "Delete account" / "Delete my data" / "Request data erasure" path
+- No way at all to ask for erasure: no function in the app, and no email address or form named for it
 - "Delete account" button that only disables the account (preserves data) without an actual erasure path
-- Erasure-request flow that requires the user to mail a physical letter / fax a form / call a phone number (vs. providing an in-app or email submission path)
+- Erasure that can be requested only by post, fax or phone
 - Soft-delete with no documented hard-delete schedule (data retained indefinitely in the deleted-account state defeats Article 17 unless legal-retention obligations explicitly apply)
 - Account-deletion that wipes the account UI surface but leaves user records in analytics platforms / email service providers / data warehouses without a documented downstream-deletion pipeline
 
 **Correct pattern**:
-```jsx
+```tsx
 function AccountSettingsPage() {
   return (
     <main>
@@ -111,11 +113,11 @@ async function eraseAccount(userId: string, requestedAt: Date) {
 }
 ```
 
-**Quick-fix hint**: Provide an in-app "Delete account" flow accessible from account settings. Document the deletion pipeline: which downstream systems also delete (analytics, email, warehouse), what's retained for legal/audit reasons, and what the timeline is. Test the end-to-end flow against a test account before shipping.
+**Quick-fix hint**: Give people a way to ask for erasure; a "Delete account" flow in account settings is the simplest. Document the deletion pipeline: which downstream systems also delete (analytics, email, warehouse), what's retained for legal/audit reasons, and what the timeline is. Test the end-to-end flow against a test account before shipping.
 
-**Consult counsel**: legal-retention obligations vary by jurisdiction + industry (e.g., financial transactions: 7 years US, longer in some EU jurisdictions; healthcare: HIPAA / equivalents; tax: 7 years; AML/KYC: 5 years). Determine what MUST be retained vs. what CAN be erased with counsel; encode the retention exemptions in code rather than discovering them post-hoc.
+**Consult counsel**: legal-retention obligations vary by jurisdiction and industry (tax, finance, healthcare, anti-money-laundering). Determine what MUST be retained vs. what CAN be erased with counsel; encode the retention exemptions in code rather than discovering them post-hoc.
 
-**See also**: **DP-LEGAL-01** (`dark-patterns/legal.md`, "US easy-cancellation obligation") + **DP-LEGAL-02** (same file, "FTC Channel-Asymmetric Cancellation") — DP-LEGAL-01/02 cover the *cancellation-friction* manipulation axis (US FTC authority); COMP-LEGAL-02 covers the EU/UK GDPR Article 17 *erasure-mechanism-presence* axis. The two regulatory regimes overlap operationally — a "Delete account requires phone call" pattern triggers DP-LEGAL-02 (ROSCA / state automatic-renewal laws) AND COMP-LEGAL-02 (GDPR Article 17 "without undue delay" requirement). **DP-LEGAL-09** (`dark-patterns/legal.md`, "GDPR Article 7(3) — Withdrawal as Easy as Consent") — adjacent GDPR right (consent withdrawal, not data erasure — withdrawal stops future processing; erasure deletes past data). Both must be available. **COMP-LEGAL-03** (this file, "CCPA / CPRA — provide a 'Do Not Sell or Share My Personal Information' link") — sibling US-jurisdiction regulatory mechanism; data-subject rights mechanisms compose across jurisdictions (a US business serving EU users must provide both Article 17 erasure AND CCPA opt-out).
+**See also**: **DP-LEGAL-01** (`dark-patterns/legal.md`, "US easy-cancellation obligation") + **DP-LEGAL-02** (same file, "FTC Channel-Asymmetric Cancellation") — those rules are about stopping charges, this one about erasing data. Cite ROSCA or state law for the first and Article 17 for the second; cite both only when one flow does both. **DP-LEGAL-09** (`dark-patterns/legal.md`, "GDPR Article 7(3) — Withdrawal as Easy as Consent") — withdrawing consent stops future processing; erasure deletes past data. **COMP-LEGAL-03** (this file, "CCPA / CPRA — provide a 'Do Not Sell or Share My Personal Information' link") — a business covered by both laws needs both mechanisms.
 
 ---
 
@@ -125,14 +127,18 @@ async function eraseAccount(userId: string, requestedAt: Date) {
 **Authority**: California Consumer Privacy Act (CCPA, Civil Code §1798.100 et seq.) as amended by California Privacy Rights Act (CPRA)
 **Source**: https://oag.ca.gov/privacy/ccpa — verbatim FAQ Section B.3 wording: "Businesses that sell personal information are subject to the CCPA's requirement to provide a clear and conspicuous 'Do Not Sell or Share My Personal Information' link on their website that allows you to submit an opt-out request."
 
-**The rule**: California businesses (and businesses serving California residents that meet CCPA's thresholds — $25M+ annual revenue, OR processing 100K+ consumer records, OR 50%+ revenue from selling personal info) that "sell" OR "share" personal information (broadly construed to include third-party advertising trackers that match cookies across sites) MUST provide a clear-and-conspicuous "Do Not Sell or Share My Personal Information" link. The link's required placement is the homepage footer (or equivalent persistent surface) — not buried in a privacy policy. The opt-out mechanism behind the link must work without requiring account creation. CPRA (effective 2023) extended the right to "limit use of sensitive personal information" — businesses processing sensitive PI (precise geolocation, race, religion, sexual orientation, health, financial, biometric, etc.) need an additional "Limit the Use of My Sensitive Personal Information" link.
+**Who it covers**: for-profit businesses that do business in California and (a) had annual gross revenue above $26,625,000 in the previous calendar year ($28,488,750 from 1 January 2027), or (b) buy, sell or share the personal information of 100,000 or more consumers or households a year, or (c) get 50% or more of their annual revenue from selling or sharing it (Civil Code §1798.140(d); amounts: https://www.cppa.ca.gov/regulations/cpi_adjustment.html). Many small sites meet none of these. Code does not show it, so ask before raising this.
+
+**The rule**: A covered business that sells personal information, or shares it for cross-context behavioural advertising, must let consumers opt out in one of three ways (CCPA regulations, https://cppa.ca.gov/regulations/pdf/ccpa_regs_coic.pdf): (1) a "Do Not Sell or Share My Personal Information" link in the header or footer of the homepage (§7013); (2) one "Your Privacy Choices" link with the official icon in the same place (§7015); (3) no link, if it handles opt-out signals from the browser without a charge, a change in the service or a pop-up in response (a "frictionless manner", §7025(f)-(g)). Opting out must not need an account (§7026(c)). Opt-out signals such as Global Privacy Control must be honoured in every case, and the site must show that it did so (§7025(c)). A "Limit the Use of My Sensitive Personal Information" link is needed only when sensitive information (precise geolocation, race, religion, health, biometrics and so on) is used beyond the purposes listed in §7027(m).
 
 **Code patterns to flag**:
-- Site loads third-party ad-tech / analytics tags (Google Ads, Meta Pixel, programmatic ad networks) but has NO "Do Not Sell or Share My Personal Information" link in the footer
-- Footer link present but routes to a no-op page / says "We don't sell your data" without honoring a sale-suppression cookie / config-flag
+- A covered business shares data for cross-context behavioural advertising (Meta Pixel, Google Ads remarketing, programmatic ad networks) and offers none of the three opt-out routes
+- Opt-out link that leads to a page which changes nothing, e.g. one that says "We don't sell your data" while ad tags still load
+- Global Privacy Control signal (`Sec-GPC: 1`, `navigator.globalPrivacyControl`) ignored
+- Cookie banner as the only opt-out (§7026(a)(4))
 - Opt-out mechanism requires account creation (explicitly disallowed — "Businesses cannot require you to create an account in order to submit your request")
-- Opt-out flow puts a "Confirm opt-out" friction step that exceeds the friction to enable tracking (asymmetric friction — adjacent dark-pattern concern at DP-CONSENT-NN)
-- Site processes "sensitive personal information" (per CPRA definition) without a "Limit Use of Sensitive Personal Information" link
+- Opting out takes more steps than opting in (§7004(a)(2))
+- Sensitive personal information used beyond §7027(m) with neither the limit link nor "Your Privacy Choices"
 
 **Correct pattern**:
 ```jsx
@@ -142,7 +148,7 @@ function SiteFooter() {
       <nav aria-label="Footer">
         <a href="/privacy">Privacy Policy</a>
         <a href="/do-not-sell">Do Not Sell or Share My Personal Information</a>
-        <a href="/limit-sensitive">Limit the Use of My Sensitive Personal Information</a>
+        {/* Only for uses beyond §7027(m): "Limit the Use of My Sensitive Personal Information" */}
         <a href="/contact">Contact</a>
       </nav>
     </footer>
@@ -151,39 +157,43 @@ function SiteFooter() {
 
 // /do-not-sell page
 function DoNotSellPage() {
-  const [optedOut, setOptedOut] = useState(getOptOutCookie());
+  // The code that loads ad tags must check the same two values.
+  const [optedOut, setOptedOut] = useState(() => getOptOutCookie() || navigator.globalPrivacyControl === true);
   return (
     <main>
       <h1>Do Not Sell or Share My Personal Information</h1>
-      <p>California residents can opt out of the sale or sharing of their personal information.
-         No account required.</p>
+      <p>You can opt out of the sale or sharing of your personal information. No account required.</p>
+      <p role="status">{optedOut ? "Your opt-out request is in effect on this browser." : ""}</p>
       <form onSubmit={(e) => { e.preventDefault(); setOptOutCookie(true); setOptedOut(true); }}>
-        <button type="submit">{optedOut ? "Opted out — re-enable" : "Opt me out"}</button>
+        <button type="submit">Opt me out</button>
       </form>
+      {/* Opting back in is a separate flow with a second confirmation (§7028(a)). */}
     </main>
   );
 }
 ```
 
-**Quick-fix hint**: Add a footer link with the exact text "Do Not Sell or Share My Personal Information" (CPRA-amended wording — the older CCPA-only "Do Not Sell My Personal Information" is still accepted but the longer form is the safer choice forward). The opt-out mechanism must work without account creation. Support the [Global Privacy Control (GPC)](https://globalprivacycontrol.org/) header signal — browsers/extensions sending `Sec-GPC: 1` must be honored as an opt-out signal under CPRA without requiring user action.
+**Quick-fix hint**: Add a homepage footer link with the exact text "Do Not Sell or Share My Personal Information", or the single "Your Privacy Choices" link. Make the opt-out work without an account. Treat a [Global Privacy Control](https://globalprivacycontrol.org/) signal (`Sec-GPC: 1`) as an opt-out and show that it was applied.
 
-**Consult counsel**: whether your business "sells" or "shares" personal information under CCPA/CPRA's broad definitions (which include common third-party ad-tech behaviors) requires legal review. Most consumer-facing businesses serving California users WILL meet the threshold — counsel can confirm + advise on the specific link wording, opt-out mechanism scope, and GPC honoring.
+**Consult counsel**: whether a business meets a threshold, and whether it "sells" or "shares" personal information under the CCPA's broad definitions (which include common third-party ad technology), requires legal review.
 
-**See also**: **COMP-LEGAL-01** (this file, "GDPR Article 13 — disclose required information at point of data collection") — sibling regulatory regime; data-subject rights mechanisms compose across jurisdictions. **DP-CONSENT-*** (`dark-patterns/consent-privacy.md`) — dark-pattern variants of consent / opt-out mechanisms (asymmetric friction, pre-checked boxes, nested rejection) are DP-CONSENT findings on the manipulation axis; COMP-LEGAL-03 is the regulatory-mechanism-presence axis regardless of UX intent. **DP-LEGAL-06** (`dark-patterns/legal.md`, "GDPR Cookie Consent") — adjacent EU regulatory mechanism (cookie consent banners under ePrivacy Directive + GDPR); CCPA's CPRA-amended right + EU cookie consent compose into the cross-jurisdiction consent-mechanism stack.
+**See also**: **COMP-LEGAL-01** (this file, "GDPR Article 13 — disclose required information at point of data collection") — sibling regulatory regime; data-subject rights mechanisms compose across jurisdictions. **DP-CONSENT-*** (`dark-patterns/consent-privacy.md`) — dark-pattern variants of consent / opt-out mechanisms (asymmetric friction, pre-checked boxes, nested rejection) are DP-CONSENT findings on the manipulation axis; COMP-LEGAL-03 is the regulatory-mechanism-presence axis regardless of UX intent. **DP-LEGAL-06** (`dark-patterns/legal.md`, "GDPR Cookie Consent") — adjacent EU regulatory mechanism (cookie consent banners under ePrivacy Directive + GDPR).
 
 ---
 
 ### COMP-LEGAL-04: FTC Endorsement Guides — disclose material connections clearly + conspicuously
 
 **Severity**: CRITICAL
-**Authority**: FTC Endorsement Guides — 16 CFR Part 255 §255.5 "Disclosure of material connections"
-**Source**: https://www.ecfr.gov/current/title-16/chapter-I/subchapter-B/part-255 (16 CFR Part 255 official text; FTC's plain-language guidance at https://www.ftc.gov/business-guidance/resources/ftcs-endorsement-guides-what-people-are-asking — direct fetch returned 403 due to FTC.gov restrictions; citation by section number is authoritative)
+**Authority**: FTC Act §5, as explained in the FTC Endorsement Guides, 16 CFR Part 255 (§255.5, "Disclosure of material connections")
+**Source**: https://www.ecfr.gov/current/title-16/chapter-I/subchapter-B/part-255 (16 CFR Part 255); FTC staff answers: https://www.ftc.gov/business-guidance/resources/ftcs-endorsement-guides-what-people-are-asking
 
-**The rule**: When a "material connection" exists between an endorser and the advertiser (any payment, free product, employee relationship, family/friend connection, or other consideration that could affect endorsement weight), the connection must be disclosed clearly and conspicuously alongside the endorsement. Per FTC guidance: disclosures must be in the same medium as the endorsement (a video endorsement needs in-video disclosure, not video-description-only); placed above-the-fold / before the endorsement content; using clear unambiguous language (`#ad`, `#sponsored`, `Paid partnership with [brand]`) not platform-buried indicators alone (e.g., Instagram's small "Paid partnership" label that requires expanding the post header is not sufficient as the SOLE disclosure mechanism). This applies to influencer marketing, affiliate-link content, employee-authored review/social content, and product-review aggregator content.
+**Who it covers**: advertisers, endorsers, and the agencies and review brokers between them, when the endorsement reaches US consumers (§255.1).
+
+**The rule**: When an endorser has a connection to the seller that could affect how much weight people give the endorsement, and people would not expect it, the connection must be disclosed clearly and conspicuously. Payment, free or discounted products, and business, employment or family ties all count. Put the disclosure with the endorsement, in the same medium (a video needs it in the video, not only in the description), before or beside the content, in plain words ("Ad", "Sponsored", "Paid partnership with [brand]"). A platform's own label, such as one that shows only after expanding the post header, may not be enough alone. The same applies to affiliate links, employee reviews and review sites.
 
 **Code patterns to flag**:
-- Influencer-content management system that surfaces creator posts WITHOUT a "Sponsored" / "Paid partnership" badge on the post component itself (relying solely on platform-native indicators like Instagram's expandable header is insufficient)
-- Affiliate-link rendering in editorial content with no inline "(affiliate link)" disclosure adjacent to the link
+- Influencer-content management system that surfaces paid creator posts WITHOUT a "Sponsored" / "Paid partnership" badge on the post component itself (relying solely on platform-native indicators like Instagram's expandable header is insufficient)
+- Affiliate link in a review or editorial piece with no plain statement, visible together with the link, that the publisher gets paid (e.g. "Paid link", or "I get commissions for purchases made through links in this post"). "Affiliate link" alone does not count: FTC staff say readers may not understand it.
 - User-generated-content surface where employees can post product reviews without an "Employee review" badge
 - Sponsored-content card that adopts the same visual treatment as organic content with no clear "Sponsored" badge above-the-fold
 - Hashtag-based disclosure rendered inline at the END of caption text (`...all-day comfort and style #ad`) — `#ad` at the END is "buried" disclosure per FTC guidance; should appear BEFORE the content or visually distinct at the top
@@ -205,18 +215,18 @@ function SponsoredContentCard({ post, sponsor }) {
 function AffiliateLink({ href, productName, children }) {
   return (
     <span>
-      <a href={href} rel="sponsored noopener" target="_blank">{children}</a>
-      <span className="affiliate-disclosure"> (affiliate link)</span>
+      <a href={href} rel="sponsored">{children}</a>
+      <span className="affiliate-disclosure"> (paid link)</span>
     </span>
   );
 }
 ```
 
-**Quick-fix hint**: Add visible "Sponsored" / "Paid partnership" / "Affiliate link" disclosure at the same prominence as the endorsement. Use `rel="sponsored"` on affiliate links (the W3C/Google-recognized link type — also helps with SEO compliance). For influencer content, disclose at the top of the post body, not at the end.
+**Quick-fix hint**: Add a visible disclosure at the same prominence as the endorsement: "Ad", "Sponsored" or "Paid partnership" for sponsored content, and "(paid link)" beside affiliate links or one plain commission statement that readers see together with them. Put it at the top of a post, not at the end. `rel="sponsored"` is a hint to search engines, not a disclosure; its absence is not a finding.
 
 **Consult counsel**: the FTC has actively enforced against influencers, brands, and platforms for inadequate disclosure (e.g., Lord & Taylor 2016 settlement, CSGO Lotto 2017, multiple 2023 influencer warnings). Whether your content surfaces meet "clear and conspicuous" depends on the specific UI patterns + audience — counsel can advise on platform-specific (Instagram, TikTok, YouTube) acceptable forms.
 
-**See also**: **DP-LEGAL-10** (`dark-patterns/legal.md`, "FTC Endorsement Guides — Sponsored Disclosure") — DP-LEGAL-10 covers the *manipulation* facet (sponsored content adopting organic visual treatment to deceive); COMP-LEGAL-04 covers the *disclosure-presence + placement* facet (is the disclosure present, in the same medium, before the endorsement content). Both rules apply: DP-LEGAL-10 triggers when disclosure is technically present but visually de-emphasized; COMP-LEGAL-04 triggers when disclosure is absent OR buried (end of long caption, expandable-only platform indicator).
+**See also**: **DP-LEGAL-10** (`dark-patterns/legal.md`, "FTC Endorsement Guides — Sponsored Disclosure") — covers a disclosure that is present but played down; COMP-LEGAL-04 covers one that is missing or in the wrong place (at the end of a long caption, or only behind a platform label that has to be expanded).
 
 ---
 
@@ -224,80 +234,76 @@ function AffiliateLink({ href, productName, children }) {
 
 **Severity**: CRITICAL
 **Authority**: COPPA (Children's Online Privacy Protection Act, 15 U.S.C. §§6501-6506 + 16 CFR Part 312) for US users under 13; GDPR Article 8 for EU users below 13-16 (per Member State); Age Appropriate Design Code (UK ICO) for UK users under 18
-**Source**: https://gdpr-info.eu/art-8-gdpr/ — verbatim GDPR Article 8(1) (preamble): "Where point (a) of Article 6(1) applies, in relation to the offer of information society services directly to a child, the processing of the personal data of a child shall be lawful where the child is at least 16 years old." Verbatim Article 8(1) (continuation): "Where the child is below the age of 16 years, such processing shall be lawful only if and to the extent that consent is given or authorised by the holder of parental responsibility over the child." Verbatim Article 8(2): "The controller shall make reasonable efforts to verify in such cases that consent is given or authorised by the holder of parental responsibility over the child, taking into consideration available technology." COPPA at https://www.ftc.gov/legal-library/browse/rules/childrens-online-privacy-protection-rule-coppa (direct fetch 403; citation by US Code + CFR is authoritative).
+**Source**: https://gdpr-info.eu/art-8-gdpr/ — verbatim GDPR Article 8(1) (preamble): "Where point (a) of Article 6(1) applies, in relation to the offer of information society services directly to a child, the processing of the personal data of a child shall be lawful where the child is at least 16 years old." Verbatim Article 8(1) (continuation): "Where the child is below the age of 16 years, such processing shall be lawful only if and to the extent that consent is given or authorised by the holder of parental responsibility over the child." Verbatim Article 8(2): "The controller shall make reasonable efforts to verify in such cases that consent is given or authorised by the holder of parental responsibility over the child, taking into consideration available technology." COPPA Rule: https://www.ecfr.gov/current/title-16/part-312; FTC staff answers (A.12, D.4, H.3): https://www.ftc.gov/business-guidance/resources/complying-coppa-frequently-asked-questions
 
-**The rule**: When a service is directed to children OR has actual knowledge of collecting personal data from children below the consent-age threshold (US: 13 per COPPA; EU: 16 default with Member State authority to lower to 13 per GDPR Art 8; UK: per ICO Age Appropriate Design Code), verifiable parental consent is required before collecting, using, or disclosing personal information. "Personal information" under COPPA is broadly defined: name, email, screen-name, phone, photos, video, audio, geolocation, persistent identifier (cookie ID), and any "information concerning the child... that the operator collects online from the child and combines with an identifier" (§312.2). Verification mechanisms recognized by COPPA: signed consent form by parent (mail/fax/electronic), credit-card verification with notice (de-minimis charge), parental "ID verification" using known parental data, video conference with trained personnel, government-ID verification.
+**Who it covers**: COPPA (US) covers commercial sites and services that are directed to children under 13, or that know a user is under 13. GDPR Article 8 (EU and UK) covers services offered directly to a child, and only where consent is the legal basis. The UK Age Appropriate Design Code covers online services likely to be used by under-18s in the UK. Code seldom shows the intended audience or the legal basis, so ask before raising this.
+
+**The rule**: Decide which case applies. (1) Directed to children under 13: treat every visitor as a child, get verifiable parental consent before collecting personal information, and do not use an age screen to turn children away. (2) Mixed audience (directed to children, but they are not the main audience): you may ask for age first, neutrally, before collecting anything else, and remember the answer. (3) General audience: COPPA does not require asking for age; act once you know a user is under 13. In the EU and the UK, parental consent is needed only where consent is the legal basis, for children under 16 (a Member State may lower this to 13; the UK uses 13). "Personal information" under COPPA is broad: name, email, screen name, phone, photos, video, audio, geolocation, persistent identifiers such as a cookie ID, and any "information concerning the child... that the operator collects online from the child and combines with an identifier" (§312.2). Accepted ways to verify a parent include a signed consent form, a payment-card transaction that notifies the account holder, a call or video call with trained staff, and a check of the parent's government ID (§312.5(b)).
 
 **Code patterns to flag**:
-- Signup form with no age-gate (no `<input type="number">` or date-of-birth field) on a service whose content is plausibly directed to children (educational, gaming, social, video-streaming, kids-focused brand)
-- Age-gate that's a single checkbox ("I am 13 or older") with no verification mechanism — COPPA does NOT consider self-attestation alone sufficient where the operator has reason to know users may be under 13
-- Service collecting persistent identifiers (cookies, device IDs) on under-13 users (or, in EU, under 13-16 per Member State) without verifiable parental consent flow
+- Child-directed service that collects personal information before verifiable parental consent, or that uses an age screen to turn children away
+- Age screen that is not neutral: an "I am 13 or older" checkbox, a default date that already qualifies, or text saying which age is needed
+- Persistent identifiers (cookies, device IDs) of known under-13 users, or of any visitor to a child-directed service, used beyond support for internal operations (e.g. for behavioural advertising) without verifiable parental consent
 - Content-moderation pipeline that flags user-reported "this user appears to be a minor" but has no actual-knowledge handling path triggering COPPA's consent flow + data-deletion for past collection
 
 **Correct pattern**:
 ```jsx
-function SignupForm() {
-  const [birthDate, setBirthDate] = useState(null);
-  const age = birthDate ? computeAge(birthDate) : null;
-  const requiresParentalConsent = age !== null && age < 13; // COPPA threshold for US users
-  // EU users: check against Member-State-specific threshold (13-16); UK: age-appropriate design code
+// Mixed-audience services only. Ask first, before collecting anything else, and remember the answer.
+function Signup() {
+  const [under13, setUnder13] = useState(() => sessionStorage.getItem("under13")); // null | "true" | "false"
 
-  if (requiresParentalConsent) {
-    return <ParentalConsentFlow childDob={birthDate} />;
+  function submitAge(e) {
+    e.preventDefault();
+    const answer = String(computeAge(new Date(e.currentTarget.elements.dob.value)) < 13);
+    sessionStorage.setItem("under13", answer);
+    setUnder13(answer);
   }
 
-  return (
-    <form>
-      <label>Date of birth <input type="date" onChange={(e) => setBirthDate(new Date(e.target.value))} /></label>
-      {/* … standard signup */}
-    </form>
-  );
+  if (under13 === null) {
+    return (
+      <form onSubmit={submitAge}>
+        <label>Date of birth <input name="dob" type="date" autoComplete="bday" required /></label>
+        <button type="submit">Continue</button>
+      </form>
+    );
+  }
+  return under13 === "true" ? <ParentalConsentFlow /> : <StandardSignup />;
 }
 
-function ParentalConsentFlow({ childDob }) {
-  // Routes to one of the FTC-approved verification mechanisms:
-  // - parent email + signed consent form
-  // - credit-card verification with de-minimis charge + notice
-  // - government-ID upload + manual verification
-  // - video conference with trained personnel
-  return <p>Please ask your parent or guardian to complete the consent process at parent@example.com…</p>;
-}
+// ParentalConsentFlow asks only for what is needed to reach the parent (§312.5(c)(1)),
+// then verifies the parent with one of the methods in §312.5(b).
 ```
 
-**Quick-fix hint**: Add a date-of-birth or age field at signup; route under-threshold users to a parental-consent flow using one of the FTC-approved verification mechanisms (NOT bare self-attestation). For EU users, default to the strictest applicable threshold (16) unless you can geo-filter to a Member State that lowered to 13. For UK users, apply the ICO Age Appropriate Design Code's privacy-by-default principles (high-privacy defaults, no profile-based ads, no nudging away from privacy-protective options).
+**Quick-fix hint**: First decide which case applies; only the mixed-audience case calls for an age screen. In the EU, use 16 as the consent age unless you know the Member State's own age. In the UK, follow the Age Appropriate Design Code: high-privacy defaults, profiling off by default, no nudging towards weaker privacy.
 
 **Consult counsel**: COPPA + GDPR Article 8 + UK Age Appropriate Design Code have detailed jurisdiction-specific verification mechanism rules. Determine your service's "directed to children" status (FTC multi-factor test: subject matter, visual content, language, music, presence of child celebrities, ads marketed to children, etc.) with counsel; if directed, COPPA applies regardless of user-claimed age.
 
-**See also**: **COMP-LEGAL-01** (this file, "GDPR Article 13 — disclose required information at point of data collection") — Article 13 disclosure applies to all data collection, including children's data; COMP-LEGAL-05 adds the consent + verification overlay specific to under-age data subjects. **DP-LEGAL-13** (`dark-patterns/legal.md`, "State-Level UDAP / 'All Consumers Act' Patterns") — multiple state-level "Age Appropriate Design" Acts (California AB-2273, Maryland HB-901) extend children's-privacy protections beyond COPPA's 13-and-under scope to age 17 — adjacent jurisdictional layer.
+**See also**: **COMP-LEGAL-01** (this file, "GDPR Article 13 — disclose required information at point of data collection") — the notice duty also applies to children's data. **DP-LEGAL-13** (`dark-patterns/legal.md`, "US state unfair and deceptive practices laws") — state "Age Appropriate Design" acts (California AB 2273, parts enjoined as of March 2026; Maryland HB 603 / SB 571 of 2024) go further and cover users under 18.
 
 ---
 
 ### COMP-LEGAL-06: ADA Title III — public-accommodation digital accessibility (WCAG 2.1 AA as practical baseline)
 
 **Severity**: CRITICAL
-**Authority**: Americans with Disabilities Act (ADA) Title III, 42 U.S.C. §§12181-12189 (public accommodations); DOJ April 2024 Final Rule under Title II for state/local governments (adopts WCAG 2.1 AA as technical standard); standing DOJ position that Title III applies to private-business websites of public accommodations
+**Authority**: Americans with Disabilities Act (ADA) Title III, 42 U.S.C. §§12181-12189 (public accommodations); DOJ April 2024 Final Rule under Title II for state/local governments, 28 CFR §35.200 (adopts WCAG 2.1 AA; compliance dates 26 April 2027 for governments serving 50,000 or more people, 26 April 2028 for smaller ones and special district governments, as moved in April 2026: https://www.govinfo.gov/content/pkg/FR-2026-04-20/html/2026-07663.htm); standing DOJ position that Title III applies to private-business websites of public accommodations
 **Source**: https://www.ada.gov/resources/web-guidance/ (DOJ, "Guidance on Web Accessibility and the ADA", March 2022 — states DOJ has no Title III regulation setting detailed web standards and that existing technical standards such as WCAG provide helpful guidance)
 
-**The rule**: Websites and mobile apps of "public accommodations" under ADA Title III (broadly defined: restaurants, hotels, retailers, banks, education, healthcare, professional services, online-only services that are functionally public-facing) must be accessible to people with disabilities. Title III itself does NOT codify a technical standard, and DOJ has not issued a Title III web regulation; DOJ's April 2024 final rule under Title II (state/local government services only) adopts WCAG 2.1 Level AA. Courts have not adopted WCAG as the Title III legal test: *Robles v. Domino's Pizza* (9th Cir. 2019) held that the ADA applies to a website and app with a nexus to a physical place of public accommodation and left conformance to be decided on the facts, and circuits differ on whether a physical-place nexus is required. In practice, plaintiffs, settlements and consent decrees commonly use WCAG 2.x Level AA as the remediation benchmark, which makes it the practical target. Lawsuits under Title III have surged: Seyfarth Shaw's 2023 report documents 14,481 federal ADA Title III website-accessibility lawsuits filed 2018-2022 — concentrated in NY, FL, CA. Settlement costs typically $10-100k per case plus attorney fees + ongoing remediation obligations.
+**Who it covers**: US businesses open to the public in one of the twelve categories of 42 U.S.C. §12181(7), such as hotels, restaurants, shops, banks, healthcare, private schools, theaters and museums. Courts disagree on whether a business with no physical place counts. Code seldom shows what the business is, so ask before raising this.
+
+**The rule**: The websites and apps of a public accommodation must be accessible to people with disabilities. Title III sets no technical standard, and DOJ has issued no Title III web regulation; its Title II rule, for state and local governments only, adopts WCAG 2.1 Level AA. Courts have not adopted WCAG as the legal test: *Robles v. Domino's Pizza* (9th Cir. 2019) held that the ADA applies to a website and app with a nexus to a physical place of public accommodation and left conformance to be decided on the facts. In practice, plaintiffs, settlements and consent decrees use WCAG 2.x Level AA as the benchmark, which makes it the practical target. Seyfarth Shaw counted 13,187 federal website-accessibility lawsuits in 2018-2022 and 3,117 in 2025; in 2022 most were in New York, then Florida, Pennsylvania and California (https://www.adatitleiii.com/2026/03/federal-court-website-accessibility-lawsuit-filings-bounce-back-in-2025/, https://www.adatitleiii.com/2023/01/plaintiffs-set-a-new-record-for-website-accessibility-lawsuit-filings-in-2022/).
 
 **Code patterns to flag**:
-- Production-facing website / web-app / mobile-app of any business that physically operates restaurants, hotels, retail stores, gyms, banks, healthcare practices, professional offices, theaters, museums, or transportation (the Title III "public accommodation" enumeration is broad)
-- Site lacking any documented WCAG conformance (no accessibility statement, no axe-core / Lighthouse pass record, no documented WCAG audit)
-- Site with documented accessibility failures (failing A11Y baseline rules from `accessibility/` catalog) AND public-accommodation status — each failure compounds litigation exposure
-- E-commerce site processing payments without WCAG conformance — heightened risk because the WCAG-AA failures intersect with consumer-protection class-action standing
-- "Accessibility statement" page that disclaims "we strive to be accessible" without specific conformance target (WCAG 2.1 AA) or audit cadence — disclaimers do NOT provide a safe harbor; the site is either accessible or it's not
+- Site or app of a public accommodation that fails a WCAG Level A or AA criterion: name the criterion and the element
 
 **Correct pattern**:
-- Conformance: pass all A11Y baseline rules in `.aivv/standards/accessibility/` — these encode WCAG 2.1 AA + COGA + ARIA APG baseline.
-- Accessibility statement: publish a per-page-section conformance commitment, audit cadence (typically annual), and direct contact for accessibility issues (e.g., `accessibility@example.com`).
-- Audit: annual third-party WCAG 2.1 AA audit + remediation OR documented in-house audit by qualified accessibility specialist + axe-core / Lighthouse / WAVE automated scan in CI.
-- Remediation SLA: respond to user-reported accessibility issues within a defined timeframe (typically 30 days for non-critical, 7 days for blocking issues).
+- Conformance: audit against every WCAG 2.1 (or 2.2) Level A and AA criterion. The rules in `.aivv/standards/accessibility/` are a code-review subset, not a conformance test.
+- Good practice, not a legal duty: an accessibility statement with a contact address, a yearly audit plus automated scans in CI, and a set time for answering reported problems.
 
-**Quick-fix hint**: Run an `axe-core` / Lighthouse accessibility audit on the production site. Cross-reference findings against the A11Y baseline rules in `accessibility/`. Prioritize fixes by severity (CRITICAL > MAJOR > MINOR). Publish an accessibility statement linking to your conformance target + audit cadence + contact. Document any known issues with remediation timelines — proactive disclosure is more defensible than discovered-by-plaintiff issues.
+**Quick-fix hint**: Run an `axe-core` or Lighthouse scan, then check by hand the criteria a scan cannot test. Fix Level A and AA failures first.
 
-**Consult counsel**: Title III website-accessibility lawsuits are jurisdiction-sensitive. Counsel familiar with ADA Title III litigation (NY, FL, CA, PA plaintiff firms) can advise on (a) whether your specific business model triggers public-accommodation status, (b) the safe-harbor effect of documented remediation efforts, (c) accessibility-statement language that minimizes admissions of non-conformance, (d) demand-letter response strategy.
+**Consult counsel**: Title III website lawsuits depend on the jurisdiction. Counsel familiar with them can advise on whether your business is a public accommodation, on the wording of an accessibility statement, and on how to answer a demand letter.
 
-**See also**: **A11Y-*** (`accessibility/`) — the AIVV A11Y baseline catalog encodes WCAG 2.1 AA + COGA + ARIA APG conformance; COMP-LEGAL-06 makes that conformance an explicit legal-risk axis. A WCAG-AA-conformant site (passing the A11Y baseline) substantially reduces Title III lawsuit exposure but does NOT eliminate it (plaintiffs can still claim functional inaccessibility). **COMP-WCAG-AAA-01..15** (this file's `wcag-aaa.md` sibling) — AAA conformance exceeds Title III's practical baseline; AAA findings under COMP-WCAG-AAA-* are MINOR by default but escalate to MAJOR/CRITICAL when the project's stated target is AAA conformance.
+**See also**: **A11Y-*** (`accessibility/`) — a code-reviewable subset of WCAG 2.1/2.2 Level A and AA. Passing it is not WCAG conformance; do not present it as lower legal risk. **COMP-WCAG-AAA-01..15** (`compliance/wcag-aaa.md`) — AAA goes beyond the practical target here; those findings are MINOR unless the project declares AAA conformance.
 
 ---
 
@@ -307,19 +313,21 @@ function ParentalConsentFlow({ childDob }) {
 **Authority**: Section 508 of the Rehabilitation Act of 1973 (29 U.S.C. §794d), as amended by the Workforce Investment Act of 1998; Section 508 Refresh Final Rule (Jan 2017 / effective Jan 2018, "ICT Final Rule") which adopts WCAG 2.0 Level A and AA as the technical standard for electronic content
 **Source**: https://www.section508.gov/manage/laws-and-policies/ + https://www.access-board.gov/ict/
 
-**The rule**: ICT (Information and Communications Technology) procured, developed, maintained, or used by US federal agencies — including websites, web applications, software, electronic documents, multimedia — must conform to WCAG 2.0 Level A and AA per the Section 508 Refresh. This applies to (a) software running on federal infrastructure, (b) web applications federal employees use to perform their jobs (HR systems, productivity tools, agency-internal apps), (c) software sold to federal agencies via GSA schedules or direct procurement, (d) federally-funded research / education / state-program tools where federal funding triggers federal accessibility requirements. Conformance is documented via VPAT (Voluntary Product Accessibility Template), now in version 2.5 — the standard accessibility-conformance disclosure required during federal procurement.
+**Who it covers**: US federal agencies, and through their purchasing the vendors that sell or build technology for them. Ask whether the product has a federal customer before raising this. Recipients of federal funding are covered by Section 504, not 508 (HHS-funded: WCAG 2.1 Level A and AA by 11 May 2027, or by 10 May 2028 with fewer than 15 employees, https://www.govinfo.gov/content/pkg/FR-2026-05-11/html/2026-09266.htm).
+
+**The rule**: Information and communications technology that US federal agencies buy, build, maintain or use (websites, web applications, software, electronic documents, multimedia) must conform to WCAG 2.0 Level A and AA. This includes (a) software running on federal infrastructure, (b) web applications federal employees use in their jobs (HR systems, productivity tools, internal apps), and (c) software sold to federal agencies through GSA schedules or direct procurement. Vendors document conformance in a VPAT (Voluntary Product Accessibility Template), now at version 2.5, which agencies ask for when they buy.
 
 **Code patterns to flag**:
-- B2G (business-to-government) software product without a documented VPAT 2.5 (or successor template) covering WCAG 2.0 AA conformance
-- Federal-customer-facing application that fails the A11Y baseline catalog (which encodes WCAG 2.1 AA — superset of Section 508's 2.0 AA target)
-- VPAT documenting "supports" or "supports with exceptions" for WCAG criteria that the A11Y baseline catalog detects as defective
-- US Federal Government RFP response that claims Section 508 conformance without a backing VPAT + audit cadence
+- Product sold to federal agencies with no VPAT 2.5 (or successor template) covering WCAG 2.0 Level A and AA
+- Application for a federal customer that fails a WCAG 2.0 Level A or AA criterion: name the criterion and the element
+- VPAT that claims support for a criterion the product is known to fail
+- US federal RFP response that claims Section 508 conformance with no VPAT behind it
 
-**Quick-fix hint**: For B2G products, maintain a current VPAT (template at https://www.itic.org/policy/accessibility/vpat). Run an axe-core / Lighthouse audit; cross-reference against WCAG 2.0 AA (a subset of WCAG 2.1 AA covered by A11Y baseline). Document conformance status per success criterion; mark "Does Not Support" where defects exist + provide remediation timeline. Refresh annually.
+**Quick-fix hint**: For products sold to federal agencies, keep a current VPAT (template: https://www.itic.org/voluntary-product-accessibility-template-vpat/). Run an axe-core or Lighthouse scan, then check every WCAG 2.0 Level A and AA criterion by hand. Record the status of each; mark "Does Not Support" where a defect exists and say when it will be fixed. Update the VPAT when the product changes.
 
-**Consult counsel**: Section 508 compliance is jurisdiction-specific to US federal procurement. Counsel familiar with federal-acquisition regulations (FAR Subpart 39.2) can advise on (a) VPAT requirements per agency, (b) Buy Accessible Wizard tool use, (c) the safe-harbor effect of documented good-faith remediation efforts, (d) state-level analogs (California Government Code §11135, Texas Government Code §2054.451 — state-level Section 508 parallels).
+**Consult counsel**: Counsel familiar with federal acquisition rules (FAR Subpart 39.2) can advise on (a) VPAT requirements per agency, (b) GSA's Accessibility Requirements Tool (https://www.section508.gov/blog/Accessibility-Requirements-Tool-is-Live/), (c) state-level parallels (California Government Code §11135, Texas Government Code §2054.451).
 
-**See also**: **COMP-LEGAL-06** (this file, "ADA Title III — public-accommodation digital accessibility") — Section 508 applies to federal-procurement context; ADA Title III applies to private public-accommodation context. The same WCAG-AA conformance work substantially satisfies both — Section 508 cites WCAG 2.0 AA, Title III's practical baseline is WCAG 2.1 AA, and AIVV's A11Y catalog encodes the 2.1 AA superset. **A11Y-001..074** (`accessibility/`) — same baseline conformance applies; documented conformance to the A11Y baseline supports both COMP-LEGAL-06 + COMP-LEGAL-07 simultaneously.
+**See also**: **COMP-LEGAL-06** (this file, "ADA Title III — public-accommodation digital accessibility") — Title III is about private businesses open to the public; Section 508 is about technology for federal agencies. **A11Y-001..074** (`accessibility/`) — a code-review subset that does not cover every WCAG 2.0 A and AA criterion; passing it is not evidence for a VPAT.
 
 ---
 
@@ -329,40 +337,41 @@ function ParentalConsentFlow({ childDob }) {
 **Authority**: EU GDPR Regulation (EU) 2016/679, Article 20 ("Right to data portability")
 **Source**: https://gdpr-info.eu/art-20-gdpr/ — verbatim Article 20(1): "The data subject shall have the right to receive the personal data concerning him or her, which he or she has provided to a controller, in a structured, commonly used and machine-readable format and have the right to transmit those data to another controller without hindrance from the controller to which the personal data have been provided, where: (a) the processing is based on consent pursuant to point (a) of Article 6(1) or point (a) of Article 9(2) or on a contract pursuant to point (b) of Article 6(1); and (b) the processing is carried out by automated means." Verbatim Article 20(2): "In exercising his or her right to data portability pursuant to paragraph 1, the data subject shall have the right to have the personal data transmitted directly from one controller to another, where technically feasible."
 
-**The rule**: Data subjects have the right under GDPR Article 20 to receive personal data they have provided to a controller in a "structured, commonly used and machine-readable format", AND to transmit those data to another controller without hindrance — provided processing is based on consent (Art 6(1)(a) / Art 9(2)(a)) OR on a contract (Art 6(1)(b)) AND is carried out by automated means. The controller MUST provide a self-service export mechanism — typically a "Download my data" / "Export account data" button in account settings — that produces a complete, structured, downloadable archive (JSON, CSV, XML — NOT a screenshot, NOT a PDF report) of the user's data. Format must be reusable (JSON is the safer choice). Where technically feasible, the controller must support direct controller-to-controller transmission upon request.
+**Who it covers**: anyone who processes personal data and is established in the EU, or offers goods or services to people in the EU or monitors their behaviour there (GDPR Article 3; the UK GDPR has the same rule for the UK). It applies only to data the person provided, processed by automated means on the basis of consent or a contract. Code does not show the legal basis, so ask before raising this.
+
+**The rule**: A person can ask for the personal data they provided in a structured, commonly used and machine-readable format (JSON, CSV or XML, not a PDF report or a screenshot), and can have it sent directly to another controller where technically feasible. The controller must answer without undue delay and within one month, extendable by two for complex requests (Article 12(3)). The GDPR does not require a self-service button: in-app export is good practice, and a working email address or web form is a valid route (Recital 59).
 
 **Code patterns to flag**:
-- Account-settings page lacking a "Download my data" / "Export account data" path
+- No way at all to ask for a copy of the data: no export function, and no email address or form named for it
 - Export mechanism that produces only PDF reports or screenshots (not structured/machine-readable)
 - Export that only includes user-visible profile fields, missing the broader scope of "personal data provided by the data subject" (which can include uploaded content, behavioral data the user originated, comments/messages they authored)
-- Export-request flow routed to customer-service with manual processing (acceptable for backup; primary path should be self-service per "without hindrance")
-- Export mechanism producing data without documented schema (the receiving controller cannot reuse arbitrary undocumented JSON shapes)
 
-**Quick-fix hint**: Provide an in-app "Download my data" button in account settings. Produce JSON (preferred) or CSV/XML archive containing the user's personal data: profile fields, uploaded content, user-authored comments/messages, behavioral data the user originated (NOT derived analytics — Article 20 applies to data the user "provided"). Document the export schema for receiving-controller reuse.
+**Quick-fix hint**: Give people a way to ask; a "Download my data" button in account settings is the simplest. Export JSON, CSV or XML with the data the person provided: profile fields, uploads, comments and messages, and activity they generated, not analytics derived from it.
 
 **Consult counsel**: Article 20 scope ("data provided by the data subject") is narrower than Article 15 (right of access). Determine what counts as "provided" vs. "observed" vs. "derived" with counsel — the export scope is jurisdiction- + interpretation-specific.
 
-**See also**: **COMP-LEGAL-02** (this file, "GDPR Article 17 — provide a working 'right to erasure' mechanism") — sibling data-subject right; account-settings UI typically composes both: "Download my data" (Art 20) + "Delete my account" (Art 17) as adjacent options. **COMP-LEGAL-01** (this file, "GDPR Article 13 — disclose required information at point of data collection") — Article 13 disclosure must inform users of their Article 20 right; the existence of an export mechanism is part of the disclosure that's required at collection time.
+**See also**: **COMP-LEGAL-02** (this file, "GDPR Article 17 — provide a working 'right to erasure' mechanism") — the related right to erasure. **COMP-LEGAL-01** (this file, "GDPR Article 13 — disclose required information at point of data collection") — the notice must mention the right to data portability.
 
 ---
 
-### COMP-LEGAL-09: EU Accessibility Act 2025 — accessibility requirements for in-scope products + services (effective June 28 2025)
+### COMP-LEGAL-09: EU Accessibility Act 2025 — accessibility requirements for in-scope products + services (applies from 28 June 2025)
 
 **Severity**: CRITICAL
-**Authority**: EU Directive 2019/882 ("European Accessibility Act" / EAA), in-force date June 28, 2025 (national-law transposition deadline June 28, 2022; enforcement begins June 28, 2025)
+**Authority**: Directive (EU) 2019/882 ("European Accessibility Act" / EAA): in force 27 June 2019, national law due by 28 June 2022, applies from 28 June 2025 (some transition to 28 June 2030, Article 32)
 **Source**: https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32019L0882 (Directive 2019/882 official text)
 
-**The rule**: The EU Accessibility Act applies to products and services placed on the EU market from June 28, 2025 onward in the following in-scope categories: (a) consumer general-purpose computer hardware + operating systems; (b) self-service terminals (ATMs, ticketing, check-in); (c) consumer terminal equipment with interactive computing for electronic communications services (smartphones, etc.); (d) e-readers; (e) consumer terminal equipment with interactive computing for accessing audiovisual media services (smart TVs, set-top boxes); (f) **e-commerce services** (websites, mobile apps offering online retail); (g) banking services for consumers; (h) e-books; (i) electronic communications services; (j) audiovisual media services. Affected services must meet the accessibility requirements in Annex I of the Directive — broadly aligning with WCAG 2.1 AA (the European harmonized standard EN 301 549 specifies the technical baseline). Micro-enterprises (< 10 employees + < €2M turnover) providing services are EXEMPT but recommended to comply. Products from micro-enterprises are NOT exempt.
+**Who it covers**: makers, importers and sellers of the listed products, and providers of the listed services, for consumers in the EU. Service providers with fewer than 10 staff and a turnover or balance sheet total of at most EUR 2 million are exempt; products from companies of that size are not. Code does not show company size, so ask before raising this.
+
+**The rule**: Since 28 June 2025 the following must meet the accessibility requirements in Annex I. Products: (a) consumer general-purpose computer hardware and operating systems; (b) payment terminals and self-service terminals (ATMs, ticketing, check-in, information); (c) consumer devices for electronic communications (smartphones etc.); (d) consumer devices for audiovisual media (smart TVs, set-top boxes); (e) e-readers. Services: (f) **e-commerce**: any service offered at a distance through a website or app with a view to concluding a consumer contract (bookings, subscriptions and tickets, not only retail); (g) consumer banking; (h) e-books and their software; (i) electronic communications services; (j) services giving access to audiovisual media (apps, websites, programme guides; not the programmes); (k) websites, apps, e-tickets and travel information of air, bus, rail and waterborne passenger transport (urban, suburban and regional transport: self-service terminals only). EN 301 549 V4.1.1, which uses WCAG 2.2, is the relevant standard. A standard gives a presumption of conformity only once it is cited in the Official Journal under this Directive, and none was as of December 2026 (check https://single-market-economy.ec.europa.eu/single-market/goods/european-standards/harmonised-standards_en). EN 301 549 V3.2.1 (WCAG 2.1 AA) is cited only for public-sector sites, under Directive (EU) 2016/2102.
 
 **Code patterns to flag**:
-- B2C e-commerce service serving EU users without documented EN 301 549 / WCAG 2.1 AA conformance, post-June 28 2025
-- Banking app or web frontend serving EU consumers without accessibility conformance documentation
+- In-scope website or app that fails a WCAG 2.2 Level A or AA criterion: name the criterion and the element (Annex I, Section III asks for perceivable, operable, understandable and robust)
+- In-scope service with no public explanation of how it meets the requirements (Article 13(2), Annex V)
 - E-reader / EPUB-reader app or web component without accessibility metadata + reading-mode features (TTS support, navigation, font size, contrast)
-- Consumer-electronics manufacturer's marketing/support websites lacking accessibility statement + EN 301 549 conformance for in-scope product categories
 - Smart-TV or audiovisual-media app lacking required accessibility features (captions display, audio description support, subtitle controls)
 
-**Quick-fix hint**: For EU-market e-commerce, banking, e-books, or audiovisual-media services, document EN 301 549 / WCAG 2.1 AA conformance. Publish an accessibility statement per the directive's transparency requirements. The A11Y baseline catalog substantially covers the technical requirements; supplement with category-specific Annex I requirements (e.g., e-books need TTS support + EPUB 3 accessibility metadata).
+**Quick-fix hint**: Audit the service against EN 301 549 / WCAG 2.2 AA and fix the failures. Explain how it meets the requirements in the terms and conditions or an equivalent public document (Annex V). Add the Annex I requirements for the service type (e.g. e-books: accessibility metadata, and files that do not block assistive technology).
 
-**Consult counsel**: National-law transposition varies across EU Member States — penalties + enforcement bodies differ. Counsel familiar with the specific Member State's implementing law (e.g., Germany BFSG, France LRAPS-extension, Spain Real Decreto) can advise on (a) Member-State-specific scoping + exemptions, (b) the conformity-assessment + market-surveillance procedure, (c) labeling + accessibility statement requirements per Member State.
+**Consult counsel**: National-law transposition varies across EU Member States — penalties + enforcement bodies differ. Counsel familiar with the specific Member State's implementing law (e.g. Germany's BFSG; France's Law 2023-171, Article 16, and Decree 2023-931; Spain's Law 11/2023, Title I) can advise on (a) Member-State-specific scoping + exemptions, (b) the conformity-assessment + market-surveillance procedure, (c) labeling + accessibility statement requirements per Member State.
 
-**See also**: **COMP-LEGAL-06** (this file, "ADA Title III — public-accommodation digital accessibility") — sibling jurisdictional accessibility-lawsuit-risk rule; EU EAA + US ADA together cover the major Western-jurisdiction accessibility-lawsuit exposures for international consumer-facing services. **A11Y-001..074** (`accessibility/`) — the A11Y baseline catalog covers most EN 301 549 requirements (which is itself harmonized with WCAG 2.1 AA); supplement with category-specific Annex I requirements per service type.
+**See also**: **COMP-LEGAL-06** (this file, "ADA Title III — public-accommodation digital accessibility") — the comparable US law for private businesses. **A11Y-001..074** (`accessibility/`) — covers part of the technical requirements; passing it is not conformance with EN 301 549.
