@@ -12,7 +12,6 @@ The evidence `kind` values used across findings, fixes, and lifecycle records ar
 | [`review-log.json`](review-log.json) | Session record for a completed `/aivv` run (reviewers, lens, finding refs, status) | `/aivv` orchestrator | `/aivv-fix` Step 1 COLLECT, session index queries |
 | [`fix-log.json`](fix-log.json) | Session record for a completed `/aivv-fix` run (findings addressed, dispositions, wont-fix entries) | `/aivv-fix` orchestrator | Session index queries, audit trail |
 | [`decisions.json`](decisions.json) | User decisions on the findings of one saved review | The user, by copying them from a static `/aivv-view` report | `/aivv-fix --resume` and `--resolve` |
-| [`index.json`](index.json) | Manifest of all AIVV session logs under `.aivv/state/` | `/aivv` + `/aivv-fix` orchestrators | Session lookup, cross-session dedup |
 | [`calibration.json`](calibration.json) | Envelope for a single calibration record (one JSONL line in a `.aivv/calibration/<lens>/<invocation-id>.jsonl` shard, or a legacy `<lens>.jsonl`) | `/aivv` Step 7 + `/aivv-fix` Step 7 | `/aivv-calibrate`, read-side analytics |
 | [`config.schema.json`](config.schema.json) | Golden additive user-preferences schema; current authoring target for config defaults and valid keys | `/aivv --config-init`, `/aivv --config-set`, `/aivv --setup`, first-run auto-create | `/aivv` Step 1.5 preference resolution |
 | [`incident.json`](incident.json) | Incident lifecycle record for observed AIVV failures | `tools/incident-state.mjs` (Slice 1A writer) | `aivv-view`, lifecycle helper validation |

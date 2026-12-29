@@ -240,7 +240,7 @@ AIVV uses a **single-writer orchestration model** for shared mutable state:
 
 - Per-invocation files (review-*.json, fix-*.json): the orchestrator skill writes them; reviewer/investigator agents return findings through the active host adapter's consolidated response and never write these files directly. Parallel dispatch follows the concurrency limits declared by the active host adapter. Concurrent-writer collisions cannot occur because each invocation's file has a unique ID.
 
-- **Cross-invocation shared files** (`wont-fix-registry.json`, `index.json`): the orchestrator publishes candidates through the shared mutation helper. The target operation lock coordinates imports and writes; separately collected shared-file updates may still be based on stale reads. **Last-writer-wins semantics** are accepted for these files because (a) entries are user-confirmed and additive (a lost write means the user re-confirms wont-fix on next encounter — annoying, not data-corrupting), (b) the wont-fix registry's purpose is to skip-on-recurrence, so a missed entry surfaces immediately on the next finding scan, (c) the index is derived (`/aivv --maintenance` rebuilds it from per-invocation files). Read/modify/write CAS or append-only event log are NOT implemented; a future revision may add them if telemetry shows registry-loss is impactful in practice.
+- **The registry of accepted problems** (`wont-fix-registry.json`) is read, changed and written as a whole. The lock covers only the write, so of two runs that change it at the same moment, the last one wins. The user is then asked once more about the entry that was lost. Keep to one `/aivv-fix` run at a time in a project to avoid that.
 
 - **Outer-loop files** (`outer-loop-<root_review_id>.json`): the outer-loop
   primitive is the sole read-modify-write owner. Scope resolution and other
@@ -256,5 +256,3 @@ explicit import through the shared target operation lock. A staged candidate
 must pass its existing pre-write/schema gates before publication. Read-only
 routes do not initialize stores and exclude incomplete imports. No legacy
 original is mutated. See `target-resolution.md` for the executable helper contract.
-
-**Honest limitation:** the cross-invocation last-writer-wins model is weaker than a lock/CAS guarantee. Adopters running `/aivv-fix` from multiple parallel sessions on the same target project should expect occasional registry-entry loss (recoverable: user re-confirms the wont-fix). Single-session users are unaffected.
