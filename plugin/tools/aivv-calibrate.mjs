@@ -49,9 +49,9 @@ function usage() {
   return [
     "Usage: node <AIVV_ROOT>/tools/aivv-calibrate.mjs [--lens <lens>] [--target <dir> | --context <target.json>] [--raw]",
     "",
-    "Reports on one project's calibration records, for every lens unless one is named: its",
-    "external store, plus any legacy .aivv/calibration files that have not been imported into it.",
-    "Reading changes nothing.",
+    "Reports on the calibration records of one project, for every lens unless one is named. It also",
+    "reads old .aivv/calibration files of the project that were not imported. Nothing is changed.",
+    "--raw prints the report as JSON.",
   ].join("\n");
 }
 
@@ -237,50 +237,27 @@ function analyze(target, lens, records) {
   return result;
 }
 
-function formatRate(item) {
-  if (item.insufficient_data) return `insufficient_data (${item.reason ?? `N=${item.n}, threshold=${item.threshold}`})`;
-  return `${Math.round(item.value * 100)}% (N=${item.n})`;
-}
+const percent = (value) => `${Math.round(value * 100)}%`;
 
-function formatLikelihood(tier, item) {
-  if (typeof item.rate === "number") {
-    return `${item.manifestation_observed}/${item.n} manifestation observed (${Math.round(item.rate * 100)}%)${item.threshold_crossed ? ` - ${EXPECTED_RANGE[tier].text}` : ""}`;
-  }
-  return `${item.manifestation_observed}/${item.n} manifestation observed (insufficient_data; threshold=${item.rate.threshold})`;
-}
-
-function formatHuman(result, emptyCorpus) {
-  const lines = [`Calibration analytics for ${result.target} (lens: ${result.lens})`, ""];
-  lines.push("Records by kind:");
-  const present = Object.entries(result.records_by_kind).filter(([, count]) => count > 0);
-  if (emptyCorpus) lines.push("  (empty corpus - 0 records)");
-  else if (present.length === 0) lines.push("  (no canonical records)");
-  else for (const [kind, count] of present) lines.push(`  ${kind}: ${count}`);
-  if (result.off_schema_kinds) {
-    const total = Object.values(result.off_schema_kinds).reduce((sum, count) => sum + count, 0);
-    lines.push(`  (off-schema): ${total}`);
-  }
-  const { rejected } = result.rates;
-  lines.push("", "Rates:");
-  lines.push(`  Rejected findings: ${rejected.denominator_unavailable ? `${rejected.rejected} (${rejected.reason})`
-    : `${rejected.rejected} of ${rejected.n} (${rejected.insufficient_data ? "too few to rate" : `${Math.round(rejected.value * 100)}%`})`}`);
-  lines.push(`  FP rate (FP family / (FP + TP)): ${formatRate(result.rates.fp_rate)}`);
-  lines.push(`  TP rate (TP family / (FP + TP)): ${formatRate(result.rates.tp_rate)}`);
-  if (result.rates.findings_per_review.denominator_unavailable) {
-    lines.push("  Findings per review: denominator unavailable (no review_meta records)");
-  } else {
-    const trend = result.rates.findings_per_review;
-    lines.push(`  Findings per review: ${trend.value.toFixed(2)} (S=${trend.findings_sum}, R=${trend.reviews})`);
-  }
-  lines.push("", "Likelihood calibration by manifestation:");
-  for (const tier of LIKELIHOOD_TIERS) lines.push(`  ${tier}: ${formatLikelihood(tier, result.likelihood_calibration.tiers[tier])}`);
-  lines.push(`  Advisory eligibility: ${result.likelihood_calibration.advisory_eligible ? "eligible" : "insufficient_data"} (total N=${result.likelihood_calibration.total_eligible}, threshold=${result.likelihood_calibration.advisory_threshold})`);
-  lines.push("", "Schema conformance:");
-  if (!result.off_schema_kinds) lines.push("  All records on-schema.");
-  else for (const [kind, count] of Object.entries(result.off_schema_kinds)) lines.push(`  ${kind}: ${count} - operator-extension; consider proposing schema graduation if pattern persists`);
-  lines.push("", `Trade-offs accepted (heuristic by-design / deliberate / intentional substring): ${result.trade_offs_accepted}`);
-  lines.push("", "Scope: this project only. AIVV does not combine calibration across projects.");
-  return lines.join("\n");
+function formatReport({ target, lens, rates, likelihood_calibration, trade_offs_accepted, records_by_kind, off_schema_kinds = {} }) {
+  const { rejected, tp_rate: real, findings_per_review: reviews } = rates;
+  const kinds = [...Object.entries(records_by_kind).filter(([, count]) => count > 0), ...Object.entries(off_schema_kinds).map(([kind, count]) => [kind, `${count} (an unknown kind)`])];
+  return [
+    `Calibration of ${target}, lens: ${lens}`,
+    "",
+    `Reviews: ${reviews.denominator_unavailable ? "none recorded" : `${reviews.reviews}, with ${reviews.value.toFixed(1)} findings on average`}`,
+    `Rejected findings: ${rejected.rejected}${rejected.denominator_unavailable ? `, but ${rejected.reason}` : ` of ${rejected.n}${rejected.insufficient_data ? "" : ` (${percent(rejected.value)})`}`}`,
+    ...(trade_offs_accepted ? [`Rejected as a deliberate choice: ${trade_offs_accepted}`] : []),
+    `Judged findings: ${!real.n ? "none" : real.reason ? `${real.n}, but nobody confirmed one, so there is no rate` : real.insufficient_data ? `${real.n}, too few for a rate`
+      : `${Math.round(real.value * real.n)} of ${real.n} were real problems (${percent(real.value)})`}`,
+    "",
+    "Problems that really happened, by the likelihood that the reviewer gave them:",
+    ...Object.entries(likelihood_calibration.tiers).map(([tier, { manifestation_observed: seen, n, rate: share, threshold_crossed }]) => `  ${tier}: ${!n ? "no record"
+      : `${seen} of ${n}${share.insufficient_data ? ", too few for a rate" : ` (${percent(share)})`}${threshold_crossed ? `, ${EXPECTED_RANGE[tier].text}` : ""}`}`),
+    "",
+    "Records:",
+    ...(kinds.length ? kinds.map(([kind, count]) => `  ${kind}: ${count}`) : ["  none"]),
+  ].join("\n");
 }
 
 // A review counts once, even when the same record reaches the report through two files.
@@ -335,9 +312,7 @@ function main() {
       return;
     }
     const warningBlock = args.warnings.map((w) => `warning: ${w}`);
-    const blocks = results.map((result, index) => formatHuman(result, selection.lenses[index].records.length === 0));
-    if (!args.lens) blocks.push(`Total lenses analyzed: ${results.length}`);
-    console.log([...warningBlock, ...blocks].join(warningBlock.length ? "\n\n" : "\n\n---\n\n"));
+    console.log([...warningBlock, ...results.map(formatReport)].join("\n\n"));
   } catch (error) {
     console.error(error.message);
     process.exit(1);

@@ -233,7 +233,7 @@
     },
     "review_scope": {
       "type": "object",
-      "description": "Optional audit contract describing the subject and evidence boundary sent to reviewers. Additive for historical logs.",
+      "description": "What was reviewed, and what was left out.",
       "required": ["subject_type", "final_scope"],
       "additionalProperties": true,
       "properties": {
@@ -323,7 +323,7 @@
     },
     "plan_review": {
       "type": "object",
-      "description": "Optional provenance for forward-looking /aivv --plan reviews.",
+      "description": "Only for a review of a plan.",
       "required": ["plan_path", "implementation_verified"],
       "additionalProperties": true,
       "properties": {
@@ -334,7 +334,7 @@
     },
     "review_prompt_profile": {
       "type": "object",
-      "description": "Optional audit profile for the reviewer prompt without requiring full prompt persistence.",
+      "description": "How the reviewers were asked. The prompt itself is not saved.",
       "required": ["prompt_name"],
       "additionalProperties": true,
       "properties": {
@@ -377,7 +377,7 @@
     },
     "reviewer_evidence_packet": {
       "type": "object",
-      "description": "Optional persisted metadata for the exact reviewer evidence packet; content may be omitted or redacted.",
+      "description": "What the reviewers were given. The content can be left out.",
       "required": ["format", "bytes", "sha256"],
       "additionalProperties": true,
       "properties": {
@@ -435,7 +435,7 @@
     "target_project": {"type": "string"},
     "storage_context": {
       "type": "object",
-      "description": "Storage target and policy lookup provenance only; never an authorization or approval record. Historical logs may omit this block.",
+      "description": "The store and the project folder of this review. It permits nothing. Older reviews may lack it.",
       "required": [
         "instance_key",
         "target_project",
@@ -460,7 +460,7 @@
       }
     },
     "lens": {
-      "description": "Lens(es) used for the review. Single string in homogeneous case (one lens for all reviewers); array of strings in the multi-lens case. Array order matches reviewer order (alpha=lens[0], beta=lens[1], ...). Array length must equal `reviewers` field.",
+      "description": "The lens of the review, or a list with the lens of each reviewer, in the order of reviewer_roster.",
       "oneOf": [
         {"enum": ["general", "code", "sec", "visual", "ux", "polish", "compliance", "i18n", "user-journey", "perf", "a11y"]},
         {
@@ -473,20 +473,20 @@
     },
     "reviewers": {"type": "integer", "minimum": 1, "maximum": 16},
     "review_mode": {
-      "description": "How the review was actually executed (per .aivv/runtime-contract.md). Required on writes from skill version 0.2+.",
+      "description": "How the review was done. .aivv/runtime-contract.md explains the modes.",
       "enum": ["cold_single_review", "cold_multi_review", "cold_multi_model", "same_agent_review", "evidence_only_review"]
     },
     "capability_degradations": {
-      "description": "Host capabilities the orchestrator could not honor at dispatch time. Empty array means no degradations (the requested mode was achievable).",
+      "description": "What the host could not do, or what was missing in this review. Empty if nothing was.",
       "type": "array",
       "items": {"type": "string"}
     },
     "workspace_sha_start": {
-      "description": "Workspace state capture before reviewer dispatch. Pre-dev.25: hex SHA256 from snapshot_workspace_sha(). Dev.25+: raw stdout of `git status --porcelain=v1 -z; git diff --no-color --no-ext-diff HEAD`. Either form is a comparable string identifying workspace state. Set when can_enforce_readonly is partial/unsupported; null/omitted otherwise. Field name retained for backward-compat.",
+      "description": "A hash of the project's state before the review. In some older reviews it is the output of git status and git diff.",
       "anyOf": [{"type": "string"}, {"type": "null"}]
     },
     "workspace_sha_end": {
-      "description": "Workspace state capture after reviewer dispatch. Same format as workspace_sha_start. If they differ, project files changed while the review ran; warnings says which kind of change.",
+      "description": "The same after the review. If it differs, files changed in between, and warnings says which kind.",
       "anyOf": [{"type": "string"}, {"type": "null"}]
     },
     "predecessor_review_id": {
@@ -502,10 +502,10 @@
     "fix_invocation_id": {
       "type": ["string", "null"],
       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}-[0-9]{2}-[0-9]{2}-[0-9a-f]{4}$",
-      "description": "Populated by /aivv-fix when it writes its fix-log AND the originating /aivv review was the source. Anchors the predecessor-fix-log resolution at <target>/.aivv/state/fix-<fix_invocation_id>.json. null for reviews not followed by /aivv-fix."
+      "description": "The fix run that worked on this review, or null. /aivv-fix fills it in."
     },
     "provider_trust": {
-      "description": "Provider trust posture recorded for provider-backed reviews. Optional for historical local/native review logs.",
+      "description": "Only for reviewers of other providers: what was sent, and with whose permission.",
       "type": "object",
       "required": ["allowed", "provider", "auth_mode", "destination_shape", "evidence_classes", "source_classes", "policy_sha256", "trust_signature", "blocked_paths", "redactions", "warnings"],
       "additionalProperties": true,
@@ -541,17 +541,17 @@
         "required": ["ref", "fingerprint", "severity", "description"],
         "properties": {
           "ref": {"type": "string", "pattern": "^F[0-9]{3,}$", "$comment": "must be F and at least three digits, for example F001"},
-          "fingerprint": {"type": "string", "pattern": "^[0-9a-f]{40}$|^[0-9a-f]{64}$", "description": "Hex fingerprint identifier. dev.25+: SHA-1 (40 hex) from `git hash-object --stdin --no-filters`. pre-dev.25: SHA-256 (64 hex) from Python hashlib. Both accepted so legacy records still validate."},
+          "fingerprint": {"type": "string", "pattern": "^[0-9a-f]{40}$|^[0-9a-f]{64}$", "description": "Recognizes the finding in a later review. .aivv/runtime-contract.md says how it is made. Older reviews can have one of 64 digits."},
           "severity": {"enum": ["CRITICAL", "MAJOR", "MINOR", "POLISH"]},
           "file": {"type": "string", "pattern": "\\S"},
           "line": {"type": "integer"},
           "description": {"type": "string", "minLength": 1},
           "agreement": {
-            "description": "Agreement classification for the finding. Single-lens cases: unanimous (all N reviewers agree), majority (≥ceil(N/2) agree), dissent (split verdict), solo (one reviewer). Multi-lens cases: cross-lens-convergence (reviewers of two or more lenses report it; `lens` names them), lens-domain-catch (reviewers of a single lens report it — semantically distinct from `solo`). K×M case: intra-lens-convergence (all M reviewers within a single lens-X block agree — homogeneous-prompt replication signal, distinct epistemic shape from cross-lens-convergence).",
+            "description": "Who reported it. With one lens: unanimous (all), majority (half or more), dissent (fewer), solo (one). With several lenses: cross-lens-convergence (reviewers of two or more lenses), intra-lens-convergence (all reviewers of one lens), lens-domain-catch (one reviewer, or some of one lens).",
             "enum": ["unanimous", "majority", "dissent", "solo", "cross-lens-convergence", "lens-domain-catch", "intra-lens-convergence"]
           },
           "lens": {
-            "description": "Per-finding lens attribution. Recorded ONLY for multi-lens reviews (when top-level `lens` is an array). For `lens-domain-catch` agreement: single string — the lens of the catching reviewer. For `cross-lens-convergence` agreement: array of strings — the lenses of contributing reviewers, ordered to match top-level `lens` array order with non-contributing lenses skipped (e.g., reviewer_lens_assignments=[code,sec,perf] + finding caught by reviewers 0 and 2 → array=[code,perf]). Omitted in homogeneous-lens reviews (the top-level `lens` already covers the attribution). This field lets per-lens FP/TP rates be computed from review logs directly, without requiring per-lens calibration routing changes.",
+            "description": "Only in a review with several lenses: the lens of the reviewers who reported it, or a list if there are more.",
             "oneOf": [
               {"enum": ["general", "code", "sec", "visual", "ux", "polish", "compliance", "i18n", "user-journey", "perf", "a11y"]},
               {
@@ -565,7 +565,7 @@
           "quality_profile": {
             "type": "string",
             "enum": ["modern"],
-            "description": "Strict modern new-write profile marker. Legacy review-log findings may omit this field."
+            "description": "Set for every new finding: more fields are then required."
           },
           "scope_ref": {
             "type": "object",

@@ -151,8 +151,7 @@ function lifecycleSubdirForId(id) {
 function lifecycleRecordSearchDirs(id, options) {
   const subdir = lifecycleSubdirForId(id);
   const dirs = subdir ? lifecycleSearchDirs(options.stateDir, options.file, subdir) : [];
-  // Preserve Slice 1A incident fixture behavior where peer incidents lived in
-  // the state root/current fixture directory before subdir loading existed.
+  // Older incidents lie next to the file or in the state folder itself.
   if (INCIDENT_ID_RE.test(id)) {
     if (options.stateDir) dirs.push(path.resolve(options.stateDir));
     if (options.file) dirs.push(path.dirname(path.resolve(options.file)));

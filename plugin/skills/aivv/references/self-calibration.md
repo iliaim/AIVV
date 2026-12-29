@@ -44,5 +44,8 @@ the fields.
 | It was a real problem | `true_positive`, `dual_true_positive` or `n_way_true_positive_agreement` |
 | The review missed a problem | `false_negative`, with `bug` and `category` |
 
-For a finding that several lenses reported, use `false_positive` or `true_positive`. Write
-the severity in capitals. If the user accepts all findings without a word, write nothing.
+For a finding that several lenses reported, use `false_positive` or `true_positive`. Copy
+`finding` (its description), `severity` in capitals and, if the finding has them, `rule_id`,
+`impact_tier` and `likelihood`. With a `likelihood`, add as `manifestation` whether the
+problem really happened: `observed`, `not_observed` or `unknown`. If the user accepts all
+findings without a word, write nothing.

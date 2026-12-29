@@ -38,14 +38,14 @@ test('percentages in the report match the counts behind them', (t) => {
     ...many(57, { kind: 'true_positive', likelihood: 'PROBABLE', manifestation: 'observed' }),
   ] });
   const output = report();
-  assert.match(output, /FP rate .*: 29% \(N=100\)/);
-  assert.match(output, /TP rate .*: 71% \(N=100\)/);
-  assert.match(output, /PROBABLE: 57\/100 manifestation observed \(57%\)/);
+  assert.match(output, /^Judged findings: 71 of 100 were real problems \(71%\)$/m);
+  assert.match(output, /^ {2}PROBABLE: 57 of 100 \(57%\)$/m);
+  assert.match(output, /^ {2}CERTAIN: no record$/m);
 });
 
 test('every lens is reported unless one is named', (t) => {
   const { report } = project(t, { 'general/a.jsonl': [{ kind: 'review_meta', review_id: 'a', findings_produced: 3 }], 'sec/a.jsonl': [{ kind: 'false_positive' }] });
-  assert.match(report(), /lens: general\)[\s\S]*lens: sec\)/);
+  assert.match(report(), /, lens: general$[\s\S]*^Judged findings: none$[\s\S]*, lens: sec$/m);
   assert.doesNotMatch(report('--lens', 'sec'), /general/);
 });
 
@@ -55,19 +55,21 @@ test('rejected findings are measured against everything the reviews reported', (
   const reviews = Array.from({ length: 10 }, (_, index) => ({ kind: 'review_meta', review_id: `r${index}`, findings_produced: 10 }));
   const { report } = project(t, { 'general.jsonl': [...reviews, ...many(10, { kind: 'false_positive' })] });
   const output = report();
-  assert.match(output, /Rejected findings: 10 of 100 \(10%\)/);
+  assert.match(output, /^Reviews: 10, with 10\.0 findings on average$/m);
+  assert.match(output, /^Rejected findings: 10 of 100 \(10%\)$/m);
+  assert.match(output, /^Judged findings: 10, but nobody confirmed one, so there is no rate$/m);
   assert.doesNotMatch(output, /100%/);
 });
 
 test('no rate is given from fewer than five judged findings', (t) => {
   const { report } = project(t, { 'code.jsonl': [...many(3, { kind: 'true_positive' }), { kind: 'false_positive' }] });
-  assert.match(report(), /FP rate .*: insufficient_data \(N=4, threshold=5\)/);
+  assert.match(report(), /^Judged findings: 4, too few for a rate$/m);
 });
 
 test('a review that was recorded twice counts once', (t) => {
   const review = { kind: 'review_meta', review_id: 'r1', findings_produced: 4 };
   const { report } = project(t, { 'code.jsonl': [review], 'code/r1.jsonl': [review] });
-  assert.match(report(), /Findings per review: 4\.00 \(S=4, R=1\)/);
+  assert.match(report(), /^Reviews: 1, with 4\.0 findings on average$/m);
 });
 
 test('only rejected review findings count as false positives', (t) => {
@@ -75,15 +77,18 @@ test('only rejected review findings count as false positives', (t) => {
     ...many(5, { kind: 'true_positive' }), { kind: 'dual_false_positive_on_style' }, { kind: 'n_way_true_positive_agreement_on_auth' },
     ...many(4, { kind: 'challenger_false_positive' }), ...many(4, { kind: 'pre_write_validator_false_positive' }),
   ] });
-  assert.match(report(), /FP rate .*: 14% \(N=7\)/);
+  assert.match(report(), /^Judged findings: 6 of 7 were real problems \(86%\)$/m);
 });
 
-test('every kind the schema allows is on-schema in the report', (t) => {
+test('the report knows every kind the schema allows, and names any other', (t) => {
   const { pattern } = JSON.parse(readFileSync(new URL('.aivv/schemas/calibration.json', plugin), 'utf8')).properties.kind;
   const kinds = pattern.slice(2, -2).split('|').map((kind) => kind.replace('(_.+)?', ''));
   assert.ok(kinds.includes('review_meta'));
-  const { report } = project(t, { 'code.jsonl': kinds.map((kind) => ({ kind })) });
-  assert.match(report(), /All records on-schema/);
+  const { report } = project(t, { 'code.jsonl': kinds.map((kind) => ({ kind })), 'sec.jsonl': [{ kind: 'review_meta' }, { kind: 'surprise' }] });
+  const [code, sec] = report().split(/, lens: sec$/m);
+  assert.match(code, /^ {2}bad_fix: 1$/m);
+  assert.doesNotMatch(code, /unknown/);
+  assert.match(sec, /^ {2}surprise: 1 \(an unknown kind\)$/m);
 });
 
 test('a likelihood tier outside its expected range is called out', (t) => {
@@ -92,8 +97,8 @@ test('a likelihood tier outside its expected range is called out', (t) => {
     ...many(10, { kind: 'true_positive', likelihood: 'PROBABLE', manifestation: 'observed' }),
   ] });
   const output = report();
-  assert.match(output, /CERTAIN: .*expected at least 70%/);
-  assert.doesNotMatch(output, /PROBABLE: .*expected/);
+  assert.match(output, /^ {2}CERTAIN: 0 of 10 \(0%\), expected at least 70%$/m);
+  assert.match(output, /^ {2}PROBABLE: 10 of 10 \(100%\)$/m);
 });
 
 test('damaged lines are named and skipped', (t) => {
@@ -110,7 +115,7 @@ test('without --target it reports on the project around the current folder, what
   mkdirSync(path.join(target, 'src'));
   const { stdout } = spawnSync(process.execPath, [tool('aivv-calibrate.mjs')], { encoding: 'utf8', cwd: path.join(target, 'src'),
     env: { ...env, GIT_DIR: path.join(other, '.git'), GIT_WORK_TREE: other } }); // as inside a Git hook
-  assert.match(stdout, /Findings per review: 4\.00/);
+  assert.match(stdout, /with 4\.0 findings on average/);
 });
 
 test('options work with and without an equals sign', (t) => {
@@ -141,5 +146,5 @@ test('importing a file with one damaged line keeps its other records', (t) => {
 test('importing a single record keeps its place in the store', (t) => {
   const files = project(t, { 'sec/run.jsonl': [{ kind: 'true_positive' }] });
   assert.deepEqual(importFrom(files, path.join(files.calibration, 'sec/run.jsonl')).map((file) => file.key), ['calibration/sec/run.jsonl']);
-  assert.match(files.report(), /lens: sec\)/);
+  assert.match(files.report(), /, lens: sec$/m);
 });

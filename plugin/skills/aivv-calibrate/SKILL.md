@@ -32,7 +32,7 @@ this text with the dollar sign and not a path, stop and say `AIVV_INSTALLATION_I
 | none | Reports on every lens |
 | `--lens=<lens>` | Reports on one lens |
 | `--target=<folder>` | Reports on another project |
-| `--raw` | Prints the records themselves, as one JSON list |
+| `--raw` | Prints the report as JSON |
 
 Show the report as it is. If the command fails, show its message.
 
