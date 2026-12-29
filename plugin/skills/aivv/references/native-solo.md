@@ -209,8 +209,7 @@ checked. Then:
    come last under `Improvements`, the most useful for the least work first. With
    `polish_collapsed: true` and no `--show-polish`, give them one line each.
 4. How many findings below `severity_threshold` you left out, if any. Never leave
-   out one about a law or accessibility: `rule_id` begins with `COMP-LEGAL-`,
-   `DP-LEGAL-` or `A11Y-`, or its source is a law or WCAG.
+   out one that rests on a law or on a WCAG criterion of level A or AA.
 5. What the reviewer says is sound and what it could not check, in short.
 
 Show every finding as the reviewer rated it. If you know something it could not
