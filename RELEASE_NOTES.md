@@ -1,5 +1,99 @@
 # Release notes
 
+## 0.7.0 — corrected and shortened throughout
+
+Independent reviewers went through every part of AIVV, and each finding was checked before anything changed. An agent now reads 18 KB of instructions before a plain review instead of 229 KB, and 58 KB instead of 290 KB to fix one defect.
+
+### After updating
+
+- **Codex:** run the installer again with `--force` (`-Force` in PowerShell). [INSTALL.md](INSTALL.md#codex) has the line. If you ever used `--scope project`, AIVV went into your copy of AIVV and not into your project: delete the `.codex` folder there, and run the script from your project.
+- **Hermes Agent:** do the [setup](plugin/.aivv/platform-adapters/hermes-agent.md#setup) again. With the old one, version 0.19.0 found no AIVV skill.
+- Saved reviews, fix records and settings files keep working. Nothing has to be converted.
+
+### The most serious defects, now fixed
+
+- **Codex handed reviewers the whole conversation**, with all current models but one. AIVV called those reviews independent, and they were not. AIVV now tells Codex to hand over nothing but the review request.
+- **A second opinion through the Antigravity CLI never contained the material to review.** Since `agy` 1.1.1 the program ignores what AIVV sent it. AIVV could report the empty answer as a clean review.
+- **Reviews were saved where no later command looked:** in new folders, folders without Git and many network, container and WSL folders. Those reviews are found again too.
+- **The report could be wrong about the state of a finding.** A finding could show the result of another one, and a review that had failed could look clean.
+- **A review record could run a command** when you pressed Enter on a finding in the terminal viewer.
+- **Other providers' programs ran inside your project.** They followed its `AGENTS.md` or `GEMINI.md` and could start its MCP servers. They now run in an empty folder. With `cli` sign-in, OpenAI no longer falls back to your paid API key.
+- **A diff that shows a file such as `.env`** was sent to other providers. Now it is refused.
+- **The check that keeps AIVV's reviewers to commands that only read had gaps.** They are closed. Reviewers can now also search with `git grep`.
+
+### Changes that can affect existing setups
+
+- `/aivv --fix` starts no fix when the review found nothing.
+- `/aivv-fix` asks once for all findings, together with the plan, and again only if a later step changes what you agreed to. Without an argument it fixes the latest review and what you asked for yourself. Problems that an agent only mentioned are named, not fixed.
+- `/aivv` no longer guesses that a review continues an earlier one because it is recent and has the same files. It continues one when you or the run that fixed it says so.
+- AIVV reads settings from the folder of the project and from `~/.aivv/config.json`, not from folders between the project and a file under review.
+- If AIVV cannot write to its data folder, it says so and stops. Before, it said that there were no reviews.
+- The Action Inbox opens only at the full address that it prints. The page and each request last one hour.
+- `/aivv-calibrate` reports every lens unless you name one. `--raw` then prints a list.
+- Fix logs are saved only with `storage-paths.mjs publish-fix-log`, which checks them first.
+- `aivv-prompt-bundle.mjs` builds the whole prompt for another provider, and `dispatch.mjs` only sends it. Several of their options are gone.
+- The default Gemini model is `gemini-3.8-flash`, which Google already answered with.
+- Issues on GitHub are updated only after you have seen the text, and never over an edit that somebody made there. Secrets, e-mail addresses and home folders are removed from the text.
+
+### Reviews
+
+- The reviewer's own words are saved and shown, not only the findings. A question such as "Should we use Redis here?" gets its answer.
+- A reviewer that could read nothing says so. Before, that was saved as a review without findings.
+- When reviewers disagree about the severity, the report names the lower ratings.
+- `scope_confirmation_mode: "ask"` works in a settings file that you wrote yourself. The first review no longer begins with a question about the HTML report.
+- When you ask for more reviewers than the agent can run at once, the others wait for a free place.
+- Runtime probes that could not load the page or find the element no longer count as proof against a finding, and a probe that you filled in is never overwritten.
+
+### Fixes
+
+- A fix that does not hold is taken back. The next attempt is told what was tried and why it failed.
+- The project's own tests run before the first and after the last change.
+- The same problem in other places is planned, shown and checked together with the finding.
+- A finding that you accepted earlier is recognized when a new review words it differently.
+- Findings that a run did not get to are named at the end.
+
+### Report and Action Inbox
+
+- The page of all reviews opens in a fraction of a second instead of a minute.
+- The report shows why a finding was left as it is, what was deferred, what a test in the running app refuted, and which fix runs failed or never finished. You can decide deferred findings in the report.
+- To save decisions, paste them to your agent. AIVV used to ask you to save a file by hand.
+- The Inbox can queue several batches and gives you the command for each.
+- The report works with the keyboard, on a phone and without JavaScript.
+
+### Other providers
+
+- The prompt is a third of its former size and names no folders of your computer.
+- Secrets are recognized more reliably, and lines such as `token = getToken()` are no longer blanked out.
+- Messages about signing in name commands that exist, and errors show what the provider said.
+- A request that timed out is not sent again, because the first one may still be running and cost money.
+
+### Codex, Antigravity and sandboxes
+
+- In Codex's sandbox on Linux, some reviews and the shell check of a fix waited forever. They finish now.
+- [INSTALL.md](INSTALL.md#when-a-sandbox-blocks-aivv) shows how to open AIVV's folders once in Codex, Antigravity and Claude Code.
+- Antigravity gives you the commands for the report and for the fix. AIVV used to hold them back.
+- The Codex installer gives the old installation back when it is interrupted, and works in Windows PowerShell 5.1.
+
+### Rules
+
+- 499 of the 608 rules have a new text. Many reported sound code as a defect, had samples that did not work, or named figures that their source does not contain. The others got shorter. All IDs are unchanged.
+- A defect that had up to four rules with different severities now has one, and the others point to it. 62 rules have another severity, nearly all a lower one.
+- The legal rules say who a law covers and what it demands.
+- Rule lookup finds rules in ordinary words. "Double submit", "alt text" and "dark mode" used to find nothing.
+- `ux-heuristics/schneiderman.md` is now `shneiderman.md`.
+
+### Saved records
+
+- History survives a restart of Linux. A command that was stopped no longer leaves a lock that nothing can remove.
+- When a project was moved, AIVV says where its earlier reviews are and how to import them.
+- The calibration report says in plain words how many findings were wrong. It used to show a false-positive rate of 100%.
+
+### Removed, because nothing used them
+
+- Ten settings: `runtime_driver_optin`, `rule_id_back_fill`, `project_kind`, `dispatch_strategy`, `synthesis_enabled`, `parallel_quorum`, `reviewer_timeout_seconds`, `routing_rules`, `multi_model_disclosure_shown` and `_walkthrough_hints_shown`. You can leave them in your settings files.
+- Options: `--apply-polish=<rule_id>` of `/aivv-fix`, `--migrate` and `--all-lenses` of `/aivv-calibrate`, and `--ttl-seconds` of the Inbox.
+- The index of old records (`compat-index.json`), the index of the state folder, `aivv-review-log.mjs`, and the environment variables `AIVV_RUNTIME_ROOT_HELPER`, `AIVV_VIEW_HTML_SCRIPT` and `AIVV_ACTION_INBOX_SCRIPT`.
+
 ## 0.6.7 — consistent review readiness and archive reopening
 
 - Multi-model reviews use the same resolved authentication mode for readiness, prompt rendering, and dispatch.

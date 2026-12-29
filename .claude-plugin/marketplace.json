@@ -10,7 +10,7 @@
     {
       "name": "aivv",
       "description": "Get a second opinion on your AI agent's work. A separate agent reviews code, plans, documents and decisions, reports problems with evidence, and can fix them on request.",
-      "version": "0.6.7",
+      "version": "0.7.0",
       "source": "./plugin",
       "author": {
         "name": "Ilia Imerlishvili"
