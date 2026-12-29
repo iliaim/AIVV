@@ -4,8 +4,8 @@
  * It queues typed remediation requests; it never runs remediation itself.
  */
 import { createServer } from "node:http";
-import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
-import { execFileSync, spawnSync } from "node:child_process";
+import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -54,40 +54,18 @@ function readJson(file, code) {
   }
 }
 
-function gitValue(target, args, code) {
-  try {
-    return execFileSync("git", ["-C", target, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
-  } catch {
-    fail(code, `target must be a Git worktree: ${target}`, 65);
-  }
-}
-
 function storageContext(args, target) {
   const context = args.storage_context ? readStorageContext(args.storage_context) : resolveStorage({ target });
   if (context.target !== canonicalPath(target)) fail("ACTION_INBOX_CONTEXT_TARGET_MISMATCH", "storage context does not match selected target", 65);
   return context;
 }
 
-function targetContext(review) {
-  const configured = typeof review.target_project === "string" && review.target_project.trim() ? review.target_project : process.cwd();
-  let targetProject;
+function reviewTarget(review) {
+  const target = typeof review.target_project === "string" && review.target_project.trim() ? review.target_project : process.cwd();
   try {
-    targetProject = canonicalPath(configured);
+    return canonicalPath(target);
   } catch {
-    fail("ACTION_INBOX_TARGET_INVALID", `review target does not exist: ${configured}`, 65);
-  }
-  const targetRepository = gitValue(targetProject, ["rev-parse", "--show-toplevel"], "ACTION_INBOX_TARGET_NOT_GIT");
-  const sourceRevision = gitValue(targetProject, ["rev-parse", "HEAD"], "ACTION_INBOX_REVISION_UNAVAILABLE");
-  return { targetProject, targetRepository, sourceRevision, workspaceStateSha256: workspaceStateSha256(targetProject) };
-}
-
-function workspaceStateSha256(target) {
-  try {
-    const status = execFileSync("git", ["-C", target, "status", "--porcelain=v1", "-z"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-    const diff = execFileSync("git", ["-C", target, "diff", "--no-color", "--no-ext-diff", "HEAD"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-    return createHash("sha256").update(status).update("\u0000").update(diff).digest("hex");
-  } catch {
-    fail("ACTION_INBOX_WORKSPACE_SNAPSHOT_UNAVAILABLE", `cannot snapshot Git workspace: ${target}`, 65);
+    fail("ACTION_INBOX_TARGET_INVALID", `review target does not exist: ${target}`, 65);
   }
 }
 
@@ -158,14 +136,13 @@ function fixCommand({ request_id, target_project }) {
   return `/aivv-fix --action-request=${request_id} --target='${target_project.replaceAll("'", `'"'"'`)}'`;
 }
 
-// A request that waits for /aivv-fix, still fits the project and covers one of the same findings.
+// A request that waits for /aivv-fix and covers one of the same findings.
 function waitingRequest(inboxDir, record) {
   for (const name of fs.readdirSync(inboxDir).sort()) {
     if (!name.endsWith(".json") || fs.existsSync(path.join(inboxDir, "claims", name))) continue;
     try {
       const other = JSON.parse(fs.readFileSync(path.join(inboxDir, name), "utf8"));
-      if (other.review_id === record.review_id && other.source_revision === record.source_revision
-        && other.workspace_state_sha256 === record.workspace_state_sha256 && Date.parse(other.expires_at) > Date.now()
+      if (other.review_id === record.review_id && Date.parse(other.expires_at) > Date.now()
         && other.finding_ids.some((id) => record.finding_ids.includes(id))) return other;
     } catch {
       // An unreadable request cannot be claimed either, so nothing waits here.
@@ -187,10 +164,10 @@ async function startServer(args) {
   const review = readJson(args.review_file, "ACTION_INBOX_REVIEW_INVALID");
   const reviewId = typeof review.id === "string" && review.id.trim() ? review.id : review.review_id;
   if (typeof reviewId !== "string" || !reviewId.trim()) fail("ACTION_INBOX_REVIEW_INVALID", "review must contain id or review_id", 65);
-  const context = targetContext(review);
-  const storage = storageContext(args, context.targetProject);
+  const targetProject = reviewTarget(review);
+  const storage = storageContext(args, targetProject);
   const canonicalStateDir = storage.state_dir;
-  if (path.resolve(args.state_dir) === path.join(context.targetProject, ".aivv", "state")) fail("ACTION_INBOX_REQUEUE_REQUIRED", "legacy history must be explicitly imported, then selected findings requeued through the current Inbox", 65);
+  if (path.resolve(args.state_dir) === path.join(targetProject, ".aivv", "state")) fail("ACTION_INBOX_REQUEUE_REQUIRED", "legacy history must be explicitly imported, then selected findings requeued through the current Inbox", 65);
   if (path.resolve(args.state_dir) !== canonicalStateDir) fail("ACTION_INBOX_STATE_TARGET_MISMATCH", `--state-dir must be the target's canonical state directory: ${canonicalStateDir}`, 64);
   if (!isImportPathVisible(storage, args.review_file)) fail("ACTION_INBOX_IMPORT_PENDING", "review import is incomplete; retry after import completes", 65);
   const canonicalReview = path.join(storage.state_dir, path.basename(args.review_file));
@@ -228,19 +205,13 @@ async function startServer(args) {
         review_id: reviewId,
         requested_at: new Date(now).toISOString(),
         expires_at: new Date(now + LIFETIME_MS).toISOString(),
-        target_project: context.targetProject,
-        target_repository: context.targetRepository,
-        source_revision: context.sourceRevision,
-        workspace_state_sha256: context.workspaceStateSha256,
+        target_project: targetProject,
         finding_ids: body.finding_ids,
         decisions: body.decisions,
         status: "queued"
       };
       await withStorageLock(storage, () => {
-        const current = targetContext(readJson(args.review_file, "ACTION_INBOX_REVIEW_INVALID"));
-        const again = `Run /aivv-view ${reviewId} --inbox again.`;
-        if (Object.keys(context).some((key) => current[key] !== context[key])) fail("ACTION_INBOX_STALE", `The project changed after this page was made. ${again}`, 409);
-        if (JSON.stringify(readJson(args.review_file, "ACTION_INBOX_REVIEW_INVALID")) !== JSON.stringify(review)) fail("ACTION_INBOX_REVIEW_CHANGED", `The review changed after this page was made. ${again}`, 409);
+        if (JSON.stringify(readJson(args.review_file, "ACTION_INBOX_REVIEW_INVALID")) !== JSON.stringify(review)) fail("ACTION_INBOX_REVIEW_CHANGED", `The review changed after this page was made. Run /aivv-view ${reviewId} --inbox again.`, 409);
         const waiting = waitingRequest(inboxDir, record);
         if (waiting) {
           const ids = record.finding_ids.filter((id) => waiting.finding_ids.includes(id));
@@ -294,11 +265,7 @@ async function claimRequest(args, inspectOnly = false) {
     if (request.kind !== "aivv.remediation-request.v1" || request.status !== "queued") fail("ACTION_REQUEST_INVALID", "request is not a queued remediation request", 65);
     const expiresAt = Date.parse(request.expires_at);
     if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) fail("ACTION_REQUEST_EXPIRED", "request expiry is missing, invalid, or expired", 65);
-    const targetRepository = gitValue(targetProject, ["rev-parse", "--show-toplevel"], "ACTION_REQUEST_TARGET_NOT_GIT");
-    const sourceRevision = gitValue(targetProject, ["rev-parse", "HEAD"], "ACTION_REQUEST_REVISION_UNAVAILABLE");
-    if (targetProject !== request.target_project || targetRepository !== request.target_repository) fail("ACTION_REQUEST_TARGET_MISMATCH", "request target does not match active target", 65);
-    if (sourceRevision !== request.source_revision) fail("ACTION_REQUEST_STALE", "target revision differs from queued request", 65);
-    if (workspaceStateSha256(targetProject) !== request.workspace_state_sha256) fail("ACTION_REQUEST_STALE", "target workspace differs from queued request", 65);
+    if (targetProject !== request.target_project) fail("ACTION_REQUEST_TARGET_MISMATCH", "request target does not match active target", 65);
     const reviewCandidates = [path.join(storage.state_dir, `review-${request.review_id}.json`), path.join(storage.state_dir, "archive", `review-${request.review_id}.json`)];
     const reviewFile = reviewCandidates.find(file => fs.existsSync(file) && isImportPathVisible(storage, file));
     if (!reviewFile) fail("ACTION_REQUEST_REVIEW_NOT_FOUND", "current review is unavailable; requeue after validating the review", 65);
@@ -311,14 +278,13 @@ async function claimRequest(args, inspectOnly = false) {
     const claimFile = path.join(claimsDir, `${request.request_id}.json`);
     validateContainedPath(claimFile, storage.state_dir);
     if (fs.existsSync(claimFile)) fail("ACTION_REQUEST_ALREADY_CLAIMED", "request was already claimed", 65);
-    if (inspectOnly) {
-      process.stdout.write(`${JSON.stringify({ schema_version: 1, kind: "aivv.remediation-preview.v1", status: "preview", request_id: request.request_id, review_id: request.review_id, target_project: targetProject, source_revision: sourceRevision, workspace_state_sha256: request.workspace_state_sha256, finding_ids: request.finding_ids, decisions: request.decisions })}\n`);
-      return true;
+    if (!inspectOnly) {
+      ensurePrivateDirectory(claimsDir, storage.state_dir);
+      const claim = { schema_version: 1, kind: "aivv.remediation-claim.v1", request_id: request.request_id, claimed_at: new Date().toISOString(), target_project: targetProject };
+      fs.writeFileSync(claimFile, `${JSON.stringify(claim, null, 2)}\n`, { encoding: "utf8", flag: "wx", mode: 0o600 });
     }
-    ensurePrivateDirectory(claimsDir, storage.state_dir);
-    const claim = { schema_version: 1, kind: "aivv.remediation-claim.v1", request_id: request.request_id, claimed_at: new Date().toISOString(), target_project: targetProject, source_revision: sourceRevision, workspace_state_sha256: request.workspace_state_sha256 };
-    fs.writeFileSync(claimFile, `${JSON.stringify(claim, null, 2)}\n`, { encoding: "utf8", flag: "wx", mode: 0o600 });
-    process.stdout.write(`${JSON.stringify(claim)}\n`);
+    const { request_id, review_id, finding_ids, decisions } = request;
+    process.stdout.write(`${JSON.stringify({ status: inspectOnly ? "preview" : "claimed", request_id, review_id, target_project: targetProject, finding_ids, decisions })}\n`);
     return true;
   };
   if (inspectOnly) {

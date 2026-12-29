@@ -99,8 +99,8 @@ user chooses findings, queues them, and gets the command for an agent:
 
 - Queueing only saves a request. It changes nothing in the project and starts no agent.
 - The page stays up for an hour, and a request can be used for an hour.
-- `/aivv-fix` uses a request once. It refuses it if the project or the review has changed
-  since, and it checks every finding as in any other run.
+- `/aivv-fix` uses a request once, and checks every finding against the current files as
+  in any other run. So you can queue several requests and fix one after the other.
 - A finding that waits in a request cannot be queued again. The page then shows the
   command of that request.
 - The review must be in this project's own store.

@@ -35,8 +35,7 @@ host writes to bypass import validation or its exclusive operation lock.
 Only completed import manifests make imported copies visible. Readers and crash
 recovery exclude pending/incomplete copies. Original source bytes remain
 unchanged. Corrupt/newer objects remain historical until their ordinary schema
-and route checks pass. Old pending Inbox requests stay non-executable; requeue
-through the current receiver's target/revision/workspace/expiry/overlap checks.
+and route checks pass. Imported Inbox requests cannot be used: queue the findings again.
 An imported/moved target is not authorization to fix another checkout.
 
 After import, only the external store supplies active mutable state. Subsequent

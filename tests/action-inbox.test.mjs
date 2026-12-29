@@ -24,11 +24,7 @@ function project(t) {
   const target = path.join(root, "it's a project");
   mkdirSync(target);
   const change = (name, text) => writeFileSync(path.join(target, name), text);
-  const git = (...args) => assert.equal(spawnSync('git', ['-C', target, '-c', 'user.name=t', '-c', 'user.email=t@example.test', ...args]).status, 0);
-  git('init', '-q');
   change('a.txt', 'a\n');
-  git('add', '.');
-  git('commit', '-qm', 'start');
 
   const env = { ...process.env, HOME: root, XDG_STATE_HOME: path.join(root, 'state'), XDG_CACHE_HOME: path.join(root, 'cache') };
   const run = (tool, ...args) => spawnSync(process.execPath, [path.join(plugin, 'tools', tool), ...args], { encoding: 'utf8', env });
@@ -129,19 +125,11 @@ test('a request lasts an hour from the moment it is queued', posix, async (t) =>
   assert.equal(reply.expires_at, expires_at);
 });
 
-test('a request that was used, or that no longer fits the project, does not block a new one', posix, async (t) => {
+test('a request that was used does not block a new one', posix, async (t) => {
   const inbox = project(t);
-  const first = await open(inbox);
-  const used = await first.queue(['F001']);
-  assert.equal(inbox.receive('claim', used.request_id).status, 0);
-  assert.equal((await first.queue(['F001'])).status, 201, 'after it was used');
-
-  inbox.change('a.txt', 'changed\n');
-  assert.deepEqual((await first.queue(['F002'])).error, {
-    code: 'ACTION_INBOX_STALE', message: 'The project changed after this page was made. Run /aivv-view r1 --inbox again.',
-  });
-  const second = await open(inbox);
-  assert.equal((await second.queue(['F001'])).status, 201, 'after the project changed');
+  const { queue } = await open(inbox);
+  assert.equal(inbox.receive('claim', (await queue(['F001'])).request_id).status, 0);
+  assert.equal((await queue(['F001'])).status, 201);
 });
 
 test('every finding with a long note fits into one request, and a larger one gets an answer', posix, async (t) => {
@@ -153,19 +141,23 @@ test('every finding with a long note fits into one request, and a larger one get
   assert.equal((await queue(ids, { notes: '€'.repeat(2000) })).status, 201);
 });
 
-test('a request is good for one fix run on the unchanged project', posix, async (t) => {
+test('each request is good for one fix run, also when an earlier run has changed the project', posix, async (t) => {
   const inbox = project(t);
   const { queue } = await open(inbox);
-  const { request_id: id } = await queue(['F001']);
-  inbox.change('a.txt', 'changed\n');
-  assert.match(inbox.receive('claim', id).stderr, /^ACTION_REQUEST_STALE/);
-  inbox.change('a.txt', 'a\n');
-  assert.deepEqual(JSON.parse(inbox.receive('inspect', id).stdout).finding_ids, ['F001']);
-  assert.equal(inbox.receive('claim', id).status, 0, 'looking at it does not use it up');
-  for (const again of ['claim', 'inspect']) assert.match(inbox.receive(again, id).stderr, /^ACTION_REQUEST_ALREADY_CLAIMED/, again);
+  const { request_id: first } = await queue(['F004', 'F001'], { notes: 'Keep the name.' });
+  const { request_id: second } = await queue(['F002']);
+  for (const [command, status] of [['inspect', 'preview'], ['inspect', 'preview'], ['claim', 'claimed']]) {
+    assert.deepEqual(JSON.parse(inbox.receive(command, first).stdout), {
+      status, request_id: first, review_id: 'r1', target_project: inbox.target, finding_ids: ['F004', 'F001'],
+      decisions: [{ finding_id: 'F004', notes: 'Keep the name.' }, { finding_id: 'F001', notes: 'Keep the name.' }],
+    });
+  }
+  for (const again of ['claim', 'inspect']) assert.match(inbox.receive(again, first).stderr, /^ACTION_REQUEST_ALREADY_CLAIMED/, again);
 
-  const { request_id: old } = await queue(['F002']);
-  const request = JSON.parse(readFileSync(inbox.saved(old), 'utf8'));
-  writeFileSync(inbox.saved(old), JSON.stringify({ ...request, expires_at: '2026-01-01T00:00:00Z' }));
-  assert.match(inbox.receive('claim', old).stderr, /^ACTION_REQUEST_EXPIRED/);
+  inbox.change('a.txt', 'fixed\n');
+  assert.equal(inbox.receive('claim', second).stderr, '');
+  const { request_id: third } = await queue(['F003']);
+  const request = JSON.parse(readFileSync(inbox.saved(third), 'utf8'));
+  writeFileSync(inbox.saved(third), JSON.stringify({ ...request, expires_at: '2026-01-01T00:00:00Z' }));
+  assert.match(inbox.receive('claim', third).stderr, /^ACTION_REQUEST_EXPIRED/);
 });
