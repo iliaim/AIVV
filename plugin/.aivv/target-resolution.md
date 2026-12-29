@@ -125,25 +125,29 @@ never interpolate finding text into shell code):
 ```bash
 node "$AIVV_ROOT/tools/storage-paths.mjs" publish-review --context "$storage_context_file" \
   --source "$candidate"
+node "$AIVV_ROOT/tools/storage-paths.mjs" publish-fix-log --context "$storage_context_file" \
+  --source "$candidate"
 node "$AIVV_ROOT/tools/storage-paths.mjs" write --context "$storage_context_file" \
   --area calibration --relative "$lens/$invocation_id.jsonl" --source "$record" --append
 ```
 
 `publish-review` validates the exact candidate bytes against the new-review
 contract and bound target, then creates the ID-derived review file under the
-shared lock without replacing active or archived history. `write` refuses
-active and archive `review-*.json` destinations. For the existing predecessor
-link only, use `backfill-review --context "$storage_context_file" --relative
+shared lock without replacing active or archived history. `publish-fix-log`
+checks a fix log, compares it with the version that is already saved, if any, and
+saves it under the same lock. `write` refuses active and archive `review-*.json`
+and `fix-*.json` destinations. For the existing predecessor link only, use
+`backfill-review --context "$storage_context_file" --relative
 "$source_review_relative_path" --source "$candidate"` after persisting the fix
 log. Its checks and replacement run under one lock. Explicit legacy import,
 reads, and archival moves remain separate routes.
 
-For non-review records, `write` validates containment, initializes private
+For all other records, `write` validates containment, initializes private
 external directories only for this authorized mutation, holds the target operation lock, and publishes the
 candidate. It refuses JSON or JSONL that does not parse. For JSONL `--append`, the source contains only the new complete lines;
-for a staged full shard omit `--append`. Reuse it for fix logs, registry,
+for a staged full shard omit `--append`. Reuse it for registry,
 decisions, lifecycle, and derived index candidates with their corresponding
-relative path. Existing schema/pre-write validation remains mandatory.
+relative path. Existing schema validation remains mandatory.
 
 Moves/removal (explicit archival, successful outer-loop cleanup) run as one
 child operation under `storage-paths.mjs lock --context "$storage_context_file" --

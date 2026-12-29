@@ -6,11 +6,12 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { redactText, validateLocalIssueRecord } from '../plugin/tools/incident-state.mjs';
+import { redactText, validateIncidentRecord, validateLocalIssueRecord } from '../plugin/tools/incident-state.mjs';
 
 const tool = fileURLToPath(new URL('../plugin/tools/incident-state.mjs', import.meta.url));
 
-test('a failure is recorded even when its output contained a secret', (t) => {
+// The record that a failed viewer run leaves behind.
+function recordedFailure(t) {
   const root = mkdtempSync(path.join(os.tmpdir(), 'aivv-incident-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(path.join(root, 'project'));
@@ -20,9 +21,33 @@ test('a failure is recorded even when its output contained a secret', (t) => {
   const done = spawnSync(process.execPath, [tool, 'record-viewer-render-error', '--target', path.join(root, 'project'), '--review-id', 'none',
     '--command', '/aivv-view', '--exit-code', '5', '--stderr-file', path.join(root, 'stderr.txt'), '--stdout-file', path.join(root, 'stdout.txt'), '--report-path', 'none'], { encoding: 'utf8', env });
   assert.equal(done.status, 0, done.stdout + done.stderr);
-  const record = JSON.parse(readFileSync(JSON.parse(done.stdout).path, 'utf8'));
+  return JSON.parse(readFileSync(JSON.parse(done.stdout).path, 'utf8'));
+}
+
+test('a failure is recorded even when its output contained a secret', (t) => {
+  const record = recordedFailure(t);
   assert.equal(record.evidence[0].redacted_excerpt, 'renderer failed: GITHUB_TOKEN=[REDACTED:assigned-secret] while reading [REDACTED:home-directory-path]\n');
   assert.equal(record.sensitive, true);
+});
+
+test('an incident hides no secret, and is closed only when every gate has been met', (t) => {
+  const record = recordedFailure(t);
+  const verdict = (change) => {
+    const incident = structuredClone(record);
+    change(incident);
+    const { status, reason, detail } = validateIncidentRecord(incident);
+    return status === 'valid' ? status : `${reason}: ${detail}`;
+  };
+  assert.equal(verdict(() => {}), 'valid');
+  assert.equal(verdict((incident) => { incident.evidence[0].redacted_excerpt = 'GITHUB_TOKEN=abc123'; }),
+    'raw-secret-in-evidence: evidence[0].redacted_excerpt contains unredacted sensitive content');
+  assert.equal(verdict((incident) => { incident.sensitive = false; }), 'sensitive-flag-inconsistent: sensitive must be true for current evidence');
+
+  const close = (incident) => {
+    incident.status = 'closed';
+    incident.closure_decision = { closed_by: 'user', closed_at: at, rationale: 'The report opens again.', evidence_links: [] };
+  };
+  assert.match(verdict(close), /^closed-gate-not-terminal: \w+ status is pending$/);
 });
 
 test('evidence loses secrets and personal details', async (t) => {
@@ -42,10 +67,10 @@ test('evidence loses secrets and personal details', async (t) => {
   assert.equal(redactText('exit code 5').sensitive, false);
 });
 
-test('a fix that failed verification sends its issue back to investigation', () => {
-  const at = '2026-11-18T00:00:00Z';
+const at = '2026-11-18T00:00:00Z';
+function returnedIssue() {
   const steps = ['drafted', 'rca-pending', 'rca-reviewed', 'fix-planned', 'fix-implemented', 'rca-pending'];
-  const record = {
+  return {
     schema_version: 1, id: 'ISS-1', external_id: 'aivv:issue:ISS-1', status: 'rca-pending', title: 'Retry the upload', body_hash: `sha256:${'0'.repeat(64)}`,
     rca_status: 'reviewed', accepted_unverified_rationale: null, evidence: [], owner: null, due_at: null, labels: [], closure_criteria: [],
     sync: { mode: 'local-only', status: 'local-only', github: null, last_synced_at: null, last_checked_at: null, stale_after: 'P1D', sync_hash: null },
@@ -55,5 +80,20 @@ test('a fix that failed verification sends its issue back to investigation', () 
       ts: at, kind: 'transition', summary: to, from_status: steps[index - 1] ?? null, to_status: to, transitioned_at: at, transitioned_by: 'agent', transition_source: 'auto',
     })),
   };
-  assert.deepEqual(validateLocalIssueRecord(record), { status: 'valid' });
+}
+
+test('a fix that failed verification sends its issue back to investigation', () => {
+  assert.deepEqual(validateLocalIssueRecord(returnedIssue()), { status: 'valid' });
+});
+
+test('a record that does not fit its schema names every problem', () => {
+  const record = returnedIssue();
+  record.closure_gates.verification_evidence.status = 'done';
+  record.due_at = 'tomorrow';
+  const result = validateLocalIssueRecord(record);
+  assert.equal(result.reason, 'schema-shape-invalid');
+  assert.deepEqual(result.detail.split('\n').sort(), [
+    '$.closure_gates.verification_evidence.status: must be one of "pending", "satisfied", "accepted-exception", "failed", got "done"',
+    '$.due_at: must be a date-time such as 2026-11-07T12:00:00Z or must be null, got "tomorrow"',
+  ]);
 });

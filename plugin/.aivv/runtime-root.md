@@ -169,7 +169,7 @@ $env:AIVV_ROOT = $AIVV_ROOT.Trim()
 Then invoke the helper by absolute path, for example:
 
 ```bash
-node "$AIVV_ROOT/tools/pre-write-validator.mjs" --fixture <fixture.json>
+node "$AIVV_ROOT/tools/pre-write-validator.mjs" --fixture <fixture.json> --context <storage-context.json>
 ```
 
 Author-side-only commands may remain relative when they intentionally target the

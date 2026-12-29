@@ -67,7 +67,7 @@ The Step 6 verifier prompt receives the `session_changes.warnings` array and is 
 
 When `cycle_count >= 2`, the orchestrator's recovery path automatically runs:
 
-For each string the prior cycle's Edits REPLACED (extracted from `prior_cycle_snapshots[-1].changes_summary` `change` field — parse the Edit semantic from the change description), run:
+For each string that this run's edits replaced (each `old_string` of the write intents it has written, earlier cycles included), run:
 
 ```bash
 grep -rnF -- "$original_string" "$target_project" \
@@ -142,8 +142,8 @@ Accepted objective evidence kinds: `test-output`, `command-output`, `schema-vali
 Decision and attestation artifacts such as `accepted-risk-rationale`, `manual-confirmation`, `residual-risk-rationale`, `approver`, and `approval_timestamp` may approve execution or risk acceptance, but they are not objective evidence.
 
 Closure rules:
-- `closed` requires objective evidence and no known residual risk requiring user acceptance.
+- `closed` requires objective evidence with at least one `pass` and no `fail`, and no known residual risk requiring user acceptance.
 - `closed_with_residual_risk` requires objective evidence plus residual-risk rationale and approver.
-- `false_positive` requires objective evidence that refutes the reported condition.
+- `false_positive` requires objective evidence that refutes the reported condition (`outcome: "refuted"`).
 - Pure non-remediation acceptance uses `accepted_risk`.
 - If no objective evidence exists, use `needs_evidence`, `needs_rework`, `deferred`, or `accepted_risk`, not `closed`, `closed_with_residual_risk`, or `false_positive`.

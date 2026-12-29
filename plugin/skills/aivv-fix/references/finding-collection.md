@@ -20,7 +20,7 @@ Canonical home for the conversation Signal 0–4 scan, the severity inference mo
 
 ## Conversation signals
 
-**Signal 0 — Machine-readable findings sidecar (JSONL)** (highest confidence, deterministic): `aivv:reviewer` emits a trailing fenced ```jsonl block AFTER each prose review (see `.aivv/schemas/finding.json` + `.aivv/schemas/README.md` for the emission contract). When this signal is present, use it instead of LLM-interpreting Signal 1. Mechanics:
+**Signal 0 — Machine-readable findings sidecar (JSONL)** (highest confidence, deterministic): `aivv:reviewer` emits a trailing fenced ```jsonl block AFTER each prose review (format: "Findings Sidecar" in `.aivv/prompts/reviewer-role.md`; schema: `.aivv/schemas/finding.json`). When this signal is present, use it instead of LLM-interpreting Signal 1. Mechanics:
 
 1. Scan conversation history for the most recent `/aivv` output. If the reviewer produced a fenced block of the form ` ```jsonl ... ``` ` (single-reviewer case) or multiple such blocks (N≥2 case), extract each block's raw text.
 2. Parse each line as JSON; each object validates against the envelope schema (`id`, `severity`, `confidence`, `category`, `summary` required; `file`, `scope_ref`, `line`, `reviewer`, `lens`, `devils_advocate` optional). Location is exactly one of: `file` when it is a non-empty string; `scope_ref` when `scope_ref.kind` and `scope_ref.ref` are non-empty strings; otherwise `null` and the finding requires clarification before execution.

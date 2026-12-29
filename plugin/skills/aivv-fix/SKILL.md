@@ -141,9 +141,9 @@ Then hand control back per the Hand back section of [`.aivv/session-continuity.m
 
 ### Step 4.4: MATERIALIZE WRITE INTENTS — inspectable proposed bytes
 
-Every write-capable Branch `A`/`B`/`C-fallthrough-A`/`D` fix, and the Step 4.4.5 failing test, materializes inspectable `write_intents[]` (exact bytes, hashes, detector results, required assertions) before Step 4.4.5, 4.5, or 5; bad intents halt per [write-intents-and-prewrite-validation.md](references/write-intents-and-prewrite-validation.md). The orchestrator authors every intent from the investigator's `fix_proposal` and fills the hashes with `aivv-fix-records.mjs` (`write_intents` key) before running the detector.
+Every write-capable Branch `A`/`B`/`C-fallthrough-A`/`D` fix, and the Step 4.4.5 failing test, materializes inspectable `write_intents[]` (exact bytes, hashes, required assertions) before Step 4.4.5, 4.5, or 5; bad intents halt per [write-intents-and-prewrite-validation.md](references/write-intents-and-prewrite-validation.md). The orchestrator authors every intent from the investigator's `fix_proposal` and fills the hashes with `aivv-fix-records.mjs` (`write_intents` key) before running the validator.
 
-Then persist the plan: after the Step 5.0 target reuse and pre-write banner, write the `in-progress` fix log to `<state_dir>` with every identity field (target, storage, source, lifecycle context), any confirmed `dangerously_auto_apply`, `write_intents[]`, `fix_plans[]`, and `decision_ledger[]`, updating it in the same validated write as each later decision ([fix-log-contract.md](references/fix-log-contract.md)).
+Then persist the plan: after the Step 5.0 target reuse and pre-write banner, save the `in-progress` fix log with `publish-fix-log`, with every identity field (target, storage, source, lifecycle context), any confirmed `dangerously_auto_apply`, `write_intents[]`, `fix_plans[]`, and `decision_ledger[]`, updating it in the same validated write as each later decision ([fix-log-contract.md](references/fix-log-contract.md)).
 
 ### Step 4.4.5: RED-GREEN TEST GATE — failing test before the plan challenge
 
@@ -163,7 +163,7 @@ Follow [fix-log-contract.md](references/fix-log-contract.md): Step 5.0 target re
 
 ### Step 5.4: PRE-WRITE-VALIDATE — deterministic embedded-content checks
 
-Immediately before each host write, run the pre-write validator per [write-intents-and-prewrite-validation.md](references/write-intents-and-prewrite-validation.md). Never bypass a required assertion without a valid user approval record.
+Immediately before each host write, run the pre-write validator per [write-intents-and-prewrite-validation.md](references/write-intents-and-prewrite-validation.md). No approval replaces a required assertion.
 
 ### Step 5.5: Fix-bundle coherence pass (orchestrator-side, advisory)
 

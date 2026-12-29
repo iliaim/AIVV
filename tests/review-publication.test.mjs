@@ -103,7 +103,7 @@ function review(context, index = 1, count = 1) {
     review_prompt_profile: { prompt_name: 'aivv-review', lens, reviewer_count: count,
       thoroughness: 'balanced', direction_enabled: true, severity_model: 'default' },
     findings: count === 1 ? [] : [{
-      ref: 'F001', fingerprint: 'a'.repeat(40), severity: 'MAJOR', file: 'src/fixture.js', line: 1,
+      ref: 'F001', fingerprint: '3ab43e1e7366630b924df4b179e0510445000d07', severity: 'MAJOR', file: 'src/fixture.js', line: 1,
       description: 'The fixture lacks a boundary check.', agreement: 'unanimous', quality_profile: 'modern',
       evidence: [{ kind: 'internal-repo', ref: 'src/fixture.js', excerpt: 'Missing boundary check.' }],
       impact: 'The invalid input is accepted.', severity_rationale: 'Affects fixtures at the input boundary.',

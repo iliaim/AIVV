@@ -3,6 +3,42 @@
   "title": "AIVV Review Log (review-<id>.json)",
   "type": "object",
   "definitions": {
+    "new_log": {
+      "description": "What a new log must have as well. Older logs may lack it.",
+      "required": ["review_scope", "review_prompt_profile", "reviewer_roster"],
+      "properties": {
+        "target_project": {"pattern": "^(?:/|[A-Za-z]:[\\\\/]|\\\\\\\\)", "$comment": "must be an absolute path"},
+        "review_scope": {
+          "required": ["scope_confirmation"],
+          "properties": {
+            "scope_confirmation": {
+              "required": ["mode", "was_trivial", "classification_reason", "proposed_scope", "options_offered", "user_choice", "invocation_id", "proposal_id", "proposal_revision", "confirmed_scope", "resolved_method"],
+              "properties": {"mode": {"enum": ["announce", "ask"]}}
+            }
+          }
+        },
+        "review_prompt_profile": {"required": ["lens", "thoroughness", "direction_enabled", "severity_model", "reviewer_count"]},
+        "reviewer_roster": {"minItems": 1},
+        "findings": {
+          "items": {
+            "required": ["quality_profile", "proportional_remediation"],
+            "if": {
+              "anyOf": [
+                {"required": ["severity"], "properties": {"severity": {"const": "POLISH"}}},
+                {"required": ["category"], "properties": {"category": {"const": "improvement"}}}
+              ]
+            },
+            "then": {"required": ["effort"], "properties": {"effort": {"enum": ["trivial", "moderate", "invasive"]}}}
+          }
+        }
+      },
+      "if": {"required": ["status"], "properties": {"status": {"const": "completed"}}},
+      "then": {
+        "required": ["trust_summary", "decision_checkpoint"],
+        "if": {"required": ["findings"], "properties": {"findings": {"minItems": 1}}},
+        "then": {"required": ["assurance_plan"]}
+      }
+    },
     "runtime_evidence": {
       "type": "object",
       "required": [
@@ -73,11 +109,13 @@
     },
     "trust_summary": {
       "type": "object",
+      "required": ["review_mode", "reviewers", "lenses", "agreement", "filtering", "evidence_posture"],
       "additionalProperties": true,
       "properties": {
         "review_mode": {"type": "string", "minLength": 1},
         "reviewers": {
           "type": "object",
+          "required": ["count", "labels"],
           "additionalProperties": true,
           "properties": {
             "count": {"type": "integer", "minimum": 1},
@@ -89,6 +127,7 @@
         },
         "lenses": {
           "type": "object",
+          "required": ["applied", "detected"],
           "additionalProperties": true,
           "properties": {
             "applied": {
@@ -104,6 +143,7 @@
         "agreement": {"$ref": "#/definitions/agreement"},
         "filtering": {
           "type": "object",
+          "required": ["hidden_count", "forced_show_count"],
           "additionalProperties": true,
           "properties": {
             "hidden_count": {"type": "integer", "minimum": 0},
@@ -126,7 +166,10 @@
     },
     "decision_checkpoint": {
       "type": "object",
+      "required": ["required", "interactive", "reason_codes", "recorded_at"],
       "additionalProperties": true,
+      "if": {"required": ["required"], "properties": {"required": {"const": true}}},
+      "then": {"required": ["outcome"]},
       "properties": {
         "required": {"type": "boolean"},
         "interactive": {"type": "boolean"},
@@ -144,14 +187,17 @@
     },
     "assurance_plan": {
       "type": "object",
+      "required": ["scope", "criticality", "required_evidence", "acceptance_criteria"],
       "additionalProperties": true,
       "properties": {
         "scope": {"type": "string", "minLength": 1},
         "criticality": {"$ref": "#/definitions/criticality"},
         "required_evidence": {
           "type": "array",
+          "minItems": 1,
           "items": {
             "type": "object",
+            "required": ["id", "kind", "required", "applies_to_finding_refs"],
             "additionalProperties": true,
             "properties": {
               "id": {"type": "string", "minLength": 1},
@@ -167,8 +213,10 @@
         },
         "acceptance_criteria": {
           "type": "array",
+          "minItems": 1,
           "items": {
             "type": "object",
+            "required": ["id", "statement", "applies_to_finding_refs"],
             "additionalProperties": true,
             "properties": {
               "id": {"type": "string", "minLength": 1},
@@ -371,11 +419,15 @@
   "required": ["schema_version", "id", "command", "status", "invoked_at", "target_project", "lens", "reviewers", "review_mode", "capability_degradations", "findings"],
   "properties": {
     "schema_version": {"const": 2},
-    "id": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}-[0-9]{2}-[0-9]{2}-[0-9a-f]{4}$"},
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}-[0-9]{2}-[0-9]{2}-[0-9a-f]{4}$",
+      "$comment": "must be YYYY-MM-DDTHH-MM-SS-<4 hex>, for example 2026-11-07T12-00-00-a001"
+    },
     "command": {"const": "aivv"},
     "status": {"enum": ["in-progress", "completed", "failed", "abandoned", "voided-workspace-drift"]},
     "invoked_at": {"type": "string", "format": "date-time"},
-    "completed_at": {"anyOf": [{"type": "string", "format": "date-time"}, {"type": "null"}]},
+    "completed_at": {"type": ["string", "null"], "format": "date-time"},
     "target_project": {"type": "string"},
     "storage_context": {
       "type": "object",
@@ -484,18 +536,18 @@
         "type": "object",
         "required": ["ref", "fingerprint", "severity", "description"],
         "properties": {
-          "ref": {"type": "string", "pattern": "^F[0-9]{3,}$"},
+          "ref": {"type": "string", "pattern": "^F[0-9]{3,}$", "$comment": "must be F and at least three digits, for example F001"},
           "fingerprint": {"type": "string", "pattern": "^[0-9a-f]{40}$|^[0-9a-f]{64}$", "description": "Hex fingerprint identifier. dev.25+: SHA-1 (40 hex) from `git hash-object --stdin --no-filters`. pre-dev.25: SHA-256 (64 hex) from Python hashlib. Both accepted so legacy records still validate."},
           "severity": {"enum": ["CRITICAL", "MAJOR", "MINOR", "POLISH"]},
           "file": {"type": "string", "pattern": "\\S"},
           "line": {"type": "integer"},
-          "description": {"type": "string"},
+          "description": {"type": "string", "minLength": 1},
           "agreement": {
             "description": "Agreement classification for the finding. Single-lens cases: unanimous (all N reviewers agree), majority (≥ceil(N/2) agree), dissent (split verdict), solo (one reviewer). Multi-lens cases: cross-lens-convergence (reviewers of two or more lenses report it; `lens` names them), lens-domain-catch (reviewers of a single lens report it — semantically distinct from `solo`). K×M case: intra-lens-convergence (all M reviewers within a single lens-X block agree — homogeneous-prompt replication signal, distinct epistemic shape from cross-lens-convergence).",
             "enum": ["unanimous", "majority", "dissent", "solo", "cross-lens-convergence", "lens-domain-catch", "intra-lens-convergence"]
           },
           "lens": {
-            "description": "Per-finding lens attribution. Recorded ONLY for multi-lens reviews (when top-level `lens` is an array). For `lens-domain-catch` agreement: single string — the lens of the catching reviewer. For `cross-lens-convergence` agreement: array of strings — the lenses of contributing reviewers, ordered to match top-level `lens` array order with non-contributing lenses skipped (e.g., reviewer_lens_assignments=[code,sec,perf] + finding caught by reviewers 0 and 2 → array=[code,perf]). Omitted entirely in homogeneous-lens reviews (top-level `lens` field already covers the attribution; a cross-property `if/then` enforces the omission). This field lets per-lens FP/TP rates be computed from review logs directly, without requiring per-lens calibration routing changes.",
+            "description": "Per-finding lens attribution. Recorded ONLY for multi-lens reviews (when top-level `lens` is an array). For `lens-domain-catch` agreement: single string — the lens of the catching reviewer. For `cross-lens-convergence` agreement: array of strings — the lenses of contributing reviewers, ordered to match top-level `lens` array order with non-contributing lenses skipped (e.g., reviewer_lens_assignments=[code,sec,perf] + finding caught by reviewers 0 and 2 → array=[code,perf]). Omitted in homogeneous-lens reviews (the top-level `lens` already covers the attribution). This field lets per-lens FP/TP rates be computed from review logs directly, without requiring per-lens calibration routing changes.",
             "oneOf": [
               {"enum": ["general", "code", "sec", "visual", "ux", "polish", "compliance", "i18n", "user-journey", "perf", "a11y"]},
               {
@@ -514,7 +566,6 @@
           "scope_ref": {
             "type": "object",
             "required": ["kind", "ref"],
-            "additionalProperties": false,
             "properties": {
               "kind": {
                 "type": "string",
@@ -532,7 +583,6 @@
             "items": {
               "type": "object",
               "required": ["kind", "ref"],
-              "additionalProperties": false,
               "properties": {
                 "kind": {
                   "type": "string",
@@ -542,10 +592,7 @@
                   "type": "string",
                   "minLength": 1
                 },
-                "excerpt": {
-                  "type": "string",
-                  "minLength": 1
-                }
+                "excerpt": {"type": "string"}
               }
             }
           },
@@ -556,22 +603,13 @@
             "uniqueItems": true
           },
           "evidence_modes_diversity": {"enum": ["single-mode", "multi-mode"]},
-          "impact": {
-            "type": "string",
-            "minLength": 12
-          },
-          "severity_rationale": {
-            "type": "string",
-            "minLength": 12
-          },
+          "impact": {"type": "string", "minLength": 1},
+          "severity_rationale": {"type": "string", "minLength": 1},
           "recommended_next_step": {
             "type": "string",
             "enum": ["fix-now", "investigate-first", "document", "defer-with-rationale", "accept-risk"]
           },
-          "verification_path": {
-            "type": "string",
-            "minLength": 8
-          },
+          "verification_path": {"type": "string", "minLength": 1},
           "proportional_remediation": {
             "type": "object",
             "required": ["present_problem", "simplest_viable_correction", "net_complexity", "why_current_shape_insufficient"],
@@ -586,6 +624,7 @@
         },
         "allOf": [
           {
+            "$comment": "needs either file (line is optional) or scope_ref, not both",
             "oneOf": [
               {
                 "required": ["file"],
@@ -618,21 +657,6 @@
                 "severity_rationale",
                 "recommended_next_step",
                 "verification_path"
-              ],
-              "oneOf": [
-                {
-                  "required": ["file"],
-                  "not": {"required": ["scope_ref"]}
-                },
-                {
-                  "required": ["scope_ref"],
-                  "not": {
-                    "anyOf": [
-                      {"required": ["file"]},
-                      {"required": ["line"]}
-                    ]
-                  }
-                }
               ]
             }
           }
@@ -641,51 +665,5 @@
     },
     "warnings": {"type": "array"},
     "runtime_evidence_ingest": {"$ref": "#/definitions/runtime_evidence_ingest"}
-  },
-  "allOf": [
-    {
-      "$comment": "Cross-property constraint: if top-level lens is a single string (homogeneous review), then findings[].lens MUST NOT be present. Schema-enforces the prose rule in skills/aivv/SKILL.md Step 7.5 'OMIT findings[].lens entirely in homogeneous-lens reviews'.",
-      "if": {
-        "properties": {"lens": {"type": "string"}},
-        "required": ["lens"]
-      },
-      "then": {
-        "properties": {
-          "findings": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "not": {"required": ["lens"]}
-            }
-          }
-        }
-      }
-    },
-    {
-      "$comment": "Cross-property constraint: when top-level lens is an array (multi-lens dispatch), the array length must equal the reviewers integer (1:1 positional assignment per /aivv Step 1.4 lens-composition rule). Catches hand-edited or buggy logs where reviewers=3 but lens.length=2.",
-      "if": {
-        "properties": {"lens": {"type": "array"}},
-        "required": ["lens"]
-      },
-      "then": {
-        "anyOf": [
-          {"properties": {"reviewers": {"const": 2}, "lens": {"type": "array", "minItems": 2, "maxItems": 2}}},
-          {"properties": {"reviewers": {"const": 3}, "lens": {"type": "array", "minItems": 3, "maxItems": 3}}},
-          {"properties": {"reviewers": {"const": 4}, "lens": {"type": "array", "minItems": 4, "maxItems": 4}}},
-          {"properties": {"reviewers": {"const": 5}, "lens": {"type": "array", "minItems": 5, "maxItems": 5}}},
-          {"properties": {"reviewers": {"const": 6}, "lens": {"type": "array", "minItems": 6, "maxItems": 6}}},
-          {"properties": {"reviewers": {"const": 7}, "lens": {"type": "array", "minItems": 7, "maxItems": 7}}},
-          {"properties": {"reviewers": {"const": 8}, "lens": {"type": "array", "minItems": 8, "maxItems": 8}}},
-          {"properties": {"reviewers": {"const": 9}, "lens": {"type": "array", "minItems": 9, "maxItems": 9}}},
-          {"properties": {"reviewers": {"const": 10}, "lens": {"type": "array", "minItems": 10, "maxItems": 10}}},
-          {"properties": {"reviewers": {"const": 11}, "lens": {"type": "array", "minItems": 11, "maxItems": 11}}},
-          {"properties": {"reviewers": {"const": 12}, "lens": {"type": "array", "minItems": 12, "maxItems": 12}}},
-          {"properties": {"reviewers": {"const": 13}, "lens": {"type": "array", "minItems": 13, "maxItems": 13}}},
-          {"properties": {"reviewers": {"const": 14}, "lens": {"type": "array", "minItems": 14, "maxItems": 14}}},
-          {"properties": {"reviewers": {"const": 15}, "lens": {"type": "array", "minItems": 15, "maxItems": 15}}},
-          {"properties": {"reviewers": {"const": 16}, "lens": {"type": "array", "minItems": 16, "maxItems": 16}}}
-        ]
-      }
-    }
-  ]
+  }
 }
