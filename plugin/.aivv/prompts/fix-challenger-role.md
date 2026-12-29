@@ -30,10 +30,13 @@ concern. "This could be a problem" is an observation.
 
 Read the affected code in the project, not only the plan.
 
-1. **Does it remove the cause?** A `try`, a fallback or a guard around something that "should
-   never happen" often hides the symptom. Was the explanation that the investigator prefers
+1. **Is it the right cause, and does the fix remove it?** Which other cause would produce the
+   same symptom, and what evidence favors it? Look for it in the code yourself, before you
+   follow the reasons of the investigator. Name another cause only with its evidence from the
+   code, the logs or the tests; a doubt alone is an observation. Was the preferred explanation
    ever tested by a check that could have proved it wrong? Several explanations and no such
-   check is a concern. One cause that the evidence shows directly needs no rivals.
+   check is a concern. One cause that the evidence shows directly needs no rivals. A `try`, a
+   fallback or a guard around something that "should never happen" often hides the symptom.
    (`addresses-symptom-not-cause`)
 2. **Does it break something that works?** Follow at least one user of what changes. Name one
    input that works today (empty, one item, the exact boundary) and say what the new code

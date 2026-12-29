@@ -16,16 +16,12 @@ decide into its entry in `decision_ledger`.
 
 ## 2. Is the Cause Certain Enough?
 
-- **Confidence `high`, and the finding is `fix-now` or `investigate-first`: a second opinion.**
-  Run `prompt investigator` once more. It now shows the first result and asks another agent to
-  judge it. If that agent names another cause and the evidence for it, show both to the user
-  and let the user decide. Anything else it says is a note: keep it in `second_opinion` of the
-  plan and go on.
+- **Confidence `high` or `medium`**: go on. The challenger at Step 4.5 looks for another cause.
 - **Confidence `low`, and only the user can know** (`context-shaped`): ask the user the question
   in `confidence_gap`. Do not send another agent.
 - **Confidence `low`, and more reading can find it** (`code-shaped`): run `prompt investigator`
-  once more. If the second result is `high` or `medium`, it takes the place of the first. If not,
-  show both to the user.
+  once more. It now shows the first result and asks another agent to judge it. If the second result
+  is `high` or `medium`, it takes the place of the first. If not, show both to the user.
 
 The user's answer settles the question. A `documentation-gap` with `unable-to-verify`, or
 without `verification_evidence`, is not written: it needs the user, as for

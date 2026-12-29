@@ -215,7 +215,7 @@ not proof that the architecture itself is defective.
 
 - **Investigator agents have NO conversation history.** This is a feature, not an omission. Cold investigators avoid anchoring bias and enable parallel spawning. Do not inject cross-batch context into investigator prompts.
 
-  *Exception: a second opinion.* Before `/aivv-fix` acts on a cause of high confidence, and when the first result is uncertain but more reading can help, it gives that result to another investigator. That one judges it independently and names another cause only with evidence. See [Step 4 of the fix workflow](../skills/aivv-fix/references/apply-policy-and-gates.md#2-is-the-cause-certain-enough).
+  *Exception: a second opinion.* When the first result is uncertain but more reading can help, `/aivv-fix` gives it to another investigator. That one judges it independently and names another cause only with evidence. The challenger of a plan sees the cause too, and first asks which other one would produce the same symptom. See [Step 4 of the fix workflow](../skills/aivv-fix/references/apply-policy-and-gates.md#2-is-the-cause-certain-enough).
 
   *Honest limitation — read-only enforcement is host-specific.* AIVV's methodology requires reviewers and investigators to behave as read-only unless they are in an explicit fix/execution phase. Whether that is enforced by construction, by sandbox, by permission prompts, or only by policy prose depends on the active platform adapter. See `.aivv/runtime-contract.md` and the active `platform-adapters/<host>.md` file for enforcement status.
 
