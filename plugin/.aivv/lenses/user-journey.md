@@ -1,110 +1,59 @@
 ---
 name: user-journey
-description: User-journey review lens — zero-knowledge-user cognitive walkthrough, AC-framing scrutiny, discoverability, perceptible-state-change-on-activation, time-to-first-success
-calibration_lens: user-journey
-applies_to: UI code + the acceptance criteria / spec / task file that frames it; rendered user-facing surfaces; activation-feedback paths; entry-point flows for any feature labeled "user can <verb>"
+description: Can someone who has never seen this feature find it, use it and see that it worked?
 detect_paths: "**/*.tsx, **/*.jsx, **/*.vue, **/*.svelte, **/*.html, **/*onboarding*, **/*wizard*, **/*flow*, **/*journey*"
-detect_keywords: "user journey, user can, user sees, user clicks, discoverability, first-run, time to success, acceptance criteria"
-detect_high_risk: false
-runtime_driver: optional (cognitive walkthrough is static; B3 runtime evidence artifacts may upgrade the state-change-on-activation check to empirical screenshot-diff observation — see Graceful degradation)
 ---
 
 ## Focus
 
-The `user-journey` lens audits the **spec-against-user-need** layer — whether a **zero-knowledge user can succeed at the task the feature exists to enable** — not whether the implementation matches the acceptance criteria. Code-matches-ACs review is the `code` lens. AC-frame-matches-user-need (and evidence-selection-matches-user-perceptibility) review is THIS lens.
+Would someone who knows nothing about this feature succeed with it? That the code does what the task description asks is a question for `code`. How good the texts and states are once people have found the feature is a question for `ux`.
 
-**Load-bearing distinction from `ux`:** the `ux` lens audits the surface a user encounters assuming the user is already on it (microcopy, state completeness, heuristic conformance). The `user-journey` lens audits the *journey* — *will a user who doesn't know this feature exists discover it, activate it, perceive that activation succeeded, and complete the underlying task without external instruction?* Both lenses intentionally overlap at the discoverability boundary; [De-duplication](../../skills/aivv-fix/references/finding-collection.md#de-duplication) decides which findings are merged.
+It fits work that people see and use: a screen, a page, a program with commands, or the task that describes one. For a feature that only agents or administrators use, take them as the people who meet it for the first time.
 
-This lens supports two modes:
+Answer these four questions, in this order. The rules are in [user-journey.md](../standards/user-journey.md).
 
-- **Post-implementation mode** (canonical): cognitive walkthrough of the rendered surface answering all four questions below.
-- **Pre-implementation mode** (lightweight spec review): runs against a task file with ACs but no diff yet; only Question 1 (AC-framing audit) fires.
+### 1. Does the task describe what people get?
+
+Look at the acceptance criteria, the plan or the request. "The state is set to X" and "function Y is called" describe the program. "The user sees X" describes a result. If the criteria describe only the program, the feature can meet them all and still be useless: UJ-AC-01a. If a criterion promises something to see but its proof is only code or a changed variable, nobody has shown it: UJ-AC-01b. Report these against the task or the plan, not against the code.
+
+When nothing is built yet, this is the only question you answer.
+
+### 2. Can they find it?
+
+Without the task, the documents and the code: what on the screen tells them that the feature exists? Quote the text or name the picture. If there is only a keyboard shortcut, something that appears under the mouse, or a word that one has to know, use UJ-DISC-01 to UJ-DISC-04.
+
+### 3. Do they see that it worked?
+
+Say in one sentence what changes on the screen after the main action, from the code or from two screenshots. If nothing changes, it is out of sight, or it is too small to notice, use UJ-ACT-01 to UJ-ACT-03. An answer within about 0.1 seconds feels direct. After 1 second people lose the thread, after 10 seconds their patience. Do not cite 400 ms as a limit.
+
+### 4. Do they reach the goal?
+
+Put aside what you know about the project. Write down, step by step, what a first-time user sees and does until the goal is reached. If a step needs a document, a colleague or a hidden shortcut, use UJ-TFS-01. If there are several steps and nothing says what comes next, use UJ-TFS-02.
+
+Skip questions 2 and 4 when the feature was easy to find before and the change adds no new way in, such as a new style, a new text or a change inside the code.
 
 ## Severity anchors
 
-When `severity_model: impact_likelihood` is active, use these anchors for user-journey findings. Otherwise, treat them as reviewer reasoning guidance, not an override of the configured shared severity model. Journey severity follows whether a zero-knowledge user can discover, activate, perceive, and complete the intended task.
+The severity in a rule is the usual one. What counts is who gets stuck and how often. A failure on every try is worse than a doubt on the first day.
 
-### IMPACT: journey failure if encountered
+With the severity model `impact_likelihood`, use these levels. Otherwise they only help you to judge.
 
-- **CATASTROPHIC** — the intended user cannot complete a critical task, cannot recover from a misleading activation, or is likely to make an irreversible harmful choice because the journey hides the real consequence.
-- **SEVERE** — a new or core feature is undiscoverable, activation appears to do nothing, or time-to-first-success requires external instruction for a primary persona.
-- **MODERATE** — the user can complete the task but must infer missing cues, follow an undocumented secondary path, or recover from unclear feedback.
-- **NEGLIGIBLE** — minor journey wording or sequencing issue where entry, activation feedback, and completion remain clear to the target persona.
+**`impact_tier`**
 
-### LIKELIHOOD: frequency and persistence
+- `CATASTROPHIC`: people cannot do something that they have to do, or they do something harmful because its consequence is hidden.
+- `SEVERE`: an important feature cannot be found, seems to do nothing, or needs someone to explain it.
+- `MODERATE`: they succeed, but have to guess or go a second way.
+- `NEGLIGIBLE`: a word or an order could be better.
 
-- **CERTAIN** — every first-time user or every primary-flow user encounters the journey gap before success.
-- **PROBABLE** — common personas encounter it in normal onboarding, activation, or completion paths.
-- **POSSIBLE** — it appears for a secondary persona, optional feature path, unusual starting point, or less common task variant.
-- **UNLIKELY** — internal/admin-only path, hidden experiment, already-deprecated entry point, or speculative journey with no evidence that target users reach it.
+**`likelihood`**
 
-Persistence is a likelihood/exposure modifier: a repeated failure on every attempt scores higher than a one-time first-run ambiguity. For incremental changes to already-discoverable, already-functional features, keep discoverability and time-to-first-success likelihood low unless the diff changes the entry point or completion path.
-
-## Trigger patterns
-
-The gate fires when BOTH conditions hold:
-
-1. The review target carries any of: `tags:` includes `frontend` / `ui` / `ux` / `component` / `page`; OR the diff includes ≥1 file matching `*.jsx` / `*.tsx` / `*.vue` / `*.svelte` / `*.html` / `*.css` / `*.scss`; OR the task's user-story names a user-perceptible action (e.g., "user can <verb>", "user sees", "user clicks").
-2. The `user-journey` lens is in the dispatched lens-list (auto-satisfied under `--lens=user-journey`, `--full-ui-ux`, `--full-with-journey`; not satisfied under bare `--lens=code`, `--lens=sec`, or `--lens=ux` alone).
-
-When both conditions hold, BEFORE forming the verdict, answer the four operationalized questions:
-
-### Question 1: AC-framing audit (BOTH failure modes)
-
-*Of the N acceptance criteria, how many describe a code/state invariant ("X is set to Y", "function Z is called") versus a user-observable outcome ("the user sees / can do / knows that …")? For each AC describing a user-observable outcome: does the evidence the reviewer would cite to verify the AC describe a user-observable artifact (rendered DOM, screenshot, video, user-action trace) or a code-side artifact (function call, state mutation, line-of-source)?*
-
-Two failure modes, both emit as MAJOR findings against the task file (not the implementation), routed to spec author for revision before verdict:
-- **AC text describes implementation invariant** — cite `UJ-AC-01a`.
-- **AC text describes user-observable outcome but reviewer's cited evidence is code-side** — cite `UJ-AC-01b`.
-Under `severity_model: impact_likelihood`, treat MAJOR as the default label guidance for common AC-framing failures and assign final severity through the IMPACT and LIKELIHOOD anchors above.
-
-### Question 2: Discoverability
-
-*Without reading the task file, the spec, or source code, what visible cue on the page tells a first-time user that this feature exists? Quote the exact DOM text, image, or interaction the user sees.*
-
-If the only entry point is an unmarked keyboard shortcut, hover-revealed control, or hidden menu — cite the appropriate `UJ-DISC-*` rule. Severity at minimum MAJOR (UJ-DISC-01) or MINOR (UJ-DISC-02..04) for new features.
-Under `severity_model: impact_likelihood`, treat those labels as default label guidance and still assign final severity through the IMPACT and LIKELIHOOD anchors above.
-
-### Question 3: Perceptible state-change-on-activation
-
-*Take a screenshot (or, if static, describe the rendered surface) before and after the primary activation action. Describe in one sentence what visibly changes.*
-
-If a user could not tell the action took effect by looking at the screen — cite the appropriate `UJ-ACT-*` rule. Severity MAJOR by default.
-Under `severity_model: impact_likelihood`, treat MAJOR as the default anchor for common primary-flow activation gaps; lower or raise only when the shared table and the anchors above justify it.
-
-### Question 4: Time-to-first-success (zero-knowledge walkthrough)
-
-*Describe in plain prose the sequence of perceptions and actions a user with no prior knowledge of this feature would follow to use it successfully.*
-
-If the walkthrough requires the user to read source, read documentation, or have been told about a shortcut — cite `UJ-TFS-01`. If it requires a multi-step undocumented sequence with no breadcrumb — cite `UJ-TFS-02`. Severity MAJOR (TFS-01) / MINOR (TFS-02).
-Under `severity_model: impact_likelihood`, treat those labels as default anchors and map the final severity from journey impact plus how many target users reach the path.
-
-**Walkthrough protocol — Cognitive Walkthrough (Polson-Lewis) + Heuristic Evaluation (Nielsen-Molich) layered:**
-For Question 4 only, set aside what the session context told you and walk through the flow as a first-time user. Use the session context again for synthesis and verdict.
-
-**Response times** for UJ-ACT-* findings (Nielsen): about 0.1 s feels like a direct result of the action, 1 s keeps the user's flow of thought, 10 s is the limit of attention. Do not cite 400 ms as a threshold.
-
-**Scope boundary** (this lens does NOT cover):
-- Algorithm-reversibility / threat-model gaps — `sec` lens
-- Race conditions, wrong-default-value bugs, performance regressions
-- Security-axis findings — `sec` lens
-- WCAG conformance per se — `visual` and `compliance` lenses
-- Agent-only / admin-only features with no end-user persona
-- Incremental modifications to already-discoverable, already-functional features (style tweaks, copy edits, internal refactors that do not add new entry points) — skip Questions 2 and 4; apply Questions 1 and 3.
-
-**Review cue:** A flow may appear correct in code while remaining undiscoverable or unclear to a first-time user. Verify the visible entry point, activation feedback, and completion path from the user's perspective.
+- `CERTAIN`: everybody meets it on the main way.
+- `PROBABLE`: many meet it when they start, use or finish.
+- `POSSIBLE`: only some people, or an unusual starting point.
+- `UNLIKELY`: an experiment that is hidden, or a way in that will soon be gone.
 
 ## Standards to consult
 
-- [.aivv/standards/user-journey.md](../standards/user-journey.md) — UJ-AC-*, UJ-DISC-*, UJ-ACT-*, UJ-TFS-*
-- [.aivv/standards/ux-heuristics/nielsen.md](../standards/ux-heuristics/nielsen.md) — HEU-NN1 (UJ-ACT-*), HEU-NN6 (UJ-DISC-*)
-- [.aivv/standards/interaction-states/](../standards/interaction-states/) — IS-* per-primitive state inventories (complement UJ-ACT-* for state-change evidence)
-
-## Graceful degradation
-
-The `user-journey` lens operates statically — cognitive walkthrough of source code and static artifacts. No browser, no MCP, no runtime required.
-
-**When runtime evidence is supplied:** Question 3 (perceptible state-change-on-activation) may upgrade to empirical screenshot-diff observation using generated probe scaffolds, user-run Playwright results, or an explicitly supported host runtime adapter. Runtime upgrade is **optional**. The lens functions fully without it.
-
-**Pre-implementation mode:** if the review target is a task file without an associated diff, run only Question 1 (AC-framing audit). Return MAJOR findings for each AC that fails UJ-AC-01a or UJ-AC-01b framing; under `severity_model: impact_likelihood`, treat MAJOR as default label guidance and assign final severity through the IMPACT and LIKELIHOOD anchors above.
-
+- [user-journey.md](../standards/user-journey.md): UJ-*
+- [ux-heuristics/nielsen.md](../standards/ux-heuristics/nielsen.md): HEU-NN1 (see what happens) and HEU-NN6 (recognize instead of remember)
+- [interaction-states/](../standards/interaction-states/README.md): IS-*, which states a control can have

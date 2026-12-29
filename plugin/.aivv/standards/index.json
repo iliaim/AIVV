@@ -540,175 +540,175 @@
       "rule_id": "AS-001",
       "title": "Oversized module — god-file mixing separable responsibilities",
       "file": ".aivv/standards/architecture.md",
-      "line": 15,
+      "line": 11,
       "family": "architecture"
     },
     {
       "rule_id": "AS-002",
       "title": "Module-boundary fit — information leakage across files",
       "file": ".aivv/standards/architecture.md",
-      "line": 37,
-      "family": "architecture"
-    },
-    {
-      "rule_id": "AS-003",
-      "title": "Cross-file knowledge duplication — one fact in N files",
-      "file": ".aivv/standards/architecture.md",
-      "line": 57,
-      "family": "architecture"
-    },
-    {
-      "rule_id": "AS-004",
-      "title": "File-tree fights the domain",
-      "file": ".aivv/standards/architecture.md",
-      "line": 77,
-      "family": "architecture"
-    },
-    {
-      "rule_id": "AS-005",
-      "title": "Cyclic dependency between modules",
-      "file": ".aivv/standards/architecture.md",
-      "line": 95,
-      "family": "architecture"
-    },
-    {
-      "rule_id": "AS-006",
-      "title": "Dependency-direction / layering inversion",
-      "file": ".aivv/standards/architecture.md",
-      "line": 113,
+      "line": 29,
       "family": "architecture"
     },
     {
       "rule_id": "AS-007",
       "title": "Mixed-responsibility file — one file, multiple actors",
       "file": ".aivv/standards/architecture.md",
-      "line": 133,
+      "line": 46,
+      "family": "architecture"
+    },
+    {
+      "rule_id": "AS-003",
+      "title": "Cross-file knowledge duplication — one fact in N files",
+      "file": ".aivv/standards/architecture.md",
+      "line": 62,
+      "family": "architecture"
+    },
+    {
+      "rule_id": "AS-004",
+      "title": "File-tree fights the domain",
+      "file": ".aivv/standards/architecture.md",
+      "line": 81,
+      "family": "architecture"
+    },
+    {
+      "rule_id": "AS-005",
+      "title": "Cyclic dependency between modules",
+      "file": ".aivv/standards/architecture.md",
+      "line": 97,
+      "family": "architecture"
+    },
+    {
+      "rule_id": "AS-006",
+      "title": "Dependency-direction / layering inversion",
+      "file": ".aivv/standards/architecture.md",
+      "line": 114,
       "family": "architecture"
     },
     {
       "rule_id": "AS-008",
       "title": "Missing index/registry for a file collection",
       "file": ".aivv/standards/architecture.md",
-      "line": 151,
+      "line": 132,
       "family": "architecture"
     },
     {
       "rule_id": "CQ-001",
       "title": "Chesterton's Fence — understand before changing",
       "file": ".aivv/standards/code-quality.md",
-      "line": 15,
+      "line": 11,
       "family": "code-quality"
     },
     {
       "rule_id": "CQ-002",
       "title": "Behavior preservation — tests pass unmodified",
       "file": ".aivv/standards/code-quality.md",
-      "line": 32,
+      "line": 25,
       "family": "code-quality"
     },
     {
       "rule_id": "CQ-003",
       "title": "Scope to what changed — no drive-by refactors",
       "file": ".aivv/standards/code-quality.md",
-      "line": 50,
+      "line": 41,
       "family": "code-quality"
     },
     {
       "rule_id": "CQ-004",
       "title": "Incremental application — one simplification per commit",
       "file": ".aivv/standards/code-quality.md",
-      "line": 67,
+      "line": 57,
       "family": "code-quality"
     },
     {
       "rule_id": "CQ-005",
       "title": "Project conventions over external preferences",
       "file": ".aivv/standards/code-quality.md",
-      "line": 84,
+      "line": 72,
       "family": "code-quality"
     },
     {
       "rule_id": "CQ-010",
       "title": "Cognitive complexity — deep nesting >3 levels",
       "file": ".aivv/standards/code-quality.md",
-      "line": 104,
+      "line": 87,
       "family": "code-quality"
     },
     {
       "rule_id": "CQ-011",
       "title": "Long parameter list >4 — options object or data clump",
       "file": ".aivv/standards/code-quality.md",
-      "line": 122,
+      "line": 103,
       "family": "code-quality"
     },
     {
       "rule_id": "CQ-012",
       "title": "Boolean flag arguments — separate functions or options object",
       "file": ".aivv/standards/code-quality.md",
-      "line": 140,
+      "line": 117,
       "family": "code-quality"
     },
     {
       "rule_id": "CQ-013",
-      "title": "Function size — peer-L3 divergent decision-point",
+      "title": "Function size — very long and very short functions",
       "file": ".aivv/standards/code-quality.md",
-      "line": 157,
+      "line": 132,
       "family": "code-quality"
     },
     {
       "rule_id": "CQ-014",
       "title": "Nested ternaries — replace with if/else, switch, or lookup object",
       "file": ".aivv/standards/code-quality.md",
-      "line": 174,
+      "line": 148,
       "family": "code-quality"
     },
     {
       "rule_id": "CQ-015",
       "title": "Spaghetti-condition growth — scattered special-cases signal a missing model",
       "file": ".aivv/standards/code-quality.md",
-      "line": 192,
+      "line": 163,
       "family": "code-quality"
     },
     {
       "rule_id": "CQ-020",
       "title": "Dead code — delete, don't comment out",
       "file": ".aivv/standards/code-quality.md",
-      "line": 212,
+      "line": 179,
       "family": "code-quality"
     },
     {
       "rule_id": "CQ-021",
       "title": "Duplication vs wrong abstraction — DRY is about knowledge",
       "file": ".aivv/standards/code-quality.md",
-      "line": 231,
+      "line": 196,
       "family": "code-quality"
     },
     {
       "rule_id": "CQ-022",
       "title": "Comments — what (delete) vs why (keep)",
       "file": ".aivv/standards/code-quality.md",
-      "line": 248,
+      "line": 212,
       "family": "code-quality"
     },
     {
       "rule_id": "CQ-023",
       "title": "Speculative generality / YAGNI",
       "file": ".aivv/standards/code-quality.md",
-      "line": 266,
+      "line": 227,
       "family": "code-quality"
     },
     {
       "rule_id": "CQ-025",
       "title": "Refactor relocates complexity rather than removing it",
       "file": ".aivv/standards/code-quality.md",
-      "line": 285,
+      "line": 246,
       "family": "code-quality"
     },
     {
       "rule_id": "CQ-024",
-      "title": "Premature optimization — Knuth 97%/3% framing (DEFERRED)",
+      "title": "Premature optimization (not in use)",
       "file": ".aivv/standards/code-quality.md",
-      "line": 307,
+      "line": 266,
       "family": "code-quality"
     },
     {
@@ -2325,175 +2325,175 @@
       "rule_id": "RTV-AXE-01",
       "title": "Run axe-core against the rendered DOM with every WCAG A and AA tag",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 15,
+      "line": 13,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-AXE-02",
       "title": "Axe-core violations of `serious` or `critical` impact map to MAJOR or CRITICAL severity",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 32,
+      "line": 30,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-AXE-03",
       "title": "`color-contrast` rule violations must cite computed ratio + WCAG SC",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 48,
+      "line": 44,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-AXE-04",
       "title": "A `tabindex` violation needs a keyboard walk to confirm the focus order",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 64,
+      "line": 60,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-AXE-05",
       "title": "Compare ARIA states with the screen; axe-core cannot see a stale one",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 80,
+      "line": 76,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-AXE-06",
       "title": "`region`, `landmark-one-main`, and structural-landmark rules require rendered-DOM verification",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 96,
+      "line": 92,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-AXE-07",
       "title": "Form-label association rules require rendered-form runtime walk",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 113,
+      "line": 109,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-AXE-08",
       "title": "Compare each rendered image with its alt text; axe-core finds only a missing `alt`",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 130,
+      "line": 126,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-AXE-09",
       "title": "`link-name` runtime check catches empty-link defects at render-time",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 147,
+      "line": 143,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-AXE-10",
       "title": "After a language switch, compare `<html lang>` with the language shown",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 164,
+      "line": 160,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-CONTRAST-01",
       "title": "Verify computed contrast for text on dynamic-color backgrounds",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 182,
+      "line": 178,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-CONTRAST-02",
       "title": "Focus-indicator contrast against adjacent colors",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 199,
+      "line": 195,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-CONTRAST-03",
       "title": "UI component contrast for icon-only buttons + form controls",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 216,
+      "line": 212,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-CONTRAST-04",
       "title": "AAA-enhanced 7:1 contrast verification",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 233,
+      "line": 229,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-CONTRAST-05",
       "title": "State-color contrast (hover, active, focus)",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 249,
+      "line": 245,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-CONTRAST-06",
       "title": "Placeholder text contrast",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 264,
+      "line": 260,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-CONTRAST-07",
       "title": "Disabled form-control + button contrast",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 280,
+      "line": 276,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-01",
       "title": "Baseline screenshot capture at canonical viewport (1280×800)",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 297,
+      "line": 293,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-02",
       "title": "Multi-viewport baseline batch (desktop + tablet + mobile)",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 313,
+      "line": 309,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-03",
       "title": "Freeze animations when you capture a screenshot",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 329,
+      "line": 325,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-04",
       "title": "Wait for the content before you capture a screenshot",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 345,
+      "line": 341,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-05",
       "title": "Judge a screenshot difference by what changed, not by its percentage",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 361,
+      "line": 357,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-06",
       "title": "Replace a baseline only after the user confirms it",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 378,
+      "line": 374,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-07",
       "title": "Theme-switched baseline pairs (light + dark)",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 394,
+      "line": 390,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-08",
       "title": "Cross-browser baseline (Chromium + Firefox + WebKit)",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 410,
+      "line": 406,
       "family": "runtime-visual"
     },
     {
@@ -2822,77 +2822,77 @@
       "rule_id": "UJ-AC-01a",
       "title": "AC text describes implementation invariant",
       "file": ".aivv/standards/user-journey.md",
-      "line": 17,
+      "line": 16,
       "family": "user-journey"
     },
     {
       "rule_id": "UJ-AC-01b",
       "title": "AC text user-perceptible but reviewer cites code-side evidence",
       "file": ".aivv/standards/user-journey.md",
-      "line": 40,
+      "line": 39,
       "family": "user-journey"
     },
     {
       "rule_id": "UJ-DISC-01",
       "title": "Feature has no visible entry point for a zero-knowledge user",
       "file": ".aivv/standards/user-journey.md",
-      "line": 65,
+      "line": 64,
       "family": "user-journey"
     },
     {
       "rule_id": "UJ-DISC-02",
       "title": "Feature activatable only via unmarked keyboard shortcut",
       "file": ".aivv/standards/user-journey.md",
-      "line": 84,
+      "line": 83,
       "family": "user-journey"
     },
     {
       "rule_id": "UJ-DISC-03",
       "title": "Feature entry point requires hover to become visible",
       "file": ".aivv/standards/user-journey.md",
-      "line": 102,
+      "line": 101,
       "family": "user-journey"
     },
     {
       "rule_id": "UJ-DISC-04",
       "title": "Feature requires keyword recall without in-context hint",
       "file": ".aivv/standards/user-journey.md",
-      "line": 121,
+      "line": 120,
       "family": "user-journey"
     },
     {
       "rule_id": "UJ-ACT-01",
       "title": "No visible feedback when the primary activation action fires",
       "file": ".aivv/standards/user-journey.md",
-      "line": 141,
+      "line": 140,
       "family": "user-journey"
     },
     {
       "rule_id": "UJ-ACT-02",
       "title": "Activation feedback appears outside common viewport boundaries",
       "file": ".aivv/standards/user-journey.md",
-      "line": 160,
+      "line": 159,
       "family": "user-journey"
     },
     {
       "rule_id": "UJ-ACT-03",
       "title": "Pre-state and post-state are visually indistinguishable",
       "file": ".aivv/standards/user-journey.md",
-      "line": 178,
+      "line": 177,
       "family": "user-journey"
     },
     {
       "rule_id": "UJ-TFS-01",
       "title": "Task completion requires external instruction",
       "file": ".aivv/standards/user-journey.md",
-      "line": 199,
+      "line": 198,
       "family": "user-journey"
     },
     {
       "rule_id": "UJ-TFS-02",
       "title": "Task completion requires multi-step undocumented sequence with no breadcrumb or next-step prompt",
       "file": ".aivv/standards/user-journey.md",
-      "line": 222,
+      "line": 221,
       "family": "user-journey"
     },
     {

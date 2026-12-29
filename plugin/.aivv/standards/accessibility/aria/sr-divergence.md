@@ -1,6 +1,6 @@
 # Accessibility — Screen-reader divergence rules
 
-Part of [.aivv/standards/accessibility/aria/](README.md) (A11Y-073..074). These patterns address known behavior divergences between NVDA / JAWS / VoiceOver. Each cites the underlying WAI-ARIA spec section + a divergence reference. Per maintainer guidance operating principle 9, divergence claims are grounded in published vendor or WAI documentation.
+Part of [.aivv/standards/accessibility/aria/](README.md) (A11Y-073..074). Where NVDA, JAWS and VoiceOver are known to behave differently. Each rule cites the part of WAI-ARIA and a published page about the difference.
 
 ### A11Y-073: Avoid `role="application"` except for true app-like contexts
 

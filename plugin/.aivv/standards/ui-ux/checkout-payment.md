@@ -222,12 +222,3 @@ async function handleSubmit(e) {
 **Quick-fix hint**: On validation-error / server-error response, preserve `values` state; only update `errors`. Never call `form.reset()` on error.
 
 **See also**: A11Y-042 (in `accessibility/forms.md`) — Redundant Entry, WCAG 3.3.7 Level A authority for cross-step data-preservation; UX-004 (in `ui-ux/forms.md`) — when and where to show a field error.
-
----
-
-## Maintenance
-
-When adding checkout / payment rules:
-- Cite a source that contains the claim (Baymard checkout-usability research, web.dev/learn/forms, NN/g articles, MDN attribute references). Open the page before you add the rule, and give a figure only if the page gives it.
-- Distinguish from peer A11Y-* (WCAG-compliance authority) and MC-* (UX-writing patterns). Where the same pattern intersects accessibility AND conversion-rate, the A11Y-NNN rule is the compliance authority and the UX-NNN rule names the commerce-specific extension.
-- Runtime-deferred concerns (rendered button-tap-target, perceived load time of the checkout summary, actual conversion-rate measurement) stay in the parent README's runtime-deferred list — UX rules here are code-reviewable patterns only.

@@ -2,7 +2,7 @@
 
 Part of [.aivv/standards/ux-heuristics/](README.md).
 
-The rules in this file apply cognitive-psychology principles that are **not** entries on lawsofux.com's published index. They are sourced from primary HCI/psychology literature (Loewenstein, Wason, Johnson & Goldstein, Norman, NN/g empirical research). The prefix is separated from `HEU-LUX-` so that LUX rules remain unambiguously anchored to the Yablonski catalog. Severity floors and L1-source-class precedence rules apply identically to both subgroups.
+Findings of psychology and of research on interfaces that are not listed on lawsofux.com. For those that are, see [laws-of-ux/](laws-of-ux/README.md).
 
 ### HEU-COG-curiosity-gap: Curiosity Gap
 

@@ -5,7 +5,7 @@ Part of [.aivv/standards/interaction-states/](README.md) (IS-019..023).
 ### IS-019: Modal must trap focus while open
 
 **Severity**: MAJOR
-**Rationale**: Focus that escapes a modal to the page beneath produces accessibility violations and UX confusion. WCAG SC 2.4.3 (Focus Order) is L1 legal/safety.
+**Rationale**: Focus that escapes a modal to the page beneath produces accessibility violations and UX confusion. It fails WCAG 2.4.3 (Focus Order, Level A).
 **Source**: https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/ + WCAG 2.1 AA
 
 **The rule**: while a modal is open, Tab/Shift-Tab cycle within modal contents only. The page behind is inert (`inert` attribute, `aria-hidden="true"` on background).

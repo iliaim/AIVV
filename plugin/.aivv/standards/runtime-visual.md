@@ -1,12 +1,10 @@
-# Runtime-visual standards — axe-core, computed contrast, screenshot diff
+# Results of a Run (RTV-*)
 
-Part of [.aivv/standards/](README.md). RTV-* rule namespace. Opt-in via `/aivv --runtime` or explicit runtime-evidence emit/ingest flags. B3 runtime-visual review extends the `visual` lens with rendered-output verification that static review structurally cannot perform by using generated Playwright probe scaffolds plus user-run JSON ingest by default. Host browser-driver adapters may provide read-only enrichment when explicitly supported.
+How to read what a run in a browser shows: results of axe-core, measured contrast, screenshots. Use these rules only when your prompt contains such results or names a file with them. From the code alone there is no RTV finding. Say [what someone has to look at](../../skills/methodology/references/runtime-visual-verification.md#what-someone-has-to-look-at) instead.
 
-**Hard scope boundary per runtime-visual opt-in path §Three-Tier scope extension:** default runtime-visual is scaffold generation plus artifact ingestion. Form submission, button clicks through app workflows, state mutations, migrations, dependency installs, and silent baseline blessing are OUT-of-scope. The `--runtime` flag does NOT enable behavioral testing.
+AIVV does not open a browser. With `/aivv --runtime` it writes Playwright tests into `<project>/.aivv/runtime-probes/<review-id>/`. The user completes and runs them, and `--ingest-runtime-results` adds what they show to the review ([how](../../skills/aivv/references/review-log-schema.md#runtime-evidence)). Such a test only looks at the page. It sends no forms, changes no data and installs nothing.
 
-**Driver:** B3 inside `/aivv` uses its preflighted `AIVV_ROOT` for `"$AIVV_ROOT/tools/runtime-evidence.mjs"` to emit Playwright spec scaffolds and `manifest.json` into `<target>/.aivv/runtime-probes/<review-id>/` and to ingest user-run Playwright JSON. Playwright MCP (`mcp__playwright__browser_*`) or DevTools MCP may be used only as explicit host adapters. When no adapter or runtime results are available, static-review baseline still functions; RTV-* findings remain evidence-limited until artifacts are supplied.
-
-**Severity discipline:** RTV-AXE-* default MAJOR (axe-core rules cover WCAG-conformance defects rendered review can detect). RTV-CONTRAST-* default MAJOR when violating WCAG AA (1.4.3); MINOR when violating only AAA (1.4.6). RTV-DIFF-*: the change you see in the screenshots decides the severity (RTV-DIFF-05).
+**Severity:** the level that axe-core reports decides (RTV-AXE-02). Contrast below WCAG Level AA is `MAJOR`, and `MINOR` if it only misses Level AAA. For screenshots, what has changed decides (RTV-DIFF-05).
 
 ---
 
@@ -25,7 +23,7 @@ Part of [.aivv/standards/](README.md). RTV-* rule namespace. Opt-in via `/aivv -
 - Custom rule additions without project-declared rationale + Source: cite
 - `axe.run(context, { rules: { ... } })` disabling specific rules without inline justification
 
-**See also**: A11Y-001..074 (static A11Y baseline — runtime-visual extends, does not replace); COMP-WCAG-AAA-01..15 (AAA scope when project-declared).
+**See also**: A11Y-001 to A11Y-074 (what the code itself shows); COMP-WCAG-AAA-01 to -15 (if the project wants to reach AAA).
 
 ---
 
@@ -35,13 +33,11 @@ Part of [.aivv/standards/](README.md). RTV-* rule namespace. Opt-in via `/aivv -
 **Authority**: Deque axe-core impact levels
 **Source**: https://github.com/dequelabs/axe-core/blob/develop/doc/rule-descriptions.md — axe-core's per-rule impact field documents Deque's classification (minor / moderate / serious / critical)
 
-**The rule**: Map axe-core impact levels to AIVV finding severities deterministically: `critical` → CRITICAL, `serious` → MAJOR, `moderate` → MINOR, `minor` → POLISH. Reviewer prose MUST cite axe-core's `impact` field in the `grounded_by` field (e.g., `{runtime: 'axe-core', rule_id: 'color-contrast', impact: 'serious'}`) so the severity assignment is auditable. Custom impact-overrides require inline justification cite. This mapping decides the severity of an axe result; the Severity lines of RTV-AXE-03 to -10 apply only when there is no axe data.
+**The rule**: The level that axe-core reports sets the severity: `critical` → CRITICAL, `serious` → MAJOR, `moderate` → MINOR, `minor` → POLISH. Put axe-core's rule and level into `evidence`, for example `{"kind": "runtime", "ref": "axe-core: color-contrast", "excerpt": "impact: serious"}`. If you choose another severity, say why. This mapping decides the severity of an axe result; the Severity lines of RTV-AXE-03 to -10 apply only when there is no axe data.
 
 **Code patterns to flag**:
-- Findings from axe-core surfaced without `impact` field grounding
-- Severity classification inconsistent with axe-core's published impact
-
-**See also**: AIVV `.aivv/schemas/finding.json` severity enum; AIVV reviewer methodology Phase 3 severity-mapping rules.
+- A finding from axe-core that does not name its level
+- Another severity than the level gives, without a reason
 
 ---
 
@@ -192,7 +188,7 @@ Part of [.aivv/standards/](README.md). RTV-* rule namespace. Opt-in via `/aivv -
 - Text on semi-transparent overlays — alpha blending changes effective contrast
 - Theme-switched text where the dark/light theme bases were not both contrast-tested
 
-**See also**: RTV-AXE-03 (axe-core color-contrast baseline); COMP-WCAG-AAA-01 (AAA 7:1 contrast enhancement); accessibility/README.md §"WCAG 1.4.3 Contrast (Minimum)" — no static A11Y rule exists for color-contrast per the runtime-deferred scope-boundary at accessibility/README.md L40; runtime path is the canonical mechanism.
+**See also**: RTV-AXE-03 (axe-core color-contrast baseline); COMP-WCAG-AAA-01 (7:1 for AAA). There is no A11Y rule for contrast, because only a run shows it.
 
 ---
 
@@ -226,7 +222,7 @@ Part of [.aivv/standards/](README.md). RTV-* rule namespace. Opt-in via `/aivv -
 - A field identified only by its border, where the `border-color` variable resolves below 3:1 in dark theme
 - Toggle switches where the "off" state indicator falls below 3:1 against off-background
 
-**See also**: VD-COLOR-04 (color-only signal anti-pattern). Note: no static A11Y rule exists for non-text contrast per accessibility/README.md L40 runtime-deferred scope boundary.
+**See also**: VD-COLOR-04 (color as the only signal). There is no A11Y rule for the contrast of controls, because only a run shows it.
 
 ---
 
@@ -252,12 +248,12 @@ Part of [.aivv/standards/](README.md). RTV-* rule namespace. Opt-in via `/aivv -
 **Authority**: WCAG 2.2 SC 1.4.3 (Contrast Minimum)
 **Source**: https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html + https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html
 
-**The rule**: Text in a hovered, pressed or focused control still needs 4.5:1 (3:1 for large text). The hover or pressed effect itself does not need 3:1. Disabled controls have no contrast requirement (RTV-CONTRAST-07). Measure each state through generated probes, user-run Playwright results, or an explicitly supported host adapter.
+**The rule**: Text in a hovered, pressed or focused control still needs 4.5:1 (3:1 for large text). The hover or pressed effect itself does not need 3:1. Disabled controls have no contrast requirement (RTV-CONTRAST-07). Measure each state.
 
 **Code patterns to flag**:
 - A hover, pressed or focus color that takes text below its minimum
 
-**See also**: IS-* interaction-state inventory. Note: state-color contrast is runtime-deferred per accessibility/README.md; no static A11Y rule covers this surface.
+**See also**: IS-* (the states of a control).
 
 ---
 
@@ -273,7 +269,7 @@ Part of [.aivv/standards/](README.md). RTV-* rule namespace. Opt-in via `/aivv -
 - `::placeholder { color: ... }` rules without contrast verification
 - Placeholder-as-label patterns (already flagged by UX-002) compound the contrast defect when the placeholder IS the only label
 
-**See also**: UX-002 (placeholder-as-label antipattern). Note: placeholder contrast is runtime-deferred per accessibility/README.md L40; no static A11Y rule covers this surface.
+**See also**: UX-002 (a placeholder instead of a label).
 
 ---
 
@@ -297,7 +293,7 @@ Part of [.aivv/standards/](README.md). RTV-* rule namespace. Opt-in via `/aivv -
 ### RTV-DIFF-01: Baseline screenshot capture at canonical viewport (1280×800)
 
 **Severity**: MINOR
-**Authority**: Playwright `page.screenshot()` API + AIVV runtime-visual implementation choice
+**Authority**: Playwright `page.screenshot()` API; the size is AIVV's choice
 **Source**: https://playwright.dev/docs/api/class-page#page-screenshot — Playwright API reference
 
 **The rule**: When runtime evidence includes baseline screenshots, the canonical viewport is `1280×800`. Set it: Playwright's own default is `1280×720`. Baseline files are stored at `<target>/.aivv/visual-baselines/<route-slug>-<viewport>.png` when the project chooses screenshot-baseline persistence. RTV-DIFF-05 says how to judge a difference.
@@ -306,7 +302,7 @@ Part of [.aivv/standards/](README.md). RTV-* rule namespace. Opt-in via `/aivv -
 - Viewport-specific layout issues that pass at 1280×800 but fail at common mobile widths (375×667 iPhone SE, 390×844 iPhone 12)
 - Responsive breakpoint defects requiring multi-viewport screenshot batch
 
-**See also**: VVT-001..073 (what a static review asks someone to look at); RTV-DIFF-02 (multi-viewport batch).
+**See also**: VVT-001 to VVT-073 (what someone has to look at); RTV-DIFF-02 (multi-viewport batch).
 
 ---
 
@@ -361,7 +357,7 @@ Part of [.aivv/standards/](README.md). RTV-* rule namespace. Opt-in via `/aivv -
 ### RTV-DIFF-05: Judge a screenshot difference by what changed, not by its percentage
 
 **Severity**: that of the defect you see (an expected change is not a finding)
-**Authority**: AIVV runtime-visual implementation choice
+**Authority**: AIVV's choice
 **Source**: https://playwright.dev/docs/test-snapshots — screenshots differ between operating systems, browser versions and hardware, so compare only captures from the same environment
 
 **The rule**: Use the percentage of changed pixels only to decide where to look first. With animations disabled, the same browser build and the same fonts, two captures of an unchanged page match. So open every changed region, however small, and grade it by what changed. A missing button changes less than 1% of the page and can be serious. A new banner that pushes the content down changes far more and may be no defect.
@@ -378,8 +374,8 @@ Part of [.aivv/standards/](README.md). RTV-* rule namespace. Opt-in via `/aivv -
 ### RTV-DIFF-06: Replace a baseline only after the user confirms it
 
 **Severity**: MAJOR
-**Authority**: AIVV runtime-visual implementation choice
-**Source**: AIVV policy: a review never overwrites a baseline on its own
+**Authority**: AIVV's choice
+**Source**: AIVV's own rule: a review never replaces a baseline by itself
 
 **The rule**: When the UI changes on purpose, ask the user before you replace a baseline, and name the route. A baseline that is replaced silently accepts every defect as the new truth. Whether baseline files are committed is the project's choice.
 
@@ -420,20 +416,3 @@ Part of [.aivv/standards/](README.md). RTV-* rule namespace. Opt-in via `/aivv -
 - Engine-specific CSS hacks (`@supports (-webkit-touch-callout: none)`, `@-moz-document`) without per-engine baseline verification
 
 **See also**: RTV-DIFF-01 (canonical viewport); browserslist convention.
-
----
-
-## Cross-catalog See-also (back-references received)
-
-This catalog receives cross-catalog back-cites from related rules:
-
-- **A11Y-001** (html lang presence) → receives back-cite for RTV-AXE-10 SPA lang-switching runtime verification
-- **Visual-verification triggers** → reciprocal back-cites in the catalog index, at catalog scope to avoid duplicate references on every individual rule.
-- **COMP-WCAG-AAA-01** (Contrast Enhanced 7:1) → receives back-cite for RTV-CONTRAST-04 AAA runtime verification
-- Note: no static A11Y rule exists for color-contrast / non-text-contrast per accessibility/README.md L40 runtime-deferred scope boundary — the runtime path (RTV-CONTRAST-*) is the canonical mechanism; there is no back-cite to inject in static A11Y for these.
-
-Reciprocal back-citations should be updated together whenever a standard is added or revised, so source guidance and cross-references remain consistent.
-
-## Driver-status note
-
-Per `.aivv/lenses/visual.md` (B3 update): `runtime_driver: optional (externalized probe scaffolds + user-run Playwright JSON ingest)`. When runtime artifacts are unavailable, RTV-* findings are evidence-limited; the visual lens's static-review baseline continues with A11Y-*, UX-*, VVT-*, VD-*, DP-* rule coverage unaffected. Graceful degradation: absence of runtime artifacts does not fabricate RTV-* findings.

@@ -1,14 +1,13 @@
-# Standards — User-Journey Lens (UJ-*)
+# Finding and Using a Feature (UJ-*)
 
-> **Rule-ID prefix:** `UJ-*` — user-journey lens standards. Covers AC-framing audit (UJ-AC-01a/01b), discoverability failures (UJ-DISC-01..04), activation-feedback failures (UJ-ACT-01..03), and time-to-first-success failures (UJ-TFS-01..02). Rule-ID format: `UJ-<FAMILY>-<NN[letter]>` where FAMILY ∈ {AC, DISC, ACT, TFS}.
->
-> **Calibration routing:** the `user-journey` lens → `.aivv/calibration/user-journey/<invocation-id>.jsonl` per-invocation shards (lens-directory routing per `references/self-calibration.md`; legacy `user-journey.jsonl` read via union).
->
-> **Methodology grounding:** Cognitive Walkthrough (Lewis, Polson, Wharton & Rieman CHI '90; CW2 Polson, Lewis, Wharton & Rieman 1992 IJMMS) layered with Heuristic Evaluation (Nielsen & Molich CHI '90; Nielsen 10 Heuristics 1994). Gray & Salzman 1998 (*Damaged Merchandise*) critiqued UEM-comparison-experiment designs broadly; the layered CW+HE framing follows Sears 1997's heuristic-walkthrough augmentation approach as the established mitigation for single-method reliability concerns.
->
-> **Product-quality grounding:** ISO/IEC 25010:2023 Interaction Capability quality characteristic — specifically the **self-descriptiveness** sub-characteristic (added in the 2023 revision; absent from the 2011 version) and **operability** sub-characteristic. Rules in this file operationalize these sub-characteristics for code-review contexts.
->
-> **See also:** [.aivv/lenses/user-journey.md](../lenses/user-journey.md) — lens dispatch and trigger conditions. [.aivv/standards/ux-heuristics/nielsen.md](ux-heuristics/nielsen.md) — HEU-NN1, HEU-NN6. [.aivv/standards/interaction-states/](interaction-states/) — IS-* per-primitive state inventories.
+Can someone who has never seen the feature find it, see that it worked, and reach their goal? The [`user-journey` lens](../lenses/user-journey.md) walks through this step by step and uses these rules.
+
+- `UJ-AC-` acceptance criteria (AC): do they say what a user sees, or only what the code does?
+- `UJ-DISC-` finding the feature
+- `UJ-ACT-` seeing that a click or a key did something
+- `UJ-TFS-` reaching the goal for the first time
+
+The method is the cognitive walkthrough (Lewis, Polson, Wharton and Rieman, 1990), together with heuristic evaluation (Nielsen and Molich, 1990). ISO/IEC 25010:2023 names the goal: a product explains itself (self-descriptiveness) and can be operated (operability). Related rules: [nielsen.md](ux-heuristics/nielsen.md) (HEU-NN1, HEU-NN6) and [interaction-states/](interaction-states/README.md).
 
 ---
 
@@ -31,7 +30,7 @@
 - AC: "Clicking the Blur tool highlights the tool icon in the sidebar with a blue border" — user-observable.
 - "The `activeTool` state is set to `'blur'` AND the sidebar tool icon shows a blue selection ring" — mixed: one code-internal + one user-observable clause. Acceptable because the user-observable clause is present.
 
-**Emission target**: route finding to the **task file** (not the implementation file) — the AC is the defect source. Route to spec author for AC revision BEFORE verdict is formed.
+**Where the finding belongs**: to the file with the acceptance criterion, not to the code. The criterion is what has to change.
 
 **See also**: UJ-AC-01b (related failure — AC is user-observable but reviewer cites code-side evidence instead of user-observable artifact)
 
@@ -54,7 +53,7 @@
 - Playwright test: `await expect(page.getByRole('button', { name: 'Blur' })).toHaveCSS('border-color', 'rgb(0, 80, 255)')`.
 - Rendered DOM snapshot showing the highlight in the computed styles of the tool.
 
-**Emission target**: same as UJ-AC-01a — route to task file, to spec author, for evidence-quality revision or AC revision before verdict.
+**Where the finding belongs**: to the review or the note that claims the criterion is met.
 
 **See also**: UJ-AC-01a (AC text itself describes implementation invariant instead of user-observable outcome)
 

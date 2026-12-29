@@ -1,16 +1,9 @@
-# Accessibility — ARIA subdir index
+# ARIA
 
-Part of [.aivv/standards/accessibility/](../README.md). This subdir holds the ARIA-related accessibility rules in three by-domain subfiles.
-
-## Subfiles
-
-| File | Scope |
+| File | About |
 |---|---|
-| [`fundamentals.md`](fundamentals.md) | First rule of ARIA + name/label/state/live foundations (prefer-native, `aria-hidden`, `aria-label`/`aria-labelledby`, Label-in-Name, live-region setup, `disabled` vs `aria-disabled`) |
-| [`apg-widgets.md`](apg-widgets.md) | ARIA Authoring Practices Guide widget patterns (Accordion, Alert, Alertdialog, Combobox, Dialog, Disclosure, Listbox, Menu/Menubar, Menu Button, Radio Group, Slider, Switch, Tabs, Toolbar, Tooltip, Tree View) |
-| [`sr-divergence.md`](sr-divergence.md) | Screen-reader implementation divergences (NVDA/JAWS/VoiceOver) — `role="application"` overuse, mixed role + `aria-live` signals |
+| [fundamentals.md](fundamentals.md) | Plain HTML first, names and labels, `aria-hidden`, live regions, `disabled` or `aria-disabled` |
+| [apg-widgets.md](apg-widgets.md) | Custom controls after the ARIA Authoring Practices Guide: accordion, alert, combobox, dialog, disclosure, listbox, menu, radio group, slider, switch, tabs, toolbar, tooltip, tree |
+| [sr-divergence.md](sr-divergence.md) | Where NVDA, JAWS and VoiceOver behave differently |
 
-## How to use
-
-- Each subfile is self-contained — read the matching one, not all three, when looking up a specific rule.
-- Runtime-deferred caveats per rule are repeated in-rule (look for "**Runtime caveat**" lines); the consolidated runtime-deferred list lives in the parent [`accessibility/README.md`](../README.md).
+Some rules have a line "Runtime caveat". It says what only a run or a screen reader shows.

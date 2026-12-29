@@ -1,139 +1,63 @@
 ---
 name: compliance
-description: Regulatory + accessibility-conformance + legal-risk review lens — WCAG 2.2 AAA realistic subset, ARIA APG widget patterns, FTC + GDPR + CCPA/CPRA + COPPA + ADA + Section 508 + EU EAA legal-risk subset
-calibration_lens: compliance
-applies_to: source code touching WCAG-AAA-relevant surfaces, ARIA-widget implementations, legal-risk surfaces (cookie consent, account deletion, age verification, marketing copy, opt-out flows, payment forms)
+description: Laws on privacy, advertising, children and accessibility, WCAG 2.2 Level AAA, and the ARIA patterns
 detect_paths: "**/*consent*, **/*cookie*, **/*gdpr*, **/*ccpa*, **/*privacy*, **/*terms*, **/*tracking*, **/*analytics*, **/*.tsx, **/*.jsx, **/*.vue, **/*.svelte, **/*.html"
-detect_keywords: "accessibility, wcag, aria, compliance, gdpr, ccpa, consent, privacy, cookie, legal, screen reader, a11y"
-detect_high_risk: true
 high_risk_paths: "**/*consent*, **/*gdpr*, **/*ccpa*, **/*privacy*, **/*cookie*, **/*terms*, **/*pii*, **/*personal*, **/*tracking*, **/*dsar*, **/*data-deletion*"
-runtime_driver: none
 ---
 
-> ⚠️ **NOT LEGAL ADVICE.** AIVV identifies code patterns that correlate with documented regulatory enforcement actions or accessibility conformance criteria. AIVV does NOT determine legal applicability to a specific business, jurisdiction, or fact pattern. **Consult qualified counsel before relying on AIVV compliance findings for any production deployment or external commitment.** The `compliance` lens surfaces patterns; counsel determines whether and how each pattern applies to the project under review.
+> **This is not legal advice.** You point out code that resembles known violations. Whether a law applies to this project, whether an exception helps, and what would satisfy the law is for a lawyer to say.
 
 ## Focus
 
-Apply these review concerns **in addition to** the universal Phase 2 VERIFY rules. The compliance lens extends code review with regulatory, accessibility-conformance, and legal-risk concerns code-observable without running the app.
+### Laws
 
-### WCAG 2.2 AAA realistic subset (see `.aivv/standards/compliance/wcag-aaa.md`)
+The rules COMP-LEGAL-* are in [legal-risk.md](../standards/compliance/legal-risk.md), and the tricks that a law forbids in [dark-patterns/legal.md](../standards/dark-patterns/legal.md) (DP-LEGAL-*). Look for:
 
-AAA conformance is opt-in beyond AA-baseline (which is covered by the `visual` lens via `accessibility/`). The COMP-WCAG-AAA-* rules surface code-observable AAA criteria most commonly project-targeted:
+- data collected without saying who gets it, why and for how long (COMP-LEGAL-01, GDPR Article 13)
+- a consent banner that has optional purposes ticked, or a page that sets cookies for tracking before anyone agreed
+- an account that can be deleted only by phone or post (COMP-LEGAL-02, GDPR Article 17), or an export that is no machine-readable file (COMP-LEGAL-08, GDPR Article 20)
+- no way to object to the sale or sharing of data (COMP-LEGAL-03, CCPA)
+- an affiliate link (such as `?tag=`), sponsored text or paid praise without a plain notice next to it (COMP-LEGAL-04, FTC)
+- a service for children, or a question for the age that suggests the right answer or sends children away from a service made for them (COMP-LEGAL-05, COPPA and others)
+- a subscription that is much harder to end than to start (DP-LEGAL-01)
+- missing access for people with a disability where a law asks for it: COMP-LEGAL-06 (ADA Title III), -07 (Section 508, US federal agencies) and -09 (European Accessibility Act, for example a shop in the EU; very small service providers are exempt). Name the WCAG criterion that fails.
 
-- COMP-WCAG-AAA-01 Contrast Enhanced (7:1 for normal text, 4.5:1 for large text)
-- COMP-WCAG-AAA-02 Visual Presentation (5 sub-requirements: user-selectable colors, line length ≤ 80 chars, no justified text, line + paragraph spacing, 200% text resize)
-- COMP-WCAG-AAA-03 Images of Text No Exception
-- COMP-WCAG-AAA-04 Keyboard No Exception
-- COMP-WCAG-AAA-05 No Timing
-- COMP-WCAG-AAA-06 Three Flashes (no exception for size or brightness)
-- COMP-WCAG-AAA-07 Identify Purpose (components, icons, regions)
-- COMP-WCAG-AAA-08 Re-authenticating data preservation
-- COMP-WCAG-AAA-09 Location (one cue is enough: breadcrumb, marked navigation link or site map)
-- COMP-WCAG-AAA-10 Link Purpose Link Only
-- COMP-WCAG-AAA-11 Change on Request (no auto-context-change without explicit user action)
-- COMP-WCAG-AAA-12 Error Prevention All (every submission is reversible, checked or confirmed)
-- COMP-WCAG-AAA-13 Help (context-sensitive help available)
-- COMP-WCAG-AAA-14 Section Headings
-- COMP-WCAG-AAA-15 Timeouts (tell users the inactivity limit)
+Each rule says whom the law covers. The code often cannot show that: the size of the company, its business, the reason for using data. Then report it as a question, with the category `clarification-needed`. In every case say whether the law applies, does not apply, or cannot be told from what the project declares, and keep the rule's "Consult counsel" note. The [project context](../../skills/methodology/references/severity-confidence.md#impact--likelihood-and-project-context) decides whether a legal finding keeps its `CRITICAL`.
 
-**Default severity:** MINOR. Escalate to MAJOR when project declares AAA conformance as a target (per project's accessibility statement or contract requirement).
+If the project falls under rules that are not here, such as HIPAA, PCI DSS, SOC 2, ISO 27001 or those of banks and hospitals, name them among what you could not check and recommend a specialist.
 
-### ARIA APG widget patterns in full (see `.aivv/standards/compliance/aria-apg-full.md`)
+### WCAG Level AAA
 
-The COMP-APG-* rules describe patterns of the ARIA Authoring Practices Guide (APG) in more detail than the `visual` lens's A11Y APG subset. Apply them when the project names the APG as its target or when the change builds a custom widget (date picker, complex grid, treegrid, multi-thumb slider, listbox with virtual focus, etc.):
+`visual` covers Level A and AA. [wcag-aaa.md](../standards/compliance/wcag-aaa.md) has the AAA criteria that the code can show, COMP-WCAG-AAA-01 to -15: contrast 7:1, how blocks of text look, images of text, everything by keyboard, no time limits, nothing that flashes more than three times a second, the purpose of components, data kept after a new sign-in, where one is, links that speak for themselves, no change without a request, errors prevented in every form, help, headings, and a notice about time limits.
 
-- COMP-APG-01 Carousel
-- COMP-APG-02 Checkbox tri-state (mixed)
-- COMP-APG-03 Combobox (4 aria-autocomplete variants + virtual focus)
-- COMP-APG-04 Feed
-- COMP-APG-05 Grid (cell editing + virtualized rows)
-- COMP-APG-06 Spinbutton
-- COMP-APG-07 Date Picker Dialog (composes Dialog + Grid)
-- COMP-APG-08 Multi-thumb Slider
-- COMP-APG-09 Treegrid (composes Grid + Tree expand/collapse)
-- COMP-APG-10 Meter (NOT progress)
-- COMP-APG-11 Window Splitter
-- COMP-APG-12 Tabs full keyboard (automatic-vs-manual activation choice)
-- COMP-APG-13 Listbox virtual focus
-- COMP-APG-14 Dialog: where focus starts
-- COMP-APG-15 Table interactive sorting (see UX-037)
+A finding is `MINOR`, or `MAJOR` if the project has promised AAA in a contract or a statement.
 
-**Default severity:** MINOR. The APG is informative guidance with no conformance model. Raise to MAJOR only when the deviation also fails a WCAG Level A or AA criterion (usually 2.1.1 or 4.1.2) or a MUST in WAI-ARIA 1.2 or ARIA in HTML, and cite that requirement.
+### ARIA patterns
 
-### Regulatory + statutory legal-risk subset (see `.aivv/standards/compliance/legal-risk.md`)
+[aria-apg-full.md](../standards/compliance/aria-apg-full.md) describes how custom controls behave, COMP-APG-01 to -15: carousel, checkbox with three states, combobox, feed, grid, number field, date picker, slider with several thumbs, tree grid, meter, splitter, tabs, listbox, where the focus starts in a dialog, and sortable tables. Use it when the project names the ARIA Authoring Practices Guide (APG) as its goal, or when the change builds such a control itself.
 
-The COMP-LEGAL-* rules rest on a law or on the regulator's own guidance. Each one says who the law covers. Where the code cannot show that (size of the company, kind of business, legal basis), report the finding as a question, with the category `clarification-needed`. Keep the rule's "Consult counsel" note. The [project context](../../skills/methodology/references/severity-confidence.md#impact--likelihood-and-project-context) decides whether a legal finding keeps its `CRITICAL`.
-
-- COMP-LEGAL-01 GDPR Article 13 (Information at Collection)
-- COMP-LEGAL-02 GDPR Article 17 (Right to Erasure / Right to be Forgotten)
-- COMP-LEGAL-03 CCPA/CPRA opt-out of sale and sharing (for businesses above a threshold)
-- COMP-LEGAL-04 FTC Endorsement Guides 16 CFR Part 255 §255.5 (Material Connection Disclosure)
-- COMP-LEGAL-05 Children's Privacy (COPPA + GDPR Article 8 + UK ICO AADC)
-- COMP-LEGAL-06 ADA Title III (WCAG 2.1 AA as the practical target; name the failed criterion)
-- COMP-LEGAL-07 Section 508 (US federal procurement + VPAT 2.5)
-- COMP-LEGAL-08 GDPR Article 20 (Data Portability)
-- COMP-LEGAL-09 EU Accessibility Act 2019/882 (applies from 28 June 2025)
-
-**Code patterns to flag — common across LEGAL rules:**
-- Cookie consent banner that auto-accepts on page-load without user interaction (GDPR violation)
-- Affiliate link, sponsored content, or paid endorsement without disclosure (FTC violation)
-- Age screen that is not neutral, or that turns children away from a child-directed service (COPPA)
-- Account deletion that can be requested only by phone or post (GDPR Art 17)
-- Personal data export that returns unstructured PDF rather than machine-readable JSON/CSV (GDPR Art 20)
-- E-commerce checkout in EU market without screen-reader-accessible form-control labels (EAA; very small service providers are exempt)
+The guide is advice, not a standard. So a finding is `MINOR`, and `MAJOR` only if it also breaks a WCAG criterion of Level A or AA (mostly 2.1.1 or 4.1.2) or a MUST in WAI-ARIA 1.2 or ARIA in HTML. Cite that one.
 
 ## Severity anchors
 
-When `severity_model: impact_likelihood` is active, use these anchors for compliance accessibility-conformance findings (WCAG AAA and ARIA APG). Otherwise, treat them as reviewer reasoning guidance, not an override of the configured shared severity model. They do not fit COMP-LEGAL-* findings about privacy, advertising or children: for those, see the section above.
+These levels are for accessibility. They do not fit findings about privacy, advertising or children: for those see "Laws" above. If your prompt has results of axe-core from a run, RTV-AXE-02 in [runtime-visual.md](../standards/runtime-visual.md) gives the severity.
 
-### IMPACT: accessibility task-blocking harm
+With the severity model `impact_likelihood`, use these levels. Otherwise they only help you to judge.
 
-- **CATASTROPHIC** — prevents completion of a legal, financial, health, safety, account-access, or data-modification task for a protected user group, with no equivalent accessible path.
-- **SEVERE** — blocks or substantially degrades a primary task, custom widget, form, dialog, or navigation path for keyboard or assistive-technology users.
-- **MODERATE** — creates recoverable friction, extra steps, confusing state, or partial loss of semantics while the user can still complete the task.
-- **NEGLIGIBLE** — conformance or advisory mismatch with no current task impact, cosmetic accessibility-adjacent issue, or AAA/APG uplift that is not a declared target and does not weaken baseline access.
+**`impact_tier`**
 
-### LIKELIHOOD: where users encounter it
+- `CATASTROPHIC`: people with a disability cannot do something about law, money, health, safety or their account, and there is no other way.
+- `SEVERE`: a main task or an important control does not work, or hardly, with a keyboard or a screen reader.
+- `MODERATE`: it takes longer or confuses, but it works.
+- `NEGLIGIBLE`: a deviation without an effect, or one from AAA or the APG that the project never promised.
 
-- **CERTAIN** — present on every page load or on a required primary flow.
-- **PROBABLE** — present in a common flow, common viewport/state, or production widget pattern.
-- **POSSIBLE** — present only in a less common role, optional workflow, error state, breakpoint, or specific assistive-technology path.
-- **UNLIKELY** — unreachable/dead code, disabled feature, test-only fixture, or context that declared project scope makes inapplicable.
+**`likelihood`**
 
-Runtime axe-core evidence remains deterministic when available: preserve RTV-AXE-02's mapping (`critical` -> CRITICAL, `serious` -> MAJOR, `moderate` -> MINOR, `minor` -> POLISH). In static review, use task-blocking impact as the analogy; do not claim axe-core data unless runtime evidence exists.
-
-## Trigger patterns
-
-Always report these, with the severity that the project context allows:
-
-- Cookie consent that pre-checks marketing/analytics options
-- Subscription cancellation flow with materially more steps than the signup flow (ROSCA / state automatic-renewal laws: DP-LEGAL-01)
-- Affiliate-tagged link (e.g. `?tag=`) with no plain-language paid-link disclosure in the same content view
-- Federal-agency public-facing site that fails a WCAG 2.0 Level A or AA criterion (e.g. no `<html lang>`, no alt text)
-- Cookie that sets `Set-Cookie: ...; SameSite=None; Secure` for tracking without prior consent
+- `CERTAIN`: on every page or on the main way.
+- `PROBABLE`: in ordinary use of a common part.
+- `POSSIBLE`: with a rare role, after an error, at one screen size, or with one aid.
+- `UNLIKELY`: code that never runs, a test, or a case that the project has ruled out.
 
 ## Standards to consult
 
-- [.aivv/standards/compliance/wcag-aaa.md](../standards/compliance/wcag-aaa.md) — COMP-WCAG-AAA-*
-- [.aivv/standards/compliance/aria-apg-full.md](../standards/compliance/aria-apg-full.md) — COMP-APG-*
-- [.aivv/standards/compliance/legal-risk.md](../standards/compliance/legal-risk.md) — COMP-LEGAL-*
-- [.aivv/standards/accessibility/](../standards/accessibility/) — A11Y-*: a code-review subset of WCAG A and AA
-- [.aivv/standards/dark-patterns/legal.md](../standards/dark-patterns/legal.md) — DP-LEGAL-* (dark patterns that a law forbids)
-
-## L1-source detection
-
-[polish-and-l1-source-policy.md](../../skills/aivv-fix/references/polish-and-l1-source-policy.md) defines which findings count as law (L1): all COMP-LEGAL-* and DP-LEGAL-* findings do, COMP-APG-* and COMP-WCAG-AAA-* findings only when they also cite a WCAG Level A or AA criterion or a law. L1 findings are shown whatever the `severity_threshold`. That does not say that the law applies: say whether it does, does not, or cannot be told from what the project declares.
-
-## Graceful degradation
-
-The compliance lens operates on static artifacts only — no live regulatory database query, no runtime browser checks, no jurisdictional-IP-detection.
-
-If the reviewer encounters jurisdiction-specific compliance frameworks NOT in this lens (HIPAA, PCI-DSS, SOC2, ISO 27001, NIST 800-171, sector-specific finance/healthcare/utilities regs), name them among what you could not check and say that a specialist must review them.
-
-**Counsel-determination boundary:** AIVV cites the regulatory authority + identifies the code pattern. AIVV does NOT determine:
-- Whether the project is subject to the cited authority (territorial/sectoral applicability)
-- Whether the project qualifies for an exception or safe-harbor
-- The remediation that satisfies the cited authority for the project's specific business model
-- Whether the regulator would, in fact, enforce in this case
-
-Reviewer prose MUST include the per-rule "Consult counsel" note inline when surfacing COMP-LEGAL-* findings. Do not paraphrase the counsel-determination boundary out of existence.
+The files named above, and [accessibility/](../standards/accessibility/README.md): A11Y-*, for WCAG Level A and AA.

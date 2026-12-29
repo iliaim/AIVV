@@ -1,6 +1,6 @@
 # Accessibility — ARIA APG widget patterns
 
-Part of [.aivv/standards/accessibility/aria/](README.md) (A11Y-045..060). Each rule captures one ARIA [Authoring Practices Guide (APG)](https://www.w3.org/WAI/ARIA/apg/) widget pattern. Per maintainer guidance operating principle 9, rules cite the canonical W3C APG pattern page. Each rule scopes its code-reviewable subset; full keyboard-semantics testing is runtime-deferred per the parent [`accessibility/README.md`](../README.md) runtime-deferred list.
+Part of [.aivv/standards/accessibility/aria/](README.md) (A11Y-045..060). Each rule captures one ARIA [Authoring Practices Guide (APG)](https://www.w3.org/WAI/ARIA/apg/) widget pattern. Each rule links W3C's page of the pattern and covers what the code shows. Whether the keyboard really works [only a run shows](../README.md#only-a-run-shows).
 
 Patterns were selected from the APG catalog by frequency in production codebases. Foundational rules referenced from each pattern live in [`fundamentals.md`](fundamentals.md) (A11Y-024..029).
 

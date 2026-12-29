@@ -85,7 +85,7 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-001..005).
 **Rationale**: A formal product that suddenly uses casual humor in an error message (or a casual product that goes formal in a confirmation) breaks the established trust signal. Voice consistency is a brand-identity pillar.
 **Source**: https://atlassian.design/foundations/content/voice-tone
 
-**The rule**: Within a single product surface, voice is consistent — formality, contraction usage, idiom level. If the project's maintainer guidance / contributor docs / design system specifies a voice, defer to that. If unspecified, the existing copy in the codebase is the implicit standard.
+**The rule**: Within a single product surface, voice is consistent — formality, contraction usage, idiom level. If the project's `CLAUDE.md` or `AGENTS.md`, its guide for contributors or its design system sets a voice, that one counts. If unspecified, the existing copy in the codebase is the implicit standard.
 
 **Code patterns to flag**:
 - Mixed contractions across the same flow ("we will save your changes" next to "we'll send you an email")

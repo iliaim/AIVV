@@ -69,7 +69,7 @@ Same rule as [UX-012](../ui-ux/feedback-confirmation.md); use and cite that one.
 ### IS-005: Focus state must be visible on all interactive controls
 
 **Severity**: MAJOR
-**Rationale**: Removing or suppressing the focus ring breaks keyboard navigation entirely for keyboard / screen-reader users — violating WCAG SC 2.4.7 (L1 legal/safety floor).
+**Rationale**: Removing or suppressing the focus ring breaks keyboard navigation entirely for keyboard / screen-reader users and fails WCAG 2.4.7 (Focus Visible, Level AA).
 **Source**: https://www.w3.org/WAI/WCAG21/Understanding/focus-visible.html
 
 **The rule**: never remove the outline unless `:focus` or `:focus-visible` shows another visible indicator. Custom focus styles must be visible against any background the control renders against.

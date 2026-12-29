@@ -34,7 +34,7 @@ h1 { color: #595959; } /* on #ffffff = 7.0:1 ✓ even at body-size */
 
 **Runtime caveat**: Contrast ratio depends on computed color values; runtime check (axe-core / Lighthouse) is the authoritative verification. Static review can flag obvious low-contrast token combinations but cannot compute all rendered states (hover/focus/disabled).
 
-**See also**: the runtime-deferred WCAG 1.4.3 Contrast (Minimum) AA baseline (per [`accessibility/README.md`](../accessibility/README.md) runtime-deferred list — actual contrast verification requires computed-color-vs-background rendering). COMP-WCAG-AAA-01 is the static-detectable AAA enhancement (7:1) of the same contrast-ratio axis; the AA 4.5:1 baseline remains runtime-only. **RTV-CONTRAST-04** (`runtime-visual.md`, AAA-enhanced 7:1 runtime measurement) — COMP-WCAG-AAA-01 covers static-detectable AAA pattern flagging; RTV-CONTRAST-04 covers the runtime computed-pixel measurement against this same 7:1 threshold when B3 runtime evidence artifacts or an explicit host runtime adapter are available. The two compose: static token-level flagging + runtime computed verification.
+**See also**: RTV-CONTRAST-04 (the same contrast, measured in a run). For Level AA (4.5:1) there is no rule here, because only a run shows it: RTV-CONTRAST-01.
 
 ---
 

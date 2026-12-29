@@ -1,42 +1,32 @@
-# Accessibility Standards — code-reviewable subset of WCAG 2.1 and 2.2
+# Accessibility (A11Y-*)
 
-This subdir is a lookup reference for the AIVV code-reviewer when inspecting diffs that touch UI code (HTML, JSX/TSX, Vue, Svelte, CSS). It holds WCAG rules, mostly Level A and AA, that can be verified by reading source code alone — no runtime, no rendered output, no screen-reader testing required. It is a subset: many Level A and AA criteria (for example 1.2.1, 1.3.4, 2.1.2, 2.4.4 and 2.5.1) have no rule here. Rules requiring rendered output (computed contrast ratios, actual focus appearance, live screen-reader announcements) are flagged at the bottom of this README for Tier 2 visual verification. All rules cite an authoritative source (W3C WAI, WebAIM, MDN, or The A11y Project). Severities are assigned on impact: CRITICAL blocks assistive tech; MAJOR degrades UX for disabled users; MINOR is best-practice drift.
+A part of WCAG 2.1 and 2.2, mostly Level A and AA: what the code itself can show.
 
-## Files
+**Passing these rules is not conformance with WCAG.** Many criteria have no rule here, for example 1.2.1, 1.3.4, 2.1.2, 2.4.4 and 2.5.1. Never call a clean result conformance, a lower legal risk or evidence for a VPAT.
 
-For exact rule IDs per file, run `node <plugin>/tools/standards-lookup.mjs --family accessibility`.
-
-| File | Section |
+| File | About |
 |---|---|
-| [document-language.md](document-language.md) | Document structure & language |
-| [semantic-structure.md](semantic-structure.md) | Semantic structure & landmarks |
-| [forms.md](forms.md) | Forms & inputs |
-| [interactive-elements.md](interactive-elements.md) | Interactive elements |
-| [images-media.md](images-media.md) | Images & media |
-| [aria/](aria/README.md) | ARIA usage + APG widget patterns + SR-divergence |
-| [keyboard-focus.md](keyboard-focus.md) | Keyboard & focus |
-| [color-motion.md](color-motion.md) | Color, meaning, and motion |
+| [document-language.md](document-language.md) | Title and language of the page |
+| [semantic-structure.md](semantic-structure.md) | Headings, landmarks, lists, tables |
+| [forms.md](forms.md) | Labels, errors, required fields, `autocomplete` |
+| [interactive-elements.md](interactive-elements.md) | Buttons, links, targets |
+| [images-media.md](images-media.md) | Text alternatives, video, audio |
+| [aria/](aria/README.md) | ARIA, custom controls, differences between screen readers |
+| [keyboard-focus.md](keyboard-focus.md) | Keyboard and focus |
+| [color-motion.md](color-motion.md) | Color and movement |
 
-**WCAG 2.2 new SC coverage:** A11Y-036..044 = the 9 new SC added between WCAG 2.1 and WCAG 2.2 (2.4.11, 2.4.12, 2.4.13, 2.5.7, 2.5.8, 3.2.6, 3.3.7, 3.3.8, 3.3.9). Per W3C, WCAG 2.2 was published as a W3C Recommendation 2023-10-05.
+A11Y-036 to A11Y-044 are the criteria that WCAG 2.2 added. A11Y-045 to A11Y-060 are patterns of the ARIA Authoring Practices Guide. A11Y-061 to A11Y-074 come from W3C's guidance for people with cognitive and learning disabilities, and from differences between screen readers.
 
-**Legal risk:** **COMP-LEGAL-06** (`compliance/legal-risk.md`, "ADA Title III — public-accommodation digital accessibility (WCAG 2.1 AA as practical baseline)") says who the ADA covers and how it relates to WCAG. Passing this subset is not WCAG conformance. Do not present it as lower legal risk or as VPAT evidence.
+**Severity:** `CRITICAL` stops people who use an aid, `MAJOR` makes a task much harder for them, `MINOR` is a deviation that they get over.
 
-**ARIA APG widget patterns:** A11Y-045..060 = ARIA Authoring Practices Guide widget patterns covering accordion, alert, alertdialog, combobox, dialog (modal), disclosure, listbox, menu/menubar, menu button, radio group, slider, switch, tabs, toolbar, tooltip, tree view. Each cites the canonical W3C APG pattern page.
+**Laws:** [COMP-LEGAL-06](../compliance/legal-risk.md) says whom the ADA covers and how it relates to WCAG.
 
-**COGA + SR-divergence coverage:** A11Y-061..074 come from W3C COGA "Making Content Usable for People with Cognitive and Learning Disabilities" (https://www.w3.org/TR/coga-usable/) plus screen-reader divergence patterns, spread across the forms, semantic-structure, interactive-elements, color-motion, document-language, and ARIA subfiles.
+## Only a Run Shows
 
-## Out of code-review scope — flag for visual verification
-
-The rules below are important but require a rendered page, real keyboard input, or screen-reader output to verify. If the diff touches UI that plausibly implicates one of these, raise it as a Tier 2 (visual / runtime) verification item rather than a code-review finding.
-
-- **WCAG 1.4.3 Contrast (Minimum), AA** — text vs background contrast ratio ≥ 4.5:1 (3:1 for large text). Requires computed color values against actual backgrounds, including image overlays.
-- **WCAG 1.4.11 Non-text Contrast, AA** — UI component and graphical object contrast ≥ 3:1. Requires rendered output.
-- **WCAG 2.4.7 Focus Visible, AA (appearance)** — actual focus indicator must be perceivable. Code review can confirm a `:focus-visible` rule exists (A11Y-030); only rendering confirms it is visible against the background. Code review can also confirm focus-ring thickness ≥ 2px (A11Y-038); only rendering confirms the 3:1 contrast ratio.
-- **WCAG 2.4.11/2.4.12 Focus Not Obscured (Minimum AA / Enhanced AAA)** — code review can flag sticky/fixed elements lacking `scroll-padding` (A11Y-036..037); only rendering at varying viewport sizes confirms actual obscuring.
-- **WCAG 2.5.8 Target Size (Minimum), AA / 2.5.5 Target Size (Enhanced), AAA** — interactive target ≥ 24×24 CSS px (2.5.8) or ≥ 44×44 CSS px (2.5.5). Code review catches hard-coded too-small dimensions (A11Y-040); cascade-dependent computed-only cases still require visual verification.
-- **WCAG 1.4.10 Reflow, AA** — content reflows at 320 CSS px width without loss. Requires viewport testing.
-- **Screen-reader announcement quality** — whether `aria-live` updates are actually spoken, and at the right verbosity, requires NVDA / JAWS / VoiceOver testing.
-- **Focus-trap behavior in dialogs** — code review can confirm an `inert` / trap library is wired up; only keyboard testing confirms Tab/Shift-Tab cannot escape and Esc restores focus to the opener.
-- **Keyboard operation of custom widgets** (menus, comboboxes, tabs, grids) — arrow-key semantics per WAI-ARIA APG require runtime testing.
-- **WCAG 2.3.1 Three Flashes, A** — more than three flashes in any one second in animated content / video requires playback analysis.
-- **WCAG 1.2.4 Captions (Live), AA / 1.2.5 Audio Description, AA** — caption and audio-description content quality requires watching the media.
+- Contrast of text (1.4.3) and of controls (1.4.11) against what is really behind them
+- Whether the focus can be seen (2.4.7) and is not covered (2.4.11, 2.4.12). The code shows whether there is a style for it (A11Y-030, A11Y-036 to A11Y-038).
+- The size of a target after all styles (2.5.5, 2.5.8). The code shows sizes that are too small from the start (A11Y-040).
+- Whether everything fits at a width of 320 CSS pixels (1.4.10)
+- What a screen reader says, and whether the focus stays in a dialog and comes back
+- The arrow keys in menus, tabs, lists and grids
+- Flashes in a video or an animation (2.3.1), the quality of captions and audio descriptions (1.2.4, 1.2.5)

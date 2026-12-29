@@ -1,49 +1,22 @@
-# Visual Design — Code-reviewable Aesthetic Baselines
+# Appearance (VD-*)
 
-Curated checklist of operationalized visual-design rules an IV&V reviewer can apply by reading code alone — JSX/HTML markup, CSS/SCSS/Tailwind classes, design-token references, transition / animation declarations, layout primitives. Each rule cites an authoritative design-systems source (Refactoring UI, Material Design 3, Apple HIG, GOV.UK Design System, web.dev, MDN).
+What makes a page look calm and consistent, as far as styles and markup show it. The project's own design system comes first: its sizes, colors and spacing are right even where a rule here says something else.
 
-The audience for this document is the AIVV reviewer agent applying the `visual` or `polish` lens (see [`.aivv/lenses/visual.md`](../../lenses/visual.md), [`.aivv/lenses/polish.md`](../../lenses/polish.md)). Rules carry severities (CRITICAL / MAJOR / MINOR / POLISH) consistent with the orchestrator's severity-inference 4-pass rule ([`.aivv/methodology.md`](../../methodology.md) Severity inference).
+| Rules | About |
+|---|---|
+| `VD-TYPE-` | Type: sizes, line height, weights, loading of fonts, line length. [typography.md](typography.md) |
+| `VD-SPACE-` | Spacing, rhythm, size of targets, grid. [spacing.md](spacing.md) |
+| `VD-COLOR-` | Color: names, meaning, transparency, gradients, dark mode. [color.md](color.md) |
+| `VD-ICON-` | Icons: one style, names for icon buttons, size. [iconography.md](iconography.md) |
+| `VD-MOTION-` | Movement: length, easing, reduced motion, cost. [motion.md](motion.md) |
+| `VD-LAYOUT-` | Layout: container queries, sizes from the content, gaps, small screens first. [layout.md](layout.md) |
 
-**Source-class layer**: these rules are predominantly **L4 aesthetic / improvement** — design-systems guidance and visual-hygiene patterns that distinguish polished surfaces from "works but feels off." L4 findings default to **POLISH** severity (orthogonal to the defect axis — they describe improvement opportunities rather than broken behavior). A subset surfaces at **MINOR** when the violation produces a user-visible defect (e.g., FOIT > 3s, layout shift on font load, hardcoded color that breaks in dark mode). None default to MAJOR / CRITICAL because legal/safety overrides (WCAG, ADA, FTC) live in `accessibility/` and `compliance/` — VD-* rules defer-to those when the compliance variant exists.
+**Severity:** mostly `POLISH`, because these rules make something better that works. `MINOR` or more only where people see a defect: text that stays invisible while a font loads, a page that jumps, a fixed color that vanishes in dark mode. For contrast and other needs of people with disabilities use [accessibility/](../accessibility/README.md) instead.
 
-**Scope**: code-observable patterns only. Visual concerns that require rendered-output measurement (actual computed contrast under live theme, measured motion timing, pixel-diff regression, real font-load timing) route to `visual-verification-triggers/` triggers and `runtime-visual.md` runtime evidence. VD-* rules flag the *pattern* in source; the runtime layer measures the *outcome*.
+## Only a Run Shows
 
-**Rule-ID conventions**:
-- `VD-TYPE-NN` — typography (font scale, line-height, weight, family, loading, wrap, line length) — see [typography.md](typography.md)
-- `VD-SPACE-NN` — spacing, rhythm, touch targets, grid — see [spacing.md](spacing.md)
-- `VD-COLOR-NN` — color tokens, semantic naming, opacity-as-signal, contrast tokens, gradients, modern syntax — see [color.md](color.md)
-- `VD-ICON-NN` — iconography consistency, accessible icon-only buttons, filled-vs-outline, sizing — see [iconography.md](iconography.md)
-- `VD-MOTION-NN` — durations, easing, reduced-motion, GPU-only props, animation hygiene — see [motion.md](motion.md)
-- `VD-LAYOUT-NN` — container queries, intrinsic sizing, aspect-ratio, gap, mobile-first, logical properties — see [layout.md](layout.md)
+Contrast with the real theme, how long fonts take, jumps of the page on a real device, how smooth a movement is, differences between screenshots. See [what someone has to look at](../../../skills/methodology/references/runtime-visual-verification.md#what-someone-has-to-look-at).
 
-For exact rule IDs per file, run `node <plugin>/tools/standards-lookup.mjs --family visual-design`.
+## Sources
 
-## Out-of-static-review scope
-
-The following visual-design concerns require **runtime confirmation** and are NOT in scope for code-only review:
-
-- Actual computed contrast under live theme (system dark-mode + custom theme override + dynamic color)
-- Real font-load timing (FOIT / FOUT duration measured at first-paint)
-- Pixel-diff regression detection across deploys
-- Layout shift under real network / device-pixel-ratio combinations
-- Actual measured motion timing under throttled-CPU conditions
-- Live carousel pause-behavior across input modalities
-
-These route to `visual-verification-triggers/` triggers and `runtime-visual.md` runtime evidence.
-
-## Source reference map
-
-| Source | URL | Coverage in this directory |
-|---|---|---|
-| Refactoring UI | https://www.refactoringui.com/ | Typography, spacing, color, motion (Wathan/Schoger book) |
-| Material Design 3 | https://m3.material.io/ | Typography scale, color tokens, motion easing, layout, elevation |
-| Apple HIG | https://developer.apple.com/design/human-interface-guidelines/ | Typography, color, motion, layout, SF Symbols |
-| GOV.UK Design System | https://design-system.service.gov.uk/ | Typography, spacing, colour (UK Gov accessibility baselines) |
-| web.dev | https://web.dev/ | CSS modern features (Learn courses), performance-conscious motion, responsive |
-| MDN | https://developer.mozilla.org/ | CSS reference (Logical Properties, aspect-ratio, gap, color, font-display, etc.) |
-| Material Symbols | https://fonts.google.com/icons | Icon family guidance |
-| W3C TR | https://www.w3.org/TR/css-color-4/ | CSS Color Module Level 4 (`lab()`, `oklch()`; `color-mix()` is in Level 5) |
-| WebKit blog | https://webkit.org/blog/7929/designing-websites-for-iphone-x/ | Safe-area-inset / notched-device viewport (canonical introduction) |
-| Smashing Magazine | https://www.smashingmagazine.com/2015/01/designing-for-print-with-css/ | Print-stylesheet conventions |
-
-**Citing**: prefer the most specific page. When a link is dead, replace it with a page that says the same thing.
+Each rule names its own. Most come from [Refactoring UI](https://www.refactoringui.com/), [Material Design 3](https://m3.material.io/), [Apple's Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/), the [GOV.UK Design System](https://design-system.service.gov.uk/), [web.dev](https://web.dev/), [MDN](https://developer.mozilla.org/) and [W3C](https://www.w3.org/TR/).

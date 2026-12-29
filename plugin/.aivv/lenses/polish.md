@@ -1,19 +1,13 @@
 ---
 name: polish
-description: Polish review lens — improvement opportunities + better alternatives + aesthetic suggestions; value-add findings, not defects
-calibration_lens: polish
-applies_to: any artifact under review (code, copy, configuration, layout, documentation) — polish is a finding-class, not a domain
-detect_paths: ""
-detect_keywords: "polish, refactor, cleanup, readability, naming, simplify, redundant, aesthetic"
-detect_high_risk: false
-runtime_driver: none
+description: What could be better although nothing is wrong
 ---
 
 ## Focus
 
 The other lenses ask "is this wrong?". This one asks "could this be better?": what change, within the goal and the limits of the project, would make the work clearly better and be worth its cost? Such a finding is `POLISH`, not a defect.
 
-**The bar is not lower here.** Every finding has to pass both checks in [severity-confidence.md](../../skills/methodology/references/severity-confidence.md#improvement-articulation-pass): what calls for the change today, what exactly would be different, and why that is better after its cost. If one answer is missing, drop the finding. Finding nothing is a good result.
+**The bar is not lower here.** Every finding has to pass both checks in [severity-confidence.md](../../skills/methodology/references/severity-confidence.md#improvement-articulation-pass): what calls for the change today, what exactly would be different, and why that is better after its cost. If one answer is missing, drop the finding. Finding nothing is a good result. Do not add other findings to fill the answer, and report nothing for a change of formatting alone or a moved file.
 
 **The lens sets what you look for, not the severity.** If something can really go wrong, or if a law or a WCAG criterion of Level A or AA is not met, it is a defect with its own severity, also when you find it here. A change that harms nobody stays `POLISH`, however valuable it is.
 
@@ -70,9 +64,3 @@ No catalog of its own; open what fits the finding:
 - [accessibility/](../standards/accessibility/README.md): A11Y-*, for what goes beyond WCAG Level A and AA
 - [dark-patterns/](../standards/dark-patterns/README.md): DP-*. A `DP-LEGAL-*` finding is a defect, not polish
 - [visual-verification-triggers/](../standards/visual-verification-triggers/README.md): VVT-*, what someone has to look at
-
-## Graceful degradation
-
-The lens works on any subject and needs no tools. A change of formatting alone, or a moved file, gives no findings.
-
-Another lens may report a defect where you see an improvement ("no label" and "the label could say more"). Report yours anyway; [De-duplication](../../skills/aivv-fix/references/finding-collection.md#de-duplication) decides what is merged. With this lens it is right to report improvements only. Do not add other findings to fill the answer.

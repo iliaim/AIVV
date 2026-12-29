@@ -1,18 +1,11 @@
 ---
 name: general
-description: Default review lens for a scoped artifact of any type
-calibration_lens: general
-applies_to: any artifact type within the confirmed review scope
-runtime_driver: none
+description: Any kind of work - the questions that every review shares, and nothing more
 ---
 
 ## Focus
 
 This lens adds nothing of its own to the [general review checklist](../../skills/methodology/references/general-review-checklist.md). Pick the questions that fit the purpose and the kind of work. A file, a session or a diff alone does not make it a code review.
-
-## Trigger patterns
-
-None.
 
 ## Severity anchors
 
@@ -29,7 +22,3 @@ For code, and for everything else that applies to every finding, see [severity-c
 ## Standards to consult
 
 The project's own rules, contracts and decisions. For important claims about the outside world, an original source.
-
-## Graceful degradation
-
-Use what you can see within the scope, and say what you could not check.
