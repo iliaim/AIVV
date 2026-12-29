@@ -145,7 +145,7 @@ This stays on your computer, in the same place for all hosts:
 | HTML reports | `~/Library/Caches/AIVV` | `~/.cache/aivv` | `%LOCALAPPDATA%\AIVV\cache` |
 | Settings | `~/.aivv/config.json` | `~/.aivv/config.json` | `~/.aivv/config.json` |
 
-On Linux, AIVV follows `XDG_STATE_HOME` and `XDG_CACHE_HOME`. In a project, it writes to an `.aivv` folder only if you ask for project settings (`--setup --project`) or test files (`--runtime`).
+On Linux, AIVV follows `XDG_STATE_HOME` and `XDG_CACHE_HOME`. In a project, it writes to an `.aivv` folder only if you ask for project settings (`--setup --project`, or `--config-set` and `--config-init` without `--user`) or for test files (`--runtime`).
 
 Records can quote your files. AIVV never deletes them, and they stay when you remove AIVV. To delete everything, delete the folders above, `~/.aivv` and any `.aivv` folder in your projects.
 

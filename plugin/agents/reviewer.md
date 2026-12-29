@@ -24,7 +24,7 @@ git --no-pager --no-optional-locks -c core.fsmonitor=false grep -n --untracked -
 git --no-pager --no-optional-locks -c core.fsmonitor=false ls-files -co --exclude-standard '*.ts'
 ```
 
-Keep each command's opening flags as written: they stop the repository's Git configuration from starting other programs. Run one plain command per call, with no pipes, redirects or shell globs, and put patterns and unusual file names in single quotes. Paths must stay inside Claude Code's current working directory.
+Keep each command's opening flags as written: they switch off most ways in which the repository's Git configuration can start other programs. Run one plain command per call, with no pipes, redirects or shell globs, and put patterns and unusual file names in single quotes. Paths must stay inside Claude Code's current working directory.
 
 Claude Code has no `Grep` or `Glob` tool for you on macOS, Linux and WSL. There, search with the last two commands. Both include new files that Git does not track yet; outside a Git repository, replace `--untracked` with `--no-index`.
 
