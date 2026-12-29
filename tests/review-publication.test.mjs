@@ -241,6 +241,7 @@ test('only owned raw result fields are reviewer-correctable; invalid inputs neve
       file: '../different-checkout/file.js', confidence: 'certain' })
       .map(([key, value]) => [n.message(JSON.stringify({ ...n.row, [key]: value })), key]),
     [n.message(JSON.stringify({ ...n.row, impact: undefined })), 'impact'],
+    [n.message(JSON.stringify({ ...n.row, file: undefined, scope_ref: { kind: 'artifact', ref: 'the deploy script' }, line: 1 })), 'line'],
   ]) {
     rejected(n.stage(raw), new RegExp(`REVIEWER_OUTPUT.*\\b${field}\\b`));
     assert.equal(fs.existsSync(f.source), false);

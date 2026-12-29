@@ -122,21 +122,19 @@ const git = (...args) => gitOutput(runGit(...args));
 const changedNames = (target, ...args) => git(target, 'diff', '--name-only', '-z', '--no-ext-diff', '--no-textconv',
   '--no-renames', ...args).split('\0').filter(Boolean);
 
-// The committed content under the target, and the names of the files that differ from `base`.
-// A commit elsewhere in the repository changes neither.
+// The names of the files under the target that differ from `base`: at first the last commit, or an
+// empty tree before the first one. A commit elsewhere in the repository changes none of them.
 function captureGit(target, base) {
   const probe = runGit(target, 'rev-parse', '--is-inside-work-tree');
   if (/^fatal: not a git repository\b/.test(probe.stderr ?? '')) return { reason: 'non-Git target' };
   if (gitOutput(probe).trim() !== 'true') return { reason: 'target has no Git worktree' };
-  const resolve = revision => {
-    const result = runGit(target, 'rev-parse', '--verify', '--quiet', revision);
-    // Quiet exit 1: no commit yet, or none that has this folder. Compare with an empty tree.
-    return (result.status === 1 && !result.stdout && !result.stderr ? git(target, 'hash-object', '-t', 'tree', '--stdin') :
-      gitOutput(result)).trim();
-  };
-  const start = base ?? resolve('HEAD');
-  return { kind: 'git', base: start, tree: resolve('HEAD:./'), names: [
-    ...changedNames(target, '--relative', start, '--', '.'),
+  if (!base) {
+    const head = runGit(target, 'rev-parse', '--verify', '--quiet', 'HEAD');
+    // Quiet exit 1: no commit yet.
+    base = (head.status === 1 && !head.stdout && !head.stderr ? git(target, 'hash-object', '-t', 'tree', '--stdin') : gitOutput(head)).trim();
+  }
+  return { kind: 'git', base, names: [
+    ...changedNames(target, '--relative', base, '--', '.'),
     ...git(target, 'ls-files', '--others', '--exclude-standard', '-z').split('\0').filter(Boolean)] };
 }
 
@@ -161,10 +159,10 @@ function captureWorkspace(header, base) {
   const committed = base && found.kind ? changedNames(target, '--relative', base, '--', '.') : [];
   const workspace = { kind: 'scoped-files', ...source, files: [...files],
     reviewed: included.length ? included.map(([name]) => name) : [...new Set([...names, ...committed])] };
-  return { ...workspace, sha256: workspaceDigest(workspace) };
+  return { ...workspace, sha256: filesDigest(workspace.files) };
 }
 
-const workspaceDigest = ({ tree, files }) => digest(JSON.stringify([tree, files]));
+const filesDigest = files => digest(JSON.stringify(files));
 
 // Compare what the reviewer could read before and after, file by file. A finished review is kept:
 // findings on a reviewed file that changed may be stale, and every other change is only a note.
@@ -172,20 +170,17 @@ function compareWorkspace(start, target, policy) {
   if (start.kind === 'unavailable') return { guard: { status: 'unverified', reason: start.reason } };
   const before = new Map(start.files);
   const names = new Set(before.keys());
-  let tree;
   if (start.kind === 'git') {
     const now = captureGit(target, start.base);
     if (!now.kind) throw new Error(`workspace snapshot Git comparison unavailable: ${now.reason}`);
-    tree = now.tree;
     for (const name of now.names) names.add(name);
-    if (tree !== start.tree) for (const name of changedNames(target, '--no-relative', start.tree, tree)) names.add(name);
   }
   const files = [...names].map(name => [name, readableState(target, name)]);
   const changed = files.filter(([name, state]) => state !== before.get(name)).map(([name]) => name).sort();
   if (!changed.length) return { sha256: start.sha256, guard: { status: 'unchanged' } };
   if (policy === 'void') throw new Error('WORKSPACE_DRIFT_VOIDED_REVIEW: files changed while the review ran, and workspace_drift_policy is void');
   const changed_files = changed.filter(name => start.reviewed.includes(name));
-  return { sha256: workspaceDigest({ tree, files }), guard: { status: 'drift', changed_files: shorten(changed_files),
+  return { sha256: filesDigest(files), guard: { status: 'drift', changed_files: shorten(changed_files),
     other_changed_files: shorten(changed.filter(name => !changed_files.includes(name))),
     warning: policy === 'warn' ? 'workspace_drift_detected_warn_mode' :
       `workspace_drift_detected_${changed_files.length ? 'in' : 'out_of'}_scope` } };
@@ -564,7 +559,7 @@ function parseAnswer(raw, header, schema) {
     if (row.line !== undefined && row.file === undefined) report.problem('line', 'needs a file');
     if (typeof row.file === 'string') {
       const file = projectPath(target, path.resolve(target, row.file.replaceAll('\\', '/')));
-      if (!file || /[\r\n\0]/.test(file) || path.win32.isAbsolute(file)) report.problem('file', 'needs the path of a file in the project');
+      if (!file || /[\r\n\0]/.test(file) || path.win32.isAbsolute(file)) report.problem('file', 'needs the path of a file in the project; for anything else use scope_ref');
       row.file = file;
     }
     if (typeof row.summary === 'string') row.summary = row.summary.replace(/\s*[\r\n]+\s*/g, ' ');
