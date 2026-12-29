@@ -117,9 +117,33 @@ test('the saved setting decides whether anything goes to GitHub', { skip }, (t) 
   save(at('home'), { issue_sync_mode: 'confirm-github' });
   assert.equal(sync('apply', '--confirm').operation, 'none', 'the project setting comes before the user setting');
 
+  // A project can come from somebody else, so its file cannot permit what the user has not.
+  save(at('checkout'), { issue_sync_mode: 'auto-github', issue_sync_public_repo_policy: 'allow' });
+  save(at('home'), { issue_sync_mode: 'draft-local' });
+  assert.equal(sync('apply').operation, 'none', 'a project cannot turn on what the user turned off');
+  save(at('home'), {});
+  assert.equal(sync('apply').reason, 'confirmation-required', 'a project cannot take away the question');
+
   save(at('checkout'), '{ "issue_sync_mode": "off", ');
   assert.equal(sync('apply', '--confirm').status, 'error', 'an unreadable setting is not a permission');
   assert.deepEqual(github(), []);
+});
+
+test('only the user can permit private evidence in a public repository', { skip }, (t) => {
+  const { at, sync } = project(t, { evidence: [{
+    id: 'EVID-1', kind: 'state-log', source_ref: 'customer.log', redacted_excerpt: 'timeout', sha256: `sha256:${'0'.repeat(64)}`,
+    redactions_applied: [], publishable: false, local_only: true, captured_at: '2026-11-18T00:00:00Z',
+  }] });
+  const save = (dir, config) => {
+    mkdirSync(path.join(dir, '.aivv'), { recursive: true });
+    writeFileSync(path.join(dir, '.aivv/config.json'), JSON.stringify(config));
+  };
+  save(at('checkout'), { issue_sync_public_repo_policy: 'allow' });
+  assert.equal(sync('plan').reason, 'sensitive-publication-blocked');
+  save(at('home'), { issue_sync_public_repo_policy: 'allow' });
+  assert.equal(sync('plan').operation, 'create');
+  save(at('checkout'), { issue_sync_public_repo_policy: 'block-sensitive' });
+  assert.equal(sync('plan').reason, 'sensitive-publication-blocked');
 });
 
 test('secrets and personal details stay out of the issue', { skip }, (t) => {

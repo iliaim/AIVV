@@ -22,6 +22,8 @@ The first of these that has one:
 
 A setting with several parts, such as `fix_apply_policy`, is taken from one file as a whole. A part that is missing there has its default.
 
+The project's file can come from somebody else. Look at it before you use AIVV in a project that you do not trust: it can hide less severe problems or start fixes after a review. It cannot send anything to another provider or to GitHub without your yes.
+
 If a file or a value is not valid, AIVV says so and uses the next one. It does not repair or move your file. To start again, delete the file.
 
 The exact types and limits are in [config.schema.json](schemas/config.schema.json).
@@ -131,7 +133,7 @@ These matter only if you keep [records of incidents or problems](../skills/aivv-
 | `issue_sync_mode` | `confirm-github`, `auto-github`, `draft-local`, `off` | Whether AIVV writes GitHub issues after a yes, without asking, or not at all (the last two) |
 | `issue_sync_public_repo_policy` | `block-sensitive`, `confirm-sensitive`, `allow` | Whether a record with private evidence goes to a public repository: never, after a separate yes, or like any other |
 
-AIVV never overwrites an issue that somebody edited on GitHub. It always removes secrets, e-mail addresses and home folders.
+The project's file can make these two stricter than yours, but not looser. AIVV never overwrites an issue that somebody edited on GitHub. It always removes secrets, e-mail addresses and home folders.
 
 ## The Same Settings on Several Computers
 

@@ -12,8 +12,11 @@ const DEFAULT_CONFIG = {
   issue_sync_mode: "confirm-github",
   issue_sync_public_repo_policy: "block-sensitive"
 };
-const ISSUE_SYNC_MODES = new Set(["off", "draft-local", "confirm-github", "auto-github"]);
-const PUBLIC_REPO_POLICIES = new Set(["block-sensitive", "confirm-sensitive", "allow"]);
+// The strictest value first.
+const SETTINGS = {
+  issue_sync_mode: ["off", "draft-local", "confirm-github", "auto-github"],
+  issue_sync_public_repo_policy: ["block-sensitive", "confirm-sensitive", "allow"]
+};
 const EXTERNAL_ID_MARKER_PREFIX = "AIVV-External-ID:";
 const CLOSURE_RECOMMENDATION_ID_PREFIX = "AIVV-Closure-Recommendation-ID:";
 const CLOSURE_RECOMMENDATION_HASH_PREFIX = "AIVV-Closure-Recommendation-Hash:";
@@ -102,18 +105,21 @@ function readConfig(dir) {
   }
 }
 
+// A project can come from somebody else. Its file can make a setting stricter than the user's own, never looser.
 function resolveConfig(target) {
-  const parsed = { ...readConfig(os.homedir()), ...readConfig(target) };
-  const config = {
-    issue_sync_mode: parsed.issue_sync_mode || DEFAULT_CONFIG.issue_sync_mode,
-    issue_sync_public_repo_policy: parsed.issue_sync_public_repo_policy || DEFAULT_CONFIG.issue_sync_public_repo_policy
-  };
-  if (!ISSUE_SYNC_MODES.has(config.issue_sync_mode) || !PUBLIC_REPO_POLICIES.has(config.issue_sync_public_repo_policy)) {
-    const error = new Error("invalid-config");
-    error.code = "invalid-config";
-    throw error;
-  }
-  return config;
+  const own = readConfig(os.homedir());
+  const project = readConfig(target);
+  return Object.fromEntries(Object.entries(SETTINGS).map(([name, values]) => {
+    const level = (value) => {
+      const found = values.indexOf(value);
+      if (found >= 0) return found;
+      const error = new Error("invalid-config");
+      error.code = "invalid-config";
+      throw error;
+    };
+    const mine = level(own[name] || DEFAULT_CONFIG[name]);
+    return [name, values[project[name] ? Math.min(mine, level(project[name])) : mine]];
+  }));
 }
 
 function ghBin() {
