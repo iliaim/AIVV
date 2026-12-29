@@ -94,10 +94,10 @@ These patterns should always produce a finding unless the surrounding context cl
 - `dangerouslySetInnerHTML`, `v-html`, `innerHTML =`, `document.write(` with dynamic content
 - `eval(`, `new Function(`, `setTimeout(`/`setInterval(` with string arguments
 - `subprocess.run(..., shell=True)`, `os.system(`, backticks in shell-adjacent contexts
-- `pickle.loads(`, `yaml.load(` (without `SafeLoader`), `jsonpickle.decode(` on untrusted input
-- Hardcoded strings that look like secrets: `api_key = "sk_..."`, `password = "..."`, 40+ char hex strings, AWS/GCP key prefixes
+- `pickle.loads(`, `yaml.load(` (PyYAML without `SafeLoader`; js-yaml before version 4), `jsonpickle.decode(` on untrusted input
+- Hardcoded strings that look like secrets: `api_key = "sk_..."`, `password = "..."`, 40+ char hex strings (not commit SHAs, checksums or lockfile hashes), AWS/GCP key prefixes
 - `Math.random()` / `random.random()` in auth, token generation, CSRF tokens
-- `Access-Control-Allow-Origin: *` combined with `Access-Control-Allow-Credentials: true`
+- `Access-Control-Allow-Credentials: true` with an `Access-Control-Allow-Origin` that repeats any request `Origin`: other sites can read a signed-in user's data. With `*`, browsers block requests that carry credentials, so that pair is a mistake but not a leak
 - Missing CSRF tokens on state-changing non-idempotent endpoints (POST/PUT/DELETE/PATCH) in session-cookie auth
 - JWT `alg: none`, JWT decoded but not verified, JWT signature check skipped in dev paths
 - SSL/TLS verification disabled (`verify=False`, `rejectUnauthorized: false`, `InsecureSkipVerify: true`)
@@ -105,7 +105,7 @@ These patterns should always produce a finding unless the surrounding context cl
 
 ## Standards to consult
 
-- OWASP Top 10 (2021) — awareness of categories, not a checklist
+- [OWASP Top 10 (2025)](https://top10.owasp.org/2025/) — awareness of categories, not a checklist
 - CWE catalog — when recommending a classification for an identified flaw
 - `.aivv/methodology.md` — universal review phases still apply; this lens is additive
 
