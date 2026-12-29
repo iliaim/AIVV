@@ -23,7 +23,7 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-001..005).
 
 ### MC-002: Address the user as "you", refer to the product/team as "we"
 
-**Severity**: MINOR
+**Severity**: POLISH
 **Rationale**: Second-person pronouns clarify ownership of the action; first-person plural reads as the product company speaking. Mixed first/second/third person within the same surface confuses agency.
 **Source**: https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/style-guides/a-to-z-style-guide/ (address the user as "you"), https://styleguide.mailchimp.com/grammar-and-mechanics/ (the company is "we")
 
@@ -42,7 +42,7 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-001..005).
 
 ### MC-003: Prefer active voice over passive voice
 
-**Severity**: MINOR
+**Severity**: POLISH
 **Rationale**: Active voice clarifies the actor — who did what — which is critical when users are recovering from errors or confirming actions. Passive voice obscures agency, which feels evasive in error states ("the request was denied" — by whom?).
 **Source**: https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/clear-language/
 
@@ -61,7 +61,7 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-001..005).
 
 ### MC-004: Avoid blaming the user for system errors
 
-**Severity**: MAJOR
+**Severity**: POLISH
 **Rationale**: Phrasing system failures as user mistakes ("you entered an invalid value", "your input is wrong") shifts blame to the person and damages trust. The Nielsen Norman Group's error-message guidelines advise against wording that blames the user.
 **Source**: https://www.nngroup.com/articles/error-message-guidelines/
 
@@ -70,8 +70,6 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-001..005).
 **Code patterns to flag**:
 - "You entered an invalid email"
 - "You forgot to enter your name"
-- "You did something wrong"
-- "Your file is corrupt" (when the system is the one that detects the corruption — re-read flag is fine; "your file" framing is not)
 
 **Correct pattern**: "Email format isn't recognized — check for typos" / "We couldn't save your changes. Try again in a moment." / "We couldn't open this file. It may be corrupt."
 

@@ -170,7 +170,7 @@ function DataGrid({ rows }) {
 
 ### UX-040: Pagination wraps in `<nav aria-label="Pagination">` with `aria-current="page"` on the active page
 
-**Severity**: MAJOR
+**Severity**: MINOR
 **Rationale**: A pagination control is a navigation region — assistive technology surfaces `<nav>` landmarks for jump-to-region navigation. Without the `<nav>` wrapper and explicit `aria-label`, AT users cannot distinguish pagination from primary site navigation. `aria-current="page"` is the standard way to communicate "this link points to the page you are currently viewing"; visual-only highlighting (background color, bold weight) does not reach AT.
 **Source**: https://design-system.service.gov.uk/components/pagination/ (WebFetch-verified 2026-05-11: `<nav class="govuk-pagination" aria-label="Pagination">`; `<a class="govuk-link govuk-pagination__link" href="#" aria-label="Page 2" aria-current="page">2</a>`) + https://www.w3.org/TR/wai-aria-1.2/#aria-current (ARIA 1.2: `aria-current` "marks the element that represents the current item within a container or set of related elements" — single-item semantics)
 
@@ -180,7 +180,6 @@ function DataGrid({ rows }) {
 - `<div>` or `<ul>` wrapping pagination links with no surrounding `<nav>`
 - `<nav>` with no `aria-label` (collides with main `<nav>` landmark in AT region list)
 - Current page rendered as a visually-styled `<span>` / `<a>` with no `aria-current="page"` attribute
-- `aria-current="true"` instead of `aria-current="page"` (non-canonical; less informative announcement)
 - `aria-current` applied to multiple links simultaneously (violates ARIA 1.2 single-item semantics)
 
 **Correct pattern**:
@@ -200,7 +199,7 @@ function DataGrid({ rows }) {
 
 ### UX-041: Previous / Next pagination links use `rel="prev"` / `rel="next"` + visually-hidden "page" suffix for screen-reader clarity
 
-**Severity**: MINOR
+**Severity**: POLISH
 **Rationale**: Stand-alone "Previous" / "Next" links are ambiguous in AT link-list mode where surrounding context is stripped — a screen-reader user reading the list of links hears "Previous, Next" without knowing what's being paged. Visually-hidden " page" suffix produces the AT-rendered phrase "Previous page" / "Next page" while keeping the visual label compact. `rel="prev"` / `rel="next"` provides machine-readable navigation semantics that user agents and assistive technology can expose as keyboard shortcuts.
 **Source**: https://design-system.service.gov.uk/components/pagination/ (WebFetch-verified 2026-05-11: `<a class="govuk-link govuk-pagination__link" href="#" rel="prev">`; `<a class="govuk-link govuk-pagination__link" href="#" rel="next">`; `<span class="govuk-visually-hidden"> page</span>` pattern producing "Previous page" / "Next page" for AT while showing only "Previous" / "Next" visually)
 
@@ -208,7 +207,6 @@ function DataGrid({ rows }) {
 
 **Code patterns to flag**:
 - `<a href="?page=3">Previous</a>` with no `rel` and no AT-name extension
-- `<button>‹</button>` / `<button>›</button>` arrow-only pagination with no accessible label (icon-only; fails by buttons-vs-icons rule too)
 - `rel="prev"` AND `rel="next"` on the same link (illegal)
 - `aria-label="Previous"` without including "page" — same ambiguity as the visible-text-only case
 

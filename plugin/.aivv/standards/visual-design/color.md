@@ -42,7 +42,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 ### VD-COLOR-03: Opacity as state signal
 
-**Severity**: MINOR
+**Severity**: POLISH
 **Rationale**: A disabled state shown only by opacity is hard to read and picks up whatever is behind it. WCAG sets no contrast minimum for disabled controls, so this is readability, not compliance.
 **Source**: Material Design 3 color-system — https://m3.material.io/styles/color/system/overview
 

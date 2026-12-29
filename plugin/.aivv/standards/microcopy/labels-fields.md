@@ -4,7 +4,7 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-011..015).
 
 ### MC-011: Field labels are nouns describing what the field captures
 
-**Severity**: MINOR
+**Severity**: POLISH
 **Rationale**: "Enter your email" or "Type your name" adds a word to every label and says nothing new. Short names ("Email", "Full name", "Phone") are quicker to scan.
 **Source**: https://design-system.service.gov.uk/components/text-input/ (labels are "short, direct and written in sentence case")
 
@@ -34,7 +34,7 @@ Same rule as [UX-002](../ui-ux/forms.md); use and cite that one.
 
 ### MC-014: Help text describes format / constraints / examples — not field purpose
 
-**Severity**: MINOR
+**Severity**: POLISH
 **Rationale**: Help text below a field is for "how to fill this in" — format examples, constraints ("8-32 characters"), examples of valid values. Repeating the label name ("Enter your email here") wastes space and adds no information.
 **Source**: https://design-system.service.gov.uk/components/text-input/#hint-text
 

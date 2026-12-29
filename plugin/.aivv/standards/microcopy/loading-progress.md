@@ -10,7 +10,7 @@ Use and cite the rule for the defect you see: [IS-001](../interaction-states/but
 
 ### MC-031: Loading prose names what's happening, not just "Loading…"
 
-**Severity**: MINOR
+**Severity**: POLISH
 **Rationale**: "Loading…" is generic. "Saving changes…" / "Sending invitations…" / "Generating report…" tells the user what they're waiting for and confirms the action they took.
 **Source**: https://www.nngroup.com/articles/progress-indicators/ ("Loading comments…")
 

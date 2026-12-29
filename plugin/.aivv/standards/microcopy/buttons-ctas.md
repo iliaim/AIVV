@@ -4,18 +4,17 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-006..010).
 
 ### MC-006: Buttons start with verbs that describe the specific action
 
-**Severity**: MAJOR
-**Rationale**: "OK" / "Submit" / "Yes" / "Cancel" don't tell the user what will happen. Specific verbs ("Save changes", "Delete account", "Send invitation") confirm intent and prevent miss-clicks.
+**Severity**: POLISH
+**Rationale**: "OK", "Submit" and "Yes" say less than "Save changes", "Delete account" or "Send invitation".
 **Source**: https://www.nngroup.com/articles/ok-cancel-or-cancel-ok/
 
-**The rule**: Primary action buttons start with a verb that names the action AND, when ambiguity is possible, the object of the action. "Save" alone is acceptable when the object is unambiguous in context; "Save changes" / "Save draft" / "Save and exit" are better when the surface allows multiple save modes.
+**The rule**: Primary action buttons start with a verb that names the action AND, when ambiguity is possible, the object of the action. "Save" alone is acceptable when the object is unambiguous in context; "Save changes" / "Save draft" / "Save and exit" are better when the surface allows multiple save modes. For a button that destroys something cite MC-007.
 
 **Code patterns to flag**:
 - `<button>OK</button>`, `<button>Submit</button>`, `<button>Yes</button>`, `<button>No</button>` as the only label on a primary action
 - `<button>Continue</button>` when there are 2+ "continue" branches in the flow (which one?)
-- Icon-only buttons (`<button><Icon /></button>`) without `aria-label`
 
-**Correct pattern**: `<button>Save changes</button>` / `<button>Send invitation</button>` / `<button aria-label="Delete project">…</button>`
+**Correct pattern**: `<button>Save changes</button>` / `<button>Send invitation</button>`
 
 **Quick-fix hint**: Replace generic verbs with the verb the user would say if asked "what does this button do?"
 

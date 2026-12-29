@@ -47,7 +47,7 @@ Use and cite the rule for the defect you see: [IS-001](buttons-ctas.md) (nothing
 
 ### IS-011: Password fields must support show/hide toggle
 
-**Severity**: MINOR
+**Severity**: POLISH
 **Rationale**: Hidden password fields prevent users from verifying their input — a common cause of failed login. Show/hide toggle (eye icon) is established convention.
 **Source**: https://www.nngroup.com/articles/stop-password-masking/
 
@@ -55,7 +55,7 @@ Use and cite the rule for the defect you see: [IS-001](buttons-ctas.md) (nothing
 
 **Code patterns to flag**:
 - `<input type="password">` with no associated show/hide control
-- Show/hide implemented as click-only (no keyboard handler) or with no aria-label
+- For a toggle that the keyboard cannot reach cite A11Y-017, for one without a name A11Y-009
 
 **Correct pattern**: `<button type="button" aria-pressed={showing} onClick={toggle} aria-label="Show password">👁</button>` adjacent to input. Without `type="button"` the toggle submits the form.
 

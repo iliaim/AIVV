@@ -1877,14 +1877,14 @@
       "rule_id": "IS-017",
       "title": "Error states must offer recovery, not dead-end (see UX-011)",
       "file": ".aivv/standards/interaction-states/async-lists.md",
-      "line": 55,
+      "line": 51,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-018",
       "title": "Pagination must preserve scroll position on back-nav",
       "file": ".aivv/standards/interaction-states/async-lists.md",
-      "line": 61,
+      "line": 57,
       "family": "interaction-states"
     },
     {
@@ -2066,28 +2066,28 @@
       "rule_id": "MC-007",
       "title": "Destructive action buttons name the consequence, not just the verb",
       "file": ".aivv/standards/microcopy/buttons-ctas.md",
-      "line": 26,
+      "line": 25,
       "family": "microcopy"
     },
     {
       "rule_id": "MC-008",
       "title": "Reserve \"Cancel\" for \"abandon this dialog without changes\"",
       "file": ".aivv/standards/microcopy/buttons-ctas.md",
-      "line": 44,
+      "line": 43,
       "family": "microcopy"
     },
     {
       "rule_id": "MC-009",
       "title": "One primary CTA per screen / dialog / form",
       "file": ".aivv/standards/microcopy/buttons-ctas.md",
-      "line": 62,
+      "line": 61,
       "family": "microcopy"
     },
     {
       "rule_id": "MC-010",
       "title": "Button labels in sentence case (not Title Case, not ALL CAPS)",
       "file": ".aivv/standards/microcopy/buttons-ctas.md",
-      "line": 80,
+      "line": 79,
       "family": "microcopy"
     },
     {
@@ -2318,7 +2318,7 @@
       "rule_id": "MC-005",
       "title": "Match the product's established voice consistently across surfaces",
       "file": ".aivv/standards/microcopy/voice-tone.md",
-      "line": 82,
+      "line": 80,
       "family": "microcopy"
     },
     {
@@ -2717,28 +2717,28 @@
       "rule_id": "UX-043",
       "title": "Result counts after a filter / search / sort change are announced via `role=\"status\"` (WCAG 4.1.3 Status Messages, AA)",
       "file": ".aivv/standards/ui-ux/search-filter-status.md",
-      "line": 45,
+      "line": 36,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-044",
       "title": "Tri-state \"Select all\" checkbox uses `aria-checked=\"mixed\"` (or DOM `indeterminate`) when some-but-not-all rows are selected",
       "file": ".aivv/standards/ui-ux/search-filter-status.md",
-      "line": 82,
+      "line": 73,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-045",
       "title": "Filter-panel UX framing for grouped checkboxes — single-vs-multi-fieldset choice, visually-hidden-legend acceptability, facet labelling (defers to A11Y-010 for baseline semantics)",
       "file": ".aivv/standards/ui-ux/search-filter-status.md",
-      "line": 131,
+      "line": 113,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-046",
       "title": "Search inputs use `<input type=\"search\">` rather than `type=\"text\"` for native clear-button + browser search semantics",
       "file": ".aivv/standards/ui-ux/search-filter-status.md",
-      "line": 173,
+      "line": 143,
       "family": "ui-ux"
     },
     {
@@ -2801,7 +2801,7 @@
       "rule_id": "UX-041",
       "title": "Previous / Next pagination links use `rel=\"prev\"` / `rel=\"next\"` + visually-hidden \"page\" suffix for screen-reader clarity",
       "file": ".aivv/standards/ui-ux/tables-pagination.md",
-      "line": 201,
+      "line": 200,
       "family": "ui-ux"
     },
     {
@@ -3718,49 +3718,49 @@
       "rule_id": "VD-TYPE-06",
       "title": "Web-font loading strategy",
       "file": ".aivv/standards/visual-design/typography.md",
-      "line": 100,
+      "line": 97,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-TYPE-07",
       "title": "Variable-font axes vs static-weight files",
       "file": ".aivv/standards/visual-design/typography.md",
-      "line": 121,
+      "line": 118,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-TYPE-08",
       "title": "Optical line length 45-75ch",
       "file": ".aivv/standards/visual-design/typography.md",
-      "line": 139,
+      "line": 136,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-TYPE-09",
       "title": "text-wrap balance / pretty",
       "file": ".aivv/standards/visual-design/typography.md",
-      "line": 158,
+      "line": 155,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-TYPE-10",
       "title": "Numeric and tabular figures",
       "file": ".aivv/standards/visual-design/typography.md",
-      "line": 176,
+      "line": 173,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-TYPE-11",
       "title": "Heading hierarchy weight + size",
       "file": ".aivv/standards/visual-design/typography.md",
-      "line": 195,
+      "line": 192,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-TYPE-12",
       "title": "Hyphenation control",
       "file": ".aivv/standards/visual-design/typography.md",
-      "line": 214,
+      "line": 211,
       "family": "visual-design"
     },
     {

@@ -81,19 +81,16 @@ Part of [.aivv/standards/visual-design/](README.md).
 ### VD-TYPE-05: Font-family stack robustness
 
 **Severity**: MINOR
-**Rationale**: `font-family: "Brand Sans";` without fallbacks fails the moment the web font fails to load — text falls back to serif (browser default), producing a layout shift and bad first impression. Comprehensive stacks (`-apple-system`, `BlinkMacSystemFont`, `Segoe UI`, etc.) provide near-native rendering during font-load.
+**Rationale**: While a web font loads, and when it fails, the browser takes the next font in the list. With no list that is usually a serif font.
 **Source**: web.dev font-best-practices — https://web.dev/articles/font-best-practices
 
-**The rule**: every `font-family` declaration has a system-font fallback stack ending in `sans-serif` or `serif` keyword.
+**The rule**: every `font-family` with a web font ends in `sans-serif`, `serif`, `monospace` or `system-ui`. Named system fonts before that are optional.
 
 **Code patterns to flag**:
 - `font-family: 'Inter';` (no fallback)
-- `font-family: 'Inter', sans-serif;` (no system-fonts intermediate — works but misses native render during load)
 - Tailwind default `font-sans` when overridden by a custom font without re-establishing fallbacks
 
-**Correct pattern**: `font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;` or design-token `--font-sans` configured at theme root.
-
-**Quick-fix hint**: search `font-family:` and Tailwind `font-` config overrides; verify keyword fallback exists.
+**Correct pattern**: `font-family: 'Inter', sans-serif;`
 
 ---
 
