@@ -17,10 +17,8 @@ const TEMP_ROOT = mkdtempSync(path.join(os.tmpdir(), 'aivv-fingerprint-'));
 after(() => rmSync(TEMP_ROOT, { recursive: true, force: true }));
 
 const contract = readFileSync(path.join(REPO_ROOT, 'plugin/.aivv/runtime-contract.md'), 'utf8');
-const start = contract.indexOf('## Canonical Fingerprint Formula');
-const end = contract.indexOf('\n## ', start + 1);
-assert.ok(start >= 0 && end > start, 'runtime-contract.md must keep a "Canonical Fingerprint Formula" section');
-const section = contract.slice(start, end);
+const [, section] = contract.split(/^## (?=Canonical Fingerprint Formula$)/m);
+assert.ok(section, 'runtime-contract.md must keep a "Canonical Fingerprint Formula" section');
 
 function recipe(language) {
   const blocks = [...section.matchAll(new RegExp('```' + language + '\\n([\\s\\S]*?)```', 'g'))]
