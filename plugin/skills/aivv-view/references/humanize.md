@@ -47,7 +47,7 @@ The status of the whole fix session does not prove that one finding is fixed.
 | `addressed_unverified` | Addressed, not verified | A fix session lists the finding, but nothing proves the fix. Or the decision is `needs_evidence`. |
 | `verified_resolved` | Verified resolved | The decision is `closed` or `closed_with_residual_risk`, the outcome is `resolved` or `verifier-pass-with-residual-warning`, or the check is `verified_resolved`. |
 | `deferred` | Deferred | The decision is `deferred`, or the whole fix session was deferred, or an old review says so itself. |
-| `wont_fix` | Won't fix | The decision is `accepted_risk` or `false_positive`. Or no fix log was found and the finding was dismissed before. |
+| `wont_fix` | Won't fix | The decision is `accepted_risk` or `false_positive`. Or the finding was dismissed before, and no fix session worked on it. |
 | `legacy_fixed_claim` | Marked fixed, no fix log | An old review says so itself, and nothing proves it. |
 
 `status_label` can say it more exactly, for example "Open, the fix broke something" or

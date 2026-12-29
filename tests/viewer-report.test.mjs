@@ -228,6 +228,31 @@ describe('saved reviews', { skip }, () => {
     assert.ok(!html.includes('Escaped the value by hand.'));
   });
 
+  test('findings that are numbered per severity keep their own results', () => {
+    const lettered = path.join(root, 'lettered');
+    saveReview({
+      id: 'lettered',
+      findings: [['F-C1', 'CRITICAL'], ['F-M1', 'MAJOR'], ['F-1-slow-query', 'MINOR']].map(([id, severity]) => ({ id, severity, summary: `Problem ${id}.` })),
+    }, lettered);
+    saveFix({
+      id: 'fix', source_review_id: 'lettered', findings_addressed: ['FM1', 'F001'],
+      final_dispositions: ['F-M1', 'F001'].map((finding_id) => ({ finding_id, disposition: 'closed' })),
+    }, lettered);
+    assert.deepEqual(view(['lettered', '--summary', '--state-dir', lettered]).match(/^[A-Z]+ F.*$/gm), [
+      'CRITICAL F-C1 · Open', 'MAJOR F-M1 · Verified resolved', 'MINOR F1 · Verified resolved',
+    ]);
+  });
+
+  test('a finding that was dismissed before needs no attention when a fix session leaves it out', () => {
+    const dismissed = path.join(root, 'dismissed');
+    saveReview({ id: 'dismissed', findings: ['F001', 'F002', 'F003'].map((id) => ({ id, severity: 'MAJOR', summary: `Problem ${id}.`, fingerprint: id })) }, dismissed);
+    saveFix({ id: 'fix', source_review_id: 'dismissed', final_dispositions: [['F001', 'closed'], ['F003', 'reopened']].map(([finding_id, disposition]) => ({ finding_id, disposition })) }, dismissed);
+    save(dismissed, 'wont-fix-registry.json', ['F002', 'F003'].map((fingerprint) => ({ fingerprint, reason: 'On purpose.' })));
+    assert.deepEqual(view(['dismissed', '--summary', '--state-dir', dismissed]).match(/^MAJOR F.*$/gm), [
+      'MAJOR F001 · Verified resolved', "MAJOR F002 · Won't fix", 'MAJOR F003 · Reopened',
+    ]);
+  });
+
   test('every view tells a finding in the order in which a reader decides', () => {
     const told = [
       'Search builds SQL from user text.', 'src/search.js:12', 'Anyone can read every row.', 'Reachable without a login.', 'db.query(prefix + q)',
