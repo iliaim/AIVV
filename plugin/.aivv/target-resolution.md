@@ -63,8 +63,7 @@ node "$AIVV_ROOT/tools/storage-paths.mjs" read --context "$D/context.json" --are
 `list` printed it. With `--area calibration` both work on the calibration records.
 
 Always read this way, not with another tool: a file may belong to an import that was
-interrupted. Reading creates the folder `.storage-lock/` for a moment. If a sandbox forbids
-that, show the error. Do not read around it.
+interrupted. Reading locks the store for a moment, so it also needs permission to write there.
 
 ## Write
 
@@ -89,6 +88,7 @@ of the project in a `lock` command.
 |---|---|
 | `STORAGE_EMPTY` | There are no such records for this project folder. They are not lost: another clone or worktree may have them. |
 | `STORAGE_RELATED` | It names the store of this folder before it was moved, or of an earlier folder at the same path. Tell the user, and offer the [import](state-maintenance.md#explicit-history-import). |
+| `STORAGE_NOT_WRITABLE` | A sandbox blocks or hides the folder that it names, so do not say that nothing is saved. Ask the user to approve the same command outside the sandbox. Tell them that the linked page shows how to open the folder once. |
 | `STORAGE_BUSY` | Another command uses the store. Try again. If an interrupted command left the lock, run `recover-lock --context "$D/context.json"` first. It keeps the old lock for inspection, and refuses while its owner still runs. |
 | `STORAGE_IMPORT_PENDING` | An import was interrupted. The next [import](state-maintenance.md#explicit-history-import) repairs it. |
 | `STORAGE_IDENTITY_MISMATCH` | The project folder was replaced during the run. Start the run again. |

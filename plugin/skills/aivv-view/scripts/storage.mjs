@@ -87,7 +87,7 @@ export async function main(argv, options = {}) {
     return;
   }
   const tool = (name) => import(pathToFileURL(path.join(runtimeRoot, 'tools', name)));
-  const { resolveStorage, ensureReportCache, readStorageContext, withExistingStorageReadLock, validateContainedPath } = await tool('storage-paths.mjs');
+  const { resolveStorage, ensureReportCache, readStorageContext, requireWritable, withExistingStorageReadLock, validateContainedPath } = await tool('storage-paths.mjs');
   const { pendingImports } = await tool('state-import.mjs');
   const contextIndex = args.indexOf('--storage-context');
   const contextFile = contextIndex >= 0 ? args.splice(contextIndex, 2)[1] : null;
@@ -255,8 +255,11 @@ export async function main(argv, options = {}) {
     }
     return;
   }
-  if (command === 'context') process.stdout.write(`${JSON.stringify(storageContext())}\n`);
-  else if (command === 'cache') {
+  if (command === 'context') {
+    const context = storageContext();
+    requireWritable(context.target_dir, context.root);
+    process.stdout.write(`${JSON.stringify(context)}\n`);
+  } else if (command === 'cache') {
     const context = storageContext();
     ensureReportCache(context);
     process.stdout.write(`${context.reports_dir}\n`);
