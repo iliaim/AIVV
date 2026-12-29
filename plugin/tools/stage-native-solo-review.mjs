@@ -634,7 +634,7 @@ function readAnswer(file, reviewer, header, schema) {
 }
 
 // Several answers become one list. `same` names the findings that describe one problem. The one with the
-// highest severity is kept, with everyone's evidence, and who reported it decides the agreement.
+// highest severity is kept, with everyone's evidence and the lower ratings. Who reported it decides the agreement.
 function combine(answers, same, reviewers, order) {
   if (!Array.isArray(same) || !same.every(Array.isArray)) throw new Error('same is missing: list the findings that describe one problem, or [] for none');
   const left = new Map(Object.entries(answers).flatMap(([label, { findings }]) => findings.map(finding => [`${label}:${finding.ref}`, { label, finding }])));
@@ -657,8 +657,12 @@ function combine(answers, same, reviewers, order) {
       const all = by.length === reviewers.filter(({ lens }) => lenses.includes(lens)).length;
       const agreement = manyLenses ? lenses.length > 1 ? 'cross-lens-convergence' : by.length > 1 && all ? 'intra-lens-convergence' : 'lens-domain-catch' :
         by.length === 1 ? 'solo' : all ? 'unanimous' : by.length * 2 >= reviewers.length ? 'majority' : 'dissent';
+      const [{ label: kept, finding }] = group;
+      const lower = group.filter(entry => entry.label !== kept && entry.finding.severity !== finding.severity)
+        .map(entry => `${entry.label} rated it ${entry.finding.severity}`).join(', ');
       const evidence = new Map(group.flatMap(({ finding }) => finding.evidence).map(item => [JSON.stringify(item), item]));
-      return { ...group[0].finding, ref, agreement, evidence: [...evidence.values()],
+      return { ...finding, ref, agreement, evidence: [...evidence.values()],
+        severity_rationale: `${finding.severity_rationale}${lower ? ` (${lower})` : ''}`,
         ...(manyLenses ? { lens: lenses.length > 1 ? lenses : lenses[0] } : {}), reported_by: group.map(({ name }) => name).toSorted() };
     });
   return { findings, reported };

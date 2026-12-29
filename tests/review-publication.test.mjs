@@ -547,6 +547,9 @@ test('several answers become one saved review; who found what decides the agreem
     ['F003', 'MINOR', 'Both general reviewers saw it', 'intra-lens-convergence', 'general', ['general-1:F003', 'general-2:F001']],
   ]);
   assert.deepEqual(findings[0].evidence.map(({ ref }) => ref), ['a.js:4', 'a.js:3'], 'evidence of both is kept');
+  const why = n.row.severity_rationale;
+  assert.deepEqual(findings.map(({ severity_rationale }) => severity_rationale), [
+    `${why} (general-1 rated it MINOR)`, why, `${why} (general-1 rated it POLISH)`], 'who saw less harm is named');
   f.ok(f.run('publish-review'));
   const saved = JSON.parse(fs.readFileSync(f.source));
   assert.deepEqual([saved.review_mode, saved.reviewers, saved.lens, saved.trust_summary.agreement],
