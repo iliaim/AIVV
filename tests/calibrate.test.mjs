@@ -50,6 +50,16 @@ test('every lens is reported unless one is named', (t) => {
   assert.doesNotMatch(report('--lens', 'sec'), /general/);
 });
 
+test('--raw prints JSON: a list for all lenses, one report for one lens, and what was ignored', (t) => {
+  const { report } = project(t, { 'general/a.jsonl': [{ kind: 'false_positive' }], 'sec/a.jsonl': [{ kind: 'true_positive' }] });
+  const raw = (...args) => JSON.parse(report('--raw', ...args));
+  assert.deepEqual(raw().map((entry) => entry.lens ?? entry), ['general', 'sec', { total_lenses_analyzed: 2 }]);
+  assert.deepEqual(raw('--colour')[0], { warnings: ['unknown flag ignored: --colour'] });
+  const one = raw('--lens', 'sec', '--colour');
+  assert.deepEqual([one.lens, one.records_by_kind.true_positive, one.warnings], ['sec', 1, ['unknown flag ignored: --colour']]);
+  assert.match(raw('--lens', 'ux').message, /^Lens 'ux' not available in .*Available lenses: general, sec$/);
+});
+
 test('rejected findings are measured against everything the reviews reported', (t) => {
   // Rejections are recorded automatically and confirmations are not, so without
   // confirmations the share among judged findings would always be 100%.
@@ -135,10 +145,12 @@ test('options work with and without an equals sign', (t) => {
   }
 });
 
-function importFrom({ root, target, run }, source) {
+function importFrom({ root, target, run }, source, choices) {
   const preview = path.join(root, 'preview.json');
   writeFileSync(preview, run('state-import.mjs', 'preview', '--target', target, '--source', source));
-  return JSON.parse(run('state-import.mjs', 'import', '--target', target, '--source', source, '--preview', preview)).files;
+  const chosen = path.join(root, 'choices.json');
+  if (choices) writeFileSync(chosen, JSON.stringify(choices));
+  return JSON.parse(run('state-import.mjs', 'import', '--target', target, '--source', source, '--preview', preview, ...(choices ? ['--choices', chosen] : []))).files;
 }
 
 test('importing a file with one damaged line keeps its other records', (t) => {
@@ -153,6 +165,18 @@ test('imported records are not counted a second time where they came from', (t) 
   const files = project(t, { 'code.jsonl': many(6, { kind: 'true_positive' }) });
   importFrom(files, files.calibration);
   assert.match(files.report(), /^Judged findings: 6 of 6 were real problems/m);
+});
+
+test('a file that changed after its import is named with what helps, and that helps', (t) => {
+  const files = project(t, { 'code.jsonl': many(6, { kind: 'true_positive' }) });
+  const [{ key }] = importFrom(files, files.calibration);
+  const old = path.join(files.calibration, 'code.jsonl');
+  writeFileSync(old, jsonl(many(8, { kind: 'true_positive' })));
+  const output = files.report();
+  assert.ok(output.startsWith(`warning: ${old} changed after it was imported. What was added counts only after you import it again with the choice "replace".`), output);
+  assert.match(output, /^Judged findings: 6 of 6 /m);
+  importFrom(files, files.calibration, { [key]: 'replace' });
+  assert.match(files.report(), /^Calibration of [\s\S]*^Judged findings: 8 of 8 /m);
 });
 
 test('importing a single record keeps its place in the store', (t) => {

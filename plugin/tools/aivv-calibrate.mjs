@@ -123,7 +123,7 @@ function lensFiles(context, lens, warnings, includeActive) {
       if (!isImportPathVisible(context, file)) return false;
       if (file.startsWith(`${context.calibration_dir}${path.sep}`)) return true;
       const imported = calibrationImportStatus(context, file, imports);
-      if (imported.changed) warnings.push(`Imported legacy calibration changed; retained as historical input until explicit reconciliation: ${file}`);
+      if (imported.changed) warnings.push(`${file} changed after it was imported. What was added counts only after you import it again with the choice "replace".`);
       return !imported.covered;
     }),
   }));

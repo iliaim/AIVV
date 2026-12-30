@@ -137,9 +137,8 @@ export function calibrationImportStatus(ctx, file, imported = importedCalibratio
   let records = imported.filter((entry) => entry.source === source);
   // Only the rename by the former `aivv-calibrate --migrate` has an alias: <lens>.jsonl
   // became <lens>/legacy.jsonl in the same calibration root, with its original absent.
-  // Changed bytes at this known path are ambiguous historical input requiring
-  // explicit reconciliation; do not silently count them alongside the import.
-  // No generic rename discovery or content/line deduplication is performed.
+  // A file that changed since is not counted next to its import, because the lines would
+  // count twice.
   if (!records.length && path.basename(source) === 'legacy.jsonl') {
     const lens = path.basename(path.dirname(source));
     const original = path.join(path.dirname(path.dirname(source)), `${lens}.jsonl`);
