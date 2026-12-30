@@ -503,8 +503,8 @@ try {
     'nothing outside the dispositions and evidence may change');
   assert.equal(laterReason((c) => { c.objective_evidence[0].outcome = 'fail'; }).reason, 'fix-log-later-decision-invalid',
     'recorded evidence cannot be rewritten');
-  assert.equal(laterReason((c) => { c.objective_evidence[2].id = 'ev-a'; c.final_dispositions[2].evidence_refs = ['ev-a']; }).reason,
-    'fix-log-final-disposition-evidence-missing', 'new evidence reusing an earlier id cannot take over that id');
+  assert.equal(laterReason((c) => { c.objective_evidence[2].id = 'ev-a'; c.final_dispositions[2].evidence_refs = ['ev-a']; }).detail,
+    '$.objective_evidence[2].id: ev-a is already used; give new evidence a new id', 'new evidence cannot take over the id of old evidence');
   assert.equal(laterReason((c) => { c.objective_evidence.push({ ...c.objective_evidence[2], outcome: 'fail' }); }).reason,
     'fix-log-later-decision-invalid', 'new evidence ids are unique');
   assert.equal(laterReason((c) => { c.objective_evidence.push({ id: 'ev-x', finding_id: 'F001', kind: 'grep', ref: 'grep x', outcome: 'pass' }); }).reason,

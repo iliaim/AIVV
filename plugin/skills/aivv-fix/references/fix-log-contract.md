@@ -156,7 +156,7 @@ that was changed.
 | `disposition` | When | It needs |
 |---|---|---|
 | `closed` | Fixed and proven, also if somebody fixed it before this run. | `evidence_refs` with `pass` and none with `fail`, so leave out what a failed attempt showed; if this run wrote the fix, `verified_resolved` as its last entry in `verification_cycles`; together the closed findings prove each required check once |
-| `closed_with_residual_risk` | Fixed, and the user or the plan accepts what remains. | evidence, `residual_risk`, `decided_by` |
+| `closed_with_residual_risk` | Fixed, and the user or the plan accepts what remains. | evidence, the same last entry in `verification_cycles`, `residual_risk`, `decided_by` |
 | `false_positive` | The finding was wrong. | evidence with the outcome `refuted` |
 | `needs_rework` | The fix did not hold, or no plan did. | `rationale`: what is known |
 | `needs_evidence` | Nobody can tell yet. | `rationale`: what is missing |
@@ -170,9 +170,9 @@ entry in `changes_summary`. The run is `completed` when every selected finding h
 A `completed` or `failed` log takes one more kind of change: a decision, made later, on a finding
 that is `deferred` or `needs_evidence`. Change its entry in place: the new `disposition`,
 `decided_by`, `rationale`, `decided_at`, and in `supersedes` an exact copy of the old entry. Add new
-evidence at the end of `objective_evidence`. Leave everything else as it is. If the user leaves the
-finding as it is, also [write that down](wont-fix-registry-handlers.md#accept-a-finding) for later
-reviews.
+evidence at the end of `objective_evidence`: a finding is closed later only by evidence that is new.
+Leave everything else as it is. If the user leaves the finding as it is, also
+[write that down](wont-fix-registry-handlers.md#accept-a-finding) for later reviews.
 
 ## Take Up a Run Again
 

@@ -593,24 +593,25 @@ const SAID = {
   accepted_risk: { decided_by: "approver", rationale: "rationale" },
 };
 
-function decisionProblems(decision, log, at) {
+// `entries` says what the evidence of this log is: all of it, or only what a later decision adds.
+function decisionProblems(decision, log, at, entries = "entries") {
   const { finding_id: id, disposition } = decision;
   const problems = Object.entries(SAID[disposition] ?? {}).filter(([field]) => !filled(decision[field]))
     .map(([field, name]) => problem(`fix-log-final-disposition-${name}-missing`, `${at}.${field}`, `is required for ${disposition}`));
   const [proves, need] = PROOF[disposition] ?? [() => true];
   if (!proves(evidenceOf(decision, log).map(({ outcome }) => outcome))) {
-    problems.push(problem("fix-log-final-disposition-evidence-missing", `${at}.evidence_refs`, `must name entries of objective_evidence for ${id}: ${need}, because ${id} is ${disposition}`));
+    problems.push(problem("fix-log-final-disposition-evidence-missing", `${at}.evidence_refs`, `must name ${entries} of objective_evidence for ${id}: ${need}, because ${id} is ${disposition}`));
   }
   return problems;
 }
 
 // Whatever else is named as evidence, a fix is only as good as the last check of it.
 function lastCheckProblems({ finding_id: id, disposition }, log, at) {
-  if (disposition !== "closed" || !list(log.changes_summary).some((change) => change.finding_id === id)) return [];
+  if (!disposition.startsWith("closed") || !list(log.changes_summary).some((change) => change.finding_id === id)) return [];
   const checks = (finding) => list(log.verification_cycles).filter((cycle) => cycle.finding_id === finding);
   const { status } = checks(id).at(-1) ?? checks(parentOf(id)).at(-1) ?? {};
   return status === "verified_resolved" ? [] : [problem("fix-log-final-disposition-evidence-missing", at,
-    `${id} is closed, but its last entry in verification_cycles is ${status ? JSON.stringify(status) : "missing"}; it must be "verified_resolved"`)];
+    `${id} is ${disposition}, but its last entry in verification_cycles is ${status ? JSON.stringify(status) : "missing"}; it must be "verified_resolved"`)];
 }
 
 function finishedProblems(log) {
@@ -761,7 +762,8 @@ function laterDecisionProblems(log, previous) {
     if (next.disposition === prior.disposition) problems.push(invalid(`${at}.disposition`, `is still "${prior.disposition}"`));
     if (!isDeepStrictEqual(next.supersedes, prior)) problems.push(invalid(`${at}.supersedes`, "must be an exact copy of the entry it replaces"));
     for (const field of ["decided_by", "rationale", "decided_at"]) if (!filled(next[field])) problems.push(invalid(`${at}.${field}`, "is required for a later decision"));
-    problems.push(...decisionProblems(next, log, at));
+    // What was known at the end of the run did not settle it, so the proof has to be new.
+    problems.push(...decisionProblems(next, { objective_evidence: evidence.slice(savedEvidence.length) }, at, "new entries"));
   });
   evidence.slice(savedEvidence.length).forEach((entry, offset) => {
     const index = savedEvidence.length + offset;

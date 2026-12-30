@@ -174,19 +174,43 @@ test('a finding that the run changed is closed only if its last check says that 
   saves(planned(fix));
   const checked = (status) => ({ finding_id: 'F001', status, verifier: 'separate verifier', evidence: '/search takes an empty query.' });
   // The failed check is not among the evidence, as is right after an attempt that failed.
-  const ended = (...verification_cycles) => ({ ...fix, verification_cycles, final_dispositions: [{ ...fix.final_dispositions[0], evidence_refs: ['E1', 'E2'] }] });
-  for (const [checks, last] of [
-    [[checked('verified_unresolved')], 'is "verified_unresolved"'],
-    [[checked('verified_resolved'), checked('needs_rework')], 'is "needs_rework"'],
-    [[checked('skipped')], 'is "skipped"'],
-    [[], 'is missing'],
-  ]) {
-    refuses(ended(...checks), [
-      'STORAGE_FIX_LOG_INVALID: fix-log-final-disposition-evidence-missing',
-      `$.final_dispositions[0]: F001 is closed, but its last entry in verification_cycles ${last}; it must be "verified_resolved"`,
-    ].join('\n'), last);
+  const ended = (closing, ...verification_cycles) => ({ ...fix, verification_cycles, final_dispositions: [{ ...fix.final_dispositions[0], evidence_refs: ['E1', 'E2'], ...closing }] });
+  for (const closing of [{ disposition: 'closed' }, { disposition: 'closed_with_residual_risk', residual_risk: 'Old links still fail.', decided_by: 'user' }]) {
+    for (const [checks, last] of [
+      [[checked('verified_unresolved')], 'is "verified_unresolved"'],
+      [[checked('verified_resolved'), checked('needs_rework')], 'is "needs_rework"'],
+      [[checked('skipped')], 'is "skipped"'],
+      [[], 'is missing'],
+    ]) {
+      refuses(ended(closing, ...checks), [
+        'STORAGE_FIX_LOG_INVALID: fix-log-final-disposition-evidence-missing',
+        `$.final_dispositions[0]: F001 is ${closing.disposition}, but its last entry in verification_cycles ${last}; it must be "verified_resolved"`,
+      ].join('\n'), `${closing.disposition}: ${last}`);
+    }
   }
-  saves(ended(checked('verified_unresolved'), checked('verified_resolved')), 'the second attempt holds');
+  saves(ended({}, checked('verified_unresolved'), checked('verified_resolved')), 'the second attempt holds');
+});
+
+test('what was left open for lack of proof is closed later only with proof that is new', (t) => {
+  const { review, fix, send, saves, refuses } = fixture(t);
+  assert.equal(send('publish-review', review).status, 0);
+  saves(planned(fix));
+  const waits = { finding_id: 'F001', disposition: 'needs_evidence', rationale: 'Nobody has seen it with real data.' };
+  const left = { ...fix, final_dispositions: [waits], verification_cycles: [{ finding_id: 'F001', status: 'verified_unresolved', verifier: 'separate verifier', evidence: 'The log is missing.' }] };
+  saves(left);
+  const decided = (evidence_refs, ...added) => ({
+    ...left, objective_evidence: [...left.objective_evidence, ...added],
+    final_dispositions: [{ finding_id: 'F001', disposition: 'closed', decided_by: 'user', rationale: 'It works.', decided_at: '2026-12-07T09:00:00Z', evidence_refs, supersedes: waits }],
+  });
+  const seen = (outcome) => ({ id: 'E9', finding_id: 'F001', kind: 'runtime-evidence', ref: 'the log of 7 December', outcome, summary: 'A day with real data.' });
+  // E1 is the test that passed during the run and did not settle it.
+  for (const log of [decided(['E1']), decided(['E1', 'E9'], seen('inconclusive'))]) {
+    refuses(log, [
+      'STORAGE_FIX_LOG_INVALID: fix-log-final-disposition-evidence-missing',
+      '$.final_dispositions[0].evidence_refs: must name new entries of objective_evidence for F001: at least one check with the outcome "pass", and none with "fail", because F001 is closed',
+    ].join('\n'));
+  }
+  saves(decided(['E1', 'E9'], seen('pass')));
 });
 
 test('a decision needs its reasons as soon as it is saved, not only at the end of a run', (t) => {
