@@ -1057,10 +1057,24 @@ test('files inside a nested repository are not said to be unchanged', t => {
   fs.writeFileSync(path.join(nested, 'temperature.js'), 'const temperature = 1;\n');
   f.ok(n.prepare());
   fs.writeFileSync(path.join(nested, 'temperature.js'), 'const temperature = 2;\n');
-  const guard = { status: 'unverified', reason: 'lib/ is a repository of its own, and the files in it are not compared' };
-  assert.deepEqual(f.ok(n.parse(cleanMessage)).workspace_guard, guard);
+  const reason = 'lib/ is a repository of its own, and the files in it are not compared';
+  assert.deepEqual(f.ok(n.parse(cleanMessage)).workspace_guard, { status: 'unverified', reason });
   fs.writeFileSync(path.join(f.context.target, 'new.js'), '');
-  assert.deepEqual(f.ok(n.parse(cleanMessage)).workspace_guard, drift([], ['new.js'], 'workspace_drift_detected_out_of_scope'));
+  assert.deepEqual(f.ok(n.parse(cleanMessage)).workspace_guard, { ...drift([], ['new.js'], 'workspace_drift_detected_out_of_scope'), reason });
+});
+
+test('a file that became a folder is not taken for a repository', t => {
+  const f = fixture(t, { gitRepo: true });
+  const n = nativeSolo(f);
+  const deploy = path.join(f.context.target, 'deploy');
+  fs.writeFileSync(deploy, 'echo\n');
+  assert.equal(f.git('add', '--', 'deploy').status, 0);
+  assert.equal(f.git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '--quiet', '-m', 'a file').status, 0);
+  fs.rmSync(deploy);
+  fs.mkdirSync(deploy);
+  fs.writeFileSync(path.join(deploy, 'run.sh'), 'echo\n');
+  f.ok(n.prepare());
+  assert.deepEqual(f.ok(n.parse(cleanMessage)).workspace_guard, { status: 'unchanged' });
 });
 
 test('a long list of changed files is cut short', t => {

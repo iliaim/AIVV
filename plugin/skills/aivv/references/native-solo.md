@@ -216,8 +216,8 @@ After a review without problems, give the reviewer's own answer, the `summary` i
    does not match the project or what the reviewer left out.
 2. If `workspace_guard` lists `changed_files`: they changed during the review, so
    findings on them may be out of date. Mention `other_changed_files` in a few
-   words. If its status is `unverified`, say that changes made during the review
-   would not have been noticed, and why (`reason`).
+   words. If it gives a `reason`, say that changes made during the review would not
+   all have been noticed, and why.
 3. The findings, worst first: the severity, the file and line, what goes wrong and
    when, why it matters, the smallest fix and how to check it. `POLISH` findings
    come last under `Improvements`, the most useful for the least work first. With
