@@ -142,7 +142,7 @@ try {
   // What is written is what was saved, and so what was approved.
   for (const [change, difference] of [
     [{ id: 'WI-9' }, 'WI-9 is not in the saved fix log'],
-    [{ operation: 'replace' }, 'WI-1 differs from the saved fix log in operation'],
+    [{ operation: 'create' }, 'WI-1 differs from the saved fix log in operation'],
     [{ proposed_edits: [{ old_string: 'old', new_string: 'other' }], content_sha: multiEditSha([{ old_string: 'old', new_string: 'other' }]) },
       'WI-1 differs from the saved fix log in content_sha'],
   ]) {

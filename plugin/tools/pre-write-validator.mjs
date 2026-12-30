@@ -186,7 +186,7 @@ const isWritten = (text, from, to) => (from === "" ? text === to : to !== "" && 
 function withoutIntent(file, intent) {
   if (file === null) return null;
   const edits = editsOf(intent);
-  if (edits.length === 0) return intent.operation === "create" && file === unixLines(intent.exact_content_or_patch) ? null : file;
+  if (edits.length === 0) return file === unixLines(intent.exact_content_or_patch) ? null : file;
   return edits.reduceRight((text, [from, to]) => {
     if (text === null || !isWritten(text, from, to)) return text;
     if (from === "") return intent.operation === "create" ? null : "";
@@ -202,10 +202,7 @@ function applyIntent(intent, before) {
   if (before === null && intent.operation !== "create") return { at: "target_file", problem: `does not exist, so operation must be "create", got "${intent.operation}"` };
   if (edits.length === 0) {
     const text = unixLines(intent.exact_content_or_patch);
-    if (text === before) return { text };
-    if (before && intent.operation === "create") return { at: "operation", problem: 'is "create", but the file already has other content' };
-    // An edit given as one text does not say where in the file it goes.
-    return { text: intent.operation === "edit" ? undefined : text };
+    return !before || text === before ? { text } : { at: "operation", problem: 'is "create", but the file already has other content' };
   }
   let text = before ?? "";
   for (const [index, [from, to]] of edits.entries()) {
@@ -331,9 +328,8 @@ function partProblems({ name, language, body, checks }, at, { checkerTimeoutMs, 
 
 // In Markdown this reads the code blocks that a write adds or changes. A JSON file or a shell script is
 // read whole, unless it was not valid before. An intent can ask for a check of any other file.
-function contentProblems(intent, before, after, at, { project, textOf, ...options }) {
+function contentProblems(intent, before, text, at, { project, textOf, ...options }) {
   const asserted = intent.pre_write_assertions;
-  const text = after ?? unixLines(intent.exact_content_or_patch);
   const problems = [];
   let parts;
   if (/\.(?:md|mdx|mdc|markdown)$/i.test(intent.target_file)) {
@@ -343,7 +339,7 @@ function contentProblems(intent, before, after, at, { project, textOf, ...option
     const language = asserted.find(({ args }) => args?.language)?.args.language ?? languageOf(intent.target_file, text);
     const part = { name: intent.target_file, language, body: text, checks: LANGUAGE_CHECKS[language] ?? [] };
     const valid = before === null || partProblems({ ...part, body: before }, at, { ...options, notChecked: [] }).length === 0;
-    parts = [{ ...part, checks: [...(valid && after !== undefined ? part.checks : []), ...asserted.map(({ kind }) => kind)] }];
+    parts = [{ ...part, checks: [...(valid ? part.checks : []), ...asserted.map(({ kind }) => kind)] }];
   }
   for (const part of parts) problems.push(...partProblems(part, at, options));
   for (const { kind, args } of asserted) {
@@ -466,7 +462,7 @@ export function validateFixture(batch, { contextFile, proposalOnly = false, chec
       problems.push(problem("write-intent-does-not-apply", `${at}.${result.at}`, result.problem));
       return;
     }
-    texts.set(relative, result.text ?? before);
+    texts.set(relative, result.text);
     problems.push(...contentProblems(intent, before, result.text, at, { project, textOf, checkerTimeoutMs, notChecked }));
   });
   const verdict = { ...verdictOf(problems), ...(notChecked.length > 0 ? { not_checked: notChecked } : {}) };

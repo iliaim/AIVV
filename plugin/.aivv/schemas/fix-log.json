@@ -260,8 +260,8 @@
         "allOf": [
           {
             "if": {
-              "properties": {"kind": {"const": "generated_patch"}, "operation": {"const": "edit"}},
-              "required": ["kind", "operation"]
+              "properties": {"operation": {"const": "edit"}},
+              "required": ["operation"]
             },
             "then": {
               "required": ["proposed_edits"],
@@ -276,7 +276,7 @@
           "finding_id": {"type": "string", "minLength": 1},
           "branch": {"enum": ["A", "B", "C-fallthrough-A", "D"]},
           "target_file": {"type": "string", "minLength": 1},
-          "operation": {"enum": ["edit", "create", "replace"]},
+          "operation": {"enum": ["edit", "create"]},
           "kind": {"enum": ["generated_patch", "verbatim_doc_content", "process_rule_content"]},
           "exact_content_or_patch": {"type": "string"},
           "content_sha": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "The SHA-256 of the new content. The check before the write computes it again."},

@@ -294,7 +294,7 @@ function filledIntent(intent, index) {
     refuse('WRITE_INTENT_INVALID', `${label}: every entry in proposed_edits needs old_string and new_string`);
   }
   if (edits.length === 0 && typeof intent.exact_content_or_patch !== 'string') {
-    refuse('WRITE_INTENT_INVALID', `${label} needs the exact change: proposed_edits, or exact_content_or_patch for a whole file`);
+    refuse('WRITE_INTENT_INVALID', `${label} needs the exact change: proposed_edits, or exact_content_or_patch for a new file`);
   }
   return {
     source_step: 'Step 4.4', pre_write_assertions: [], ...intent, kind: KIND_OF_BRANCH[intent.branch] ?? intent.kind,

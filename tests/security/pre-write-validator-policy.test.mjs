@@ -116,6 +116,8 @@ test("an intent carries its new content once, in the form its branch uses", () =
   const code = { branch: "A", kind: "generated_patch" };
   passes(writing("src/new.js", "new\n", code), "a new file of code is given whole");
   halts(writing("src/change.js", "new\n", { ...code, operation: "edit" }), "no-pre-write-inspectable-intent", "$.write_intents[0].proposed_edits: is required");
+  halts(writing("docs/a.md", "new\n", { operation: "edit" }), "no-pre-write-inspectable-intent", "$.write_intents[0].proposed_edits: is required",
+    "nobody could see where in the file the text goes");
 });
 
 test("an intent must fit the file as it is", () => {
@@ -129,12 +131,12 @@ test("an intent must fit the file as it is", () => {
   halts(editing("src/change.js", "", "new"), "write-intent-does-not-apply", "is empty, but the file already has content");
   halts(editing("src/change.js", "", "new", { operation: "create" }), "write-intent-does-not-apply", "is empty, but the file already has content");
   halts(writing("src/change.js", "new"), "write-intent-does-not-apply", '$.write_intents[0].operation: is "create", but the file already has other content');
-  halts(writing("src/absent.js", "new", { operation: "replace" }), "write-intent-does-not-apply", 'operation must be "create", got "replace"');
-  halts(writing("src", "new", { operation: "replace" }), "write-intent-does-not-apply", "$.write_intents[0].target_file: cannot be read");
+  halts(writing("src/change.js", "new", { operation: "replace" }), "write-intent-required-field-missing", "$.write_intents[0].operation",
+    "it would also replace what somebody else wrote in the meantime");
+  halts(editing("src", "old", "new"), "write-intent-does-not-apply", "$.write_intents[0].target_file: cannot be read");
   passes(editing("src/crlf.js", "one\ntwo", "one\n$& three"), "line endings do not count, and the new text is taken as it is");
   passes(editing("src/new.js", "", "new", { operation: "create" }));
   passes(writing("src/empty.js", "new"), "an empty file can be created again");
-  passes(writing("src/change.js", "new", { operation: "replace" }));
 });
 
 test("a change that is already in the file still fits, so a stopped run can go on", () => {
