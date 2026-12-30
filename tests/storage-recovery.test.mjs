@@ -9,6 +9,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import './support/no-outer-git.mjs';
+import { oneTimeStore, storeFrom } from './support/store-from.mjs';
 
 const tools = fileURLToPath(new URL('../plugin/tools/', import.meta.url));
 const helper = path.join(tools, 'storage-paths.mjs');
@@ -188,20 +189,6 @@ test('stopping a locked child command stops the child and frees the lock', { ski
   assert.deepEqual(lines(f.list()), ['record-old.json']);
 });
 
-// Builds the store that an earlier boot, an earlier version or another folder left behind.
-function storeFrom(context, change, name, changeIdentity = () => {}) {
-  const identity = structuredClone(context.identity);
-  for (const signature of [identity.target_signature, identity.git_dir?.signature]) if (signature) change(signature);
-  changeIdentity(identity);
-  const key = crypto.createHash('sha256').update(JSON.stringify(identity)).digest('hex');
-  const dir = path.join(context.root, 'targets', key);
-  fs.mkdirSync(path.join(dir, 'state'), { recursive: true, mode: 0o700 });
-  fs.mkdirSync(path.join(dir, 'calibration'), { mode: 0o700 });
-  fs.writeFileSync(path.join(dir, 'target.json'), JSON.stringify({ instance_key: key, identity }), { mode: 0o600 });
-  fs.writeFileSync(path.join(dir, 'state', name), REVIEW, { mode: 0o600 });
-  return dir;
-}
-
 test('records survive a new device number for the same folder', { skip: process.platform !== 'linux' }, (t) => {
   const f = fixture(t);
   assert.equal(spawnSync('git', ['init', '-q', f.target]).status, 0);
@@ -311,8 +298,7 @@ test('a folder without a creation time keeps its records', { skip: process.platf
 
 test('records that an earlier version put into a one-time store are found again', { skip: process.platform !== 'linux' }, (t) => {
   const f = fixture(t);
-  const store = storeFrom(f.context(), (signature) => Object.assign(signature, { birthtime_ns: '0', reliable: false }), 'record-lost.json',
-    (identity) => Object.assign(identity, { reliable: false, session_nonce: crypto.randomUUID() }));
+  const store = oneTimeStore(f.context(), 'record-lost.json');
   assert.deepEqual(lines(f.list()), ['record-lost.json']);
 
   // A store older than the folder was made for another folder at this path.
@@ -320,6 +306,23 @@ test('records that an earlier version put into a one-time store are found again'
   const older = f.list();
   assert.deepEqual(lines(older), []);
   assert.ok(older.stderr.includes(`STORAGE_RELATED: ${store}`), older.stderr);
+});
+
+test('the other stores that an earlier version made for this folder are named until they are imported', { skip: process.platform !== 'linux' }, (t) => {
+  const f = fixture(t);
+  const first = oneTimeStore(f.context(), 'record-first.json');
+  fs.utimesSync(path.join(first, 'state'), new Date('2026-01-01'), new Date('2026-01-01'));
+  oneTimeStore(f.context(), 'record-latest.json');
+  const named = () => f.list().stderr.split('\n').filter((line) => line.startsWith('STORAGE_RELATED'));
+  assert.deepEqual(lines(f.list()), ['record-latest.json']);
+  assert.deepEqual(named(), [`STORAGE_RELATED: ${first} holds state records made for this folder at ${f.target}; import them to use them here (see state-maintenance.md)`]);
+
+  const importer = (...args) => lines(spawnSync(process.execPath, [path.join(tools, 'state-import.mjs'), ...args, '--target', f.target, '--source', path.join(first, 'state')], { encoding: 'utf8', env: f.env }));
+  const preview = path.join(f.root, 'preview.json');
+  fs.writeFileSync(preview, JSON.stringify(importer('preview')));
+  importer('import', '--preview', preview);
+  assert.deepEqual(lines(f.list()), ['record-first.json', 'record-latest.json']);
+  assert.deepEqual(named(), []);
 });
 
 test('importing a moved project\'s own store makes its records active again', { skip: process.platform !== 'linux' }, (t) => {

@@ -236,6 +236,18 @@ function reviewFindings(context, request, contextFile) {
   };
 }
 
+// Records of this project that this run does not read, because they are in another data folder.
+function unknownRecords(context) {
+  const others = otherStores(context, 'state');
+  const older = others.filter(({ identity }) => identity.target === context.target).length;
+  const say = (where) => `${where}, and this run does not know them. ${path.join(ROOT, '.aivv/state-maintenance.md')} says how to import them.`;
+  return [
+    ...others.filter(({ identity }) => identity.target !== context.target).map(({ store, identity }) =>
+      say(`This project was at ${identity.target} before. Its reviews, fixes and accepted problems from then are in ${path.join(store, 'state')}`)),
+    ...(older ? [say(`Reviews, fixes and accepted problems of this project are also in ${older === 1 ? 'an older data folder' : `${older} older data folders`}`)] : []),
+  ];
+}
+
 function start(contextFile, requestFile, logFile, now = new Date()) {
   const request = readObject(requestFile, 'REQUEST_INVALID');
   const reported = list(request.findings);
@@ -260,9 +272,7 @@ function start(contextFile, requestFile, logFile, now = new Date()) {
       id: log.id, invoked_at: log.invoked_at, source_review_id: log.source_review_id, goal: log.authorized_scope?.goal, included: log.authorized_scope?.included,
       files: changedFiles(log, context),
     })),
-    warnings: [...(from?.warnings ?? []), ...warnings, ...otherStores(context, 'state').map(({ store, identity }) =>
-      `This project was at ${identity.target} before. Its reviews, fixes and accepted problems from then are in ${path.join(store, 'state')}, `
-        + `and this run does not know them. ${path.join(ROOT, '.aivv/state-maintenance.md')} says how to import them.`)],
+    warnings: [...(from?.warnings ?? []), ...warnings, ...unknownRecords(context)],
   };
   if (findings.length === 0) return out;
 

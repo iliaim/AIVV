@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { oneTimeStore } from './support/store-from.mjs';
 import { editFrame, multiEditSha, reviewFindingFingerprint, sha256 } from '../plugin/tools/pre-write-validator.mjs';
 
 const plugin = fs.realpathSync(fileURLToPath(new URL('../plugin/', import.meta.url)));
@@ -172,6 +173,17 @@ test('a run in a moved project says that it does not know the earlier decisions'
   assert.deepEqual(answer(start(request)).warnings, [
     `This project was at ${target} before. Its reviews, fixes and accepted problems from then are in ${state}, and this run does not know them. ${plugin}/.aivv/state-maintenance.md says how to import them.`,
   ]);
+});
+
+test('a run says that it does not know what is in the other data folders of its project', { skip: process.platform !== 'linux' }, (t) => {
+  const { files, start, answer } = fixture(t);
+  const context = JSON.parse(fs.readFileSync(files.context, 'utf8'));
+  const request = { source: 'conversation', findings: [{ file: 'src/a.js', description: 'a() drops the last item.' }] };
+  oneTimeStore(context, 'fix-a.json');
+  const says = (where) => [`Reviews, fixes and accepted problems of this project are also in ${where}, and this run does not know them. ${plugin}/.aivv/state-maintenance.md says how to import them.`];
+  assert.deepEqual(answer(start(request)).warnings, says('an older data folder'));
+  oneTimeStore(context, 'fix-b.json');
+  assert.deepEqual(answer(start(request)).warnings, says('2 older data folders'));
 });
 
 test('findings that were accepted earlier or whose file is gone are left out by name', (t) => {

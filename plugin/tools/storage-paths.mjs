@@ -128,16 +128,17 @@ function relatedStores(root, identity, platform) {
     } catch { return []; } // Not a readable store.
   });
 }
-/** Stores with `area` records of this folder from before it was moved, until they are imported.
+/** The other stores with `area` records of this folder, until they are imported: from before it was moved,
+ * and those that a version before 0.7.0 made each time it did not recognize the folder.
  * With `earlier`, also those made at this path, but for another folder or another Git folder. */
 export function otherStores(context, area, { earlier = false } = {}) {
   const imports = path.join(context.target_dir, 'imports');
   const imported = (fs.existsSync(imports) ? fs.readdirSync(imports) : []).map((name) => {
     try { return JSON.parse(fs.readFileSync(path.join(imports, name, 'manifest.json'), 'utf8')).source; } catch { return null; }
   });
-  return relatedStores(context.root, context.identity, process.platform).filter(({ store, identity }) => {
+  return relatedStores(context.root, context.identity, process.platform).filter(({ store, identity, current }) => {
     const folder = path.join(store, area);
-    return store !== context.target_dir && (earlier || identity.target !== context.target)
+    return store !== context.target_dir && (earlier || current || identity.target !== context.target)
       && fs.existsSync(folder) && fs.readdirSync(folder).some((name) => !name.startsWith('.')) && !imported.includes(fs.realpathSync(folder));
   });
 }

@@ -10,12 +10,13 @@ first step of the run printed.
 Older records are missing after an update from a version that kept them in the project
 (`.aivv/state`, `.aivv/calibration`, `.claude/sessions`), and after a project was moved or
 made again at the same path. AIVV can show records of the first kind, but it uses neither kind
-before an import.
+before an import. A version before 0.7.0 could also begin a new store for a project it already
+knew. AIVV goes on with the one that was used last.
 
-After a move, `list` names the old store in a `STORAGE_RELATED` message until its records are
-imported. For a folder made again, it does so only while there are no new records. After a
-move to another disk nothing names the old store. Find it by the old path, with the `root`
-from `$D/context.json`:
+The `list` command of `storage-paths.mjs` names each other store of this folder in a
+`STORAGE_RELATED` message until its records are imported. For a folder made again, it does so
+only while there are no new records. After a move to another disk nothing names the old store.
+Find it by the old path, with the `root` from `$D/context.json`:
 
 ```bash
 grep -lF "<old path>" "<root>"/targets/*/target.json

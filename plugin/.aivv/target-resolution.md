@@ -90,7 +90,7 @@ of the project in a `lock` command.
 | Message | What to do |
 |---|---|
 | `STORAGE_EMPTY` | There are no such records for this project folder. They are not lost: another clone or worktree may have them. |
-| `STORAGE_RELATED` | It names the store of this folder before it was moved, or of an earlier folder at the same path. Tell the user once, and offer the [import](state-maintenance.md#explicit-history-import). |
+| `STORAGE_RELATED` | It names another store with records of this folder, for example from before it was moved, or the store of an earlier folder at the same path. Tell the user once, and offer the [import](state-maintenance.md#explicit-history-import). |
 | `STORAGE_NOT_WRITABLE` | A sandbox blocks or hides the folder that it names, so do not say that nothing is saved. Ask the user to approve the same command outside the sandbox. Tell them that the linked page shows how to open the folder once. |
 | `STORAGE_BUSY` | Another command uses the store. Try again. If an interrupted command left the lock, run `recover-lock --context "$D/context.json"` first. It keeps the old lock for inspection, and refuses while its owner still runs. |
 | `STORAGE_IMPORT_PENDING` | An import was interrupted. The next [import](state-maintenance.md#explicit-history-import) repairs it. |

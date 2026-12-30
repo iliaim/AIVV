@@ -271,12 +271,16 @@ export async function main(argv, options = {}) {
     ensureReportCache(context);
     process.stdout.write(`${context.reports_dir}\n`);
   } else if (command === 'elsewhere') {
-    for (const { store, identity, same } of otherStores(storageContext(), 'state', { earlier: args[0] === 'earlier' })) {
+    const context = storageContext();
+    const say = (which) => process.stdout.write(` Reviews of ${which}. To see them here, ask your agent to import them.`);
+    let older = 0;
+    for (const { store, identity, same } of otherStores(context, 'state', { earlier: args[0] === 'earlier' })) {
       const directory = path.join(store, 'state');
       if (!reviewFiles(directory).length) continue;
-      const which = same ? `this folder from ${identity.target}` : 'an earlier folder at this path';
-      process.stdout.write(` Reviews of ${which} are in ${directory}. To see them here, ask your agent to import them.`);
+      if (same && identity.target === context.target) older += 1;
+      else say(`${same ? `this folder from ${identity.target}` : 'an earlier folder at this path'} are in ${directory}`);
     }
+    if (older) say(`this folder are also in ${older === 1 ? 'an older data folder' : `${older} older data folders`}`);
   } else if (['reviews', 'latest', 'list'].includes(command)) {
     const [stateDir, scope, prefix = ''] = args;
     const directories = new Set([stateDir, ...(scope === 'history' ? storageContext().legacy_state_dirs : [])]);

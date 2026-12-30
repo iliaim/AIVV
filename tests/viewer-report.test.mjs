@@ -9,6 +9,7 @@ import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { incident } from './support/incident.mjs';
 import { skipWithout } from './support/skip-without.mjs';
+import { oneTimeStore } from './support/store-from.mjs';
 
 const runtime = fileURLToPath(new URL('../plugin', import.meta.url));
 const viewer = path.join(runtime, 'skills/aivv-view/scripts/view.sh');
@@ -811,6 +812,25 @@ describe('saved reviews', { skip }, () => {
     assert.ok(textOf(run('--browser').stdout).includes(hint));
     assert.equal(run('--summary').stderr, '', 'the latest review is the new one');
     assert.ok(!run('--list', '--state-dir', path.join(root, 'nothing')).stderr.includes(hint), 'the user asked about another store');
+  });
+
+  test('the other data folders of a project are named by their number', { skip: process.platform !== 'linux' }, () => {
+    const project = path.join(root, 'many-stores');
+    mkdirSync(project);
+    const resolve = () => JSON.parse(spawnSync(process.execPath, [path.join(runtime, 'tools/storage-paths.mjs'), 'resolve', '--target', project], { encoding: 'utf8', env: environment }).stdout);
+    const said = () => {
+      const { stderr } = bash(viewer, ['--list'], undefined, project);
+      const page = textOf(bash(viewer, ['--browser'], undefined, project).stdout);
+      return [stderr, page.match(/Reviews of this folder are also [^.]*\. [^.]*\./)?.[0]];
+    };
+    oneTimeStore(resolve(), 'review-a.json');
+    assert.deepEqual(said(), ['', undefined]);
+    oneTimeStore(resolve(), 'review-b.json');
+    let sentence = 'Reviews of this folder are also in an older data folder. To see them here, ask your agent to import them.';
+    assert.deepEqual(said(), [`aivv-view: ${sentence}\n`, sentence]);
+    oneTimeStore(resolve(), 'review-c.json');
+    sentence = sentence.replace('an older data folder', '2 older data folders');
+    assert.deepEqual(said(), [`aivv-view: ${sentence}\n`, sentence]);
   });
 
   test('a missing Node.js is named', () => {
