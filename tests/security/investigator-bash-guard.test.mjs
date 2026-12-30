@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import "../support/no-outer-git.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const hook = path.join(root, "plugin/tools/investigator-bash-guard.mjs");
@@ -210,7 +211,7 @@ try {
   const fsmonitor = path.join(gitWorkspace, "fsmonitor.sh");
   writeFileSync(fsmonitor, `#!/bin/sh\nprintf invoked > '${marker}'\nprintf 'token\\n'\n`);
   chmodSync(fsmonitor, 0o755);
-  const config = spawnSync("git", ["config", "core.fsmonitor", fsmonitor], { cwd: gitWorkspace, encoding: "utf8" });
+  const config = spawnSync("git", ["config", "core.fsmonitor", `'${fsmonitor}'`], { cwd: gitWorkspace, encoding: "utf8" });
   assert.equal(config.status, 0, `temporary fsmonitor config failed: ${config.stderr}`);
 
   const future = new Date(Date.now() + 5000);

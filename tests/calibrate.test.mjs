@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import './support/no-outer-git.mjs';
 
 const plugin = new URL('../plugin/', import.meta.url);
 const tool = (name) => fileURLToPath(new URL(`tools/${name}`, plugin));

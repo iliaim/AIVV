@@ -2,7 +2,7 @@
 // sent. That prompt is all it has: it cannot open files, run commands or search the web.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -14,7 +14,7 @@ const windows = process.platform === 'win32';
 const SCOPE = { subject_type: 'artifact', final_scope: 'The change', approach: 'One reviewer', confirmed: true };
 
 function sandbox(t) {
-  const dir = mkdtempSync(path.join(os.tmpdir(), 'aivv-provider-prompt-'));
+  const dir = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'aivv-provider-prompt-')));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const project = path.join(dir, 'project');
   mkdirSync(project);

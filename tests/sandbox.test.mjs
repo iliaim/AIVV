@@ -54,7 +54,7 @@ function sandbox(t) {
   return {
     at,
     outside: (...call) => run(...call),
-    inside: (kind, ...call) => run(...call, { NODE_OPTIONS: `--require=${at(`${kind}.cjs`)}` }),
+    inside: (kind, ...call) => run(...call, { NODE_OPTIONS: `--require=${JSON.stringify(at(`${kind}.cjs`))}` }),
   };
 }
 

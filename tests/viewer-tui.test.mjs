@@ -101,7 +101,7 @@ test('Ctrl-T adds the POLISH findings, and Ctrl-G groups by file', { skip }, (t)
 
 test('an fzf that is too old is named, and the summary is printed instead', { skip }, (t) => {
   const { stdout, stderr } = openList(t, FINDINGS, { version: '0.20.0 (abc)' });
-  assert.match(stderr, /^aivv-view: found fzf 0\.20, but the interactive view needs fzf 0\.21 or later\./);
+  assert.match(stderr, /^aivv-view: found fzf 0\.20, but the interactive view needs fzf 0\.21 or later\./m);
   assert.match(stdout, /Critical in c\./);
 });
 

@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import '../support/no-outer-git.mjs';
 
 test('the ux lens finds forms by their file name, but not format, platform or performance', t => {
   const root = mkdtempSync(path.join(os.tmpdir(), 'aivv-lens-paths-'));

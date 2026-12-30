@@ -7,6 +7,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { runWithoutShutdown, skipNoShutdown } from './support/no-shutdown.mjs';
+import './support/no-outer-git.mjs';
 
 const helper = fileURLToPath(new URL('../plugin/tools/storage-paths.mjs', import.meta.url));
 const stager = fileURLToPath(new URL('../plugin/tools/stage-native-solo-review.mjs', import.meta.url));
@@ -438,7 +439,7 @@ test('the reviewer gets every change or knows how to read it', t => {
   const verdict = spawnSync(process.execPath, [guard], { encoding: 'utf8',
     input: JSON.stringify({ tool_name: 'Bash', agent_type: 'aivv:reviewer', cwd: f.repo, tool_input: { command } }) });
   assert.equal(verdict.status, 0, verdict.stderr);
-  const diff = spawnSync('/bin/bash', ['-c', command], { cwd: f.repo, encoding: 'utf8' }).stdout;
+  const diff = spawnSync('/bin/bash', ['-c', command], { cwd: f.repo, encoding: 'utf8', env: f.env }).stdout;
   assert.match(diff, /one \[a\]\.js[\s\S]*\+c\n\+d[\s\S]*two\.js/);
   assert.doesNotMatch(diff, /outside|same\.js/);
   const saved = f.scratch('review-changes.diff');

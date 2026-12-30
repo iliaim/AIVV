@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import './support/no-outer-git.mjs';
 
 const tool = fileURLToPath(new URL('../plugin/tools/storage-paths.mjs', import.meta.url));
 const windows = process.platform === 'win32';

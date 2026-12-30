@@ -159,7 +159,7 @@ try {
       copyFileSync(path.join(vendoredRoot, '.aivv', file), path.join(installed, '.aivv', file));
     }
   }
-  const env = { ...process.env, AIVV_ROOT: '', CLAUDE_PLUGIN_ROOT: '', PLUGIN_ROOT: '', SKILL_BASE_DIR: '', CODEX_HOME: staleCodexHome };
+  const env = { ...process.env, LC_ALL: '', AIVV_ROOT: '', CLAUDE_PLUGIN_ROOT: '', PLUGIN_ROOT: '', SKILL_BASE_DIR: '', CODEX_HOME: staleCodexHome };
   const linked = path.join(vendoredProject, '.claude', 'skills');
   const standalone = path.join(standaloneBase, 'skills');
 
