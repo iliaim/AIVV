@@ -837,22 +837,22 @@ async function main() {
   }
 
   // One request. In test mode the answer comes from the environment, not from a provider.
-  const ask = async (prompt, testVariable) => {
+  const ask = async (prompt) => {
     if (args.authMode !== 'test') return call(args.model, prompt, args.timeout);
-    try { return { value: JSON.parse(process.env[testVariable] || '{"findings":[]}'), model: args.model }; }
+    try { return { value: JSON.parse(process.env.AIVV_TEST_PROVIDER_RESPONSE || '{"findings":[]}'), model: args.model }; }
     catch (err) { err.failureClass = 'parse'; throw err; }
   };
 
   let answer;
   let retried = false;
   try {
-    answer = await ask(trustedProviderPrompt, 'AIVV_TEST_PROVIDER_RESPONSE');
+    answer = await ask(trustedProviderPrompt);
     const { error } = validateResponse(answer.value, args.reviewerId);
     if (error) {
       // One retry that tells the provider what was wrong with its answer.
       retried = true;
       process.stderr.write('[AIVV] Schema validation failed: ' + providerDiagnostic(error) + '\nRetrying with error feedback...\n');
-      answer = await ask('Previous response failed schema validation:\n' + providerDiagnostic(error) + '\n\nPlease correct and re-emit.\n\n' + trustedProviderPrompt, 'AIVV_TEST_PROVIDER_RETRY_RESPONSE');
+      answer = await ask('Previous response failed schema validation:\n' + providerDiagnostic(error) + '\n\nPlease correct and re-emit.\n\n' + trustedProviderPrompt);
       const again = validateResponse(answer.value, args.reviewerId);
       if (!again.ok) {
         const err = new Error('Schema validation failed after retry: ' + again.error + '\nRetry response: ' + JSON.stringify(answer.value));

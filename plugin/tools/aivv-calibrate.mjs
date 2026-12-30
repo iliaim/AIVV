@@ -58,7 +58,6 @@ function usage() {
 function parseArgs(argv) {
   const args = { lens: null, target: null, context: null, raw: false, warnings: [] };
   const rest = argv.flatMap((arg) => /^--(lens|target|context)=/.test(arg) ? [arg.slice(0, arg.indexOf("=")), arg.slice(arg.indexOf("=") + 1)] : [arg]);
-  let allLenses = false;
   while (rest.length) {
     const arg = rest.shift();
     if (arg === "--help" || arg === "-h") {
@@ -68,14 +67,9 @@ function parseArgs(argv) {
       const value = rest.shift();
       if (!value || value.startsWith("--")) throw new Error(`${arg} requires a value`);
       args[arg.slice(2)] = value;
-    } else if (arg === "--all-lenses") allLenses = true;
-    else if (arg === "--raw") args.raw = true;
+    } else if (arg === "--raw") args.raw = true;
     else if (arg === "--migrate") args.warnings.push("--migrate was removed: shared <lens>.jsonl files are read where they are");
     else args.warnings.push(`unknown flag ignored: ${arg}`);
-  }
-  if (allLenses && args.lens) {
-    args.warnings.push(`--all-lenses set; ignoring --lens=${args.lens}`);
-    args.lens = null;
   }
   return args;
 }

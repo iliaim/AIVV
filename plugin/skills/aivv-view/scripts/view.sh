@@ -55,7 +55,6 @@ while [ $# -gt 0 ]; do
     --browser|--list) MODE="${MODE:+$MODE }${1#--}"; ALL_REVIEWS=1; shift ;;
     --inbox) INBOX=1; shift ;;
     --open)  OPEN=1; shift ;;
-    --version) echo "aivv-view $AIVV_VIEWER_VERSION"; exit 0 ;;
     --help|-h)
       cat <<EOF
 Usage: /aivv-view [<review-id>] [options]          in an agent
@@ -83,7 +82,7 @@ Where to read:
   --state-dir <dir>    read the records in this directory instead of this project's
   --storage-context <file>  use this saved storage context
 Other:
-  --version, --help
+  --help
 
 Without options, output to a terminal opens the findings browser (or, with a <review-id>, the
 interactive list); output to a pipe or a file is JSON.

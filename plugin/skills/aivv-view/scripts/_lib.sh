@@ -1,5 +1,4 @@
 # Shared helpers for the viewer scripts. Set SCRIPT_DIR, then source this file.
-AIVV_VIEWER_VERSION="0.2.0"
 
 aivv_view_runtime_root() {
   local skill_dir folder
@@ -122,7 +121,6 @@ render_html() {
   jq -r -L "$SCRIPT_DIR" \
     --rawfile css "$SCRIPT_DIR/../templates/report.css" \
     --rawfile js "$SCRIPT_DIR/../templates/report.js" \
-    --arg version "$AIVV_VIEWER_VERSION" \
     "$@" \
-    'include "humanize"; include "report"; include "browser"; {$css, $js, $version} as $assets | '"$program"
+    'include "humanize"; include "report"; include "browser"; {$css, $js} as $assets | '"$program"
 }
