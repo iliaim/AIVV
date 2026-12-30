@@ -426,11 +426,17 @@ function logKind(relative) {
   return { review: 'REVIEW', fix: 'FIX_LOG' }[/^(review|fix)-.*\.json$/.exec(parts.at(-1))?.[1]];
 }
 
+/** Write a new file and wait until it is on the disk. Without that, a power cut can leave it empty
+ * although it already has its final name. */
+export function writePrivateFile(file, bytes) {
+  const fd = fs.openSync(file, 'wx', 0o600);
+  try { fs.writeFileSync(fd, bytes); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+}
+
 function atomicStorageWrite(destination, bytes, { createOnly = false, onCleanupError } = {}) {
   const temporary = path.join(path.dirname(destination), `.write-${crypto.randomUUID()}`);
-  const fd = fs.openSync(temporary, 'wx', 0o600);
   try {
-    try { fs.writeFileSync(fd, bytes); } finally { fs.closeSync(fd); }
+    writePrivateFile(temporary, bytes);
     // A hard link publishes the complete staged file without replacing an
     // existing entry even if another writer does not cooperate with the lock.
     if (createOnly) fs.linkSync(temporary, destination);

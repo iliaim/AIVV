@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { canonicalPath, resolveStorage, readStorageContext, ensureStorage, ensurePrivateDirectory, validateContainedPath, withStorageLock } from './storage-paths.mjs';
+import { canonicalPath, resolveStorage, readStorageContext, ensureStorage, ensurePrivateDirectory, validateContainedPath, withStorageLock, writePrivateFile } from './storage-paths.mjs';
 
 const hash = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
 const digest = (file) => fs.existsSync(file) ? hash(fs.readFileSync(file)) : null;
@@ -245,12 +245,9 @@ export function previewImport({ context: ctx, source }) {
   const content = { ...body, target_dir: undefined, files: files.map((entry) => ({ ...entry, destination: undefined })) };
   return { ...body, preview_sha256: hash(JSON.stringify(content)) };
 }
-function writePrivate(file, bytes) {
-  fs.writeFileSync(file, bytes, { mode: 0o600, flag: 'wx' });
-}
 function writeJson(file, value) {
   const temporary = `${file}.${crypto.randomUUID()}.tmp`;
-  try { writePrivate(temporary, `${JSON.stringify(value, null, 2)}\n`); fs.renameSync(temporary, file); }
+  try { writePrivateFile(temporary, `${JSON.stringify(value, null, 2)}\n`); fs.renameSync(temporary, file); }
   finally { if (fs.existsSync(temporary)) fs.unlinkSync(temporary); }
 }
 function atomicCopy(source, destination, ctx) {
@@ -258,7 +255,7 @@ function atomicCopy(source, destination, ctx) {
   ensurePrivateDirectory(path.dirname(destination), root);
   if (fs.existsSync(destination) && fs.lstatSync(destination).isSymbolicLink()) fail('STORAGE_IMPORT_UNSAFE', `symlink destination: ${destination}`);
   const temporary = path.join(path.dirname(destination), `.import-${crypto.randomUUID()}`);
-  try { writePrivate(temporary, fs.readFileSync(source)); fs.renameSync(temporary, destination); }
+  try { writePrivateFile(temporary, fs.readFileSync(source)); fs.renameSync(temporary, destination); }
   finally { if (fs.existsSync(temporary)) fs.unlinkSync(temporary); }
 }
 // Recovery never trusts filesystem absence as evidence that an import completed.
@@ -306,12 +303,12 @@ export async function importState({ context: ctx, source, preview, choices = {} 
     for (const entry of files) {
       const snapshot = path.join(operation, 'source', entry.key);
       ensurePrivateDirectory(path.dirname(snapshot), operation);
-      writePrivate(snapshot, safeRead(entry.source, sourceRoots(source).find(({ root }) => inside(root, entry.source)).root));
+      writePrivateFile(snapshot, safeRead(entry.source, sourceRoots(source).find(({ root }) => inside(root, entry.source)).root));
       if (digest(snapshot) !== entry.sha256 || digest(entry.source) !== entry.sha256) fail('STORAGE_IMPORT_SOURCE_CHANGED', `source changed during import: ${entry.source}`);
       if (entry.destination_sha256 !== null && entry.sha256 !== entry.destination_sha256) {
         const backup = path.join(operation, 'before', entry.key);
         ensurePrivateDirectory(path.dirname(backup), operation);
-        writePrivate(backup, fs.readFileSync(entry.destination));
+        writePrivateFile(backup, fs.readFileSync(entry.destination));
         if (digest(backup) !== entry.destination_sha256) fail('STORAGE_IMPORT_STALE_PREVIEW', `destination changed: ${entry.destination}`);
       }
     }
@@ -327,7 +324,7 @@ export async function importState({ context: ctx, source, preview, choices = {} 
         // metadata is <namespace>/target.json; stay in that namespace only.
         const bytes = safeRead(coverage.snapshot, path.dirname(provenance.inputs[0].path));
         if (hash(bytes) !== coverage.sha256) fail('STORAGE_IMPORT_SOURCE_CHANGED', 'calibration proof changed');
-        writePrivate(snapshot, bytes);
+        writePrivateFile(snapshot, bytes);
         return { source: coverage.source, sha256: coverage.sha256, snapshot: relative };
       });
       return record;

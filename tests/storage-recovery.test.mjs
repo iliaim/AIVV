@@ -86,6 +86,37 @@ for (const command of ['list', 'write']) {
   });
 }
 
+test('a power cut does not leave empty records', (t) => {
+  const f = fixture(t);
+  // A file that got its name before its text was on the disk can be empty after a power cut.
+  const powerCut = path.join(f.root, 'power-cut.cjs');
+  fs.writeFileSync(powerCut, `const fs = require('node:fs'); const names = new Map(); const unsaved = new Set();
+const { openSync, writeFileSync, fsyncSync } = fs;
+fs.openSync = (file, ...rest) => { const fd = openSync(file, ...rest); names.set(fd, file); return fd; };
+fs.writeFileSync = (file, ...rest) => { writeFileSync(file, ...rest); unsaved.add(names.get(file) ?? file); };
+fs.fsyncSync = (fd) => { fsyncSync(fd); unsaved.delete(names.get(fd)); };
+for (const name of ['renameSync', 'linkSync']) {
+  const real = fs[name];
+  fs[name] = (from, to) => { real(from, to); if (unsaved.delete(from)) unsaved.add(to); };
+}
+process.on('exit', () => { for (const file of unsaved) if (fs.existsSync(file)) fs.truncateSync(file); });
+require('node:module').syncBuiltinESMExports();`);
+  const node = ['--require', powerCut];
+  const importer = (...args) => lines(spawnSync(process.execPath, [...node, path.join(tools, 'state-import.mjs'), ...args, '--target', f.target, '--source', old], { encoding: 'utf8', env: f.env }));
+  const old = path.join(f.root, 'old', '.aivv', 'state');
+  fs.mkdirSync(old, { recursive: true });
+  fs.writeFileSync(path.join(old, 'fix-imported.json'), REVIEW);
+
+  fs.writeFileSync(f.source, REVIEW);
+  lines(f.run(['write', '--target', f.target, '--area', 'state', '--relative', 'record-saved.json', '--source', f.source], node));
+  const preview = path.join(f.root, 'preview.json');
+  fs.writeFileSync(preview, JSON.stringify(importer('preview')));
+  importer('import', '--preview', preview);
+  for (const name of ['record-saved.json', 'fix-imported.json']) {
+    assert.equal(f.run(['read', '--target', f.target, '--area', 'state', '--relative', name]).stdout, REVIEW, name);
+  }
+});
+
 test('a command waits for another one that is about to finish', async (t) => {
   const f = fixture(t);
   lines(f.write('record-old.json'));
