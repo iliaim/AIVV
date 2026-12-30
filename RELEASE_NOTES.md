@@ -2,7 +2,7 @@
 
 ## 0.7.0 — corrected and shortened throughout
 
-Independent reviewers went through every part of AIVV, and each finding was checked before anything changed. An agent now reads 18 KB of instructions before a plain review instead of more than 150 KB, and 59 KB instead of more than 250 KB to fix one defect.
+Independent reviewers went through every part of AIVV, and each finding was checked before anything changed. An agent now reads 18 KB of instructions before a plain review instead of more than 150 KB, and 60 KB instead of more than 250 KB to fix one defect.
 
 ### After updating
 
@@ -95,9 +95,12 @@ Independent reviewers went through every part of AIVV, and each finding was chec
 
 ### Rules
 
-- 499 of the 608 rules have a new text. Many reported sound code as a defect, had samples that did not work, or named figures that their source does not contain. The others got shorter. All IDs are unchanged.
-- A defect that had up to four rules with different severities now has one, and the others point to it. 62 rules have another severity, nearly all a lower one.
-- The legal rules say who a law covers and what it demands.
+- 528 of the 608 rules have a new text. Many reported sound code as a defect, had samples that did not work, or named figures that their source does not contain. The others got shorter. All IDs are unchanged.
+- 21 defects had several rules, up to five, with different severities. Each now has one rule, and the others point to it.
+- Another 91 rules rate differently, nearly all of them lower, or high only in the case that does real harm.
+- A review no longer calls something a defect only because the code cannot show it, such as the true stock or an old price. It says that it could not check it.
+- The legal rules say who a law covers and what it demands. DP-LEGAL-14 is new: how people must be able to end a contract in the EU and the UK.
+- VVT-074 is new: what to look at after a new major version of a CSS framework or component library.
 - Rule lookup finds rules in ordinary words. "Double submit", "alt text" and "dark mode" used to find nothing.
 - `ux-heuristics/schneiderman.md` is now `shneiderman.md`.
 
