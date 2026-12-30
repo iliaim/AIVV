@@ -80,7 +80,44 @@ test('a context file only names the project; it cannot point a command somewhere
   });
 });
 
+test('--append does not turn a JSON record into two', (t) => {
+  const { context, write } = store(t);
+  assert.equal(write('wont-fix-registry.json').status, 0);
+  refused(write('wont-fix-registry.json', ['--append']), /STORAGE_USAGE: --append adds lines to a \.jsonl file/);
+  assert.equal(readFileSync(path.join(context.state_dir, 'wont-fix-registry.json'), 'utf8'), '{}');
+});
+
+test('a refused command says what is missing', (t) => {
+  const { at, saved } = store(t);
+  refused(saved('write', ['--source', at('record')]), /^STORAGE_USAGE: write needs --relative and --source\n$/);
+  refused(saved('write', ['--source', at('record'), '--relative', 'a.json', '--area', 'reviews']), /^STORAGE_USAGE: --area is state or calibration, not reviews\n$/);
+  refused(saved('list', ['--area', 'reviews']), /^STORAGE_USAGE: --area is state or calibration, not reviews\n$/);
+  refused(saved('read'), /^STORAGE_USAGE: read needs --relative\n$/);
+  refused(saved('lock'), /^STORAGE_USAGE: lock needs a command after --\n$/);
+  refused(saved('publish'), /^STORAGE_USAGE: unknown command: publish\nusage: .*\|publish-review\|/);
+  for (const text of ['', 'null']) {
+    writeFileSync(at('context.json'), text);
+    refused(saved('list'), /^STORAGE_CONTEXT_INVALID: .*context\.json is not a storage context/);
+  }
+});
+
+test('a folder whose name ends in a space is not taken for its neighbour', { skip: windows }, (t) => {
+  const { at, run } = store(t);
+  for (const name of ['app', 'app ']) {
+    mkdirSync(at(name));
+    spawnSync('git', ['init', '-q', at(name)]);
+  }
+  const from = (name) => spawnSync(process.execPath, [tool, 'resolve'], { encoding: 'utf8', cwd: at(name), env: { ...process.env, HOME: at(), XDG_STATE_HOME: at('state') } });
+  assert.deepEqual(['app', 'app '].map((name) => JSON.parse(from(name).stdout).target), [at('app'), at('app ')]);
+  assert.equal(JSON.parse(run('resolve', ['--target', at('app ')]).stdout).identity.git_dir.path, at('app ', '.git'));
+});
+
 test('a store is not used for a project it was not made for', async (t) => {
+  await t.test('the folder is gone', (t) => {
+    const { at, saved } = store(t);
+    renameSync(at('project'), at('moved'));
+    refused(saved('resolve'), /^STORAGE_IDENTITY_MISMATCH: .*project is not there any more\n$/);
+  });
   await t.test('another folder now has this path', (t) => {
     const { at, saved } = store(t);
     renameSync(at('project'), at('moved'));

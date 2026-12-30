@@ -19,7 +19,7 @@ export function gitEnv() {
   return env;
 }
 function git(cwd, args) {
-  try { return execFileSync('git', ['-C', cwd, 'rev-parse', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], env: gitEnv() }).trim(); }
+  try { return execFileSync('git', ['-C', cwd, 'rev-parse', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], env: gitEnv() }).replace(/\r?\n$/, ''); }
   catch { return null; }
 }
 /** The one spelling of an existing path: links resolved, letter case as stored on disk. */
@@ -242,7 +242,10 @@ function validIdentity(identity) {
 }
 function validateObservedIdentity(identity, options = {}) {
   if (!validIdentity(identity)) fail('STORAGE_CONTEXT_INVALID', 'invalid invocation identity');
-  if (canonicalPath(identity.target) !== identity.target) fail('STORAGE_IDENTITY_MISMATCH', 'target path changed since context resolution');
+  let target;
+  try { target = canonicalPath(identity.target); }
+  catch (error) { if (error.code !== 'ENOENT') throw error; fail('STORAGE_IDENTITY_MISMATCH', `${identity.target} is not there any more`); }
+  if (target !== identity.target) fail('STORAGE_IDENTITY_MISMATCH', 'target path changed since context resolution');
   const observedGit = git(identity.target, ['--absolute-git-dir']);
   const gitDir = observedGit ? canonicalPath(observedGit) : null;
   if (gitDir && identity.git_dir && gitDir !== identity.git_dir.path) fail('STORAGE_IDENTITY_MISMATCH', 'Git directory changed since context resolution');
@@ -256,9 +259,10 @@ function validateObservedIdentity(identity, options = {}) {
  * recomputed, never trusted from the file. */
 export function readStorageContext(file, options = {}) {
   if (fs.lstatSync(file).isSymbolicLink()) fail('STORAGE_SYMLINK', 'context file must not be a symlink');
-  const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
-  const identity = saved.identity;
-  if (!validIdentity(identity)) fail('STORAGE_CONTEXT_INVALID', 'invalid invocation context');
+  let saved;
+  try { saved = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (error) { if (!(error instanceof SyntaxError)) throw error; }
+  const identity = saved?.identity;
+  if (!validIdentity(identity)) fail('STORAGE_CONTEXT_INVALID', `${file} is not a storage context; the first step of a run writes it`);
   validateObservedIdentity(identity, options);
   const current = resolveStorage({ ...options, target: identity.target });
   const instanceKey = instanceKeyOf(identity);
@@ -522,6 +526,9 @@ async function publishLog(command, context, source, relative) {
   console.log(JSON.stringify({ id: candidate.id, relative, ...(warnings.length ? { warnings } : {}) }));
 }
 
+const COMMANDS = ['resolve', 'ensure', 'ensure-cache', 'read', 'list', 'write', 'publish-review', 'backfill-review', 'publish-fix-log', 'lock', 'recover-lock'];
+const USAGE = `usage: storage-paths.mjs ${COMMANDS.join('|')} [--target directory|--context invocation.json] [--area state|calibration --relative path --source file] [-- command args...]`;
+
 async function main(argv) {
   const command = argv.shift() ?? 'resolve'; let target; let child = []; let area = 'state'; let relative; let source; let contextFile; let append = false; let prefix = ''; let archive = false;
   const publishes = ['publish-review', 'backfill-review', 'publish-fix-log'].includes(command);
@@ -538,8 +545,13 @@ async function main(argv) {
     else if (arg === '--prefix' && argv.length) prefix = argv.shift();
     else if (arg === '--archive') archive = true;
     else if (arg === '--') { child = argv; break; }
-    else fail('STORAGE_USAGE', 'usage: storage-paths.mjs resolve|ensure|ensure-cache|read|list|write|publish-review|backfill-review|publish-fix-log|lock|recover-lock [--target directory|--context invocation.json] [--area state|calibration --relative path --source file] [-- command args...]');
+    else fail('STORAGE_USAGE', `unknown option or missing value: ${arg}\n${USAGE}`);
   }
+  if (!COMMANDS.includes(command)) fail('STORAGE_USAGE', `unknown command: ${command}\n${USAGE}`);
+  if (!['state', 'calibration'].includes(area)) fail('STORAGE_USAGE', `--area is state or calibration, not ${area}`);
+  if (command === 'read' && !relative) fail('STORAGE_USAGE', 'read needs --relative');
+  if (command === 'write' && !(relative && source)) fail('STORAGE_USAGE', 'write needs --relative and --source');
+  if (command === 'lock' && !child.length) fail('STORAGE_USAGE', 'lock needs a command after --');
   if (publishes && (publishFlags.size || !contextFile || !source || (command === 'backfill-review' && !relative))) {
     fail('STORAGE_USAGE', `usage: storage-paths.mjs ${command} --context invocation.json --source file${command === 'backfill-review' ? ' --relative stored-review-path' : ''}`);
   }
@@ -548,7 +560,7 @@ async function main(argv) {
   if (command === 'resolve') { validateStorage(context); console.log(JSON.stringify(context)); }
   else if (command === 'ensure') { ensureStorage(context); ensureReportCache(context); console.log(JSON.stringify(context)); }
   else if (command === 'ensure-cache') { ensureReportCache(context); console.log(JSON.stringify(context)); }
-  else if (['read', 'list'].includes(command) && ['state', 'calibration'].includes(area)) {
+  else if (['read', 'list'].includes(command)) {
     validateStorage(context);
     const result = withExistingStorageReadLock(context, () => {
       if (pendingImports(context).length) fail('STORAGE_IMPORT_PENDING', 'an interrupted import needs explicit retry/recovery before active reads');
@@ -580,13 +592,14 @@ async function main(argv) {
     fs.renameSync(lock, preserved); console.log(JSON.stringify({ preserved }));
   }
   else if (publishes) await publishLog(command, context, source, relative);
-  else if (command === 'write' && relative && source && ['state', 'calibration'].includes(area)) {
+  else if (command === 'write') {
     if (path.isAbsolute(relative)) fail('STORAGE_PATH_ESCAPE', 'write path must be relative');
     const boundary = area === 'state' ? context.state_dir : context.calibration_dir;
     const resolved = path.resolve(boundary, relative);
     const kind = area === 'state' && logKind(path.relative(boundary, resolved));
     if (kind === 'REVIEW') fail('STORAGE_REVIEW_WRITE_REQUIRED', 'use publish-review for new reviews or backfill-review for predecessor links');
     if (kind) fail('STORAGE_FIX_LOG_WRITE_REQUIRED', 'use publish-fix-log, for a new fix log and for every change to it');
+    if (append && !relative.endsWith('.jsonl')) fail('STORAGE_USAGE', '--append adds lines to a .jsonl file; write any other record whole');
     await withStorageLock(context, async () => {
       const destination = validateContainedPath(resolved, boundary);
       if (destination === boundary) fail('STORAGE_PATH_ESCAPE', 'write requires a file path');
@@ -601,14 +614,14 @@ async function main(argv) {
       console.log(JSON.stringify({ path: destination }));
     });
   }
-  else if (command === 'lock' && child.length) {
+  else {
     const code = await withStorageLock(context, () => new Promise((resolve, reject) => {
       const proc = spawn(child[0], child.slice(1), { stdio: 'inherit' });
       // Stop the child too, and keep the lock until it has gone.
       for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => proc.kill(signal));
       proc.once('error', reject); proc.once('exit', (status, signal) => signal ? reject(new Error(`child terminated by ${signal}`)) : resolve(status));
     })); process.exitCode = code;
-  } else fail('STORAGE_USAGE', 'unknown command or missing lock child command');
+  }
 }
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url))) {
   main(process.argv.slice(2)).catch(error => { console.error(error.message); process.exitCode = 1; });
