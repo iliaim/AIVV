@@ -356,6 +356,8 @@ test('a provider CLI that fails is reported with its own reason, which it prints
   const before = 'A line from before the failure, such as a warning, the prompt or a stack trace.\n'.repeat(20);
   for (const [provider, cli, name, output, failureClass, status] of [
     ['anthropic', 'claude', 'not signed in', { stdout: 'Not logged in · Please run /login' }, 'auth', 3],
+    ['anthropic', 'claude', 'limit of a subscription', { stdout: "You've hit your limit · resets 3pm (Europe/Berlin)" }, 'quota', 9],
+    ['openai', 'codex', 'limit of a subscription', { stderr: `${before}ERROR: You’ve hit your usage limit. Try again at 3:05 PM.` }, 'quota', 9],
     ['openai', 'codex', 'quota', { stderr: `${before}ERROR: exceeded retry limit, last status: 429 Too Many Requests.` }, 'quota', 9],
     ['gemini', 'gemini', 'unknown model', { stderr: `${before}An unexpected critical error occurred: The model m does not exist.` }, 'unknown', 9],
     ['gemini', 'gemini', 'an answer that breaks off', { stderr: 'An unexpected critical error occurred: Premature close', stdout: '{"findings":[{"id":"F001","summary":"The login page' }, 'unknown', 9],

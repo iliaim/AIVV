@@ -329,7 +329,7 @@ function classifyProviderFailure(message) {
   const text = String(message || '');
   if (/json parse|unexpected token|unexpected end of json|not valid json|no complete json|missing 'findings'|schema validation|valid json but missing/i.test(text)) return 'parse';
   if (/eagain|emfile|enfile|resource temporarily unavailable|spawn/i.test(text)) return 'local-spawn-exhaustion';
-  if (/quota|rate limit|too many requests|429|token limit|max tokens|context token/i.test(text)) return 'quota';
+  if (/quota|hit your [a-z ]*limit|rate limit|too many requests|429|token limit|max tokens|context token/i.test(text)) return 'quota';
   if (/auth|unauth|not logged in|login|api key|401|403|no .*auth|missing .*key/i.test(text)) return 'auth';
   // After the sign-in: without one, agy says "authentication failed or timed out".
   if (/timed out|timeout/i.test(text)) return 'timeout';
