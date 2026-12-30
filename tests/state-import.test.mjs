@@ -92,6 +92,20 @@ test('a record of another project is kept as history and does not become active'
   assert.deepEqual(stored(), ['review-a.json']);
 });
 
+test('a record that an import only kept as history can be imported later', (t) => {
+  const { at, preview, confirm, setOld, stored } = project(t, {});
+  // After two moves, the store in between still names the first folder.
+  writeFileSync(at('old', '.aivv', 'state', 'review-a.json'), JSON.stringify({ schema_version: 1, target_project: at('elsewhere') }));
+  preview();
+  assert.equal(confirm().status, 0);
+  assert.deepEqual(stored(), []);
+
+  setOld('review-a.json', 'from its own store');
+  preview();
+  assert.equal(confirm().status, 0);
+  assert.deepEqual(stored(), ['review-a.json']);
+});
+
 // The process ends right after the first record has reached the store.
 const STOP = `const fs = require('node:fs');
 const rename = fs.renameSync;

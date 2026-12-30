@@ -231,7 +231,7 @@ export function previewImport({ context: ctx, source }) {
       const sha256 = hash(bytes);
       validateContainedPath(destination, ctx.target_dir);
       const destination_sha256 = digest(destination);
-      const imported = prior.some((entry) => entry.destination === destination && entry.action !== 'skipped');
+      const imported = prior.some((entry) => entry.destination === destination && !['skipped', 'historical-only'].includes(entry.action));
       const classification = eligibility(bytes, relative, kind, targets);
       const conflict = classification === 'eligible' && (destination_sha256 !== null && destination_sha256 !== sha256 || destination_sha256 === null && imported);
       const provenance = kind === 'calibration' ? calibrationProvenance(file, ctx) : null;
