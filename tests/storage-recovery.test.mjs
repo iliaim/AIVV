@@ -266,6 +266,8 @@ test('a folder re-created at the same path starts empty and says where the old r
   const again = f.list();
   assert.deepEqual(lines(again), []);
   assert.ok(again.stderr.includes(`STORAGE_RELATED: ${old}`), again.stderr);
+  lines(f.write('record-new.json'));
+  assert.equal(f.list().stderr, '', 'an earlier folder is not brought up for ever');
 
   // The folder that moved away is still the one the records were made for.
   const moved = f.list(path.join(f.root, 'aside'));
@@ -338,6 +340,26 @@ test('importing a moved project\'s own store makes its records active again', { 
   // Another project's records stay out.
   fs.writeFileSync(path.join(old, 'fix-f2.json'), JSON.stringify({ id: 'f2', target_project: '/somewhere/else' }));
   assert.deepEqual(lines(importer('preview', '--target', moved, '--source', old)).files.map((file) => file.classification), ['eligible', 'target-mismatch']);
+});
+
+test('the records from before a move are named until they are imported', { skip: process.platform !== 'linux' }, (t) => {
+  const f = fixture(t);
+  lines(f.write('record-old.json'));
+  lines(f.write('general/old.jsonl', '{"n":1}\n'));
+  const { target_dir: old } = f.context();
+  const moved = path.join(f.root, 'moved');
+  fs.renameSync(f.target, moved);
+  lines(f.run(['write', '--target', moved, '--area', 'state', '--relative', 'record-new.json', '--source', f.source]));
+  const named = (area) => f.run(['list', '--target', moved, '--area', area]).stderr.split('\n').filter((line) => line.startsWith('STORAGE_RELATED'));
+  assert.deepEqual(lines(f.list(moved)), ['record-new.json']);
+  assert.deepEqual(named('state'), [`STORAGE_RELATED: ${old} holds state records made for this folder at ${f.target}; import them to use them here (see state-maintenance.md)`]);
+
+  const preview = path.join(f.root, 'preview.json');
+  const importer = (...args) => lines(spawnSync(process.execPath, [path.join(tools, 'state-import.mjs'), ...args, '--target', moved, '--source', path.join(old, 'state')], { encoding: 'utf8', env: f.env }));
+  fs.writeFileSync(preview, JSON.stringify(importer('preview')));
+  importer('import', '--preview', preview);
+  assert.deepEqual(lines(f.list(moved)), ['record-new.json', 'record-old.json']);
+  assert.deepEqual([named('state').length, named('calibration').length], [0, 1], 'each folder is imported on its own');
 });
 
 test('an import goes on when the creation time of a new folder becomes known after the preview', { skip: process.platform !== 'linux' }, (t) => {

@@ -12,7 +12,7 @@ import { newNonce, wrapUntrusted } from './native-prompt-boundary.mjs';
 import { editFrame, intentSha, KIND_OF_BRANCH, parentOf, reviewFindingFingerprint, sha256 } from './pre-write-validator.mjs';
 import { effectiveSourceReviewId, registryForMatching } from './state-compat-index.mjs';
 import { isImportPathVisible } from './state-import.mjs';
-import { readStorageContext, withExistingStorageReadLock } from './storage-paths.mjs';
+import { otherStores, readStorageContext, withExistingStorageReadLock } from './storage-paths.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const USAGE = `Usage: node aivv-fix-records.mjs start <context.json> <request.json> <fix-log.json>
@@ -232,7 +232,9 @@ function start(contextFile, requestFile, logFile, now = new Date()) {
       id: log.id, invoked_at: log.invoked_at, source_review_id: log.source_review_id, goal: log.authorized_scope?.goal, included: log.authorized_scope?.included,
       files: changedFiles(log, context),
     })),
-    warnings: [...(from?.warnings ?? []), ...warnings],
+    warnings: [...(from?.warnings ?? []), ...warnings, ...otherStores(context, 'state').map(({ store, identity }) =>
+      `This project was at ${identity.target} before. Its reviews, fixes and accepted problems from then are in ${path.join(store, 'state')}, `
+        + `and this run does not know them. ${path.join(ROOT, '.aivv/state-maintenance.md')} says how to import them.`)],
   };
   if (findings.length === 0) return out;
 

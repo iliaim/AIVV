@@ -33,7 +33,7 @@ def review_card($href):
 
 # Reads one envelope per input. With $linked, first prints {name, html} for the report of each
 # review; the page itself comes last, with the name null.
-# $elsewhere: a sentence about reviews in another place, for when there are none here.
+# $elsewhere: a sentence about reviews in another place, or nothing.
 def browser($assets; $directory; $linked; $back_href; $elsewhere):
   foreach (inputs, null) as $envelope ({cards: [], states: [], damaged: []};
     if $envelope == null then
@@ -44,7 +44,7 @@ def browser($assets; $directory; $linked; $back_href; $elsewhere):
             "<h1>\($title), \(count(.states | length; "finding"; "findings"))</h1>",
             "<div class=\"card-badges\">\([.states | state_chips] | join(" "))</div>",
             (select($n > 0) | filter_row("reviews"; $n; empty; ["needs-attention", "[data-attention]", "Only reviews that need attention"]));
-            (.damaged | unique | notes),
+            (.damaged | unique + [$elsewhere | select($n > 0 and . != "") | ltrimstr(" ")] | notes),
             (.cards | sort_by(.started) | reverse[] | .html),
             (if $n == 0 then "<section class=\"panel\"><h2>No reviews yet</h2><p>There are none in <code>\($directory | text)</code>. Run <code>/aivv</code> to make one.\($elsewhere | text)</p></section>"
              else "<p id=\"no-match\" class=\"panel\" hidden>No reviews match.</p>" end))

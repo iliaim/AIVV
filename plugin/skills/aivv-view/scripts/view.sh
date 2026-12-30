@@ -24,10 +24,13 @@ storage() {
   node "$SCRIPT_DIR/storage.mjs" "$RUNTIME_ROOT" "$@" ${STORAGE_CONTEXT[@]+"${STORAGE_CONTEXT[@]}"}
 }
 
-# Says that no review was found, and where this project has some from before it was moved.
+# Where this project has reviews from before it was moved and, with `earlier`, where an earlier folder at its path has some.
+elsewhere() {
+  if [ "$SCOPE" = history ]; then storage elsewhere "$@"; fi
+}
+
 none_found() {
-  if [ "$SCOPE" = history ]; then set -- "$1$(storage elsewhere)"; fi
-  echo "aivv-view: $1" >&2
+  echo "aivv-view: $1$(elsewhere earlier)" >&2
 }
 
 while [ $# -gt 0 ]; do
@@ -147,7 +150,11 @@ fi
 if [ "$MODE" = list ]; then
   list="$(storage list "$STATE_DIR" "$SCOPE")" || exit $?
   printf '%s\n' "$list"
-  if [ "$list" = "[]" ]; then none_found "no reviews found in $STATE_DIR. Run /aivv first."; fi
+  if [ "$list" = "[]" ]; then none_found "no reviews found in $STATE_DIR. Run /aivv first."
+  else
+    other="$(elsewhere)" || exit $?
+    if [ -n "$other" ]; then echo "aivv-view:$other" >&2; fi
+  fi
   exit 0
 fi
 

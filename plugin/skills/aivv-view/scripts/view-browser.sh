@@ -27,7 +27,8 @@ done
 
 envelopes="$(bash "$SCRIPT_DIR/view-loader.sh" "${LOADER_ARGS[@]}")" || exit $?
 elsewhere=""
-if [ -z "$envelopes" ] && [[ " ${LOADER_ARGS[*]} " == *" --history "* ]]; then
+if [[ " ${LOADER_ARGS[*]} " == *" --history "* ]]; then
+  if [ -z "$envelopes" ]; then LOADER_ARGS=(earlier "${LOADER_ARGS[@]}"); fi
   elsewhere="$(node "$SCRIPT_DIR/storage.mjs" "$(aivv_view_runtime_root "$SCRIPT_DIR")" elsewhere "${LOADER_ARGS[@]}")" || exit $?
 fi
 draw() {

@@ -37,11 +37,13 @@ cannot be used.
 AIVV knows a folder by its path, inode number and creation time, on macOS also by the UUID of
 its volume, and a checkout also by its Git folder.
 
-- A folder keeps its store when Linux gives the disk another device number, when
-  `git init` makes it a checkout, and in a session that cannot run Git.
-- A folder made again at the same path, or one with a replaced `.git`, starts empty: old
-  decisions must not carry over. Where the file system reports no creation time (some
-  network, container and WSL mounts), only the inode number tells the two apart.
+- A folder keeps its store when Linux gives the disk another device number, when it gets its
+  first Git folder, and in a session that cannot run Git.
+- A folder made again at the same path starts empty: old decisions must not carry over. So does
+  one with another Git folder than when its store was made: after `.git` was replaced, after
+  `git init` in a subfolder of a repository, and in a worktree whose main checkout moved. Where
+  the file system reports no creation time (some network, container and WSL mounts), only the
+  inode number tells an old folder from a new one.
 - A folder that was moved, a changed home or XDG folder, and a volume that macOS cannot
   identify start empty too.
 
@@ -87,7 +89,7 @@ of the project in a `lock` command.
 | Message | What to do |
 |---|---|
 | `STORAGE_EMPTY` | There are no such records for this project folder. They are not lost: another clone or worktree may have them. |
-| `STORAGE_RELATED` | It names the store of this folder before it was moved, or of an earlier folder at the same path. Tell the user, and offer the [import](state-maintenance.md#explicit-history-import). |
+| `STORAGE_RELATED` | It names the store of this folder before it was moved, or of an earlier folder at the same path. Tell the user once, and offer the [import](state-maintenance.md#explicit-history-import). |
 | `STORAGE_NOT_WRITABLE` | A sandbox blocks or hides the folder that it names, so do not say that nothing is saved. Ask the user to approve the same command outside the sandbox. Tell them that the linked page shows how to open the folder once. |
 | `STORAGE_BUSY` | Another command uses the store. Try again. If an interrupted command left the lock, run `recover-lock --context "$D/context.json"` first. It keeps the old lock for inspection, and refuses while its owner still runs. |
 | `STORAGE_IMPORT_PENDING` | An import was interrupted. The next [import](state-maintenance.md#explicit-history-import) repairs it. |

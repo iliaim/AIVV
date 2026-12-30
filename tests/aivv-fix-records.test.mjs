@@ -138,6 +138,19 @@ test('a review of a folder that has moved can still be used', (t) => {
   assert.equal(answer(start({ review_id: reviewId })).findings.length, 1);
 });
 
+test('a run in a moved project says that it does not know the earlier decisions', { skip: process.platform !== 'linux' }, (t) => {
+  const { root, target, state, files, save, start, answer, shell } = fixture(t);
+  save('wont-fix-registry.json', { schema_version: 1, entries: [] });
+  const request = { source: 'conversation', findings: [{ file: 'src/a.js', description: 'a() drops the last item.' }] };
+  assert.deepEqual(answer(start(request)).warnings, []);
+  const moved = path.join(root, 'moved');
+  fs.renameSync(target, moved);
+  assert.equal(shell(`node "${storageHelper}" resolve --target "${moved}" > "${files.context}"`).status, 0);
+  assert.deepEqual(answer(start(request)).warnings, [
+    `This project was at ${target} before. Its reviews, fixes and accepted problems from then are in ${state}, and this run does not know them. ${plugin}/.aivv/state-maintenance.md says how to import them.`,
+  ]);
+});
+
 test('findings that were accepted earlier or whose file is gone are left out by name', (t) => {
   const { target, save, start, answer, log } = fixture(t);
   const findings = [finding('F001', 'src/a.js', 'Accepted word for word.'), finding('F002', 'src/a.js', 'Another text about a.js.'), finding('F003', 'src/gone.js', 'x')];

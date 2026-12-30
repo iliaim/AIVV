@@ -128,9 +128,18 @@ function relatedStores(root, identity, platform) {
     } catch { return []; } // Not a readable store.
   });
 }
-/** Stores with records of this folder from before it was moved, or of an earlier folder at its path. */
-export function otherStores(context) {
-  return relatedStores(context.root, context.identity, process.platform).filter(({ store }) => store !== context.target_dir);
+/** Stores with `area` records of this folder from before it was moved, until they are imported.
+ * With `earlier`, also those made at this path, but for another folder or another Git folder. */
+export function otherStores(context, area, { earlier = false } = {}) {
+  const imports = path.join(context.target_dir, 'imports');
+  const imported = (fs.existsSync(imports) ? fs.readdirSync(imports) : []).map((name) => {
+    try { return JSON.parse(fs.readFileSync(path.join(imports, name, 'manifest.json'), 'utf8')).source; } catch { return null; }
+  });
+  return relatedStores(context.root, context.identity, process.platform).filter(({ store, identity }) => {
+    const folder = path.join(store, area);
+    return store !== context.target_dir && (earlier || identity.target !== context.target)
+      && fs.existsSync(folder) && fs.readdirSync(folder).some((name) => !name.startsWith('.')) && !imported.includes(fs.realpathSync(folder));
+  });
 }
 function rootPaths(platform, home, env) {
   if (platform === 'darwin') return { root: path.join(home, 'Library', 'Application Support', 'AIVV'), cache_root: path.join(home, 'Library', 'Caches', 'AIVV') };
@@ -569,12 +578,9 @@ async function main(argv) {
     });
     const looked = `target ${context.target}, looked in ${area === 'state' ? context.state_dir : context.calibration_dir}; storage is keyed per checkout, so another worktree or clone has its own store`;
     if (command === 'list') {
-      if (!result?.length) {
-        console.error(`STORAGE_EMPTY: no matching ${area} records (${looked})`);
-        for (const { store, identity, same } of otherStores(context)) {
-          if (!fs.existsSync(path.join(store, area)) || !fs.readdirSync(path.join(store, area)).some((name) => !name.startsWith('.'))) continue;
-          console.error(`STORAGE_RELATED: ${store} holds ${area} records made for ${same ? 'this folder' : 'an earlier folder'} at ${identity.target}; import them to use them here (see state-maintenance.md)`);
-        }
+      if (!result?.length) console.error(`STORAGE_EMPTY: no matching ${area} records (${looked})`);
+      for (const { store, identity, same } of otherStores(context, area, { earlier: !result?.length })) {
+        console.error(`STORAGE_RELATED: ${store} holds ${area} records made for ${same ? 'this folder' : 'an earlier folder'} at ${identity.target}; import them to use them here (see state-maintenance.md)`);
       }
       console.log(JSON.stringify(result ?? []));
     }

@@ -268,7 +268,7 @@ export async function main(argv, options = {}) {
     ensureReportCache(context);
     process.stdout.write(`${context.reports_dir}\n`);
   } else if (command === 'elsewhere') {
-    for (const { store, identity, same } of otherStores(storageContext())) {
+    for (const { store, identity, same } of otherStores(storageContext(), 'state', { earlier: args[0] === 'earlier' })) {
       const directory = path.join(store, 'state');
       if (!reviewFiles(directory).length) continue;
       const which = same ? `this folder from ${identity.target}` : 'an earlier folder at this path';

@@ -732,6 +732,15 @@ describe('saved reviews', { skip }, () => {
       assert.ok(stderr.endsWith(`${hint}\n`), `${args}: ${stderr}`);
     }
     assert.ok(textOf(run('--browser').stdout).includes(hint));
+
+    // A new review does not hide them.
+    const { state_dir: now } = JSON.parse(spawnSync(process.execPath, [path.join(runtime, 'tools/storage-paths.mjs'), 'ensure', '--target', moved], { encoding: 'utf8', env: environment }).stdout);
+    saveReview({ id: 'new' }, now);
+    const list = run('--list');
+    assert.deepEqual(JSON.parse(list.stdout).map(({ review_id }) => review_id), ['new']);
+    assert.equal(list.stderr, `aivv-view: ${hint}\n`);
+    assert.ok(textOf(run('--browser').stdout).includes(hint));
+    assert.equal(run('--summary').stderr, '', 'the latest review is the new one');
     assert.ok(!run('--list', '--state-dir', path.join(root, 'nothing')).stderr.includes(hint), 'the user asked about another store');
   });
 

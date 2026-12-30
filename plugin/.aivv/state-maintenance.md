@@ -9,9 +9,17 @@ first step of the run printed.
 
 Older records are missing after an update from a version that kept them in the project
 (`.aivv/state`, `.aivv/calibration`, `.claude/sessions`), and after a project was moved or
-made again at the same path. In the second case, `list` names the old folder in a
-`STORAGE_RELATED` message. AIVV can show records of the first kind, but it uses neither kind
+made again at the same path. AIVV can show records of the first kind, but it uses neither kind
 before an import.
+
+After a move, `list` names the old store in a `STORAGE_RELATED` message until its records are
+imported. For a folder made again, it does so only while there are no new records. After a
+move to another disk nothing names the old store. Find it by the old path, with the `root`
+from `$D/context.json`:
+
+```bash
+grep -lF "<old path>" "<root>"/targets/*/target.json
+```
 
 Look first, show the user what would happen, then import:
 
@@ -21,8 +29,8 @@ node "$AIVV_ROOT/tools/state-import.mjs" import --context "$D/context.json" --so
 ```
 
 `<source>` is the old project folder, its `.aivv` folder, one `state` or `calibration`
-folder, or one record. From the folder named in `STORAGE_RELATED`, import `state` and
-`calibration` one after the other.
+folder, or one record. From an old store, import its `state` and its `calibration` one after
+the other.
 
 For each file, the preview says:
 
