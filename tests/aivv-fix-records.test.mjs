@@ -220,6 +220,25 @@ test('what an earlier run on the review settled is not brought up again', (t) =>
   assert.deepEqual(log().authorized_scope.finding_ids, ['F001'], 'the user can say that it is not fixed after all');
 });
 
+test('what an earlier run found out about a finding that it left open is passed on', (t) => {
+  const { target, save, start, answer, log } = fixture(t);
+  save(`review-${reviewId}.json`, review(target, ['F001', 'F002', 'F003', 'F004'].map((ref) => finding(ref, 'src/a.js', `Defect ${ref}.`))));
+  const run = (id, final_dispositions) => save(`fix-${id}.json`, { id, invoked_at: `${id.slice(0, 10)}T10:00:00Z`, status: 'completed', source_review_id: reviewId, final_dispositions });
+  run('2026-11-02T10-00-00-aaaa', [
+    { finding_id: 'F001', disposition: 'needs_rework', rationale: 'An outdated result.' },
+    { finding_id: 'F002', disposition: 'needs_evidence', rationale: 'Nobody has seen it with real data.' },
+    { finding_id: 'F003', disposition: 'deferred', rationale: 'Not before the release.' },
+  ]);
+  run('2026-11-03T10-00-00-bbbb', [{ finding_id: 'F001', disposition: 'needs_rework', rationale: 'Rounding up in a.js is right, but b.js has the same mistake.' }]);
+  answer(start({ review_id: reviewId }));
+  assert.deepEqual(log().fix_plans.map(({ finding_id, known }) => [finding_id, known]), [
+    ['F001', { left_open_by_an_earlier_run: { run: '2026-11-03T10-00-00-bbbb', disposition: 'needs_rework', rationale: 'Rounding up in a.js is right, but b.js has the same mistake.' } }],
+    ['F002', { left_open_by_an_earlier_run: { run: '2026-11-02T10-00-00-aaaa', disposition: 'needs_evidence', rationale: 'Nobody has seen it with real data.' } }],
+    ['F003', undefined],
+    ['F004', undefined],
+  ]);
+});
+
 test('a trade-off that the review advises to keep is left out unless the user names it', (t) => {
   const { target, save, start, answer, log } = fixture(t);
   save(`review-${reviewId}.json`, review(target, [finding('F001', 'src/a.js', 'x', { recommended_next_step: 'accept-risk' }), finding('F002', 'src/b.js', 'y')]));

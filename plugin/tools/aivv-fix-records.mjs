@@ -113,9 +113,10 @@ function fixLogs(context, options) {
   return { logs: logs.sort((a, b) => String(b.invoked_at).localeCompare(String(a.invoked_at))), warnings };
 }
 
-// What earlier runs on a review settled. The last run that decided about a finding counts, and a decision to wait settles nothing.
+// What became of the findings of a review in earlier runs. The last run that decided about a finding counts.
 const SETTLED = { closed: 'fixed', closed_with_residual_risk: 'fixed, with a risk that remains,', false_positive: 'found to be no problem', accepted_risk: 'accepted' };
-function settledFindings(context, reviewId) {
+const LEFT_OPEN = ['needs_rework', 'needs_evidence'];
+function earlierResults(context, reviewId) {
   const last = new Map();
   for (const log of fixLogs(context, { archive: true }).logs) {
     if (!['completed', 'failed'].includes(log.status) || effectiveSourceReviewId(log) !== reviewId) continue;
@@ -123,10 +124,7 @@ function settledFindings(context, reviewId) {
       if (!last.has(entry?.finding_id)) last.set(entry?.finding_id, { ...entry, run: log.id, decided_at: entry?.decided_at ?? log.completed_at ?? log.invoked_at });
     }
   }
-  return (id) => {
-    const { disposition, decided_at: at, run } = last.get(id) ?? {};
-    return SETTLED[disposition] && `${SETTLED[disposition]} on ${day(at)} (run ${run})`;
-  };
+  return (finding) => last.get(finding.ref) ?? {};
 }
 
 // One form for a path that may be absolute, start with ./ or use backslashes.
@@ -182,15 +180,15 @@ function reviewFindings(context, request, contextFile) {
   const before = earlierFindings(context, review, contextFile);
   const warnings = copies.map((file) => `The same review is also in ${file}. The active one is used.`);
   if (review.review_mode === 'same_agent_review') warnings.push('This review was made by the agent that did the work, not by a separate reviewer.');
-  const settled = settledFindings(context, review.id);
+  const earlierResult = earlierResults(context, review.id);
   const checkpoint = review.decision_checkpoint;
   const whyLeftOut = (finding) => {
     if (checkpoint?.outcome === 'select-findings' && !list(checkpoint.selected_finding_refs).includes(finding.ref)) return `not chosen by the user on ${day(checkpoint.recorded_at)}`;
     const print = finding.fingerprint ?? reviewFindingFingerprint(finding, context.target);
     const entry = accepted.entries.find((candidate) => candidate.matching_fingerprints.includes(print));
     if (entry) return `accepted on ${day(entry.decided_at)}: ${entry.reason}`;
-    const earlier = settled(finding.ref);
-    if (earlier) return earlier;
+    const { disposition, decided_at: at, run } = earlierResult(finding);
+    if (SETTLED[disposition]) return `${SETTLED[disposition]} on ${day(at)} (run ${run})`;
     if (finding.recommended_next_step === 'accept-risk') return 'the review advises to leave it as it is';
     // Without a line the finding can say that the file is missing. With one, the file was there.
     return text(finding.file) && finding.line && !existsSync(path.resolve(context.target, finding.file)) ? `${finding.file} does not exist any more` : undefined;
@@ -203,8 +201,15 @@ function reviewFindings(context, request, contextFile) {
   return {
     review, relative, chosen, leftOut, warnings: [...warnings, ...accepted.warnings, ...before.warnings],
     acceptedNearby: chosen.flatMap((finding) => acceptedIn(finding).map(({ description, decided_at, reason }) => ({ finding_id: finding.ref, description, decided_at, reason }))),
-    survived: (finding) => before.earlier.filter((old) => samePlace(context, finding, old))
-      .map(({ ref, description }) => ({ review_id: review.predecessor_review_id, finding_id: ref, description })),
+    knownOf(finding) {
+      const survived = before.earlier.filter((old) => samePlace(context, finding, old))
+        .map(({ ref, description }) => ({ review_id: review.predecessor_review_id, finding_id: ref, description }));
+      const { run, disposition, rationale } = earlierResult(finding);
+      return {
+        ...(survived.length > 0 ? { found_by_the_review_before_the_last_fix: survived } : {}),
+        ...(LEFT_OPEN.includes(disposition) ? { left_open_by_an_earlier_run: { run, disposition, rationale } } : {}),
+      };
+    },
   };
 }
 
@@ -270,9 +275,8 @@ function start(contextFile, requestFile, logFile, now = new Date()) {
     })),
     fix_plans: findings.map((finding) => {
       const earlier = earlierRepairs(logs, [finding.file], context);
-      const survived = from?.chosen.includes(finding) ? from.survived(finding) : [];
       const known = {
-        ...(survived.length > 0 ? { found_by_the_review_before_the_last_fix: survived } : {}),
+        ...(from?.chosen.includes(finding) ? from.knownOf(finding) : {}),
         // One earlier change of a file says little. Two or more can mean that the design is the cause.
         ...(earlier.runs.length > 1 ? { earlier_repairs: earlier.note } : {}),
       };
