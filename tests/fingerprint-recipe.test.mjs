@@ -10,6 +10,7 @@ import path from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { reviewFindingFingerprint } from '../plugin/tools/pre-write-validator.mjs';
+import './support/no-outer-git.mjs';
 import { skipWithout } from './support/skip-without.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
