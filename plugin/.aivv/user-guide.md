@@ -54,7 +54,7 @@ You can also choose in the HTML report what to fix, what can wait and what stays
 | Read one as text (the start of the ID is enough) | `/aivv-view <review-id>` |
 | Open one as a page | `/aivv-view <review-id> --html` |
 
-Run these in the project that you reviewed. Each clone and each worktree has its own history. If you moved the project, AIVV says where its old reviews are, and your agent can import them. After a move to another disk, tell your agent the old path.
+Run these in the project that you reviewed. Each clone and each worktree has its own history. If you moved the project, AIVV says where its old reviews are, and your agent can import them. If it does not, for example after a move to another disk, tell your agent the old path.
 
 ## When you want more
 

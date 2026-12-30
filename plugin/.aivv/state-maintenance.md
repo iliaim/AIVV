@@ -15,8 +15,9 @@ knew. AIVV goes on with the one that was used last.
 
 The `list` command of `storage-paths.mjs` names each other store of this folder in a
 `STORAGE_RELATED` message until its records are imported. For a folder made again, it does so
-only while there are no new records. After a move to another disk nothing names the old store.
-Find it by the old path, with the `root` from `$D/context.json`:
+only while there are no new records. After a move to another disk, and on a disk that keeps no
+creation times, nothing names the old store. Find it by the old path, with the `root` from
+`$D/context.json`:
 
 ```bash
 grep -lF "<old path>" "<root>"/targets/*/target.json
@@ -46,13 +47,17 @@ For each file, the preview says:
   { "state/wont-fix-registry.json": "keep-current", "state/review-2026-10-05T14-22-00-a1b2.json": "replace" }
   ```
 
+  `wont-fix-registry.json` lists all accepted problems, so each choice loses those of the other
+  file. Keep the current one, and
+  [add](../skills/aivv-fix/references/wont-fix-registry-handlers.md) the entries that it lacks.
+
 The import never changes the source, and it keeps a copy of what it replaces. If a file
 changed after the preview, it stops: look again. While an interrupted import is unfinished,
 reads stop with `STORAGE_IMPORT_PENDING`. The next import undoes it first.
 
 Records in a project can come from anyone who worked on it. If the user did not make them, show
-the problems that `wont-fix-registry.json` accepts before you import it: AIVV would no longer
-report them.
+the problems that `wont-fix-registry.json` accepts before you import it or add its entries: AIVV
+would no longer report them.
 
 An imported review does not permit a fix in another checkout than the one it was made for.
 Requests from the Action Inbox cannot be imported: the user has to queue the findings again.

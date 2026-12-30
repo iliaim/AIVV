@@ -104,7 +104,7 @@ Independent reviewers went through every part of AIVV, and each finding was chec
 ### Saved records
 
 - History survives a restart of Linux and `git init`. A command that was stopped no longer leaves a lock that nothing can remove.
-- When a project was moved, AIVV says where its earlier reviews are and how to import them, until you have done it.
+- When a project was moved on the same disk, AIVV says where its earlier reviews are and how to import them, until you have done it.
 - After `/aivv --maintenance` has moved records to the archive, you can still finish their fix runs and decide deferred findings.
 - A power cut right after a save no longer leaves an empty record.
 - The calibration report says in plain words how many findings were wrong. It used to show a false-positive rate of 100%.
