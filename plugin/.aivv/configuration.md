@@ -165,4 +165,4 @@ Files of older versions keep working.
 | `model_policy`: `family-latest` | `aivv-recommended` |
 | `runtime_driver_optin`, `rule_id_back_fill`, `project_kind`, `dispatch_strategy`, `synthesis_enabled`, `parallel_quorum`, `reviewer_timeout_seconds`, `routing_rules`, `multi_model_disclosure_shown`, `verification_command_map`, `step_57_timeout_seconds`, `_walkthrough_hints_shown` | Gone. They had no effect, or are not needed any more. |
 
-Older versions saved some values that nobody had chosen. In a file with `"_provenance": "wizard"`, AIVV therefore ignores `default_lens_replicate`, and with `"wizard"` or `"default"` also the value `ask` of `scope_confirmation_mode`. If you want them, set them with `/aivv --config-set`.
+Older versions saved the value `ask` of `scope_confirmation_mode` without asking you. AIVV therefore ignores it in a file with `"_provenance": "wizard"` or `"default"`. If you want it, set it with `/aivv --config-set`.

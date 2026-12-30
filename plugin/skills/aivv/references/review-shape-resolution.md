@@ -30,9 +30,8 @@ start more.
 | `--full-with-journey` | the same and user-journey | 2 | 16 |
 
 For these options, `--lens-replicate` changes the third column, and so does
-`default_lens_replicate` (older name: `default_M`) in a settings file. Ignore it in a
-file with `"_provenance": "wizard"`, because the user did not choose it there. They
-cannot be combined with `--lens`, `--reviewers` or each other: say so and stop.
+`default_lens_replicate` (older name: `default_M`) in a settings file. They cannot be
+combined with `--lens`, `--reviewers` or each other: say so and stop.
 
 ## Choose Lenses Automatically
 
