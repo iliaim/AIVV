@@ -795,6 +795,25 @@ test('formatting that hides nothing does not cost a finished review', t => {
   assert.deepEqual(extra.notes, f.ok(n.parse(n.message(row))).notes, 'an extra field is nothing that the user has to know');
 });
 
+test('findings in several blocks after the heading all count', t => {
+  const f = fixture(t);
+  const n = nativeSolo(f);
+  f.ok(n.prepare());
+  const block = (...rows) => `\`\`\`jsonl\n${rows.map(row => JSON.stringify(row)).join('\n')}\n\`\`\``;
+  const answer = text => n.parse(`Review.\n\n## Findings (machine-readable)\n\n${text}`);
+  const second = { ...n.row, id: 'F002', severity: 'CRITICAL', summary: 'Every save loses the data.' };
+  const { findings } = f.ok(answer(block(n.row, second)));
+  const split = f.ok(answer(`### Minor\n\n${block(n.row)}\n\n### Critical\n\n${block(second)}\n\nThat is all.`));
+  assert.deepEqual(split.findings, findings);
+  assert.deepEqual(split.findings.map(({ ref, severity }) => [ref, severity]), [['F001', n.row.severity], ['F002', 'CRITICAL']]);
+  assert.equal(split.prose, 'Review.\n\n### Minor\n\n### Critical\n\nThat is all.', 'the text around the blocks stays');
+  const quoted = f.ok(answer(`${block(n.row)}\n\nThe settings:\n\n\`\`\`json\n{"port": 1}\n\`\`\``));
+  assert.equal(quoted.findings.length, 1);
+  assert.match(quoted.prose, /The settings:\n\n```json\n\{"port": 1\}/, 'a block that holds no finding is text');
+  rejected(answer(`${block(n.row)}\n\n${block(n.row)}`), /REVIEWER_OUTPUT.*F001/);
+  rejected(answer(`${block(n.row)}\n\n${cleanMessage}`), /REVIEWER_OUTPUT.*sidecar/);
+});
+
 test('a clean answer has to say what was checked; what was not checked is reported when it is left out', t => {
   const f = fixture(t);
   const n = nativeSolo(f);

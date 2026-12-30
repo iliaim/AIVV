@@ -233,10 +233,12 @@ test('an answer that is not a valid review is sent back once with the reason, th
   const answers = {
     'an unknown severity': [{ ...finding('The upload is lost on a retry'), severity: 'HUGE' }, /severity: must be CRITICAL\/MAJOR\/MINOR\/POLISH, got: HUGE/],
     'a current-format finding without its smallest fix': [{ ...finding('The upload is lost on a retry'), quality_profile: 'modern' }, /proportional_remediation: all four/],
+    'two findings with one ID, as in a draft and its final version': [[finding('The upload is slow'), finding('The upload is lost on a retry')], /findings\[1\]: id: F001 is used twice/],
   };
   for (const [name, [answer, reason]] of Object.entries(answers)) {
     await t.test(name, (t) => {
-      const box = sandbox(t, { claude: `cat > "$HOME/prompt"\necho >> "$HOME/calls"\necho '${JSON.stringify({ findings: [answer] })}'` });
+      const reply = [answer].flat().map((row) => JSON.stringify({ findings: [row] })).join('\n');
+      const box = sandbox(t, { claude: `cat > "$HOME/prompt"\necho >> "$HOME/calls"\necho '${reply}'` });
       const result = box.run('anthropic', { mode: 'cli' });
       assert.equal(result.status, 9);
       assert.equal(result.meta.failure_class, 'parse');

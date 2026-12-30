@@ -239,6 +239,7 @@ function validateResponse(parsed, reviewerId) {
   const errs = [];
   parsed.findings.forEach((f, i) => {
     const ferrs = validateFinding(f, i);
+    if (f?.id && parsed.findings.findIndex(other => other?.id === f.id) < i) ferrs.push('id: ' + f.id + ' is used twice');
     if (ferrs.length) errs.push('findings[' + i + ']: ' + ferrs.join('; '));
     else if (!f.reviewer) f.reviewer = reviewerId; // backfill if omitted
   });
@@ -516,7 +517,8 @@ function apiKeyAfter(failure) {
 // Tries three strategies in order:
 //   1. Direct JSON.parse — handles clean JSON output with no preamble.
 //   2. Bracket-depth counting — finds a parseable {…} block when prose or code
-//      fences surround the JSON, preferring one that holds a findings array.
+//      fences surround the JSON, preferring those that hold a findings array.
+//      Several of them are one answer in parts, and all their findings count.
 //      Note: does not track string boundaries, so an unbalanced brace in a
 //      summary can confuse depth counts; the loop then tries the next candidate.
 //   3. Greedy first{…last} fallback — slices from the first '{' to the last
@@ -533,6 +535,7 @@ export function extractJSONFromOutput(output) {
 
   // Strategy 2: depth-counting scan
   let depth = 0, start = -1, other;
+  const parts = [];
   for (let i = 0; i < text.length; i++) {
     if (text[i] === '{') {
       if (depth === 0) start = i;
@@ -542,13 +545,14 @@ export function extractJSONFromOutput(output) {
       if (depth === 0 && start !== -1) {
         try {
           const value = JSON.parse(text.slice(start, i + 1));
-          if (Array.isArray(value.findings)) return value;
-          other ??= value;
+          if (Array.isArray(value.findings)) parts.push(value);
+          else other ??= value;
         } catch (_) { /* try next candidate */ }
         start = -1;
       }
     }
   }
+  if (parts.length) return { ...Object.assign({}, ...parts), findings: parts.flatMap(({ findings }) => findings) };
   if (other) return other;
 
   // Strategy 3: greedy first{…last} — handles unbalanced braces inside strings

@@ -476,6 +476,7 @@ function repeatedMembers(json) {
 const headingLine = /^ {0,3}#{1,6}[ \t]+findings \(machine-readable\)[ \t#]*$/i;
 
 // Splits an answer into its text and its findings block. A block quoted inside another fence is text.
+// After the heading there can be more blocks, for example one for each severity.
 function splitAnswer(raw, problem) {
   const lines = raw.replaceAll('\r\n', '\n').split('\n');
   const text = (from, to) => lines.slice(from, to).join('\n');
@@ -492,15 +493,18 @@ function splitAnswer(raw, problem) {
   }
   if (open) blocks.push({ ...open, end: lines.length });
   const [heading] = headings;
-  const found = heading !== undefined ? blocks.filter(({ start }) => start > heading).slice(0, 1) :
-    blocks.filter(({ info, start, end }) => ['', 'json', 'jsonl'].includes(info) &&
-      /"(?:severity|clean)"\s*:|^\s*\(no findings\)\s*$/.test(text(start + 1, end)));
-  if (Math.max(headings.length, found.length) > 1) problem('sidecar', `expected one findings block, found ${Math.max(headings.length, found.length)}`);
-  if (heading === undefined && !found.length) problem('sidecar', 'the answer has no findings block');
-  const [block] = found;
-  if (!block) return { before: text(0, heading), body: text((heading ?? lines.length) + 1), after: '', fenced: false };
-  return { before: `${text(0, heading ?? block.start)}\n${heading === undefined ? '' : text(heading + 1, block.start)}`,
-    body: text(block.start + 1, block.end), after: text(block.end + 1), fenced: true };
+  const holdsFindings = ({ info, start, end }) => ['', 'json', 'jsonl'].includes(info) &&
+    /"(?:severity|clean)"\s*:|^\s*\(no findings\)\s*$/.test(text(start + 1, end));
+  const found = heading === undefined ? blocks.filter(holdsFindings) :
+    blocks.filter(({ start }) => start > heading).filter((block, index) => index === 0 || holdsFindings(block));
+  const answers = heading === undefined ? found.length : headings.length;
+  if (answers > 1) problem('sidecar', `expected one findings block, found ${answers}`);
+  if (!answers) problem('sidecar', 'the answer has no findings block');
+  if (!found.length) return { around: [text(0, heading)], body: text((heading ?? lines.length) + 1), fenced: false };
+  const [first] = found;
+  return { around: [text(0, heading ?? first.start), heading === undefined ? '' : text(heading + 1, first.start),
+    ...found.map(({ end }, index) => text(end + 1, found[index + 1]?.start))],
+    body: found.map(({ start, end }) => text(start + 1, end)).join('\n'), fenced: true };
 }
 
 // One object per line, indented objects and a list all hold the same findings.
@@ -533,11 +537,11 @@ function parseAnswer(raw, header, schema, sawOnlyText = false) {
   const target = header.target_project;
   const problems = [], notes = [];
   const problem = (field, reason) => { problems.push(`${field}: ${reason}`); };
-  const { before, body, after, fenced } = splitAnswer(raw, problem);
+  const { around, body, fenced } = splitAnswer(raw, problem);
   const { objects, rest } = body.trim() === '(no findings)' ? { objects: ['{"clean":true}'], rest: '' } : jsonObjects(body);
   if (fenced && rest) problem('sidecar', `the findings block has text that is not a finding: ${JSON.stringify(rest.slice(0, 60))}`);
   if (!objects.length && !problems.length) problem('sidecar', 'the findings block is empty');
-  const prose = [before, after, fenced ? '' : rest].map(part => part.trim()).filter(Boolean).join('\n\n');
+  const prose = [...around, fenced ? '' : rest].map(part => part.trim()).filter(Boolean).join('\n\n');
   const rows = [], ids = new Set();
   let clean;
   for (const [index, json] of objects.entries()) {

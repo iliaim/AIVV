@@ -35,4 +35,8 @@ assert.deepEqual(extractJSONFromOutput('My review:\n```json\n' + JSON.stringify(
 // Prose that happens to contain `{}` is not the answer when a findings object follows.
 assert.deepEqual(extractJSONFromOutput('An empty `{}` is returned.\n{"findings":[]}'), { findings: [] });
 
+// Findings that come in several objects all count, for example one object for each severity.
+assert.deepEqual(extractJSONFromOutput('Minor:\n{"findings":[{"id":"F001"}],"summary":"One."}\nCritical:\n```json\n{"findings":[{"id":"F002"}],"summary":"Two."}\n```'),
+  { findings: [{ id: 'F001' }, { id: 'F002' }], summary: 'Two.' });
+
 console.log('dispatch extractJSONFromOutput tests passed');
