@@ -60,10 +60,11 @@ with `AIVV_INSTALLATION_INCOMPLETE`.
 **Progress.** If this session has a progress list, keep every item in it and add four before
 the one in progress: `AIVV fix: collect and triage findings` (Steps 1 and 2), `AIVV fix:
 investigate and plan` (3 and 4), `AIVV fix: apply approved fixes` (5) and `AIVV fix: verify and
-document` (6 and 7). **MUST-READ** when you cannot see the whole list, or when this run is
-part of another AIVV run: [`.aivv/session-continuity.md`](../../.aivv/session-continuity.md),
-which owns the progress items. As `session-continuity.md` says, mark an item in progress when
-its phase begins. If the session has no list yet, make one of these four.
+document` (6 and 7). Mark an item in progress when its phase begins. If the session has no list
+yet, make one of these four. If you cannot see the whole list, or have no tool for one, leave it
+alone and say in a short line where you are. **MUST-READ** when this run is part of another AIVV
+run: [`.aivv/session-continuity.md`](../../.aivv/session-continuity.md), which owns the progress
+items.
 
 ## Step 1: COLLECT
 
@@ -117,7 +118,7 @@ Then write `request.json` in the folder `D`:
   in one line, as not included, what an agent only mentioned or postponed.
 - `finding_ids`: only when the user chose some findings of the review.
 - `goal`, `included`, `excluded`: the user's words. `included_paths`, `excluded_paths`: only
-  folders or files the user named as a limit, relative to `P`.
+  folders or files the user named as a limit, relative to `P`. Leave out what the user did not say.
 - `max_rework_retries`: only when a settings file has it. `action_request_id` and
   `lifecycle_context`: only when another page says so.
 
@@ -159,15 +160,16 @@ With more than one finding, or findings that do not come from a review, read
 [triage.md](references/triage.md). It classifies them and says which ones belong together.
 
 **Step 2.5: CONTAIN.** Only if a finding does harm right now (data or money is being lost, data
-is exposed, users are locked out), read [containment.md](references/containment.md).
+is exposed, users are locked out), and nothing else has to happen before it does, read
+[containment.md](references/containment.md).
 
 ## Step 3: INVESTIGATE
 
 For a finding that does not come from a review, or that comes from the lens `sec`, first read
 [reproducibility-gate.md](references/reproducibility-gate.md).
 
-A `MINOR` or `POLISH` finding with an obvious cause and a mechanical fix may take the
-[fast path](references/fast-path.md). For all others, follow
+A `MINOR` or `POLISH` finding with an obvious cause and a mechanical fix in one place may take the
+[fast path](references/fast-path.md), unless its group has a larger finding. For all others, follow
 [investigation-dispatch.md](references/investigation-dispatch.md).
 
 ## Step 4: PLAN
@@ -218,7 +220,7 @@ Follow [verifier-dispatch.md](references/verifier-dispatch.md): a separate agent
 result.
 
 **Step 6.5: another review round.** This is off unless `outer_loop_mode` is `until_clean`, or
-nobody has set it and a review with the thoroughness `thorough` or `exhaustive` started this run.
+nobody has set it and `review_thoroughness` in the output of `start` is `thorough` or `exhaustive`.
 Only then, and only after every fix was confirmed, read
 [outer-loop.md](../../.aivv/outer-loop.md).
 

@@ -45,9 +45,11 @@ cd "$P" && grep -rnE --exclude-dir=.git --exclude-dir=node_modules -e '<pattern>
 - Every other match needs a verdict in `class_sibling_triage`. Judge the ones the investigator
   left out yourself, against the cause and not against the pattern.
 - `confirmed`: fixed in this run too, unless a limit that the user set excludes it. It gets the ID
-  `F001-cls1`, `F001-cls2` and so on (`F001-sib1` for a match of the seed) and an entry of its own
-  in `fix_plans`, `{"finding_id", "status": "proposed", "summary", "dry_run": false}`. A place from
-  `left_open_by_an_earlier_run` keeps the ID that it has there.
+  `F001-cls1`, `F001-cls2` and so on (`F001-sib1` for a match of the seed) and entries of its own:
+  `{"finding_id", "status": "proposed", "summary", "dry_run": false}` in `fix_plans`, and
+  `{"finding_id", "category", "severity"}` in `decision_ledger`. A place from
+  `left_open_by_an_earlier_run` keeps the ID that it has there. A place that the fix of the finding
+  changes anyway, such as the second copy of a duplicate, needs neither.
 - `ambiguous`: investigate it on its own, at most `ambiguous_escalation_cap` (default 3) for a
   finding.
 - Fix at most `class_breadth_triage_cap` (default 10) places for a finding. All others share one

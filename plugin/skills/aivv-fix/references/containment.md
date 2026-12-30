@@ -1,8 +1,5 @@
 # Step 2.5: Stop the Harm First
 
-Only for a finding that does harm right now: data or money is being lost, data is exposed, users are locked out. If the harm
-needs something else to happen first, go on with Step 3.
-
 1. Look for the least disruptive step that limits the harm and can be taken back. From mild to drastic: reject the bad
    input, switch off the affected feature, limit the number of requests, go back to the last good release, withdraw a
    secret that may be known to others.

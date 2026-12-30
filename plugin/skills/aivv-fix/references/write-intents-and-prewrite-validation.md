@@ -1,8 +1,9 @@
 # Step 4.4: The Exact Changes
 
 Before anything is written, every change stands word for word in `write_intents` of the fix log:
-the test that reproduces the problem, the fix, each similar place, and new prevention. The
-challenger judges these bytes and the tools check them. What is not there is not written.
+the test that reproduces the problem ([what it has to do](red-green-gate.md#the-reproduction-test)),
+the fix, each similar place, and new prevention. The challenger judges these bytes and the tools
+check them. What is not there is not written.
 
 ## Write an Intent
 

@@ -34,7 +34,7 @@ fix and passes after it.
 2. **Write early only when no user decision is pending:** a finding that waits for an answer from
    Step 4 is not touched. When the log that you saved last names the test's file in `files_created` or
    `files_modified`, and its [check](write-intents-and-prewrite-validation.md#save-and-check) said
-   `pass`, write the test and nothing else.
+   `pass`, write the test with your normal tool for editing files, and nothing else.
 3. Run it, and record what happened in the finding's entry in `decision_ledger`:
 
 ```json

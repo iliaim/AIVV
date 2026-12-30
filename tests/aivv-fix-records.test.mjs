@@ -99,6 +99,17 @@ test('a run starts from a saved review, with a log that can be saved', (t) => {
   assert.notEqual(answer(start({ review_id: reviewId })).id, out.id, 'a new run gets a new ID');
 });
 
+// Step 6.5 starts another round after a thorough review.
+test('a run says how thorough its review was', (t) => {
+  const { target, save, start, answer } = fixture(t);
+  const findings = [finding('F001', 'src/a.js', 'a() drops the last item.')];
+  save(`review-${reviewId}.json`, review(target, findings, { review_prompt_profile: { thoroughness: 'exhaustive' } }));
+  assert.equal(answer(start({ review_id: reviewId })).review_thoroughness, 'exhaustive');
+  save(`review-${reviewId}.json`, review(target, findings));
+  assert.equal(answer(start({ review_id: reviewId })).review_thoroughness, null, 'an old review can lack it');
+  assert.equal(answer(start({ findings: [{ description: 'It crashes.' }] })).review_thoroughness, null, 'no review');
+});
+
 test('a review is found in the archive, and the active copy wins over an archived one', (t) => {
   const { target, save, start, answer, log } = fixture(t);
   save(`archive/2026-10/review-${reviewId}.json`, review(target, [finding('F001', 'src/a.js', 'The archived text.')]));

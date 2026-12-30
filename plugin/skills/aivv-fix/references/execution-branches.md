@@ -9,7 +9,8 @@ Fill in `change_readiness` once for the run, as in the
 [example](fix-log-contract.md#a-finished-log):
 
 - `risk_tier`: how much harm the riskiest of the fixes does if it is wrong. It is `high` for
-  everything that Step 4 asks about because of the harm.
+  everything that Step 4 asks about because of the harm. `affected_surfaces`: in your own words, such
+  as `code` or `documentation`.
 - `approval_mode`: `auto` if the user did not have to be asked about any of the fixes, otherwise
   `user-confirmed`. `risk_tier: "high"` must not use `approval_mode: "auto"`.
 - `required_verification`: every check that has to pass, and at least one. These are the reproduction

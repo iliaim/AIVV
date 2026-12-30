@@ -31,7 +31,7 @@ the user the plan or the result, and name this file.
 | Step | Field |
 |---|---|
 | 3 | the investigator's answer, in the finding's entry in `fix_plans` |
-| 4 | `fix_confidence`, `confidence_reasons`, `user_decision` and `architecture_decision_route` in `decision_ledger`; an entry in `fix_plans` for each similar place |
+| 4 | `fix_confidence`, `confidence_reasons`, `user_decision` and `architecture_decision_route` in `decision_ledger`; an entry in both lists for each similar place |
 | 4.4 | `write_intents` |
 | 4.4.5 | `red_run` in `decision_ledger`; the test's path in `files_created` or `files_modified` |
 | 4.5 | `challenge` in `decision_ledger` |

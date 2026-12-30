@@ -16,8 +16,8 @@ bash "$AIVV_ROOT/skills/aivv-view/scripts/view.sh" --storage-context "$storage_c
   fix follows, `/aivv-fix` writes the report at its end instead.
 - Show `HTML report ready: [Open report](<path>)`, as a link if the host can.
 - With `post_review_html_open_mode: "open"`, also open it the way the host's adapter page
-  says. If there is no such way, run the command again with `--open`. With `"link"`, do
-  not open anything.
+  says. If there is no such way, run the command again with `--open`. With `"link"`, the
+  default, do not open anything.
 - If the command fails, say `AIVV HTML viewer skipped:` and why. The review stays saved.
 
 To open the report later: `/aivv-view <id> --html`.

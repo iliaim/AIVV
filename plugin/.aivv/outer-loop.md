@@ -7,8 +7,8 @@ that has to be fixed now. This is off by default.
 
 After Step 6 of `/aivv-fix`, and only if all of this is true. Otherwise go on with Step 7.
 
-- It is on: the setting `outer_loop_mode` is `until_clean`, or no settings file has it and a review with the thoroughness
-  `thorough` or `exhaustive` started this run.
+- It is on: the setting `outer_loop_mode` is `until_clean`, or no settings file has it and `review_thoroughness`, which
+  `start` printed in Step 1, is `thorough` or `exhaustive`.
 - The findings come from a saved AIVV review.
 - This run changed something, and Step 6 confirmed every fix.
 

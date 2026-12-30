@@ -75,8 +75,8 @@ Some problems need a certain way of looking:
 - You would have to run something to know: say what to measure and where, set
   `confidence: low` with a `code-shaped` gap, and propose no fix.
 
-**Kind of cause** (`root_cause_category`): `code-error` is wrong logic. `design-flaw` is a
-wrong or needless structure, such as one fact kept in two places. `missing-guardrail`,
+**Kind of cause** (`root_cause_category`): `code-error` is wrong logic or a wrong text. `design-flaw`
+is a wrong or needless structure, such as one fact kept in two places. `missing-guardrail`,
 `process-gap` and `knowledge-gap` are allowed only after you have said in `root_cause` why
 the code or the design cannot be changed to remove the cause. A check around a cause that
 could be removed treats the symptom. A check is right where the danger comes from outside:

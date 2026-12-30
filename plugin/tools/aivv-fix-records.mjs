@@ -266,6 +266,7 @@ function start(contextFile, requestFile, logFile, now = new Date()) {
   const repairs = earlierRepairs(logs, findings.map((finding) => finding.file), context);
   const out = {
     id: null,
+    review_thoroughness: from?.review.review_prompt_profile?.thoroughness ?? null,
     findings,
     left_out: from?.leftOut ?? [],
     accepted_in_same_file: from?.acceptedNearby ?? [],
