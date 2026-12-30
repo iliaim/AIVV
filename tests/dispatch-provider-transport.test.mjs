@@ -457,7 +457,7 @@ test('an API reply in several text parts is read as a whole, without the thought
   const box = sandbox(t);
   for (const [provider, reply] of Object.entries({
     anthropic: { content: [{ type: 'thinking', thinking: 'Hm.' }, { type: 'text', text: start }, { type: 'thinking', thinking: 'Hm.' }, { type: 'text', text: end }] },
-    gemini: { candidates: [{ content: { parts: [{ text: 'Hm.', thought: true }, { text: start }, { text: end }, { functionCall: {} }] } }] },
+    gemini: { candidates: [{ content: { parts: [{ text: start }, { text: 'Hm.', thought: true }, { text: end }, { functionCall: {} }] } }] },
   })) {
     const result = box.run(provider, { mode: 'api_key', extraEnv: { [API_KEY[provider]]: 'fixture-key', API_RESPONSE: JSON.stringify(reply) } });
     assert.equal(result.status, 0, result.stderr);

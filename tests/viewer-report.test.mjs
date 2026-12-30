@@ -547,8 +547,8 @@ describe('saved reviews', { skip }, () => {
 
     const listed = JSON.parse(view(['--list', '--state-dir', store]));
     assert.deepEqual(
-      listed.filter(({ review_id }) => [FAILED, UNREADABLE].includes(review_id)).map(({ status, finding_count }) => [status, finding_count]),
-      [['list-error', null], ['failed', 0]],
+      listed.filter(({ review_id }) => [FAILED, UNREADABLE].includes(review_id)).map(({ status, finding_count, source_file }) => [status, finding_count, source_file]),
+      [['list-error', null, path.join(store, `review-${UNREADABLE}.json`)], ['failed', 0, path.join(store, `review-${FAILED}.json`)]],
     );
     const refused = bash(viewer, [UNREADABLE, '--html', '--state-dir', store]);
     assert.equal(refused.status, 65);

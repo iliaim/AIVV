@@ -207,9 +207,9 @@ test("a change can be taken back only while the file holds exactly what the run 
   halts(both, "write-intent-does-not-apply", gone(2), "somebody changed the test");
 
   // The run changed the same place twice. The last change goes first.
-  const again = { ...editing("src/undo.js", "new", "newer"), id: "WI-2" };
-  put("src/undo.js", "newer\n");
-  passes([change, again, undo(again, "newer", "new"), undo(change, "new", "old")]);
+  const again = { ...editing("src/undo.js", "new", "latest"), id: "WI-2" };
+  put("src/undo.js", "latest\n");
+  passes([change, again, undo(again, "latest", "new"), undo(change, "new", "old")]);
 
   put("src/undo.js", "changed by somebody else\n");
   put("src/made.js", "one\nchanged by somebody else\n");
