@@ -1,46 +1,48 @@
-#!/usr/bin/env node
-// extractJSONFromOutput turns a provider's raw CLI output into the findings object.
-// Cases 1-5 are the ones the removed `dispatch.mjs --assert-extract-json` self-test
-// checked.
+// extractJSONFromOutput turns what a provider printed into the answer: the object with the findings.
 import assert from 'node:assert/strict';
+import test from 'node:test';
 import { extractJSONFromOutput } from '../plugin/tools/dispatch.mjs';
 
-// Strategy 1: clean JSON parses directly.
-assert.deepEqual(extractJSONFromOutput('{"id":"F001","severity":"MAJOR"}'), { id: 'F001', severity: 'MAJOR' });
+const read = extractJSONFromOutput;
 
-// Markdown fences around the JSON are ignored.
-assert.deepEqual(extractJSONFromOutput('```json\n{"findings":[]}\n```'), { findings: [] });
+test('the answer is found wherever it stands', () => {
+  assert.deepEqual(read('{"findings":[]}'), { findings: [] });
+  assert.deepEqual(read('```json\n{"findings":[]}\n```'), { findings: [] });
+  assert.deepEqual(read('Here is the result:\n{"findings":[]}\nThat is all.'), { findings: [] });
+  // Braces in the prose around it are no answer.
+  assert.deepEqual(read('An empty `{}` is returned by `if (x) {`, see {"a": 1.\n{"findings":[]}\nThe end }'), { findings: [] });
+  assert.deepEqual(read('My form is {"findings":[{"severity":"CRITICAL|MAJOR|MINOR|POLISH", ...}]}.\n{"findings":[{"id":"F001"}]}'), { findings: [{ id: 'F001' }] });
+});
 
-// Strategy 2: prose before the JSON; depth counting finds the balanced object.
-assert.equal(extractJSONFromOutput('Here is the result:\n{"id":"F002","severity":"MINOR"}').id, 'F002');
+test('a finding can quote any code', () => {
+  for (const line of ['if (paid) {', '});', '} catch (e) {', 'print("{")', 'path = "C:\\\\{"', 'Before:\n```js\nrun()\n```\nafter']) {
+    const answer = { findings: [{ id: 'F001', severity: 'CRITICAL', excerpt: line }, { id: 'F002', severity: 'MINOR', excerpt: 'y' }] };
+    assert.deepEqual(read(JSON.stringify(answer)), answer, line);
+    assert.deepEqual(read(`\`\`\`json\n${JSON.stringify(answer, null, 2)}\n\`\`\``), answer, line);
+    assert.deepEqual(read(`My review of \`if (x) {\`:\n${JSON.stringify(answer)}\nThat is all }`), answer, line);
+    assert.deepEqual(read(`A draft: {"findings":[]}\nThe answer: ${JSON.stringify(answer)}`), answer, line);
+  }
+});
 
-// Strategy 3: an unbalanced { inside a string confuses depth counting; the
-// first-{ to last-} slice lets JSON.parse handle it.
-assert.equal(extractJSONFromOutput('Preamble text {"id":"F003","note":"has { inside string"} trailing').id, 'F003');
+test('an answer in several objects counts as a whole', () => {
+  // For example with one object for each severity.
+  assert.deepEqual(read('Minor:\n{"findings":[{"id":"F001"}],"summary":"One.","not_checked":["the database","the page"]}\nCritical:\n```json\n{"findings":[{"id":"F002"}],"summary":"Two.","not_checked":["the page","the server"]}\n```\n{"findings":[]}'),
+    { findings: [{ id: 'F001' }, { id: 'F002' }], summary: 'One. Two.', not_checked: ['the database', 'the page', 'the server'] });
+  // What a draft and the final answer have in common counts once.
+  assert.deepEqual(read('Draft: {"findings":[{"id":"F001"}],"summary":"One."}\nFinal: {"findings":[{"id":"F001"},{"id":"F002"}],"summary":"One."}'),
+    { findings: [{ id: 'F001' }, { id: 'F002' }], summary: 'One.' });
+});
 
-// Two adjacent objects: the first one wins.
-assert.equal(extractJSONFromOutput('{"id":"F004"} {"id":"F005"}').id, 'F004');
+test('an answer without a list of findings is passed on, so that the provider hears what is missing', () => {
+  assert.deepEqual(read('{"issues":[]} {"id":"F005"}'), { issues: [] });
+  assert.deepEqual(read('{}'), {});
+  assert.equal(read('One finding for each line:\n{"id":"F001","severity":"MAJOR"}\n{"id":"F002","severity":"MINOR"}').id, 'F001');
+});
 
-// Documented limit: an unbalanced { in a string plus a } in the postamble defeats
-// every strategy, and the function throws rather than guessing.
-assert.throws(() => extractJSONFromOutput('{"id":"F006","note":"has { inside"} and postamble }'),
-  /No complete JSON object found/);
-
-// A finding may quote a fenced block. Its text must come back unchanged, whether the
-// whole answer is clean JSON or is itself fenced after some prose.
-const quoted = { findings: [{ id: 'F007', summary: 'Before:\n```js\nrun()\n```\nafter' }] };
-assert.deepEqual(extractJSONFromOutput(JSON.stringify(quoted)), quoted);
-assert.deepEqual(extractJSONFromOutput('My review:\n```json\n' + JSON.stringify(quoted) + '\n```'), quoted);
-
-// Prose that happens to contain `{}` is not the answer when a findings object follows.
-assert.deepEqual(extractJSONFromOutput('An empty `{}` is returned.\n{"findings":[]}'), { findings: [] });
-
-// An answer in several objects counts as a whole, for example with one object for each severity.
-assert.deepEqual(extractJSONFromOutput('Minor:\n{"findings":[{"id":"F001"}],"summary":"One.","not_checked":["the database","the page"]}\nCritical:\n```json\n{"findings":[{"id":"F002"}],"summary":"Two.","not_checked":["the page","the server"]}\n```\n{"findings":[]}'),
-  { findings: [{ id: 'F001' }, { id: 'F002' }], summary: 'One. Two.', not_checked: ['the database', 'the page', 'the server'] });
-
-// What a draft and the final answer have in common counts once.
-assert.deepEqual(extractJSONFromOutput('Draft: {"findings":[{"id":"F001"}],"summary":"One."}\nFinal: {"findings":[{"id":"F001"},{"id":"F002"}],"summary":"One."}'),
-  { findings: [{ id: 'F001' }, { id: 'F002' }], summary: 'One.' });
-
-console.log('dispatch extractJSONFromOutput tests passed');
+test('what was read does not pass for the whole answer when a finding is missing from it', () => {
+  const cutOff = '{"findings":[{"id":"F001","severity":"MAJOR"},{"id":"F002","sever';
+  assert.throws(() => read(cutOff), /No complete JSON object found/);
+  for (const lost of [cutOff, '{"findings":[{"id":"F001","severity":"CRITICAL","summary":"The "paid" flag is ignored."}]}', '{"id": "F001", "severity": "MAJOR"}']) {
+    assert.throws(() => read(`A draft: {"findings":[]}\nThe answer: ${lost}`), /A finding stands outside of the JSON objects that could be read/, lost);
+  }
+});

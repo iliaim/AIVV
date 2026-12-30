@@ -521,44 +521,37 @@ function apiKeyAfter(failure) {
 }
 
 // ── Model output JSON extraction ──────────────────────────────────────────
-// Tries three strategies in order:
-//   1. Direct JSON.parse — handles clean JSON output with no preamble.
-//   2. Bracket-depth counting — finds a parseable {…} block when prose or code
-//      fences surround the JSON, preferring those that hold a findings array.
-//      Several of them are one answer in parts, which are put together.
-//      Note: does not track string boundaries, so an unbalanced brace in a
-//      summary can confuse depth counts; the loop then tries the next candidate.
-//   3. Greedy first{…last} fallback — slices from the first '{' to the last
-//      '}' and delegates to JSON.parse. JSON.parse correctly handles any
-//      character (including unbalanced '{'/'}') inside string values, which
-//      is the failure class the depth counter cannot recover from. This
-//      strategy fails if there is postamble text containing '}' after the
-//      JSON object, but that is rare and depth counting would also fail there.
-export function extractJSONFromOutput(output) {
-  const text = output.trim();
-
-  // Strategy 1: direct parse (no preamble)
-  try { return JSON.parse(text); } catch (_) {}
-
-  // Strategy 2: depth-counting scan
-  let depth = 0, start = -1, other;
-  const parts = [];
-  for (let i = 0; i < text.length; i++) {
-    if (text[i] === '{') {
-      if (depth === 0) start = i;
-      depth++;
-    } else if (text[i] === '}') {
-      depth--;
-      if (depth === 0 && start !== -1) {
-        try {
-          const value = JSON.parse(text.slice(start, i + 1));
-          if (Array.isArray(value.findings)) parts.push(value);
-          else other ??= value;
-        } catch (_) { /* try next candidate */ }
-        start = -1;
-      }
-    }
+// Where the JSON object that starts at `start` ends. Braces in its strings do not count.
+function objectEnd(text, start) {
+  let depth = 0, quoted = false;
+  for (let i = start; i < text.length; i++) {
+    if (quoted && text[i] === '\\') i++;
+    else if (text[i] === '"') quoted = !quoted;
+    else if (!quoted && text[i] === '{') depth++;
+    else if (!quoted && text[i] === '}' && --depth === 0) return i + 1;
   }
+  return text.length;
+}
+
+// The answer is the object with a findings array: alone, in a code fence or in prose. Several of
+// them are one answer in parts, which are put together. Without any, the first object is passed on,
+// so that the provider can be told what is missing.
+export function extractJSONFromOutput(output) {
+  const parts = [], objectStart = /\{\s*["}]/g;
+  let other, failed = false, rest = output;
+  for (let found; (found = objectStart.exec(output));) {
+    const json = output.slice(found.index, objectEnd(output, found.index));
+    let value;
+    try { value = JSON.parse(json); } catch (_) { failed = true; continue; }
+    objectStart.lastIndex = found.index + json.length;
+    if (Array.isArray(value.findings)) {
+      parts.push(value);
+      rest = rest.replace(json, '');
+    // After an object that cannot be read, this can be a piece of it.
+    } else if (!failed) other ??= value;
+  }
+  // A draft that can be read must not pass for the answer when that one is damaged.
+  if (parts.length && /"severity"\s*:\s*"[A-Z]+"/.test(rest)) throw new Error('A finding stands outside of the JSON objects that could be read');
   if (parts.length > 1) {
     const answer = Object.assign({}, ...parts);
     // A draft and the final answer have much in common. That counts once.
@@ -568,17 +561,7 @@ export function extractJSONFromOutput(output) {
     if (answer.summary) answer.summary = all('summary').join(' ');
     return answer;
   }
-  if (parts.length) return parts[0];
-  if (other) return other;
-
-  // Strategy 3: greedy first{…last} — handles unbalanced braces inside strings
-  const first = text.indexOf('{');
-  const last = text.lastIndexOf('}');
-  if (first !== -1 && last > first) {
-    try { return JSON.parse(text.slice(first, last + 1)); }
-    catch (_) {}
-  }
-
+  if (parts.length || other) return parts[0] ?? other;
   throw new Error('No complete JSON object found in provider output');
 }
 
