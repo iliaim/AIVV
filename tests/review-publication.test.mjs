@@ -658,6 +658,10 @@ test('an outside reviewer gets one finished request with every change in it', t 
   assert.doesNotMatch(chosen.prompt, /fresh|TOKEN/);
   const [file] = request(f, { included_files: ['new file.js'] }, { method }).reviewers.map(preview);
   assert.match(file.prompt, /path="new file\.js">\nconst fresh = 3;\n/);
+  const rated = { severity_cell_map: { SEVERE: { UNLIKELY: 'MAJOR' } }, method: { ...method, severity_model: 'impact_likelihood' } };
+  for (const { prompt } of request(f, { included_files: ['new file.js'] }, rated).reviewers.map(preview)) {
+    for (const text of ['- Severity model: impact_likelihood', '| **CATASTROPHIC** | CRITICAL |', '{"SEVERE":{"UNLIKELY":"MAJOR"}}']) assert.ok(prompt.includes(text), text);
+  }
   const [idea] = request(f, { subject_type: 'idea', final_scope: 'Use Redis for this?' }, { method }).reviewers.map(preview);
   assert.match(idea.prompt, /<AIVV_UNTRUSTED_TARGET_ARTIFACT[^>]*>\nUse Redis for this\?\n/);
   rejected(request(f, { subject_type: 'idea' }, { method: { reviewers: [{ provider: 'nobody' }] } }).result, /PARENT_INPUT.*nobody/);

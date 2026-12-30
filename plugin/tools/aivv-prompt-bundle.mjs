@@ -24,6 +24,9 @@ const METHOD_SOURCES = [
   'skills/methodology/references/review-phases.md',
   'skills/methodology/references/severity-confidence.md',
 ];
+// The page with the table of the severity model that looks severities up.
+const SEVERITY_TABLE_SOURCE = '.aivv/methodology.md';
+const looksSeverityUp = (req) => req.severity_model === 'impact_likelihood';
 
 const READER_NOTE = [
   '# Independent Review',
@@ -134,15 +137,23 @@ function sourceBody(source) {
   return `Source: ${source}\n\n${body}`;
 }
 
+function severityTable() {
+  const [section] = readFileSync(join(PLUGIN_ROOT, SEVERITY_TABLE_SOURCE), 'utf8').match(/^### Impact × likelihood cell-map\n[\s\S]*?(?=\n#{1,3} )/m);
+  return `Source: ${SEVERITY_TABLE_SOURCE}\n\n${section.trim()}`;
+}
+
 function buildPrompt(req, lensSource, target, targetText) {
   const scope = reviewScopeOf(req);
   const lens = req.lens || 'general';
   const isSession = scope.subjectType === 'session';
   const isPlan = scope.subjectType === 'plan';
+  // A project can bring its own settings file, so these are not the user's words for sure.
+  const setting = (label, value) => (value && typeof value === 'object' ? untrusted(label, JSON.stringify(value)) : '');
   return [
     ...READER_NOTE,
     '',
     ...METHOD_SOURCES.flatMap(source => [sourceBody(source), '']),
+    ...(looksSeverityUp(req) ? [severityTable(), ''] : []),
     `## Lens-Specific Focus: ${lens}`,
     '',
     sourceBody(lensSource),
@@ -156,7 +167,8 @@ function buildPrompt(req, lensSource, target, targetText) {
     `- Thoroughness: ${req.thoroughness || 'balanced'}`,
     `- Direction: ${req.direction === false ? 'off' : 'on'}`,
     `- Subject type: ${scope.subjectType}`,
-    `- Project context: ${req.project_context && typeof req.project_context === 'object' ? JSON.stringify(req.project_context) : 'undeclared'}`,
+    `- Project context: ${setting('PROJECT_CONTEXT', req.project_context) || 'undeclared'}`,
+    ...(looksSeverityUp(req) ? [`- Severity model: ${req.severity_model}`, `- Severity cell map: ${setting('SEVERITY_CELL_MAP', req.severity_cell_map) || 'none'}`] : []),
     `- Capability degradations: ${(req.capability_degradations || []).join(', ') || 'none besides the missing tools'}`,
     '',
     ...(isPlan ? [
@@ -237,7 +249,7 @@ function main() {
   const lensSource = lensSourceFor(req.lens || 'general');
   const target = callerFile(req.target_file, 'target_file', filled(req.working_directory) || process.cwd());
   const targetText = readFileSync(target.path, 'utf8');
-  const sources = [...METHOD_SOURCES, lensSource, request.name, target.name];
+  const sources = [...METHOD_SOURCES, ...(looksSeverityUp(req) ? [SEVERITY_TABLE_SOURCE] : []), lensSource, request.name, target.name];
   enforceTrust(args, [...sources, req.target_file, ...filesInDiff(targetText)]);
 
   const prompt = buildPrompt(req, lensSource, target, targetText);

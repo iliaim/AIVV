@@ -370,15 +370,15 @@ function outsideMaterial(target, { subject_type, final_scope, included_files: in
 }
 
 // The complete request of each reviewer of another provider, for aivv-prompt-bundle.mjs.
-function outsideRequests(header, { method, session_context, project_context, model_selection }, workspace, base, scratch) {
+function outsideRequests(header, { method, session_context, project_context, severity_cell_map, model_selection }, workspace, base, scratch) {
   const { target_project: target, capability_degradations, review_scope: { subject_type, final_scope, dropped_scope } } = header;
-  const { reviewers, review_mode, thoroughness, direction_enabled: direction } = reviewMethod(header);
+  const { reviewers, review_mode, thoroughness, direction_enabled: direction, severity_model } = reviewMethod(header);
   if (!reviewers.some(({ provider }) => provider)) return {};
   const names = notBuilt(header.review_scope) && !header.review_scope.included_files?.length ? [] : workspace.reviewed ?? [];
   const shared = { target_file: outsideMaterial(target, header.review_scope, names, base, path.join(scratch, 'review-material.txt')),
     working_directory: target, what_to_review: [final_scope, ...(dropped_scope ? [`Leave out: ${dropped_scope}`] : [])].join('\n'),
     review_scope: { subject_type, final_scope, approach: announce(header).split('\n').at(-1), confirmed: true },
-    session_context: session_context && sessionText(session_context), project_context, model_selection, review_mode, thoroughness, direction, capability_degradations };
+    session_context: session_context && sessionText(session_context), project_context, severity_model, severity_cell_map, model_selection, review_mode, thoroughness, direction, capability_degradations };
   const requests = reviewers.map(({ provider, label, lens }, index) => {
     if (!provider) return {};
     const file = path.join(scratch, `request-${index + 1}.json`);
