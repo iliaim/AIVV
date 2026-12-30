@@ -12,8 +12,8 @@ Paths that begin with `.aivv/`, `skills/` or `tools/` are in the folder
 If this session has a progress list, keep every item in it and add three before
 the one in progress: `AIVV review: prepare scope` (steps 1 to 4), `AIVV review:
 run reviewers` (step 5), `AIVV review: present and record results` (steps 6
-to 8). If you cannot see the whole list, leave it alone and say in a short line
-where you are.
+to 8). If it has none yet, make one of these three. If you cannot see the whole
+list, leave it alone and say in a short line where you are.
 
 ## 1. Start
 
@@ -47,7 +47,7 @@ not repair the file.
 | `thoroughness`, `--thoroughness` | `balanced` | How deep it goes. `fast` also sets `severity_threshold` to `MAJOR`, unless a file sets it. |
 | `direction`, `--no-direction` | `true` | Whether it also questions the goal. |
 | `severity_model`, `project_context`, `severity_cell_map`, `workspace_drift_policy` | not set | Copy what is set into the request. |
-| `lens_detection_mode` | `ask` | `ask`: suggest another lens in step 4. If a file with `"_provenance": "manual"` says so, ask whether to add it. |
+| `lens_detection_mode` | `ask` | `ask`: suggest another lens in step 4. |
 | `severity_threshold`, `polish_collapsed` | `MINOR`, `false` | What step 7 shows. |
 | `auto_chain_fix`, `--fix` | `ask` | Only `always` and `--fix` start a fix, in step 6. |
 | `post_review_html_viewer`, `post_review_html_open_mode` | `true`, `link` | The report in step 8. |
@@ -142,8 +142,9 @@ Show the user the `announcement`, line by line as printed. Then, if
 `lens_detection_mode` is `ask` and the work clearly belongs to another lens too,
 add one line that says so with the exact command. For example:
 `This touches sign-in code. For a security review as well: /aivv --lens=sec`.
-Do not add the reviewer yourself. When the user chose the lens, do this only for
-`sec` and `compliance`.
+Do not add the reviewer yourself. If a file with `"_provenance": "manual"` says `ask`,
+ask whether to add it; a yes makes this a review with several lenses. When the user
+chose the lens, do all this only for `sec` and `compliance`.
 
 - `sec`: sign-in, permissions, secrets, payments, uploads, input from outside
 - `compliance`: personal data, consent, legal text, accessibility law
@@ -257,6 +258,9 @@ node "$AIVV_ROOT/tools/storage-paths.mjs" ensure-cache --context "$D/context.jso
 `HTML report ready: [Open report](<path>)`. With `post_review_html_open_mode: open`,
 also open it the way your host does, or run the last command again with `--open`.
 If a part fails, say so in one line; the review stays saved.
+
+If the user later says that a finding was right or wrong, or that the review missed
+something, record it as in [self-calibration.md](self-calibration.md#outcomes).
 
 Then hand back. Mark the three progress items as done, remove those that did not
 run, and set the user's item back as it was. Name what is left on the list in one

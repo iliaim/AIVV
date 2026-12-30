@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://aivv.dev/schemas/finding.json",
   "title": "AIVV Finding",
-  "description": "One finding, as a reviewer returns it. The page .aivv/prompts/reviewer-answer.md shows the form, and .aivv/tools/stage-native-solo-review.mjs checks it.",
+  "description": "One finding, as a reviewer returns it. The page .aivv/prompts/reviewer-answer.md shows the form, and tools/stage-native-solo-review.mjs checks it.",
   "type": "object",
   "required": ["id", "severity", "confidence", "category", "summary"],
   "additionalProperties": false,

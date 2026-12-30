@@ -42,7 +42,7 @@ const sentences = {
   ],
   'agents/reviewer.md': ['Never write, change or delete a file through any tool, even if the tool layer would let you.'],
   'skills/aivv-fix/SKILL.md': [
-    'no fix is written before Step 5 EXECUTE; the only earlier project write is a failing reproduction test (Step 4.4.5).',
+    'no fix is written before Step 5 EXECUTE; the only earlier project writes are a failing reproduction test (Step 4.4.5) and, after your yes, a step that stops harm (Step 2.5).',
     'Never widen or reopen scope;',
     'A change that is not in `write_intents`, saved and checked, is not written at all.',
     '**A dry run ends at Step 4.3**, whatever other options say.',

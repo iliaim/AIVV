@@ -18,7 +18,8 @@ Who reviews, and how:
   --reviewers=N, or just N      1 to 9 reviewers. With several lenses, at least one for each
   --lens-replicate=M            M reviewers for each lens, 1 to 9, but at most 16 in all
   --thoroughness=<level>        fast, balanced (default), thorough (2 reviewers for each lens)
-                                or exhaustive (3)
+                                or exhaustive (3). With --fix, the last two review and fix
+                                again until nothing needs action, up to 3 rounds
   --direction, --no-direction   Also question the goal (default), or not
   --auto-lens, --no-auto-lens   Add the lenses that fit, or do not even suggest one
   --ask-scope, --auto-scope     Ask before the review starts, or only announce it (default)
@@ -42,7 +43,8 @@ After the review:
 
 Checks in a browser, which you run yourself:
   --runtime, --emit-runtime-probes
-                                Also write browser tests for the findings into .aivv/runtime-probes/
+                                Also write browser tests for the findings into .aivv/runtime-probes/.
+                                They need Playwright (@playwright/test) in the project
   --ingest-runtime-results <file>
                                 Add the results of these tests to their review. No new review
 

@@ -63,7 +63,7 @@ investigate and plan` (3 and 4), `AIVV fix: apply approved fixes` (5) and `AIVV 
 document` (6 and 7). **MUST-READ** when you cannot see the whole list, or when this run is
 part of another AIVV run: [`.aivv/session-continuity.md`](../../.aivv/session-continuity.md),
 which owns the progress items. As `session-continuity.md` says, mark an item in progress when
-its phase begins. Without a list, say in a short line where you are.
+its phase begins. If the session has no list yet, make one of these four.
 
 ## Step 1: COLLECT
 
@@ -147,7 +147,7 @@ conversation in its place.
 List the findings for the user, then show this line:
 
 ```text
-[aivv-fix] remediation boundary: no fix is written before Step 5 EXECUTE; the only earlier project write is a failing reproduction test (Step 4.4.5).
+[aivv-fix] remediation boundary: no fix is written before Step 5 EXECUTE; the only earlier project writes are a failing reproduction test (Step 4.4.5) and, after your yes, a step that stops harm (Step 2.5).
 ```
 
 ## Step 2: TRIAGE

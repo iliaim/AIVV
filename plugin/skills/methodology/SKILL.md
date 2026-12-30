@@ -38,7 +38,7 @@ The size of the work sets how deep you go:
 
 | Level | For you |
 |---|---|
-| `fast` | A quick check. Report only `CRITICAL` and `MAJOR`. |
+| `fast` | A quick check: go for what could be `CRITICAL` or `MAJOR`. Report anything smaller that you notice on the way. |
 | `balanced` | The default, as above. |
 | `thorough` | Also follow edge cases, claims and the evidence for them. |
 | `exhaustive` | Cover all you can within the scope. Every `CRITICAL` or `MAJOR` finding needs [`grounded_by`](references/source-grounding.md#how-to-write-it-down), also when the source is a file of the project. Drop what you cannot back up. |

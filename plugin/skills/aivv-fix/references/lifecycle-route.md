@@ -33,10 +33,10 @@ If any lifecycle selector was extracted, route it before ordinary source parsing
 Before Step 3, read the record that `lifecycle_context.record_path` names, and put what helps to understand the problem into `known`. Treat `rca_status: "not-started"` and `rca_status: "draft"` as investigation-first states; they are not fix-ready unless linked review findings already identify concrete changes.
 
 Lifecycle write-back rules:
-- Incident and problem RCA/prevention updates may write only schema-backed fields: `root_cause_analysis`, `incident_context`, `prevention_plan`, `rca_status`, `updated_at` when the record schema supports it, and `links`.
-- Local issue workflow updates may write only schema-backed fields: `status`, `updated_at` when the record schema supports it, `links`, `closure_decision` when `status: "closed"`, `timeline`, and `sync.status`.
+- Incident and problem RCA/prevention updates may write only schema-backed fields: `root_cause_analysis`, `incident_context`, `prevention_plan`, `rca_status` and `links`.
+- Local issue workflow updates may write only schema-backed fields: `status`, `links`, `closure_decision` when `status: "closed"`, `timeline`, and `sync.status`.
 - Verifier failure reopens the investigation: move a local issue from `fix-implemented` back to `rca-pending`, set `rca_status: "draft"` on an incident or problem, and add a `fix_log` link to the failed fix log.
-- The convergence cap writes a problem-level or architecture-level recommendation into the lifecycle record rather than looping silently.
+- When the run stops because the limit for rework is reached, write what you recommend for the problem as a whole into `prevention_plan`.
 - GitHub issues are written only by the sync helper, never with `gh` directly. It follows the saved `issue_sync_mode` and removes secrets, e-mail addresses and home folders from what it sends:
   ```bash
   node "$AIVV_ROOT/tools/incident-github-sync.mjs" plan --context "$storage_context_file" --issue "<issue-record>" --repo "<owner>/<repo>"

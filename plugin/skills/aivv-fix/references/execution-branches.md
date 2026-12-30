@@ -59,8 +59,8 @@ gate or hook is not run by this workflow. Say so in the summary.
 ## When a Fix Does Not Hold
 
 This is so when the reproduction test still fails, when a test of the project fails that passed before,
-when the verifier shows that the problem is still there or that the fix broke something, or when the user
-refuses the fix.
+when the verifier shows that the problem is still there or that the fix broke
+[something at least as bad](verifier-dispatch.md#2-what-the-answer-means), or when the user refuses the fix.
 
 1. Take the fix back, its last change first. Keep the reproduction test if another attempt follows, and
    take it back otherwise.

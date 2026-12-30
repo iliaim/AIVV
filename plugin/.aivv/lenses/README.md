@@ -1,6 +1,6 @@
 # Lenses
 
-A lens says what a reviewer pays special attention to. Every review also asks the questions of the [general checklist](../../skills/methodology/references/review-phases.md). Choose lenses with `/aivv --lens=code,sec`, with one of the [`--full…` options](../../skills/aivv/references/review-shape-resolution.md#count), or with `default_lenses` in the [settings](../configuration.md). Without a choice it is `general`.
+A lens says what a reviewer pays special attention to. Every review also asks the questions of the [general checklist](../../skills/methodology/references/general-review-checklist.md). Choose lenses with `/aivv --lens=code,sec`, with one of the [`--full…` options](../../skills/aivv/references/review-shape-resolution.md#count), or with `default_lenses` in the [settings](../configuration.md). Without a choice it is `general`.
 
 ## Current lenses
 

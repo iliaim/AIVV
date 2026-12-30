@@ -7,7 +7,7 @@ only fills in what nobody set, and it saves nothing.
 |---|---|---|---|---|
 | Reviewers for each lens ([how to count](review-shape-resolution.md#count)) | 1 | 1 | 2 | 3 |
 | Shows defects from | MAJOR | MINOR | MINOR | MINOR |
-| After a fix, reviews again until no finding needs action | no | no | yes, up to 3 times | yes, up to 3 times |
+| With a fix: rounds of review and fix, until no finding needs action | 1 | 1 | up to 3 | up to 3 |
 
 - `--reviewers`, `--lens-replicate`, `severity_threshold`, `outer_loop_mode` and
   `outer_loop_max_cycles` win over the table when they are set.

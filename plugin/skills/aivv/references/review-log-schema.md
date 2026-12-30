@@ -42,7 +42,8 @@ creates files in the project, in `.aivv/runtime-probes/<review-id>/`:
 node "$AIVV_ROOT/tools/runtime-evidence.mjs" emit --review "<state_dir>/review-<id>.json"
 ```
 
-Show the command it prints in `run`, and what the user must fill in first.
+Show the command it prints in `run`, and what the user must fill in first. The tests need
+`@playwright/test` in the project: say so if it is not there.
 
 `--ingest-runtime-results <file>`: no review. Add the results to the review that the tests
 belong to; its ID is the name of their folder:
@@ -52,8 +53,9 @@ node "$AIVV_ROOT/tools/runtime-evidence.mjs" ingest --review "<state_dir>/review
 ```
 
 `<state_dir>` is in `context.json`. A test that fails with its own `finding condition:`
-text refutes the finding. A page that did not load counts as `error`, and a test that was
-not filled in as `skipped`. Neither says anything about the finding.
+text refutes the finding. A page or a test file that did not load counts as `error`, and a
+test that did not run or was not filled in as `skipped`. Neither says anything about the
+finding, and an earlier result stays.
 
 ## Canonical JSON Form
 

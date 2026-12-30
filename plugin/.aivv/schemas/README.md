@@ -1,7 +1,7 @@
 # Schemas
 
-What the records of AIVV look like. The programs in `tools/` check them before they save
-anything.
+What the records of AIVV look like. [How They Are Checked](#how-they-are-checked) says which
+ones a program compares with its schema.
 
 | Schema | Describes | Written by | Used by |
 |---|---|---|---|
@@ -24,7 +24,12 @@ of a piece of evidence in [evidence-vocabulary.md](../evidence-vocabulary.md).
 `storage-paths.mjs publish-review` and `publish-fix-log` check a record against its schema before
 they save it. A schema describes new and older records; its definition `new_log` lists what a
 new one must have as well. Rules that compare fields or read other files are in
-`tools/pre-write-validator.mjs`. `tools/incident-state.mjs` checks incidents, problems and issues.
+`tools/pre-write-validator.mjs`. `tools/stage-native-solo-review.mjs` checks the findings of a
+reviewer, and `tools/incident-state.mjs` incidents, problems and issues.
+
+No program compares the other files with their schema: decisions, calibration records, settings,
+and the requests of the Action Inbox, which the Inbox itself writes and checks. Follow the schema
+when you write one.
 
 `tools/schema-check.mjs` is the checker for all of them. It differs from other JSON Schema
 validators in two ways: text of only spaces counts as empty, and the `$comment` of a rule is

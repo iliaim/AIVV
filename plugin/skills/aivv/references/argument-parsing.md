@@ -20,9 +20,9 @@ Say what is wrong and stop, without a review, if:
 - two options contradict each other: the two forms of one option such as `--direction`
   and `--no-direction`, `--plan` and a file or an idea, or a `--full…` option and another
   one, `--lens` or a number of reviewers;
-- an option that runs without a review (`--setup`, `--config-…`, `--maintenance`) comes
-  with another option than `--target`, `--user`, `--project` or `--force`. `--help` wins
-  over everything.
+- an option that runs without a review (`--setup`, `--config-…`, `--maintenance`,
+  `--ingest-runtime-results`) comes with another option than `--target`, `--user`,
+  `--project` or `--force`. `--help` wins over everything.
 
 ## Options That Belong to One Page
 

@@ -24,7 +24,7 @@ question.
    - Open it in the browser. `{"post_review_html_open_mode": "open"}`
    - No report. `{"post_review_html_viewer": false}`
 4. Only if the answer to 2 was "Go on": after a fix, review again until no finding needs
-   action, up to 3 times?
+   action? That makes up to 3 rounds, the first review included.
    - No (recommended for fast and balanced).
    - Yes (recommended for thorough). `{"outer_loop_mode": "until_clean"}`
 5. If the work touches another field, such as security, what should happen?

@@ -1,8 +1,7 @@
 # Starting and Ending Reviewers
 
-What [native-solo.md](native-solo.md) leaves out. Other pages call the ways to run a
-review Case A to D: one reviewer, several, none, and reviewers of other providers
-([multi-model-dispatch.md](multi-model-dispatch.md)).
+What [native-solo.md](native-solo.md) leaves out, for one reviewer, for several and for
+none. For reviewers of other providers, see [multi-model-dispatch.md](multi-model-dispatch.md).
 
 ## Case A: N = 1
 

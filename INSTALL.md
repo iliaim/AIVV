@@ -5,8 +5,8 @@
 | Host | What works |
 | --- | --- |
 | [Claude Code](#claude-code) | Reviews and fixes. |
-| [Codex](#codex) | Reviews, tested with Codex CLI 0.166.0. A complete fix has not been tested. The plugin needs one extra command, which adds the reviewers. |
-| [Antigravity CLI](#antigravity-cli) | Reviews, tested with `agy` 1.5.22 on macOS. A complete fix has not been tested. |
+| [Codex](#codex) | Reviews. The last test of a whole review was with AIVV 0.3.0 and Codex CLI 0.166.0. A whole fix has not been tested. The plugin needs one extra command, which adds the reviewers. |
+| [Antigravity CLI](#antigravity-cli) | Reviews. The last test of a whole review was with an earlier version of AIVV and `agy` 1.5.22 on macOS. A whole fix has not been tested. |
 | [Hermes Agent](plugin/.aivv/platform-adapters/hermes-agent.md#setup) | Experimental. The parts of a review work one by one, but nobody has run a whole review or fix. |
 
 ## Requirements
@@ -16,6 +16,7 @@
 | Everything | Git and Node.js 22 or later |
 | HTML reports, `/aivv-view` and parts of `/aivv-fix` | Bash (Git for Windows includes it) and jq 1.6 or later |
 | `/aivv-view --tui` | fzf 0.21 or later |
+| Browser tests with `/aivv --runtime` | Playwright in the project, as `@playwright/test` |
 | Updating GitHub issues | The `gh` command, signed in |
 
 ## Claude Code
@@ -35,7 +36,7 @@
 claude plugin update aivv@aivv
 ```
 
-**Remove:** run `/plugin uninstall aivv` in a session.
+**Remove:** run `/plugin uninstall aivv` and then `/plugin marketplace remove aivv` in a session.
 
 AIVV checks every Bash command in all your sessions, to keep its own reviewers to commands that only read. This adds about 40 ms to each command. It does not restrict other commands.
 
@@ -75,7 +76,7 @@ codex plugin marketplace remove aivv
 
 Two limits on Codex:
 
-- Reviewers have the same permissions as your session. They are told not to change files, but nothing stops them. To be sure, start Codex with `codex --sandbox read-only`: then nothing changes without your approval.
+- Reviewers have the same permissions as your session. They are told not to change files, but nothing stops them. To be sure, start Codex with `codex --sandbox read-only`: then nothing changes without your approval. AIVV needs it too, each time that it saves something.
 - Codex's sandbox does not let AIVV write to its data folders, because they are outside your project. Approve the command when Codex asks, or [open the folders once](#when-a-sandbox-blocks-aivv).
 
 ### Codex without the plugin
@@ -132,7 +133,7 @@ AIVV collects no usage data. This leaves your computer:
 | --- | --- | --- |
 | Files, changes and a summary of the session | The model provider that your agent already uses | Every review and fix |
 | Search terms and page addresses | Web search and the pages it opens | When a reviewer checks a fact online |
-| The file under review, its name and a summary of the session | The other providers that you configured: Anthropic, Google or OpenAI | Only with `--multi-model` or the `multi_model_enabled` setting |
+| The file under review with its name, or for a session all changes and all new files, and a summary of the session | The other providers that you configured: Anthropic, Google or OpenAI | Only with `--multi-model` or the `multi_model_enabled` setting |
 | Issue titles and text | GitHub | Only when you let AIVV update issues |
 
 Reviewers can open any file in the project, not only the ones under review. Multi-model reviews refuse files such as `.env` and private keys, and mask values that look like secrets. They can miss some.
@@ -147,7 +148,7 @@ This stays on your computer, in the same place for all hosts:
 
 On Linux, AIVV follows `XDG_STATE_HOME` and `XDG_CACHE_HOME`. In a project, it writes to an `.aivv` folder only if you ask for project settings (`--setup --project`, or `--config-set` and `--config-init` without `--user`) or for test files (`--runtime`).
 
-Records can quote your files. AIVV never deletes them, and they stay when you remove AIVV. To delete everything, delete the folders above, `~/.aivv` and any `.aivv` folder in your projects.
+Records can quote your files. AIVV never deletes them, and they stay when you remove AIVV. To delete everything, delete the folders above, `~/.aivv`, any `.aivv` folder in your projects, and the `aivv.*` folders in your temporary folder (`$TMPDIR` or `/tmp`), where each run leaves its working files.
 
 ### When a sandbox blocks AIVV
 
@@ -189,7 +190,7 @@ Some agents run commands in a sandbox that cannot write outside your project, or
 
      ```toml
      [sandbox_workspace_write]
-     writable_roots = ["~/.local/state/aivv", "~/.cache/aivv"]
+     writable_roots = ["~/.local/state/aivv", "~/.cache/aivv", "~/.aivv"]
      ```
 
    - **Claude Code**, in `~/.claude/settings.json`:
@@ -198,7 +199,7 @@ Some agents run commands in a sandbox that cannot write outside your project, or
      {
        "sandbox": {
          "filesystem": {
-           "allowWrite": ["~/.local/state/aivv", "~/.cache/aivv"]
+           "allowWrite": ["~/.local/state/aivv", "~/.cache/aivv", "~/.aivv"]
          }
        }
      }

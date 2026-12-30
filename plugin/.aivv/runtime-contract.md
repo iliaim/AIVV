@@ -64,7 +64,7 @@ that independent.
 | `cold_multi_review` | Several of them, none of which sees the answer of another before all are done. | Several opinions. If they come from one model, they tend to share its mistakes. |
 | `cold_multi_model` | At least one reviewer of another provider, which sees only what is sent to it. The record names the provider of each. | Opinions of more than one model, if more than one provider answered. |
 | `same_agent_review` | The session itself. | A self-check. Not independent. |
-| `evidence_only_review` | A reviewer that gets files, a diff or an idea, but nothing about the session. | An opinion on that material only. |
+| `evidence_only_review` | Only in older records and `--eval`: a reviewer that got files, a diff or an idea, but nothing about the session. | An opinion on that material only. |
 
 A session that reviews its own work several times is still `same_agent_review`.
 

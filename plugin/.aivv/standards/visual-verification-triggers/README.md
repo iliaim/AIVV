@@ -18,7 +18,7 @@ For a newer browser feature, the page under "Source" shows which browsers have i
 
 ## Files
 
-For the rules in each file, run `node <plugin>/tools/standards-lookup.mjs --family visual-verification-triggers`.
+[Standards Lookup](../../../skills/methodology/references/standards-lookup.md) says how to find a rule without reading them all.
 
 | File | Changes |
 |---|---|

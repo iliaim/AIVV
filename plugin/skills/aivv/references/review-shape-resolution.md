@@ -39,7 +39,7 @@ cannot be combined with `--lens`, `--reviewers` or each other: say so and stop.
 Only for `--auto-lens` or `lens_detection_mode: smart`, and only if the user gave no
 `--lens`, no `--full…` option and no `--multi-model`. In every other case the review has
 exactly the lenses and reviewers that were asked for, and step 4 of
-[native-solo.md](native-solo.md) at most suggests one. With `--no-auto-lens` or `off` it
+[native-solo.md](native-solo.md) at most suggests one, or asks about it. With `--no-auto-lens` or `off` it
 does not suggest one either.
 
 1. Compare the files under review with the patterns in the first lines of each file in

@@ -81,7 +81,8 @@ Write the complete file in `D` first, then:
 
 Each one starts with `node "$AIVV_ROOT/tools/storage-paths.mjs"` and needs
 `--context "$D/context.json"`. It checks the file and saves it as a whole or not at all. A saved
-review is never replaced. Never write into the store in another way, and never change files
+review is never replaced; only the number of its fix and the results of browser tests are added
+later. Never write into the store in another way, and never change files
 of the project in a `lock` command.
 
 ## Messages

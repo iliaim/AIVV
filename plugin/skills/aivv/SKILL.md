@@ -32,6 +32,7 @@ nothing in a review; it only keeps a fix that follows from being applied.
 | `--setup` | [setup-wizard.md](references/setup-wizard.md). No review. |
 | `--config-…` | [argument-parsing.md](references/argument-parsing.md#config-commands). No review. |
 | `--maintenance` | [state-maintenance.md](../../.aivv/state-maintenance.md). No review. |
+| `--ingest-runtime-results` | [review-log-schema.md](references/review-log-schema.md#runtime-evidence). No review. |
 | `--eval` | [eval-harness.md](references/eval-harness.md), for maintainers of AIVV. No review. |
 | Decisions copied from a report | Hand them to `/aivv-fix --resolve <review-id>`. |
 
@@ -44,7 +45,7 @@ A review with one of these needs `native-solo.md` and the page named here:
 | `--multi-model`, `multi_model_enabled: true` | [multi-model-dispatch.md](references/multi-model-dispatch.md) |
 | `--ask-scope`, `scope_confirmation_mode: ask`, or a subject that is not clear | [scope-confirmation.md](references/scope-confirmation.md) |
 | `--fix`, `auto_chain_fix: always` | [auto-chain-handoff.md](references/auto-chain-handoff.md) |
-| `--runtime`, `--emit-runtime-probes`, `--ingest-runtime-results` | [review-log-schema.md](references/review-log-schema.md#runtime-evidence) |
+| `--runtime`, `--emit-runtime-probes` | [review-log-schema.md](references/review-log-schema.md#runtime-evidence) |
 | `--outer-cycle`, `--root-review-id` | [outer-loop.md](../../.aivv/outer-loop.md#the-review-of-a-later-round) |
 | Anything else, or options that contradict each other | [argument-parsing.md](references/argument-parsing.md) |
 

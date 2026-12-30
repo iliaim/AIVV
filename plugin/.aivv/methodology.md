@@ -51,7 +51,7 @@ AIVV does more only in these cases:
 | You use | What then happens |
 | --- | --- |
 | `/aivv-fix` | It changes files of the project and runs its tests. |
-| `--runtime` | It writes browser tests into `.aivv/runtime-probes/`. You complete them and run them. |
+| `--runtime` | It writes browser tests for Playwright into `.aivv/runtime-probes/`. You complete them and run them. |
 | `--multi-model` | It sends the material to other companies, with their programs or your API keys. It asks first. |
 | GitHub issues | It creates or updates an issue in the repository that you name. |
 | `/aivv-view --inbox` | It opens a page on your own computer where you choose what to fix. |

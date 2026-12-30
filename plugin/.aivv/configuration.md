@@ -38,7 +38,7 @@ The first value is the default.
 | `default_reviewers` | `1` to `9` | How many reviewers a review with one lens has |
 | `thoroughness` | `balanced`, `fast`, `thorough`, `exhaustive` | [How much effort](../skills/aivv/references/thoroughness-dial.md) goes into a review |
 | `default_lens_replicate` | not set, `1` to `5` | Reviewers for each lens with `--full` and similar options, which otherwise have [their own numbers](../skills/aivv/references/review-shape-resolution.md#count) |
-| `lens_detection_mode` | `ask`, `smart`, `off` | Whether AIVV suggests another lens that fits the work, adds it, or does neither |
+| `lens_detection_mode` | `ask`, `smart`, `off` | Whether AIVV suggests another lens that fits the work, adds it, or does neither. If you set `ask` yourself, it asks you whether to add it. |
 | `direction` | `true`, `false` | Whether reviewers also question the goal |
 | `scope_confirmation_mode` | `announce`, `ask` | Whether a review starts after AIVV has shown what it covers, or waits for your yes |
 | `workspace_drift_policy` | `investigate`, `warn`, `void` | What happens if files change during a review: keep it and name the reviewed files that changed (the first two), or discard it |
@@ -81,11 +81,11 @@ A law that you do not mention is not ruled out. Reviewers then say what they ass
 | Setting | Values | What it does |
 |---|---|---|
 | `fix_apply_policy` | see below | Which fixes `/aivv-fix` makes without asking |
-| `outer_loop_mode` | `off`, `until_clean` | `until_clean` reviews again after a fix, until no finding needs action |
-| `outer_loop_max_cycles` | `3`, from `2` to `5` | How often at most |
+| `outer_loop_mode` | `off`, `until_clean` | `until_clean` reviews again after a fix, until no finding needs action. If you set nothing here, a review with `thorough` or `exhaustive` does this too when a fix follows it. |
+| `outer_loop_max_cycles` | `3`, from `2` to `5` | How many rounds of review and fix at most, the first one included |
 | `outer_loop_severity_floor` | `MAJOR`, `CRITICAL` | Which older findings keep it going, if they do not say what to do next |
 | `max_rework_retries` | `3` or another number from `1` | After how many new attempts `/aivv-fix` stops and reports, unless one more is clearly worth it |
-| `max_challenges_per_invocation` | `10`, from `1` to `50` | How many groups of fixes in one run get a second look before they are made |
+| `max_challenges_per_invocation` | `10`, from `1` to `50` | How often one run has a plan checked by a second agent before it makes the fix. A plan that comes back changed counts again. Findings that are left then are not fixed. |
 | `class_breadth_triage_cap` | `10`, from `1` to `50` | How many other places with the same defect are fixed along with a finding |
 | `ambiguous_escalation_cap` | `3`, from `0` to `10` | How many unclear ones of them are investigated separately |
 | `shared_interface_patterns` | `api/`, `auth/` and [others](schemas/config.schema.json) | Folders whose files count as shared, so that a fix there is not made without asking |
@@ -112,7 +112,7 @@ To be asked about every fix:
 
 ## Reviewers of Other Providers
 
-[multi-model-dispatch.md](../skills/aivv/references/multi-model-dispatch.md) says how such a review works. AIVV asks before it sends anything.
+[multi-model-dispatch.md](../skills/aivv/references/multi-model-dispatch.md) says how such a review works. AIVV asks before it sends anything. The provider IDs are `anthropic`, `gemini` and `openai`.
 
 | Setting | Values | What it does |
 |---|---|---|

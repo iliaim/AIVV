@@ -13,7 +13,7 @@ After Step 6 of `/aivv-fix`, and only if all of this is true. Otherwise go on wi
 - This run changed something, and Step 6 confirmed every fix.
 
 `N` is the number in `--outer-cycle`, or 1. The root is the review in `--root-review-id`, or the source review of this
-run. The file of the loop is `outer-loop-<root>.json` in the store. Nobody else reads or writes it.
+run. The file of the loop is `outer-loop-<root>.json` in the store.
 
 ## Go On or Stop
 
