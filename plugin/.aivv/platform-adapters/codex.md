@@ -79,7 +79,7 @@ run the viewer command again with `--open`, which uses the OS opener. If nothing
 - **Codex 0.180.0 on Linux, with this version of AIVV.** The program was the real one, but a script answered in
   place of the model. What this page says about agents was seen there: how they are started, what
   they get to see, how the answer arrives, and the limit. Codex picks the form of these tools by the
-  model: all its current models but one have `fork_turns`. Saving and reopening a review in the
+  model: nearly all its current models have `fork_turns`. Saving and reopening a review in the
   sandbox works once the folders are open.
 - **Codex 0.166.0 with AIVV 0.3.0 (2026-11-06).** Separate reviewers and investigators, questions in the
   desktop app, and saving and reopening a review, also after a restart.
