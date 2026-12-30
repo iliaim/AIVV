@@ -4,7 +4,7 @@ How to read what a run in a browser shows: results of axe-core, measured contras
 
 AIVV does not open a browser. With `/aivv --runtime` it writes Playwright tests into `<project>/.aivv/runtime-probes/<review-id>/`. The user completes and runs them, and `--ingest-runtime-results` adds what they show to the review ([how](../../skills/aivv/references/review-log-schema.md#runtime-evidence)). Such a test only looks at the page. It sends no forms, changes no data and installs nothing.
 
-**Severity:** the level that axe-core reports decides (RTV-AXE-02). Contrast below WCAG Level AA is `MAJOR`. It is `MINOR` if it only misses Level AAA, or if text falls below only while the control is hovered, pressed or focused (RTV-CONTRAST-05). For screenshots, what has changed decides (RTV-DIFF-05).
+**Severity:** for a result of axe-core see RTV-AXE-02. Contrast below WCAG Level AA is `MAJOR`. It is `MINOR` if it only misses Level AAA, or if text falls below only while the control is hovered, pressed or focused (RTV-CONTRAST-05). For screenshots, what has changed decides (RTV-DIFF-05).
 
 ---
 
@@ -12,14 +12,15 @@ AIVV does not open a browser. With `/aivv --runtime` it writes Playwright tests 
 
 ### RTV-AXE-01: Run axe-core against the rendered DOM with every WCAG A and AA tag
 
-**Severity**: MAJOR
+**Severity**: MAJOR (MINOR when only `wcag22aa` is missing)
 **Authority**: Deque Systems axe-core; WCAG 2.2 AA conformance
 **Source**: https://github.com/dequelabs/axe-core/blob/develop/doc/API.md
 
 **The rule**: Run axe-core with `{ runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] } }`. Add `wcag2aaa` when the project declares AAA conformance. Tags are not cumulative: `wcag2aa` does not include the rules added for WCAG 2.1 or 2.2, and `target-size` runs only when `wcag22aa` is listed. `axe.run()` with no options is also fine, but it skips `target-size` as well as the experimental and AAA rules.
 
 **Code patterns to flag**:
-- A tag list without the `wcag21*` and `wcag22aa` tags
+- A tag list without the `wcag21*` tags
+- A tag list that lacks only `wcag22aa`: say that `target-size` was not checked
 - Custom rule additions without project-declared rationale + Source: cite
 - `axe.run(context, { rules: { ... } })` disabling specific rules without inline justification
 
@@ -27,17 +28,17 @@ AIVV does not open a browser. With `/aivv --runtime` it writes Playwright tests 
 
 ---
 
-### RTV-AXE-02: Axe-core violations of `serious` or `critical` impact map to MAJOR or CRITICAL severity
+### RTV-AXE-02: Severity of an axe-core violation: the A11Y rule first, axe-core's level as the upper limit
 
 **Severity**: MAJOR
 **Authority**: Deque axe-core impact levels
 **Source**: https://github.com/dequelabs/axe-core/blob/develop/doc/rule-descriptions.md — axe-core's per-rule impact field documents Deque's classification (minor / moderate / serious / critical)
 
-**The rule**: The level that axe-core reports sets the severity: `critical` → CRITICAL, `serious` → MAJOR, `moderate` → MINOR, `minor` → POLISH. Put axe-core's rule and level into `evidence`, for example `{"kind": "runtime", "ref": "axe-core: color-contrast", "excerpt": "impact: serious"}`. If you choose another severity, say why. This mapping decides the severity of an axe result; the Severity lines of RTV-AXE-03 to -10 apply only when there is no axe data.
+**The rule**: If an A11Y rule describes the defect, its severity counts. Otherwise the level that axe-core reports is the upper limit: `critical` → CRITICAL, `serious` → MAJOR, `moderate` → MINOR, `minor` → POLISH. Below that, ask who is stopped by it: axe-core also calls a decorative line without `alt` `critical`. Put axe-core's rule and level into `evidence`, for example `{"kind": "runtime", "ref": "axe-core: color-contrast", "excerpt": "impact: serious"}`. The Severity lines of RTV-AXE-03 to -10 apply only when there is no axe data.
 
 **Code patterns to flag**:
 - A finding from axe-core that does not name its level
-- Another severity than the level gives, without a reason
+- A severity above that of the A11Y rule or, where no A11Y rule fits, above axe-core's level
 
 ---
 
@@ -83,7 +84,7 @@ AIVV does not open a browser. With `/aivv --runtime` it writes Playwright tests 
 
 **Code patterns to flag**:
 - ARIA states (`aria-expanded`, `aria-pressed`, `aria-checked`) declared but not bound to component state
-- `aria-labelledby` or `aria-describedby` whose target does not exist in the rendered page
+- `aria-labelledby` whose target does not exist in the rendered page, or `aria-describedby` whose target is missing while its text is on screen
 
 **See also**: A11Y-045..060 (static ARIA baseline); COMP-APG-01..15 (ARIA APG widget patterns in full).
 
@@ -95,7 +96,7 @@ AIVV does not open a browser. With `/aivv --runtime` it writes Playwright tests 
 **Authority**: WCAG 2.1 SC 1.3.1 (Info and Relationships); axe-core `region` + `landmark-one-main` rules
 **Source**: https://dequeuniversity.com/rules/axe/4.9/region
 
-**The rule**: Landmarks (`<main>`, `<nav>`, `<aside>`, `<header>`, `<footer>`) at the source level (A11Y-004 use landmark elements for page regions) may be correctly declared but lose their semantic role at runtime if framework rendering wraps them in non-landmark containers, applies ARIA-hidden, or generates duplicates. axe-core's `region` + `landmark-one-main` rules walk the rendered tree to verify post-render landmark structure.
+**The rule**: Landmarks (`<main>`, `<nav>`, `<aside>`, `<header>`, `<footer>`) at the source level (A11Y-004 use landmark elements for page regions) may be correctly declared but lose their semantic role at runtime if framework rendering puts `<header>` or `<footer>` into an `<article>` or a `<section>`, applies `aria-hidden`, or generates duplicates. axe-core's `region` + `landmark-one-main` rules walk the rendered tree to verify post-render landmark structure.
 
 **Code patterns to flag**:
 - Multiple `<main>` elements rendered (one per route in SPA mis-config)
@@ -181,7 +182,7 @@ AIVV does not open a browser. With `/aivv --runtime` it writes Playwright tests 
 **Authority**: WCAG 2.1 SC 1.4.3 (Contrast Minimum) + 1.4.6 (Contrast Enhanced)
 **Source**: https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum.html
 
-**The rule**: For text elements where the background color is determined dynamically (CSS variable + theme switching, gradient backgrounds where text overlaps multiple colors, image-overlaid text), take the text color from `getComputedStyle()` and the background from the pixels of a screenshot, not from the source CSS. axe-core's `color-contrast` rule measures solid backgrounds. For text over a gradient or an image it returns `incomplete`, which is not a pass: measure it where the contrast is lowest.
+**The rule**: For text elements where the background color is determined dynamically (CSS variable + theme switching, gradient backgrounds where text overlaps multiple colors, image-overlaid text), take the text color from `getComputedStyle()` and the background from the pixels of a screenshot, not from the source CSS. Mix the text color with the background by its alpha and by the `opacity` of the element and its ancestors: `getComputedStyle()` shows a faded text in its full color. axe-core's `color-contrast` rule measures solid backgrounds. For text over a gradient or an image it returns `incomplete`, which is not a pass: measure it where the contrast is lowest.
 
 **Code patterns to flag**:
 - Text on `background-image: linear-gradient(...)` that axe-core lists under `incomplete` and nobody measured
@@ -198,7 +199,7 @@ AIVV does not open a browser. With `/aivv --runtime` it writes Playwright tests 
 **Authority**: WCAG 2.2 SC 1.4.11 (Non-text Contrast); 2.4.13 (Focus Appearance) when AAA is a goal
 **Source**: https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html + https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance.html
 
-**The rule**: A focus indicator needs 3:1. For a ring outside the control, measure against the background around the control. For a ring that overlaps the control's edge, contrast with either side is enough. axe-core has no check for this, so measure it in each theme and on each background the control appears on.
+**The rule**: A focus indicator needs 3:1. For a ring outside the control, measure against the background around the control. For a ring that overlaps the control's edge, contrast with either side is enough. If the control's own border is the indicator, it needs 3:1 on both sides. A focus style that the site has not changed only has to be visible. axe-core has no check for this, so measure it in each theme and on each background the control appears on.
 
 **Code patterns to flag**:
 - Custom focus styles with `outline-color` checked against only one of the backgrounds it appears on

@@ -15,7 +15,7 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-001..005).
 - Error messages that paraphrase exception classes verbatim ("ValidationError: invalid input format")
 - Help text that uses unexplained acronyms ("Configure your CDN's TLS via the ASN policy")
 
-**Correct pattern**: "Save changes" / "Email is required" / "Choose how secure connections are handled."
+**Correct pattern**: "Save changes" / "Email is required." / "Choose how secure connections are handled."
 
 **Quick-fix hint**: Read the copy aloud. If you stumble or pause, simplify.
 
@@ -73,7 +73,7 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-001..005).
 
 **Correct pattern**: "Email format isn't recognized — check for typos" / "We couldn't save your changes. Try again in a moment." / "We couldn't open this file. It may be corrupt."
 
-**Quick-fix hint**: Replace "you" + a negative verb with a description of the input or the system state.
+**Quick-fix hint**: Replace "you" + a negative verb with a description of the input or the system state. "You can't …" is fine for a rule that the user runs into (MC-020).
 
 ---
 

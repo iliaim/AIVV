@@ -44,7 +44,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 **Severity**: POLISH
 **Rationale**: A disabled state shown only by opacity is hard to read and picks up whatever is behind it. WCAG sets no contrast minimum for disabled controls, so this is readability, not compliance.
-**Source**: Material Design 3 color-system — https://m3.material.io/styles/color/system/overview
+**Source**: https://m3.material.io/foundations/interaction/states/applying-states (a disabled state is shown by other colors)
 
 **The rule**: disabled / inactive / loading state uses dedicated state tokens (`color-disabled`, `bg-disabled`) — not `opacity` reduction on the active state.
 
@@ -71,17 +71,15 @@ Same rule as [A11Y-032](../accessibility/color-motion.md); use and cite that one
 **Rationale**: A surface that looks fine in light mode but breaks in dark mode (white text on white bg, low-contrast hover states) is a common failure mode of "we added dark mode later." Token-based color systems prevent this — every color used in light mode must have a dark counterpart.
 **Source**: Material Design 3 color-system — https://m3.material.io/styles/color/system/overview
 
-**The rule**: if the project supports dark mode, every color token used has both light- and dark-mode value definitions. Hardcoded white / black in component code breaks dark mode.
+**The rule**: if the project supports dark mode, every color token used has both light- and dark-mode value definitions. Hardcoded white / black in component code breaks dark mode, unless a `dark:` partner or a `prefers-color-scheme` rule replaces it.
 
 **Code patterns to flag**:
-- `bg-white` in components when project has dark mode (should be `bg-surface`)
-- `text-black` literal (should be `text-on-surface`)
-- `border-gray-200` literal (should be `border-default`)
+- `bg-white`, `text-black` or `border-gray-200` without a `dark:` partner, in a project with dark mode
 - `dark:` variants applied unevenly (some components themed, others not)
 
 **Correct pattern**: `bg-surface text-on-surface border-default` — single token works in both modes.
 
-**Quick-fix hint**: grep `bg-white`, `bg-black`, `text-white`, `text-black` in components.
+**Quick-fix hint**: grep `bg-white`, `bg-black`, `text-black` in components, and look for the `dark:` partner.
 
 **See also**: **VVT-057** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger when code adds or changes the `color-scheme` CSS property or `<meta name="color-scheme">` tag; this rule defines the *design-token coverage policy*, VVT-057 flags when UA-chrome (form controls, scrollbars, spellcheck) coverage needs runtime check. **VVT-058** (same file) — runtime-verification trigger when code uses the `light-dark()` CSS color function; `light-dark()` is one of the canonical implementation paths for the dark-mode token-coverage policy defined here.
 
@@ -109,7 +107,7 @@ Same rule as [A11Y-032](../accessibility/color-motion.md); use and cite that one
 
 **Severity**: POLISH
 **Rationale**: Two-stop gradients between distant hues produce "muddy" intermediate colors (e.g., red→green muddles through brown). Stops in HCL or LCH color space, or multi-stop gradients through neutral, avoid the muddy midpoint.
-**Source**: web.dev color-spaces-and-functions — https://www.w3.org/TR/css-color-4/
+**Source**: W3C CSS Color 4 — https://www.w3.org/TR/css-color-4/
 
 **The rule**: multi-stop gradients between distinct hues use intermediate stops or LCH/Oklch interpolation to avoid muddy midpoints.
 
@@ -129,19 +127,18 @@ Same rule as [A11Y-032](../accessibility/color-motion.md); use and cite that one
 ### VD-COLOR-08: Modern CSS color syntax
 
 **Severity**: POLISH
-**Rationale**: Modern CSS color functions (`color-mix()`, `lab()`, `oklch()`, `color()` with `display-p3`) are widely supported and produce better perceptual color manipulation than `rgb()` arithmetic. Legacy `rgba(0, 0, 0, 0.5)` for alpha + neutral mix is brittle.
+**Rationale**: Modern CSS color functions (`color-mix()`, `lab()`, `oklch()`, `color()` with `display-p3`) are widely supported and produce better perceptual color manipulation than `rgb()` arithmetic.
 **Source**: MDN CSS color — https://developer.mozilla.org/en-US/docs/Web/CSS/color_value
 
-**The rule**: for color mixing / lightening / darkening / alpha overlays, prefer `color-mix()` over hardcoded `rgba` arithmetic where supported.
+**The rule**: for color mixing / lightening / darkening, prefer `color-mix()` over hardcoded arithmetic where supported. A translucent overlay keeps its alpha (`rgb(0 0 0 / 5%)`): the mix of two opaque colors is opaque.
 
 **Code patterns to flag**:
-- `rgba(0, 0, 0, 0.05)` overlay manually computed
 - `darken($brand, 10%)` SCSS function calls (works but pre-modern)
 - Manual hue shifts via decimal HSL arithmetic
 
 **Correct pattern**: `color-mix(in oklch, var(--surface) 90%, black 10%)` for "10% darker surface."
 
-**Quick-fix hint**: alpha-overlay patterns and lighten/darken manual math.
+**Quick-fix hint**: lighten/darken manual math.
 
 **See also**: **VVT-068** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger when code adds or modifies `oklch()` / `oklab()` declarations or `color-mix(in oklch, ...)` calls; this rule defines the design-system policy preferring modern color syntax, VVT-068 flags the runtime verification of rendered output (gamut mapping on sRGB displays, hue-angle differences from HSL, fallback declaration order in older browsers).
 
@@ -151,7 +148,7 @@ Same rule as [A11Y-032](../accessibility/color-motion.md); use and cite that one
 
 **Severity**: MINOR
 **Rationale**: Background + foreground token pairs must meet 4.5:1 contrast for normal text, 3:1 for large text (WCAG 1.4.3 SC AA). Checking each pair once in the design system is cheaper than checking each place where it is used. How to measure the contrast on the page: `runtime-visual.md`.
-**Source**: web.dev color-and-contrast — https://web.dev/learn/css/color
+**Source**: WCAG 1.4.3 — https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html
 
 **The rule**: token pairs documented for use together (`--bg-surface` + `--text-on-surface`) have documented contrast ratios. A pair is measured before components use it.
 
@@ -172,7 +169,7 @@ Same rule as [A11Y-032](../accessibility/color-motion.md); use and cite that one
 
 **Severity**: POLISH
 **Rationale**: Hover state often loses contrast (lightened text on lightened background). Focus rings that pick a color barely-distinct-from-content fail to communicate focus.
-**Source**: Material Design 3 color-system — https://m3.material.io/styles/color/system/overview
+**Source**: WCAG 1.4.11 — https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html (a hover effect must not cost the control its contrast)
 
 **The rule**: hover and focus state tokens preserve contrast against the surface; focus rings choose high-contrast colors against both background and adjacent content.
 
@@ -190,7 +187,7 @@ Same rule as [A11Y-032](../accessibility/color-motion.md); use and cite that one
 
 **Severity**: MINOR
 **Rationale**: About 8% of men and 0.5% of women have a color-vision deficiency. A rainbow palette also shows steps that are not in the data.
-**Source**: web.dev color-and-contrast — https://web.dev/learn/css/color
+**Source**: https://www.colourblindawareness.org/colour-blindness/ (how many people); https://matplotlib.org/stable/users/explain/colors/colormaps.html (perceptually uniform palettes)
 
 **The rule**: categories get colors that people with a color-vision deficiency can tell apart, and sequential data a perceptually uniform palette (Viridis, Cividis). For series that differ in nothing but color cite A11Y-032.
 
@@ -224,14 +221,14 @@ Same rule as [A11Y-032](../accessibility/color-motion.md); use and cite that one
 
 **Severity**: POLISH
 **Rationale**: Components hardcoded with theme-specific colors (light-only) cannot be reused inside a dark-mode override container. CSS custom properties cascade and provide per-subtree theming; hardcoded colors do not.
-**Source**: Material Design 3 color-system — https://m3.material.io/styles/color/system/overview
+**Source**: https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_cascading_variables/Using_CSS_custom_properties (they inherit their value from the parent)
 
 **The rule**: components rely on CSS custom properties for color so a theme override at any ancestor swaps the palette automatically.
 
 **Code patterns to flag**:
 - Component CSS using SCSS variables for color (compiled at build, not runtime-swappable)
 - React component reading theme from JS prop only (no CSS-var fallback)
-- Hardcoded `color: white` inside a card component (breaks if card placed on dark bg)
+- Hardcoded `color: white` inside a card component (breaks when the card stands on a light background)
 
 **Correct pattern**: `.card { color: var(--text-on-surface); }` — cascades from theme root.
 

@@ -40,13 +40,13 @@ For "Cancel" on such a button cite MC-008.
 
 ---
 
-### MC-008: Reserve "Cancel" for "abandon this dialog without changes"
+### MC-008: No bare "Cancel" on a button that ends an order, a booking or a subscription
 
 **Severity**: MAJOR
-**Rationale**: "Cancel" has a stable conventional meaning across operating systems and the web: dismiss the current dialog, do not commit any pending change, no destructive side-effect. Using "Cancel" as the verb for a destructive action (canceling a subscription, canceling an order) collides with the convention and produces double-take confusion.
-**Source**: https://www.nngroup.com/articles/ok-cancel-or-cancel-ok/
+**Rationale**: in a dialog, "Cancel" has a stable conventional meaning across operating systems and the web: dismiss the dialog, do not commit any pending change, no destructive side-effect. Using "Cancel" as the verb for a destructive action (canceling a subscription, canceling an order) collides with the convention and produces double-take confusion.
+**Source**: https://www.nngroup.com/articles/ok-cancel-or-cancel-ok/ ("Cancel moves the user back"), https://developer.apple.com/design/human-interface-guidelines/progress-indicators (a Cancel button for a process that people can interrupt)
 
-**The rule**: The button labeled "Cancel" closes the dialog. If the destructive action is "cancel a subscription", label that button "Cancel subscription" or "End subscription" — the qualifier disambiguates from the dismiss-dialog convention.
+**The rule**: The button labeled "Cancel" closes the dialog or stops what is still running. If the destructive action is "cancel a subscription", label that button "Cancel subscription" or "End subscription" — the qualifier disambiguates from the dismiss-dialog convention.
 
 **Code patterns to flag**:
 - A modal with `<button>Cancel</button>` (dismiss) + `<button>Cancel</button>` (the destructive action) on the same screen
@@ -54,7 +54,9 @@ For "Cancel" on such a button cite MC-008.
 
 **Correct pattern**: Pair "Cancel" (dismiss) with the action's specific verb ("Save", "Delete project", "End subscription").
 
-**Quick-fix hint**: If the button does anything other than close-without-changes, do not label it "Cancel".
+**Not**: a "Cancel" that stops something still running, such as an upload or an export.
+
+**Quick-fix hint**: If the button ends an order, a booking or a subscription, name what it ends.
 
 ---
 

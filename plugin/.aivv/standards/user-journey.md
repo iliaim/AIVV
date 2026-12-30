@@ -15,13 +15,13 @@ The method is the cognitive walkthrough (Lewis, Polson, Wharton and Rieman, 1990
 
 ### UJ-AC-01a: AC text describes implementation invariant
 
-**Severity**: MAJOR (CRITICAL when ALL ACs for the feature are implementation-invariant with zero user-perceptible outcome assertions)
+**Severity**: MAJOR when no criterion of the feature says what the user sees or can do. Otherwise there is no finding.
 **Rationale**: Acceptance criteria that describe only code/state invariants ("function Z is called", "variable X is set to Y") can be verified by a reviewer reading source code while the feature is functionally broken for users. The reviewer correctly verifies code-against-AC; the AC itself is framed at the wrong abstraction layer. Code that meets the wrong criterion is still wrong for the user.
 **Source**: Mavin, Wilkinson, Harwood, Novak, "Easy Approach to Requirements Syntax (EARS)," IEEE RE 2009 (an EARS sentence has at most one trigger, so it describes one requirement, not a journey: https://alistairmavin.com/ears/). Patton, *User Story Mapping* (O'Reilly 2014) — user story as conversation scaffold; outcomes framed in user-observable terms. ISO/IEC 25010:2023 self-descriptiveness sub-characteristic of Interaction Capability.
 
-**The rule**: every AC that describes a user-visible feature must contain at least one assertion in user-observable terms. The assertion must describe what the user *sees*, *can do*, or *knows* — not what the code *calls*, *stores*, or *returns*.
+**The rule**: the criteria of a user-visible feature say at least once what the user *sees*, *can do*, or *knows*, not only what the code *calls*, *stores*, or *returns*. Next to such a criterion a technical one is fine.
 
-**Failure patterns** (fire UJ-AC-01a):
+**Failure patterns** (when the feature has only criteria of this kind):
 - AC: "The `activeTool` state is set to `'blur'`" — code-internal invariant; no user-perceptible clause.
 - AC: "The `onBlurActivate()` event handler is called with `mode: 'blur'`" — code-internal.
 - AC: "The component rerenders with `isActive: true` prop" — code-internal.
@@ -86,7 +86,7 @@ The method is the cognitive walkthrough (Lewis, Polson, Wharton and Rieman, 1990
 **Rationale**: Unmarked keyboard shortcuts require prior knowledge (recall); they fail the recognition-rather-than-recall principle for first-time users. If the shortcut is the only way to the feature, use and cite UJ-DISC-01.
 **Source**: HEU-NN6 (recognition rather than recall). HEU-NN7 (flexibility and efficiency of use) — keyboard shortcuts are accelerators for expert users, not the primary discovery path for novices.
 
-**The rule**: keyboard shortcuts must be discoverable via a rendered tooltip, help panel, or contextual hint at the point of relevant interaction. This rule is about a shortcut to a feature that also has a visible button or menu item.
+**The rule**: keyboard shortcuts must be discoverable via a rendered tooltip, help panel, or contextual hint at the point of relevant interaction. This rule is about a shortcut to a feature that also has a visible button or menu item. It is not about keys that do the same everywhere, such as Esc, Enter, Tab and the arrow keys.
 
 **Code patterns to flag**:
 - `document.addEventListener('keydown', (e) => { if (e.key === 'b') activateBlur(); })` with no UI element showing `B` as a shortcut
@@ -107,7 +107,7 @@ The method is the cognitive walkthrough (Lewis, Polson, Wharton and Rieman, 1990
 **The rule**: interactive controls that appear only on hover MUST be accompanied by a persistent affordance (icon, button, `...` / `⋮` menu) visible without hover that signals more actions are available. Never rely solely on hover-reveal for primary feature activation paths.
 
 **Code patterns to flag**:
-- `<div className="hover:flex hidden" ...>` wrapping buttons with no persistent indicator
+- `<div className="hidden group-hover:flex" ...>` wrapping buttons with no persistent indicator
 - `onMouseEnter` / `on:mouseenter` toggling visibility of a primary action button
 - CSS `.action-buttons { display: none; } .row:hover .action-buttons { display: flex; }` with no persistent `⋮` or `...` affordance at rest
 
@@ -203,18 +203,18 @@ For an action that waits for a request and shows nothing meanwhile cite IS-001 (
 **Rationale**: A feature that requires the user to read external documentation, ask a colleague, or have been told about a shortcut in advance cannot deliver its value to a user encountering it for the first time. This is the canonical "user story" failure mode: the story promises "user can <do X>" but the user cannot without help. Patton (*User Story Mapping*, O'Reilly 2014) frames user stories as conversations about the journey, not just the capability.
 **Source**: Patton, *User Story Mapping* (O'Reilly 2014). ISO/IEC 25010:2023 operability sub-characteristic of Interaction Capability.
 
-**The rule**: a zero-knowledge user — no prior knowledge, no documentation read, no demo seen — must be able to complete the feature's primary task successfully using only the rendered surface and any tooltips or in-context hints the surface provides.
+**The rule**: first say who uses the feature. What these people know from their work counts as known; the feature itself does not. Such a user, with no documentation read and no demo seen, must be able to complete the feature's primary task successfully using only the rendered surface and any tooltips or in-context hints the surface provides.
 
 **Zero-knowledge walkthrough protocol** (apply when evaluating for TFS-01):
-1. Pretend you have never seen this feature and know nothing about it.
+1. Pretend to be one of these users, who has never seen this feature and knows nothing about it.
 2. Starting from the normal entry screen, what do you SEE first?
 3. At each step: *"Will a user encountering this for the first time know what to do here?"* If the answer requires knowing a shortcut, reading a README, or prior training — mark that step.
 4. If any step requires external instruction to proceed, emit UJ-TFS-01.
 
 **Code patterns to flag**:
-- Keyboard-shortcut-only activation with no tooltip or visual affordance (also fires UJ-DISC-01/02)
+- Keyboard-shortcut-only activation with no tooltip or visual affordance (cite UJ-DISC-01)
 - Feature accessible only via undocumented URL parameter
-- Multi-step workflow where step 2 requires knowing a word or concept not shown on screen
+- Multi-step workflow where step 2 requires knowing a word or concept that the screen does not explain and these users do not know from their work
 
 **See also**: UJ-TFS-02 (multi-step undocumented sequence). UJ-DISC-01 (specific case: no visible entry point).
 

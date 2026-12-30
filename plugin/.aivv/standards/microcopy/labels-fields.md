@@ -44,7 +44,7 @@ Same rule as [UX-002](../ui-ux/forms.md); use and cite that one.
 - `<label>Email</label><span class="help">Enter your email address</span>` (redundant)
 - Help text that restates the requirement instead of showing format ("Phone is required" — that belongs in error state, not help text)
 
-**Correct pattern**: `<label>Phone</label><span class="help">Include country code, e.g., +1 555-0123</span>`
+**Correct pattern**: `<label>Phone</label><span class="help">Include the country code, for example +1 212 555 0123</span>`
 
 **Quick-fix hint**: If you remove the help text, does the user lose any *new* information? If no, delete it.
 

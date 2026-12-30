@@ -5,16 +5,16 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-036..038).
 ### MC-036: One trailing punctuation rule per surface; default to no period on labels and buttons
 
 **Severity**: POLISH
-**Rationale**: Buttons and labels are not sentences — adding a period makes them feel like instructions. The Apple HIG, Material Design, and most major design systems specify no trailing period on UI controls.
-**Source**: https://developer.apple.com/design/human-interface-guidelines/writing#General-text-formatting
+**Rationale**: Buttons and labels are not sentences, and without a period they are quicker to scan. A mix looks careless.
+**Source**: https://m3.material.io/foundations/content-design/style-guide/grammar-and-punctuation (no period on labels, tooltips and single sentences)
 
-**The rule**: Buttons, field labels, menu items, and headings have no trailing period. Body prose, error messages, help text (full sentences) do end with periods.
+**The rule**: Buttons, field labels, menu items, and headings have no trailing period. Body prose ends with periods. For single sentences, such as error messages and help texts, the product picks one way and keeps it.
 
 **Code patterns to flag**:
 - `<Button>Save changes.</Button>` (period on button)
 - Mixed within the same form (some labels period-suffixed, others not)
 
-**Correct pattern**: "Save changes" (no period) / "Email is required." (with period — full sentence).
+**Correct pattern**: "Save changes" (no period); "Email is required." and "Phone is required." (both with one, or both without).
 
 **Quick-fix hint**: Is it a fragment or a sentence? Fragments don't need periods.
 

@@ -2071,7 +2071,7 @@
     },
     {
       "rule_id": "MC-008",
-      "title": "Reserve \"Cancel\" for \"abandon this dialog without changes\"",
+      "title": "No bare \"Cancel\" on a button that ends an order, a booking or a subscription",
       "file": ".aivv/standards/microcopy/buttons-ctas.md",
       "line": 43,
       "family": "microcopy"
@@ -2080,14 +2080,14 @@
       "rule_id": "MC-009",
       "title": "One primary CTA per screen / dialog / form",
       "file": ".aivv/standards/microcopy/buttons-ctas.md",
-      "line": 61,
+      "line": 63,
       "family": "microcopy"
     },
     {
       "rule_id": "MC-010",
       "title": "Button labels in sentence case (not Title Case, not ALL CAPS)",
       "file": ".aivv/standards/microcopy/buttons-ctas.md",
-      "line": 79,
+      "line": 81,
       "family": "microcopy"
     },
     {
@@ -2330,170 +2330,170 @@
     },
     {
       "rule_id": "RTV-AXE-02",
-      "title": "Axe-core violations of `serious` or `critical` impact map to MAJOR or CRITICAL severity",
+      "title": "Severity of an axe-core violation: the A11Y rule first, axe-core's level as the upper limit",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 30,
+      "line": 31,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-AXE-03",
       "title": "`color-contrast` rule violations must cite computed ratio + WCAG SC",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 44,
+      "line": 45,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-AXE-04",
       "title": "A `tabindex` violation needs a keyboard walk to confirm the focus order",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 60,
+      "line": 61,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-AXE-05",
       "title": "Compare ARIA states with the screen; axe-core cannot see a stale one",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 76,
+      "line": 77,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-AXE-06",
       "title": "`region`, `landmark-one-main`, and structural-landmark rules require rendered-DOM verification",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 92,
+      "line": 93,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-AXE-07",
       "title": "Form-label association rules require rendered-form runtime walk",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 109,
+      "line": 110,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-AXE-08",
       "title": "Compare each rendered image with its alt text; axe-core finds only a missing `alt`",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 126,
+      "line": 127,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-AXE-09",
       "title": "`link-name` runtime check catches empty-link defects at render-time",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 143,
+      "line": 144,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-AXE-10",
       "title": "After a language switch, compare `<html lang>` with the language shown",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 160,
+      "line": 161,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-CONTRAST-01",
       "title": "Verify computed contrast for text on dynamic-color backgrounds",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 178,
+      "line": 179,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-CONTRAST-02",
       "title": "Focus-indicator contrast against adjacent colors",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 195,
+      "line": 196,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-CONTRAST-03",
       "title": "UI component contrast for icon-only buttons + form controls",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 212,
+      "line": 213,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-CONTRAST-04",
       "title": "AAA-enhanced 7:1 contrast verification",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 229,
+      "line": 230,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-CONTRAST-05",
       "title": "State-color contrast (hover, active, focus)",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 245,
+      "line": 246,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-CONTRAST-06",
       "title": "Placeholder text contrast",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 260,
+      "line": 261,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-CONTRAST-07",
       "title": "Disabled form-control + button contrast",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 276,
+      "line": 277,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-01",
       "title": "Baseline screenshot capture at canonical viewport (1280×800)",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 293,
+      "line": 294,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-02",
       "title": "Multi-viewport baseline batch (desktop + tablet + mobile)",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 309,
+      "line": 310,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-03",
       "title": "Freeze animations when you capture a screenshot",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 325,
+      "line": 326,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-04",
       "title": "Wait for the content before you capture a screenshot",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 341,
+      "line": 342,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-05",
       "title": "Judge a screenshot difference by what changed, not by its percentage",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 357,
+      "line": 358,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-06",
       "title": "Replace a baseline only after the user confirms it",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 374,
+      "line": 375,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-07",
       "title": "Theme-switched baseline pairs (light + dark)",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 390,
+      "line": 391,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-08",
       "title": "Cross-browser baseline (Chromium + Firefox + WebKit)",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 406,
+      "line": 407,
       "family": "runtime-visual"
     },
     {
@@ -3291,63 +3291,63 @@
       "rule_id": "VD-COLOR-06",
       "title": "Hardcoded brand colors",
       "file": ".aivv/standards/visual-design/color.md",
-      "line": 90,
+      "line": 88,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-COLOR-07",
       "title": "Gradient stop choice",
       "file": ".aivv/standards/visual-design/color.md",
-      "line": 108,
+      "line": 106,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-COLOR-08",
       "title": "Modern CSS color syntax",
       "file": ".aivv/standards/visual-design/color.md",
-      "line": 129,
+      "line": 127,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-COLOR-09",
       "title": "Color contrast at token level",
       "file": ".aivv/standards/visual-design/color.md",
-      "line": 150,
+      "line": 147,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-COLOR-10",
       "title": "Hover/focus state contrast",
       "file": ".aivv/standards/visual-design/color.md",
-      "line": 171,
+      "line": 168,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-COLOR-11",
       "title": "Color-coding in data viz",
       "file": ".aivv/standards/visual-design/color.md",
-      "line": 189,
+      "line": 186,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-COLOR-12",
       "title": "Color as decoration vs signal",
       "file": ".aivv/standards/visual-design/color.md",
-      "line": 205,
+      "line": 202,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-COLOR-13",
       "title": "Theme override surface",
       "file": ".aivv/standards/visual-design/color.md",
-      "line": 223,
+      "line": 220,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-COLOR-14",
       "title": "Focus ring color contrast against multiple backgrounds",
       "file": ".aivv/standards/visual-design/color.md",
-      "line": 242,
+      "line": 239,
       "family": "visual-design"
     },
     {
@@ -3688,7 +3688,7 @@
     },
     {
       "rule_id": "VD-TYPE-02",
-      "title": "Body text minimum 16px",
+      "title": "Long texts and input fields at least 16px",
       "file": ".aivv/standards/visual-design/typography.md",
       "line": 25,
       "family": "visual-design"

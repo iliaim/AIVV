@@ -22,22 +22,22 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 ---
 
-### VD-TYPE-02: Body text minimum 16px
+### VD-TYPE-02: Long texts and input fields at least 16px
 
 **Severity**: MINOR
-**Rationale**: Body text below 16px on web (sub-13px on mobile native) causes Safari iOS zoom on input focus, hurts low-vision readers, and looks "cramped." Refactoring UI: smaller-than-16px is reserved for *secondary* metadata, not primary content.
-**Source**: web.dev font-size — https://web.dev/learn/css/typography
+**Rationale**: a long text below 16px is tiring to read, above all for people with low vision. Safari on iOS zooms into an input field with smaller text when it gets the focus.
+**Source**: https://atlassian.design/foundations/typography/applying-typography (16px for long texts, 14px as the default in components); https://css-tricks.com/16px-or-larger-text-prevents-ios-form-zoom/
 
-**The rule**: primary body / paragraph / form-input text is ≥ 16px (or `1rem` with `:root` font-size at default). Smaller scales reserved for meta (timestamps, attribution, label-secondary).
+**The rule**: long texts (articles, help pages, posts) and the text in input fields are ≥ 16px (or `1rem` with `:root` font-size at default). For short texts in an application, such as tables, labels and descriptions, the project's design system counts; 14px is a common default.
 
 **Code patterns to flag**:
-- `<p className="text-xs">` (12px in Tailwind default) used for primary copy
+- `<p className="text-sm">` or `text-xs` (14px and 12px in Tailwind) for a long text
 - `<input style={{ fontSize: '14px' }}>` (triggers iOS zoom)
-- Body CSS reset: `body { font-size: 14px; }`
+- `body { font-size: 14px; }` on a site made of long texts
 
-**Correct pattern**: body / inputs at `text-base` (16px); `text-sm` (14px) for secondary meta only.
+**Correct pattern**: long texts and inputs at `text-base` (16px).
 
-**Quick-fix hint**: scan for `text-xs` / `text-sm` on `<p>`, `<input>`, `<textarea>`, paragraph-wrappers — many are mis-classified.
+**Quick-fix hint**: scan for `text-xs` / `text-sm` on `<input>`, `<textarea>` and the wrappers of long texts.
 
 ---
 
@@ -45,7 +45,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 **Severity**: POLISH
 **Rationale**: Body copy needs generous line-height (1.4–1.7) for scanning long-form reading; headings tighten to 1.1–1.25 because they're short and visual rhythm dominates. Uniform `line-height: 1.5` everywhere produces loose headings.
-**Source**: Material Design 3 typography — https://m3.material.io/styles/typography/overview
+**Source**: https://m3.material.io/styles/typography/applying-type (about 1.2 times the type size for headings, 1.5 for body text)
 
 **The rule**: distinct line-height tokens for body (loose) and headings (tight). Single global `line-height` value applied to both is a smell.
 
@@ -84,7 +84,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 **Rationale**: While a web font loads, and when it fails, the browser takes the next font in the list. With no list that is usually a serif font.
 **Source**: web.dev font-best-practices — https://web.dev/articles/font-best-practices
 
-**The rule**: every `font-family` with a web font ends in `sans-serif`, `serif`, `monospace` or `system-ui`. Named system fonts before that are optional.
+**The rule**: every `font-family` with a web font ends in `sans-serif`, `serif`, `monospace` or `system-ui`. Named system fonts before that are optional. Icon fonts are exempt, because their fallback letters mean nothing.
 
 **Code patterns to flag**:
 - `font-family: 'Inter';` (no fallback)
@@ -98,13 +98,13 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 **Severity**: MINOR
 **Rationale**: By default, text can stay invisible for up to about 3 s while its font loads (FOIT) — looks broken. `font-display: swap` shows fallback immediately and swaps when font arrives (FOUT — visible). `font-display: optional` is best for fonts that aren't load-critical.
-**Source**: web.dev font-display — https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face/font-display
+**Source**: MDN font-display — https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face/font-display
 
-**The rule**: every `@font-face` for a text font has `font-display: swap` or `optional`. An icon font may use `block`, because its fallback letters mean nothing.
+**The rule**: every `@font-face` for a text font has `font-display: swap`, `fallback` or `optional`. An icon font may use `block`, because its fallback letters mean nothing.
 
 **Code patterns to flag**:
 - `@font-face { font-family: ...; src: ...; }` without `font-display`
-- Google Fonts `<link>` without `&display=swap` query param
+- Google Fonts `<link>` without `&display=`
 - `font-display: block` on a text font
 
 **Correct pattern**: `@font-face { font-family: 'Inter'; src: ...; font-display: swap; }`. `next/font` uses `swap` by default.
@@ -137,7 +137,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 **Severity**: POLISH
 **Rationale**: Long-form text becomes hard to scan past ~75 characters per line — the eye loses its place on the carriage return. Below ~45ch, the text breaks awkwardly and feels choppy. The `ch` unit (width of `0`) ties this to the rendered font.
-**Source**: web.dev line-length — https://web.dev/learn/css/typography
+**Source**: https://web.dev/learn/design/typography (45 to 75 characters, after Bringhurst)
 
 **The rule**: text containers with long-form prose (`<p>`, `<article>`, `<main>`) cap width at ~65ch (range 45–75ch).
 
@@ -156,7 +156,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 **Severity**: POLISH
 **Rationale**: Default line-breaking produces orphans (last line is one word). `text-wrap: balance` (CSS Text Level 4) balances line lengths for headings; `text-wrap: pretty` optimizes paragraphs to avoid single-word last lines. A browser without support wraps the text as usual.
-**Source**: web.dev css-text-wrap-balance — https://developer.mozilla.org/en-US/docs/Web/CSS/text-wrap
+**Source**: MDN text-wrap — https://developer.mozilla.org/en-US/docs/Web/CSS/text-wrap
 
 **The rule**: headings 2+ lines use `text-wrap: balance`; long-form paragraphs use `text-wrap: pretty`. Use feature detection / progressive enhancement for older browsers.
 

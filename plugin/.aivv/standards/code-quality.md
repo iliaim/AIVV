@@ -34,7 +34,7 @@ The project's own conventions win (CQ-005). Say what is wrong and what would be 
 - A test that was deleted, skipped or commented out in something called a cleanup
 - Another expected value, although the change claims that nothing changes
 
-**Not**: a test that follows a renamed function and still checks the same thing, or a change of behavior that was asked for.
+**Not**: a test that follows a renamed function and still checks the same thing, the test of code that was deleted because nothing uses it (CQ-020), or a change of behavior that was asked for.
 
 ---
 

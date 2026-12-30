@@ -6,7 +6,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 **Severity**: POLISH
 **Rationale**: Media queries respond to viewport — too coarse for component-level responsiveness. Container queries respond to a component's own width — a card behaves correctly in a sidebar AND in main content without per-context overrides.
-**Source**: web.dev cq-stable — https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_containment/Container_queries
+**Source**: MDN container queries — https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_containment/Container_queries
 
 **The rule**: components designed for multiple parent contexts use container queries (`@container`) over media queries (`@media`). Top-level layout (which depends on viewport) still uses media queries.
 
@@ -248,7 +248,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 **Severity**: POLISH
 **Rationale**: Pages without print styles produce poor PDF / printed output — sidebars and nav bleed into print, links lose their URLs, page breaks happen mid-element. Even minimal print styles (`@media print`) dramatically improve output.
-**Source**: web.dev print-stylesheets — https://www.smashingmagazine.com/2015/01/designing-for-print-with-css/
+**Source**: Smashing Magazine — https://www.smashingmagazine.com/2015/01/designing-for-print-with-css/
 
 **The rule**: content-bearing pages (articles, reports, invoices) have at least minimal `@media print` styles hiding nav / footer and ensuring URLs are visible on links.
 
@@ -265,16 +265,16 @@ Part of [.aivv/standards/visual-design/](README.md).
 ### VD-LAYOUT-15: Safe-area-inset for notched devices
 
 **Severity**: MINOR
-**Rationale**: With `viewport-fit=cover` the page also covers the area of the notch and the home indicator, and content at the edge is hidden behind them. `env(safe-area-inset-*)` gives their size. Without `cover`, the browser keeps the page out of that area.
-**Source**: web.dev safe-area-inset — https://webkit.org/blog/7929/designing-websites-for-iphone-x/
+**Rationale**: With `viewport-fit=cover` the page also covers the area of the notch and the home indicator, and content at the edge is hidden behind them. `env(safe-area-inset-*)` gives their size. Without `cover`, Safari keeps the page out of that area. Chrome on Android (from 135) does not: after scrolling, a bar at the bottom lies partly under the navigation bar on every page.
+**Source**: WebKit — https://webkit.org/blog/7929/designing-websites-for-iphone-x/; Chrome — https://developer.chrome.com/docs/css-ui/edge-to-edge
 
-**The rule**: a page with `viewport-fit=cover` adds `env(safe-area-inset-*)` to the padding of everything that touches an edge of the screen.
+**The rule**: a page with `viewport-fit=cover` adds `env(safe-area-inset-*)` to the padding of everything that touches an edge of the screen. On every page that is meant for phones too, a fixed bar at the bottom takes `env(safe-area-inset-bottom)` into account.
 
 **Code patterns to flag**:
 - `viewport-fit=cover` in the viewport meta tag and no `env(safe-area-inset-*)` in the CSS
-- On such a page, a fixed bar with `bottom: 0` and no `env(safe-area-inset-bottom)`
+- A fixed bar with `bottom: 0` and no `env(safe-area-inset-bottom)`
 
-**Correct pattern**: `padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);` + meta `viewport-fit=cover`.
+**Correct pattern**: `padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);` + meta `viewport-fit=cover`. For a fixed bar: `bottom: env(safe-area-inset-bottom, 0px);`. Chrome advises against `padding-bottom` there, because the page is then laid out again while it scrolls.
 
 **Quick-fix hint**: search `viewport-fit=cover`, then `safe-area-inset`.
 
@@ -296,7 +296,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 ```css
 .grid { display: grid; /* fallback */ }
 @supports (grid-template-rows: subgrid) {
-  .grid { grid-template-rows: subgrid; }
+  .grid { grid-row: span 3; grid-template-rows: subgrid; } /* 3: the number of children, else they overlap */
 }
 ```
 
@@ -308,7 +308,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 **Severity**: POLISH
 **Rationale**: Fixed breakpoints (`@media (min-width: 1024px)`) ignore user font-size preferences. With a larger default font, the desktop layout should start at a larger width, because its text needs more room: `64em` is 1024px at a 16px default and 1280px at 20px.
-**Source**: web.dev em-rem-vh-vw — https://developer.mozilla.org/en-US/docs/Web/CSS/length
+**Source**: MDN length — https://developer.mozilla.org/en-US/docs/Web/CSS/length
 
 **The rule**: media-query breakpoints prefer `em` units over `px` — `@media (min-width: 64em)` over `@media (min-width: 1024px)`. The breakpoint adapts to user font-size.
 

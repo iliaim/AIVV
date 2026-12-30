@@ -52,7 +52,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 - Card-internal spacing achieved via child `margin`
 - Wrapper `<div>` with `padding` used to push neighboring component away (should be `margin`)
 
-**Correct pattern**: `<button><Icon /> Save</button>` styled `button { gap: 0.5rem; padding: 0.5rem 1rem; }`; neighboring buttons: `margin-right` or grid `gap`.
+**Correct pattern**: `<button><Icon /> Save</button>` styled `button { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1rem; }` (`gap` works only in a flex, grid or multi-column container); neighboring buttons: `margin-right` or grid `gap`.
 
 **Quick-fix hint**: any `margin` *inside* a component boundary; any `padding` *between* components.
 

@@ -8,7 +8,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 **Severity**: POLISH
 **Rationale**: Mixing icon families (Material Symbols + Heroicons + Lucide in the same UI) produces visual inconsistency — different stroke weights, grid sizes, optical alignment. One family per project is the conventional baseline.
-**Source**: Material Symbols guidelines — https://fonts.google.com/icons
+**Source**: Material Symbols guidelines — https://m3.material.io/styles/icons/applying-icons (one icon set, the same weight throughout)
 
 **The rule**: one icon family is the default; secondary families allowed only for context-specific gaps (brand logos, specialized domain icons) with explicit justification.
 
@@ -52,7 +52,7 @@ Same rule as [A11Y-009](../accessibility/forms.md); use and cite that one.
 
 **Severity**: POLISH
 **Rationale**: Material Design + Apple HIG conventions: filled icons signal active/selected state, outline icons signal inactive/default. Inverting this convention or mixing in the same surface confuses users.
-**Source**: Material Symbols guidelines — https://fonts.google.com/icons
+**Source**: Material Symbols guidelines — https://m3.material.io/styles/icons/applying-icons (filled for the selected state)
 
 **The rule**: in a UI surface where filled/outline icons coexist, the filled variant maps consistently to active state (or inactive — pick one, hold it).
 
@@ -112,7 +112,7 @@ Same rule as [A11Y-021](../accessibility/images-media.md); use and cite that one
 
 **Severity**: POLISH
 **Rationale**: Icons designed for one size (24px) but rendered at another (16px) often look wrong — strokes too thick or too thin. Icon families that ship multi-size variants (Material Symbols 20/24/40/48; SF Symbols S/M/L) should be sized to their designed grid.
-**Source**: Material Symbols guidelines — https://fonts.google.com/icons
+**Source**: Material Symbols guidelines — https://m3.material.io/styles/icons/applying-icons (optical sizes 20, 24, 40 and 48)
 
 **The rule**: icons render at their designed sizes (or close to them). Arbitrary scaling between native sizes (rendering 24px-designed icon at 17px) produces stroke artifacts.
 

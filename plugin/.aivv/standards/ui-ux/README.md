@@ -8,7 +8,7 @@ What makes forms, lists, pages and messages usable, as far as the code shows it.
 | [state-handling.md](state-handling.md) | Waiting, nothing, errors |
 | [feedback-confirmation.md](feedback-confirmation.md) | Deleting, short messages, dialogs |
 | [navigation.md](navigation.md) | Where one is, skip links, link or button |
-| [responsive-touch.md](responsive-touch.md) | Zoom, size of targets |
+| [responsive-touch.md](responsive-touch.md) | Zoom, size of targets, the `viewport` tag |
 | [ux-microcopy.md](ux-microcopy.md) | A few rules on texts. The full set is in [microcopy/](../microcopy/README.md) |
 | [data-performance.md](data-performance.md) | State in the address, loading of pictures, endless lists, wide tables |
 | [progressive-enhancement.md](progressive-enhancement.md) | Forms without JavaScript, wording of errors, trying again safely |
