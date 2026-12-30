@@ -26,7 +26,7 @@ Independent reviewers went through every part of AIVV, and each finding was chec
 - A plain `/aivv` no longer adds a lens or a second reviewer by itself. It only suggests one. `--auto-lens` or `lens_detection_mode: "smart"` adds them.
 - A review is kept when files change while it runs, and it names them. `workspace_drift_policy: "void"` throws it away, as before.
 - `/aivv --fix` starts no fix when the review found nothing.
-- `/aivv-fix` asks once for all findings, together with the plan, and again only if a later step changes what you agreed to. Earlier it asks only if something does harm right now or if the plan needs an answer from you. A no is remembered, and later fixes leave the finding out. `--forget-wont-fix` undoes that.
+- `/aivv-fix` asks once for all findings, together with the plan, and again only if a later step changes what you agreed to. Earlier it asks only if something does harm right now or if the plan needs an answer from you. A no is remembered, and later fixes leave the finding out until you name it. `--forget-wont-fix` lets later reviews report it again.
 - Without an argument, `/aivv-fix` fixes the latest review of this session and what you asked for yourself. Problems that an agent only mentioned are named, not fixed.
 - A second `/aivv-fix` on a review leaves out what the first one settled, and what the review itself advises to accept. It names what it leaves out. Name a finding to fix it anyway.
 - `/aivv-view` without a review ID opens the page of all reviews.
