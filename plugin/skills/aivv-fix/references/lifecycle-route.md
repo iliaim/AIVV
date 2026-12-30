@@ -42,7 +42,7 @@ Lifecycle write-back rules:
   node "$AIVV_ROOT/tools/incident-github-sync.mjs" plan --context "$storage_context_file" --issue "<issue-record>" --repo "<owner>/<repo>"
   node "$AIVV_ROOT/tools/incident-github-sync.mjs" render-body --issue "<issue-record>"
   ```
-  When `plan` reports `requires_confirmation`, show the user the repository, the title and the rendered text, and ask. Only after they agree, run `apply` with the arguments of `plan` and `--confirm`. Never add `--confirm` on your own.
+  When `plan` reports `requires_confirmation`, show the user the repository, the title and the rendered text, and ask. Only after they agree, run `apply` with the arguments of `plan` and `--confirm`. Never add `--confirm` on your own. When it is blocked with `sensitive-confirmation-required`, the repository is public and the record holds private evidence. Ask about exactly that, and only after a separate yes add `--confirm-sensitive` to both commands.
 - After every lifecycle record write, validate the record:
   ```bash
   node "$AIVV_ROOT/tools/incident-state.mjs" validate --file "<record-file>" --state-dir "<state_dir>" --kind "<incident|problem|local-issue>"

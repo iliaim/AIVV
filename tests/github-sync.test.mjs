@@ -150,6 +150,13 @@ test('only the user can permit private evidence in a public repository', { skip 
   assert.equal(sync('plan').operation, 'create');
   save(at('checkout'), { issue_sync_public_repo_policy: 'block-sensitive' });
   assert.equal(sync('plan').reason, 'sensitive-publication-blocked');
+
+  // This one asks twice: about the issue, and about private evidence in a public repository.
+  save(at('checkout'), {});
+  save(at('home'), { issue_sync_public_repo_policy: 'confirm-sensitive' });
+  assert.equal(sync('apply', '--confirm').reason, 'sensitive-confirmation-required');
+  assert.equal(sync('apply', '--confirm-sensitive').reason, 'confirmation-required');
+  assert.equal(sync('apply', '--confirm', '--confirm-sensitive').status, 'applied');
 });
 
 test('secrets and personal details stay out of the issue', { skip }, (t) => {
