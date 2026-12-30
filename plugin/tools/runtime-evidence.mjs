@@ -6,7 +6,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { stripVTControlCharacters } from "node:util";
 import { isStrictRfc3339DateTime } from "./schema-check.mjs";
-import { canonicalPath, readStorageContext, validateContainedPath, withStorageLock } from "./storage-paths.mjs";
+import { canonicalPath, readStorageContext, validateContainedPath, withStorageLock, writePrivateFile } from "./storage-paths.mjs";
 
 const OUTCOME_ENUM = new Set(["confirmed", "refuted", "skipped", "error"]);
 const SOURCE_ENUM = new Set(["playwright-json"]);
@@ -69,7 +69,7 @@ export function writeJsonAtomic(file, value) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = path.join(path.dirname(file), `.${path.basename(file)}.${crypto.randomUUID()}.tmp`);
   try {
-    fs.writeFileSync(tmp, `${JSON.stringify(value, null, 2)}\n`, { mode: 0o600, flag: "wx" });
+    writePrivateFile(tmp, `${JSON.stringify(value, null, 2)}\n`);
     fs.renameSync(tmp, file);
   } catch (error) {
     fs.rmSync(tmp, { force: true });

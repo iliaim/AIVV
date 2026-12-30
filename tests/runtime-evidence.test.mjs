@@ -112,6 +112,16 @@ test('a result is not written through a link', { skip: process.platform === 'win
   assert.equal(readFileSync(file, 'utf8'), before);
 });
 
+test('a power cut right after the results are recorded does not empty the review', (t) => {
+  const { at, review, play } = project(t);
+  const reviewFile = review('2026-11-05T20-45-00');
+  const results = play(reviewFile, { status: 'passed' });
+  const powerCut = fileURLToPath(new URL('support/power-cut.cjs', import.meta.url));
+  const done = spawnSync(process.execPath, ['--require', powerCut, tool, 'ingest', '--review', reviewFile, '--results', results], { cwd: at(), encoding: 'utf8' });
+  assert.equal(done.status, 0, done.stderr);
+  assert.match(readFileSync(reviewFile, 'utf8'), /"outcome": "confirmed"/);
+});
+
 test('a run that could not load the tests is an error, and one without this test skipped it', (t) => {
   const outcomeOf = (report) => {
     const { at, run, review, play } = project(t);

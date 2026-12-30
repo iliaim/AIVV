@@ -39,7 +39,7 @@ else if (action === 'create' || action === 'edit') {
 }
 `;
 
-function project(t, record = {}, extraEnv = {}) {
+function project(t, record = {}, extraEnv = {}, node = []) {
   const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'aivv-github-sync-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const at = (...names) => path.join(root, ...names);
@@ -65,11 +65,17 @@ function project(t, record = {}, extraEnv = {}) {
   }));
   return {
     at, issue,
-    sync: (...args) => json(tool('incident-github-sync'), ...args, '--target', at('checkout'), '--issue', issue, '--repo', 'acme/widgets'),
+    sync: (...args) => json(...node, tool('incident-github-sync'), ...args, '--target', at('checkout'), '--issue', issue, '--repo', 'acme/widgets'),
     github: () => JSON.parse(readFileSync(at('github.json'), 'utf8')),
     setGithub: (issues) => writeFileSync(at('github.json'), JSON.stringify(issues)),
   };
 }
+
+test('a power cut right after an issue was published does not empty its record', { skip }, (t) => {
+  const { sync, issue } = project(t, {}, {}, ['--require', fileURLToPath(new URL('support/power-cut.cjs', import.meta.url))]);
+  assert.equal(sync('apply', '--confirm').status, 'applied');
+  assert.equal(JSON.parse(readFileSync(issue, 'utf8')).sync.github.number, 1);
+});
 
 test('an edit made on GitHub is never overwritten', { skip }, (t) => {
   const { sync, github, setGithub } = project(t);

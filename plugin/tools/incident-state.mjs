@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import crypto from "node:crypto";
-import { withExistingStorageReadLock } from "./storage-paths.mjs";
+import { withExistingStorageReadLock, writePrivateFile } from "./storage-paths.mjs";
 import { isImportPathVisible } from "./state-import.mjs";
 import { redactSecrets } from "./redact-secrets.mjs";
 import { loadSchema, schemaProblems } from "./schema-check.mjs";
@@ -516,7 +516,7 @@ export function atomicWriteJson(file, value) {
   const dir = path.dirname(file);
   fs.mkdirSync(dir, { recursive: true });
   const tmp = path.join(dir, `.${path.basename(file)}.${crypto.randomUUID()}.tmp`);
-  fs.writeFileSync(tmp, `${JSON.stringify(value, null, 2)}\n`, { mode: 0o600, flag: "wx" });
+  writePrivateFile(tmp, `${JSON.stringify(value, null, 2)}\n`);
   fs.renameSync(tmp, file);
 }
 
