@@ -1,73 +1,49 @@
-# AIVV Lenses
+# Lenses
 
-Each file in this directory defines a **review lens** — domain-scoped focus applied on top of the universal review methodology. Selected via `/aivv --lens=<name>` (the filename stem without `.md`).
-
-## File structure
-
-```markdown
----
-name: <lens>
-description: <one-line scope>
-calibration_lens: <lens>   # stored as .aivv/calibration/<this>.jsonl
-applies_to: <artifact types — code / UI / schemas / docs>
-runtime_driver: none | optional | required
----
-
-## Focus
-...domain-specific review focus...
-
-## Severity anchors
-...IMPACT and LIKELIHOOD anchors for this lens's findings...
-
-## Trigger patterns
-...patterns that should be investigated for concrete evidence, applicability, and impact...
-
-## Standards to consult
-- path1
-- path2
-
-## Graceful degradation
-...behavior when supporting infra is absent...
-```
-
-Every lens carries Focus, Trigger patterns, Standards to consult, and Graceful degradation. Every lens except `polish` also carries Severity anchors; `polish` emits improvement findings rather than defects, so it carries `### Improvement-track anchors` (value/effort) inside `## Focus` instead. Lenses may add `###` subsections or extra sections (for example `polish` has `## Output convention`).
-
-## How lenses compose
-
-`/aivv` with no `--lens=` defaults to `general`. The shared general review checklist is required for every lens; the selected lens file adds its focus. When the user explicitly selects one or more lenses, use exactly that selection; do not add `general` implicitly. The orchestrator:
-1. Resolves the lens name → `.aivv/lenses/<name>.md` (plugin-root-relative).
-2. Reads the file; if missing, errors with the list of shipped lenses.
-3. Parses frontmatter + body. The body content under `## Focus`, `## Trigger patterns`, and `## Standards to consult` is injected into the reviewer prompt under a **Lens-specific focus** section after the shared checklist and Scope and Artifact Coherence Check.
-4. `calibration_lens` from frontmatter determines the per-run calibration filename.
+A lens says what a reviewer pays special attention to. Every review also asks the questions of the [general checklist](../../skills/methodology/references/general-review-checklist.md). Choose lenses with `/aivv --lens=code,sec`, with one of the [`--full…` options](../../skills/aivv/references/review-shape-resolution.md#count), or with `default_lenses` in the [settings](../configuration.md). Without a choice it is `general`.
 
 ## Current lenses
 
-| Lens | File | Driver | Status |
-|---|---|---|---|
-| `general` | [general.md](general.md) | none | Default artifact review; follows the shared general review checklist |
-| `code` | [code.md](code.md) | none | Specialist static code review; includes CQ-* and AS-* standards routing |
-| `sec` | [sec.md](sec.md) | none | Static security review — OWASP-style code-level concerns |
-| `visual` | [visual.md](visual.md) | optional (B3 externalized Playwright probe emit/ingest; host browser adapters gated) | Static UI/a11y review (WCAG 2.1/2.2 AA baseline); optional runtime evidence (RTV-* rules) via `--runtime` |
-| `ux` | [ux.md](ux.md) | none | UX patterns — form/navigation/error/loading-states |
-| `polish` | [polish.md](polish.md) | none | Visual-design aesthetic — typography/spacing/color/iconography/motion/layout (VD-* + heuristic L4 source-class) |
-| `compliance` | [compliance.md](compliance.md) | none | Regulatory + accessibility-conformance + legal-risk — WCAG 2.2 AAA realistic subset + full ARIA APG + FTC/GDPR/CCPA/COPPA/ADA/Section 508/EU EAA (COMP-* rules) |
-| `i18n` | [i18n.md](i18n.md) | none | Internationalization — translation-function discipline + CLDR pluralization + locale-aware Intl.* + RTL safety + bidi (I18N-* rules) |
-| `user-journey` | [user-journey.md](user-journey.md) | optional (B3 runtime evidence artifacts) | Zero-knowledge cognitive walkthrough — AC-framing, discoverability, activation-feedback, time-to-first-success (UJ-* rules) |
+| Lens | For |
+|---|---|
+| [`general`](general.md) | Everything: plans, documents, decisions, a whole session, code |
+| [`code`](code.md) | Code: does it work, is it simple, is it in the right place |
+| [`sec`](sec.md) | Security: input, permissions, secrets, dependencies |
+| [`visual`](visual.md) | What people see, and whether everyone can use it (WCAG 2.1 and 2.2, Level A and AA) |
+| [`ux`](ux.md) | Forms, waiting, errors, navigation, texts |
+| [`polish`](polish.md) | Improvements only: appearance, texts, small things in code |
+| [`user-journey`](user-journey.md) | Can someone who has never seen a feature find it and succeed? |
+| [`compliance`](compliance.md) | Laws on privacy, consumers, children and accessibility, and WCAG Level AAA |
+| [`i18n`](i18n.md) | Several languages, countries and directions of writing |
 
-## Full-* shortcut flags
+A reviewer has one lens and reads its page completely. A reviewer of another provider gets the page in its prompt.
 
-The multi-lens shortcut flags (`--full-visual`, `--full-ui-ux`, `--full-a11y`, `--full`, `--full-with-journey`), their lens lists, and default M/N are defined in [`skills/aivv/references/argument-parsing.md`](../../skills/aivv/references/argument-parsing.md) (Review Shape). `--full-with-journey` defaults to N=16, which exceeds the tested ceiling of N=14, so dispatch warns.
+## Adding a lens
 
-## Not-yet-implemented (file absent = error at dispatch)
+A lens costs every reader another choice, so there should be a need for it. Answer these first:
 
-- `perf` — runtime performance lens (needs benchmark harness; deferred)
+1. Which findings are missed today?
+2. Why did none of the lenses above find them? If one of them could, add a line there instead.
+3. Which project will use the new lens within a month?
+4. Does it work without other plugins or tools?
 
-(The `runtime-visual` rule catalog is not a standalone lens. Under B3 it is an optional runtime-evidence layer on the `visual` lens, opt-in via `--runtime` or explicit emit/ingest flags, with generated Playwright probe scaffolds and user-run JSON ingest as the default path. See the `visual` row above.)
+Then write `<name>.md` in this folder. AIVV finds it by its name.
 
-## Adding a new lens
+```markdown
+---
+name: <name>
+description: <what it is for, in one line>
+detect_paths: "<files it is for, as Git patterns, separated by commas>"
+---
 
-1. Create `.aivv/lenses/<name>.md` following the structure above.
-2. Content must pass the methodology.md **Scope Discipline** four-question gate before the lens graduates from draft to shipped.
-3. Add a row to the table above.
-4. If the lens needs a runtime driver, document the driver in the Graceful Degradation section + add a platform-adapter entry in `.aivv/platform-adapters/<platform>.md`.
-5. No changes to `skills/aivv/SKILL.md` required — the orchestrator loads lenses by filename convention.
+## Focus
+What to look for, with the IDs of the rules.
+
+## Severity anchors
+What makes a finding of this kind severe.
+
+## Standards to consult
+Which rule files to open, and when.
+```
+
+`detect_paths` is used when AIVV [chooses lenses by itself](../../skills/aivv/references/review-shape-resolution.md#choose-lenses-automatically). `high_risk_paths`, which `sec` and `compliance` have, names files that are always worth the lens. Add a line to the table above, and try the lens on real changes, some with a known defect and some without.

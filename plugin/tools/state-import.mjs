@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { resolveStorage, readStorageContext, ensureStorage, ensurePrivateDirectory, validateContainedPath, withStorageLock } from './storage-paths.mjs';
+import { canonicalPath, recordedPath, resolveStorage, readStorageContext, ensureStorage, ensurePrivateDirectory, validateContainedPath, withStorageLock, writePrivateFile } from './storage-paths.mjs';
 
 const hash = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
 const digest = (file) => fs.existsSync(file) ? hash(fs.readFileSync(file)) : null;
@@ -33,13 +33,10 @@ const validDigest = (value) => typeof value === 'string' && /^[a-f0-9]{64}$/.tes
 // These paths are proof copies owned by this journal, never authority to follow
 // the original source path or to activate any historical decision.
 function verifiedCoverage(entry, directory) {
-  const namespace = path.dirname(path.dirname(directory));
   if (entry.kind !== 'calibration' || !['copied', 'unchanged', 'kept-current', 'historical-only'].includes(entry.action)
-    || typeof entry.key !== 'string' || !entry.key.startsWith('calibration/')
-    || entry.destination !== path.resolve(namespace, entry.key)
-    || !inside(path.join(namespace, 'calibration'), entry.destination) || !validDigest(entry.sha256)) return [];
-  const sourceSnapshot = typeof entry.key === 'string' ? path.resolve(directory, 'source', entry.key) : '';
-  if (!sourceSnapshot || !inside(path.join(directory, 'source', 'calibration'), sourceSnapshot)) return [];
+    || typeof entry.key !== 'string' || !validDigest(entry.sha256)) return [];
+  const sourceSnapshot = path.resolve(directory, 'source', entry.key);
+  if (!inside(path.join(directory, 'source', 'calibration'), sourceSnapshot)) return [];
   try { if (hash(safeRead(sourceSnapshot, directory)) !== entry.sha256) return []; } catch { return []; }
   if (!Array.isArray(entry.calibration_coverage)) return [];
   return entry.calibration_coverage.filter((coverage) => {
@@ -63,7 +60,8 @@ function calibrationProvenance(file, ctx) {
   const metadataBytes = safeRead(metadataPath, namespace);
   let metadata;
   try { metadata = JSON.parse(metadataBytes); } catch { return null; }
-  if (metadata.identity?.target !== ctx.target || metadata.instance_key !== path.basename(namespace)
+  const made = metadata.identity?.target;
+  if (typeof made !== 'string' || recordedPath(made) !== ctx.target || metadata.instance_key !== path.basename(namespace)
     || ![1, 2].includes(metadata.identity?.version) || !validDigest(metadata.instance_key)
     || hash(JSON.stringify(metadata.identity)) !== metadata.instance_key) return null;
   assertNoPendingImports({ target_dir: namespace });
@@ -78,19 +76,16 @@ function calibrationProvenance(file, ctx) {
     let manifest;
     try { manifest = JSON.parse(bytes); } catch { continue; }
     if (manifest.version !== 1 || typeof manifest.completed_at !== 'string'
-      || manifest.target !== ctx.target || !Array.isArray(manifest.files)) continue;
+      || ![made, ctx.target].includes(manifest.target) || !Array.isArray(manifest.files)) continue;
     completed.push({ directory, manifest });
   }
   completed.sort((a, b) => a.manifest.completed_at.localeCompare(b.manifest.completed_at));
   for (const { directory, manifest } of completed) {
     for (const entry of manifest.files) {
-      if (!entry || entry.kind !== 'calibration' || entry.destination !== file
+      // The key, not the recorded destination: that one can lead through a link to the home folder.
+      if (!entry || entry.kind !== 'calibration' || typeof entry.key !== 'string' || path.resolve(namespace, entry.key) !== file
         || !['copied', 'unchanged', 'kept-current', 'historical-only'].includes(entry.action)
-        || typeof entry.source !== 'string' || !path.isAbsolute(entry.source)
-        || !validDigest(entry.sha256) || typeof entry.key !== 'string'
-        || !entry.key.startsWith('calibration/')
-        || entry.destination !== path.resolve(namespace, entry.key)
-        || !inside(path.join(namespace, 'calibration'), entry.destination)) continue;
+        || typeof entry.source !== 'string' || !path.isAbsolute(entry.source) || !validDigest(entry.sha256)) continue;
       const snapshot = path.resolve(directory, 'source', entry.key);
       if (!inside(path.join(directory, 'source', 'calibration'), snapshot)) continue;
       try {
@@ -124,28 +119,27 @@ export function isImportPathVisible(ctx, file) {
   const absolute = path.resolve(file);
   return !pendingImports(ctx).some((operation) => operation.writes.some((entry) => path.resolve(entry.destination) === absolute));
 }
-export function calibrationImportStatus(ctx, file) {
-  const source = fs.existsSync(file) ? fs.realpathSync(file) : path.resolve(file);
-  const imported = completedOperations(ctx).flatMap(({ directory, manifest }) => manifest.files
-    .filter((entry) => entry.kind === 'calibration' && entry.action !== 'skipped')
+/** Calibration files whose records an import made active. One left as history is still read from its source. */
+export function importedCalibration(ctx) {
+  return completedOperations(ctx).flatMap(({ directory, manifest }) => manifest.files
+    .filter((entry) => entry.kind === 'calibration' && !['skipped', 'historical-only'].includes(entry.action))
     .flatMap((entry) => [entry, ...verifiedCoverage(entry, directory).map((coverage) => ({
       source: coverage.source, sha256: coverage.sha256, destination: entry.destination,
-    }))]));
+    }))])).map((entry) => ({ ...entry, source: recordedPath(entry.source) }));
+}
+/** Whether an import covers this calibration file, and whether the file changed since: it is not counted next
+ * to its import then, because the lines would count twice. */
+export function calibrationImportStatus(file, imported) {
+  const source = recordedPath(file);
+  const content = digest(source);
   let records = imported.filter((entry) => entry.source === source);
-  // Only the documented --migrate rename has an alias: <lens>.jsonl becomes
-  // <lens>/legacy.jsonl in the same calibration root, with its original absent.
-  // Changed bytes at this known path are ambiguous historical input requiring
-  // explicit reconciliation; do not silently count them alongside the import.
-  // No generic rename discovery or content/line deduplication is performed.
-  if (!records.length && path.basename(source) === 'legacy.jsonl') {
-    const lens = path.basename(path.dirname(source));
-    const original = path.join(path.dirname(path.dirname(source)), `${lens}.jsonl`);
-    if (!fs.existsSync(original)) {
-      records = imported.filter((entry) => entry.source === original);
-    }
-  }
+  // Earlier versions could rename <lens>.jsonl to <lens>/legacy.jsonl.
+  const former = `${path.dirname(source)}.jsonl`;
+  if (!records.length && path.basename(source) === 'legacy.jsonl' && !fs.existsSync(former)) records = imported.filter((entry) => entry.source === former);
+  // In a project that moved, only the content shows that these records were imported from its old place.
+  if (!records.length) records = imported.filter((entry) => entry.sha256 === content);
   const record = records.findLast((entry) => digest(entry.destination) === entry.sha256) ?? records.at(-1);
-  return record ? { covered: true, changed: digest(source) !== record.sha256, digest: record.sha256, destination: record.destination } : { covered: false, changed: false };
+  return { covered: Boolean(record), changed: Boolean(record) && record.sha256 !== content };
 }
 function safeRead(file, root) {
   if (!inside(root, file)) fail('STORAGE_IMPORT_UNSAFE', 'source escapes selected namespace');
@@ -172,7 +166,15 @@ function walk(root) {
 }
 function sourceRoots(source) {
   const root = fs.realpathSync(source);
-  if (fs.statSync(root).isFile()) return [{ root: path.dirname(root), selected: root, kind: root.split(path.sep).includes('calibration') ? 'calibration' : 'state' }];
+  if (fs.statSync(root).isFile()) {
+    // The nearest store folder is the root, so the record keeps its place below it.
+    let store = path.dirname(root);
+    while (!['state', 'calibration', 'sessions'].includes(path.basename(store))) {
+      if (store === path.dirname(store)) fail('STORAGE_IMPORT_SOURCE', 'a single record must be inside a state, calibration or sessions folder');
+      store = path.dirname(store);
+    }
+    return [{ root: store, selected: root, kind: path.basename(store) === 'calibration' ? 'calibration' : 'state' }];
+  }
   if (!fs.statSync(root).isDirectory()) fail('STORAGE_IMPORT_SOURCE', 'source must be a legacy record, state/calibration directory, .aivv directory, or target');
   const base = path.basename(root);
   if (['state', 'calibration', 'sessions'].includes(base)) return [{ root, kind: base === 'calibration' ? 'calibration' : 'state' }];
@@ -185,7 +187,11 @@ function sourceRoots(source) {
 export function canonicalName(relative) {
   return relative.replace(/(^|[\\/])aivv-fix-/, '$1fix-').replace(/(^|[\\/])resolve-findings-/, '$1fix-');
 }
-function eligibility(bytes, relative, kind, ctx) {
+/** The folder an AIVV store was made for. Its own records name that path after the folder moved. */
+function storeTarget(root) {
+  try { return recordedPath(JSON.parse(fs.readFileSync(path.join(path.dirname(root), 'target.json'), 'utf8')).identity.target); } catch { return null; }
+}
+function eligibility(bytes, relative, kind, targets) {
   if (relative.split(path.sep).some((piece) => ['action-inbox', 'quarantine'].includes(piece))) return 'historical-only';
   try {
     const values = kind === 'calibration' && relative.endsWith('.jsonl')
@@ -193,7 +199,8 @@ function eligibility(bytes, relative, kind, ctx) {
       : [JSON.parse(bytes.toString('utf8'))];
     if (!values.length || values.some((value) => !value || typeof value !== 'object' || Array.isArray(value))) return 'historical-only';
     if (values.some((value) => value.schema_version !== undefined && (!Number.isInteger(value.schema_version) || value.schema_version > 2 || value.schema_version < 1))) return 'historical-only';
-    if (values.some((value) => value.target_project && path.resolve(value.target_project) !== ctx.target)) return 'target-mismatch';
+    const projects = new Set(values.map((value) => value.target_project).filter(Boolean));
+    if ([...projects].some((project) => !targets.includes(recordedPath(project)))) return 'target-mismatch';
     return 'eligible'; // Existing route/schema/freshness checks still decide execution.
   } catch { return 'historical-only'; }
 }
@@ -207,6 +214,7 @@ export function previewImport({ context: ctx, source }) {
   const prior = listCompletedImports(ctx).flatMap((operation) => operation.files);
   const files = [];
   for (const { root, kind, selected } of sourceRoots(source)) {
+    const targets = [ctx.target, storeTarget(root)];
     for (const file of selected ? [selected] : walk(root)) {
       if (path.basename(root) === 'sessions' && !/^(aivv-fix-|resolve-findings-|wont-fix-registry\.json$)/.test(path.basename(file))) continue;
       const relative = path.relative(root, file);
@@ -215,8 +223,8 @@ export function previewImport({ context: ctx, source }) {
       const sha256 = hash(bytes);
       validateContainedPath(destination, ctx.target_dir);
       const destination_sha256 = digest(destination);
-      const imported = prior.some((entry) => entry.destination === destination && entry.action !== 'skipped');
-      const classification = eligibility(bytes, relative, kind, ctx);
+      const imported = prior.some((entry) => entry.destination === destination && !['skipped', 'historical-only'].includes(entry.action));
+      const classification = eligibility(bytes, relative, kind, targets);
       const conflict = classification === 'eligible' && (destination_sha256 !== null && destination_sha256 !== sha256 || destination_sha256 === null && imported);
       const provenance = kind === 'calibration' ? calibrationProvenance(file, ctx) : null;
       files.push({ ...(provenance ? { calibration_provenance: provenance } : {}), key: `${kind}/${canonicalName(relative).split(path.sep).join('/')}`, kind, source: file, relative, destination, sha256, destination_sha256, classification, previously_imported: imported, conflict, reason: imported && destination_sha256 === null ? 'would-restore-previously-imported-state' : conflict ? 'divergent-destination' : null });
@@ -225,14 +233,13 @@ export function previewImport({ context: ctx, source }) {
   // Two legacy stores can map to one canonical filename; require separate scoped imports.
   if (new Set(files.map((entry) => entry.destination)).size !== files.length) fail('STORAGE_IMPORT_COLLISION', 'multiple source files map to one destination; preview each legacy store separately');
   const body = { version: 1, source: fs.realpathSync(source), target: ctx.target, target_dir: ctx.target_dir, files };
-  return { ...body, preview_sha256: hash(JSON.stringify(body)) };
-}
-function writePrivate(file, bytes) {
-  fs.writeFileSync(file, bytes, { mode: 0o600, flag: 'wx' });
+  // Without the place of the store: for a folder that was just made, it is settled only when the store is made.
+  const content = { ...body, target_dir: undefined, files: files.map((entry) => ({ ...entry, destination: undefined })) };
+  return { ...body, preview_sha256: hash(JSON.stringify(content)) };
 }
 function writeJson(file, value) {
   const temporary = `${file}.${crypto.randomUUID()}.tmp`;
-  try { writePrivate(temporary, `${JSON.stringify(value, null, 2)}\n`); fs.renameSync(temporary, file); }
+  try { writePrivateFile(temporary, `${JSON.stringify(value, null, 2)}\n`); fs.renameSync(temporary, file); }
   finally { if (fs.existsSync(temporary)) fs.unlinkSync(temporary); }
 }
 function atomicCopy(source, destination, ctx) {
@@ -240,7 +247,7 @@ function atomicCopy(source, destination, ctx) {
   ensurePrivateDirectory(path.dirname(destination), root);
   if (fs.existsSync(destination) && fs.lstatSync(destination).isSymbolicLink()) fail('STORAGE_IMPORT_UNSAFE', `symlink destination: ${destination}`);
   const temporary = path.join(path.dirname(destination), `.import-${crypto.randomUUID()}`);
-  try { writePrivate(temporary, fs.readFileSync(source)); fs.renameSync(temporary, destination); }
+  try { writePrivateFile(temporary, fs.readFileSync(source)); fs.renameSync(temporary, destination); }
   finally { if (fs.existsSync(temporary)) fs.unlinkSync(temporary); }
 }
 // Recovery never trusts filesystem absence as evidence that an import completed.
@@ -260,16 +267,12 @@ export function recoverIncompleteImports(ctx) {
     }
     for (const entry of operation.writes) {
       if (entry.before_sha256 === null) { if (fs.existsSync(entry.destination)) fs.unlinkSync(entry.destination); }
-      else {
-        const backup = path.join(operation.directory, 'before', entry.key);
-        if (digest(backup) !== entry.before_sha256) fail('STORAGE_IMPORT_RECOVERY_CONFLICT', `invalid preserved backup ${backup}`);
-        atomicCopy(backup, entry.destination, ctx);
-      }
+      else atomicCopy(path.join(operation.directory, 'before', entry.key), entry.destination, ctx);
     }
     writeJson(path.join(operation.directory, 'rolled-back.json'), { recovered_at: new Date().toISOString() });
   }
 }
-export async function importState({ context: ctx, source, preview, choices = {}, hooks = {} }) {
+export async function importState({ context: ctx, source, preview, choices = {} }) {
   ensureStorage(ctx);
   return withStorageLock(ctx, async () => {
     recoverIncompleteImports(ctx);
@@ -288,12 +291,12 @@ export async function importState({ context: ctx, source, preview, choices = {},
     for (const entry of files) {
       const snapshot = path.join(operation, 'source', entry.key);
       ensurePrivateDirectory(path.dirname(snapshot), operation);
-      writePrivate(snapshot, safeRead(entry.source, sourceRoots(source).find(({ root }) => inside(root, entry.source)).root));
+      writePrivateFile(snapshot, safeRead(entry.source, sourceRoots(source).find(({ root }) => inside(root, entry.source)).root));
       if (digest(snapshot) !== entry.sha256 || digest(entry.source) !== entry.sha256) fail('STORAGE_IMPORT_SOURCE_CHANGED', `source changed during import: ${entry.source}`);
       if (entry.destination_sha256 !== null && entry.sha256 !== entry.destination_sha256) {
         const backup = path.join(operation, 'before', entry.key);
         ensurePrivateDirectory(path.dirname(backup), operation);
-        writePrivate(backup, fs.readFileSync(entry.destination));
+        writePrivateFile(backup, fs.readFileSync(entry.destination));
         if (digest(backup) !== entry.destination_sha256) fail('STORAGE_IMPORT_STALE_PREVIEW', `destination changed: ${entry.destination}`);
       }
     }
@@ -309,7 +312,7 @@ export async function importState({ context: ctx, source, preview, choices = {},
         // metadata is <namespace>/target.json; stay in that namespace only.
         const bytes = safeRead(coverage.snapshot, path.dirname(provenance.inputs[0].path));
         if (hash(bytes) !== coverage.sha256) fail('STORAGE_IMPORT_SOURCE_CHANGED', 'calibration proof changed');
-        writePrivate(snapshot, bytes);
+        writePrivateFile(snapshot, bytes);
         return { source: coverage.source, sha256: coverage.sha256, snapshot: relative };
       });
       return record;
@@ -324,7 +327,6 @@ export async function importState({ context: ctx, source, preview, choices = {},
     checkProvenance();
     const writes = files.filter((entry) => entry.action === 'copied').map((entry) => ({ ...entry, before_sha256: entry.destination_sha256 }));
     writeJson(path.join(operation, 'pending.json'), { version: 1, writes });
-    await hooks.afterStage?.({ operation, files });
     checkProvenance();
     for (const entry of files) {
       if (digest(entry.source) !== entry.sha256 || digest(entry.destination) !== entry.destination_sha256) fail('STORAGE_IMPORT_STALE_PREVIEW', `bytes changed while staging ${entry.key}; retry explicit import to recover`);
@@ -332,7 +334,6 @@ export async function importState({ context: ctx, source, preview, choices = {},
     for (const entry of writes) {
       atomicCopy(path.join(operation, 'source', entry.key), entry.destination, ctx);
       if (digest(entry.destination) !== entry.sha256) fail('STORAGE_IMPORT_VERIFY', `copy verification failed: ${entry.destination}`);
-      await hooks.afterPublish?.({ operation, entry });
     }
     // Check every source again, even after publication; pending remains invisible on failure.
     for (const entry of files) if (digest(entry.source) !== entry.sha256) fail('STORAGE_IMPORT_SOURCE_CHANGED', `source changed: ${entry.source}; retry import to recover`);
@@ -353,7 +354,7 @@ async function main(argv) {
   }
   if ((!args.target && !args.context) || !args.source || !['preview', 'import'].includes(command)) fail('STORAGE_IMPORT_USAGE', 'preview|import requires --target and --source');
   const context = args.context ? readStorageContext(args.context) : resolveStorage({ target: args.target });
-  if (args.target && fs.realpathSync(args.target) !== context.target) fail('STORAGE_IMPORT_TARGET_MISMATCH', 'explicit target differs from saved context');
+  if (args.target && canonicalPath(args.target) !== context.target) fail('STORAGE_IMPORT_TARGET_MISMATCH', 'explicit target differs from saved context');
   const result = command === 'preview' ? previewImport({ context, source: args.source }) : await importState({ context, source: args.source, preview: args.preview ? readJson(args.preview) : null, choices: args.choices ? readJson(args.choices) : {} });
   console.log(JSON.stringify(result, null, 2));
 }

@@ -112,26 +112,62 @@ function sortRules(rules) {
   return [...rules].sort((a, b) => a.rule_id.localeCompare(b.rule_id));
 }
 
+// Titles say "double-submit" and `aria-label`; people type "double submit" and "aria label".
+const plain = (text) => text.toLowerCase().replace(/[`*_]/g, "").replace(/[-\s/]+/g, " ").trim();
+
+// The text of a rule: from its heading to the next one, without the line between two rules.
+const files = new Map();
+function ruleText(args, { file, line }) {
+  if (!files.has(file)) {
+    const root = path.resolve(path.dirname(args.index), "..", "..");
+    files.set(file, fs.readFileSync(path.join(root, file), "utf8").split(/\r?\n/));
+  }
+  const lines = files.get(file);
+  let end = line;
+  let inCode = false;
+  while (end < lines.length && (inCode || !/^#{2,3} /.test(lines[end]))) {
+    if (lines[end].startsWith("```")) inCode = !inCode;
+    end += 1;
+  }
+  return lines.slice(line, end).join("\n").trim().replace(/\n---$/, "").trimEnd();
+}
+
+function searchRules(index, args) {
+  const phrase = plain(args.grepTitle);
+  const words = phrase.split(" ");
+  const inTitle = index.rules.filter((rule) => words.every((word) => plain(rule.title).includes(word)));
+  if (inTitle.length > 0) return inTitle;
+
+  const inText = index.rules.filter((rule) => plain(ruleText(args, rule)).includes(phrase));
+  if (inText.length > 0) console.error(`no title matches "${args.grepTitle}"; showing rules whose text mentions it`);
+  return inText;
+}
+
 function queryRules(index, args) {
   if (args.id) {
-    const rule = index.rules.find((candidate) => candidate.rule_id === args.id);
+    const id = args.id.toUpperCase();
+    const rule = index.rules.find((candidate) => candidate.rule_id.toUpperCase() === id);
     if (!rule) {
       throw new Error(`unknown standards rule id: ${args.id}`);
     }
     return [rule];
   }
 
+  let found;
+  let miss;
   if (args.family) {
-    return sortRules(index.rules.filter((rule) => rule.family === args.family));
-  }
-
-  if (args.prefix) {
+    found = index.rules.filter((rule) => rule.family === args.family);
+    miss = `no rule has family "${args.family}"`;
+  } else if (args.prefix) {
     const prefix = `${args.prefix.replace(/-$/, "")}-`;
-    return sortRules(index.rules.filter((rule) => rule.rule_id.startsWith(prefix)));
+    found = index.rules.filter((rule) => rule.rule_id.startsWith(prefix));
+    miss = `no rule has prefix "${args.prefix}"`;
+  } else {
+    found = searchRules(index, args);
+    miss = `no rule mentions "${args.grepTitle}"`;
   }
-
-  const needle = args.grepTitle.toLowerCase();
-  return sortRules(index.rules.filter((rule) => rule.title.toLowerCase().includes(needle)));
+  if (found.length === 0) console.error(miss);
+  return sortRules(found);
 }
 
 function renderText(rules) {
@@ -152,6 +188,7 @@ function main() {
   }
 
   renderText(rules);
+  if (args.id) console.log(`\n${ruleText(args, rules[0])}`);
 }
 
 function isDirectInvocation() {

@@ -2,203 +2,149 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://aivv.dev/schemas/calibration.json",
   "title": "AIVV Calibration Record",
-  "description": "Machine-parseable envelope for a single calibration record. Under the per-invocation sharding contract, a lens's records are sharded one JSONL file per invocation at `.aivv/calibration/<lens>/<invocation-id>.jsonl`; the legacy shared `.aivv/calibration/<lens>.jsonl` remains readable and readers union both. This schema validates ONE record (one JSONL line); a shard file is a sequence of such lines validated line-by-line, NOT a single JSON document (a bare `ajv validate` against a whole shard file will not work — validate each line). Append-only JSON Lines — one record per line. The prose-source-of-truth for human readers is `.aivv/calibration/README.md`; this JSON Schema is the machine-readable contract emitted by `/aivv` Step 7 and `/aivv-fix` Step 7 and consumed by `/aivv-calibrate`. Universally-required base fields: `lens`, `kind`, `ts`. Kind-specific required fields are enforced via the `oneOf` discriminator. Convergence-kind suffix tolerance: kinds prefixed `dual_<true|false>_positive` or `n_way_<true|false>_positive(_agreement)` admit an optional trailing `_<context>` suffix opaque to the schema. Citation evidence per the reviewer-grounding methodology may be carried in two forms: the typed `grounded_by` array (preferred) or as legacy free-form `grounded_by:{<source_type>:<source_ref>}` substrings inside any string field (accepted during the migration window). Severity values are case-insensitive — both UPPER (`CRITICAL`) and lower (`critical`) appear in extant corpora; both are accepted without normalization.",
+  "description": "One line of a calibration file. The page .aivv/calibration/README.md explains the kinds and where the files are. /aivv and /aivv-fix write these lines, /aivv-calibrate reads them.",
   "type": "object",
   "required": ["lens", "kind", "ts"],
   "additionalProperties": true,
   "properties": {
     "lens": {
       "type": "string",
-      "enum": ["general", "code", "sec", "visual", "ux", "polish", "compliance", "i18n", "user-journey", "perf", "a11y"],
-      "description": "Review lens. Shipped: general (broad goal-fit, evidence, design, and risk review), code (legacy finding default), sec + visual, ux + polish, compliance (WCAG AAA + ARIA APG full + legal-risk), i18n (translation discipline + CLDR + Intl.* + RTL), user-journey (user-journey lens). Forward-look planned: perf, a11y. Enum mirrors finding.json envelope's lens enum; calibration corpora group by lens directory (e.g., .aivv/calibration/general/<invocation-id>.jsonl shards, plus any legacy .aivv/calibration/general.jsonl)."
+      "enum": [
+        "general",
+        "code",
+        "sec",
+        "visual",
+        "ux",
+        "polish",
+        "compliance",
+        "i18n",
+        "user-journey",
+        "perf",
+        "a11y"
+      ],
+      "description": "The lens of the finding, or of the review. Nothing uses perf and a11y yet."
     },
     "kind": {
       "type": "string",
-      "description": "Calibration category. Bare canonical forms: false_positive, dual_false_positive, n_way_false_positive, true_positive, dual_true_positive, n_way_true_positive_agreement, false_negative, bad_fix, auto_deferred_at_cap, review_meta, fix_introduced_bug, challenger_caught_issue, challenger_false_positive, recurring_class_missed, challenge_budget_exhausted, pre_write_validator_caught, pre_write_validator_false_positive, manual_bypass_approved, pre_write_unsupported_shape. Convergence kinds may carry an operator-extended `_<context>` suffix (e.g., `dual_true_positive_on_orchestrator_defaults`) — readers MUST treat any kind whose prefix matches a canonical convergence form as the canonical kind. HISTORICAL: `auto_deferred_at_cap` is no longer emitted — its producer (a former `/aivv-fix` Step 4 cap-disposition rule) was removed along with the narrative-drift checks it keyed on; the kind + its `oneOf` branch are retained for read-compat of existing calibration records.",
+      "description": "What happened. The dual_ and n_way_ kinds of older records can end in more words, such as dual_true_positive_on_login; they count as the same kind.",
       "pattern": "^(false_positive|dual_false_positive(_.+)?|n_way_false_positive(_.+)?|true_positive|dual_true_positive(_.+)?|n_way_true_positive_agreement(_.+)?|false_negative|bad_fix|auto_deferred_at_cap|review_meta|fix_introduced_bug|challenger_caught_issue|challenger_false_positive|recurring_class_missed|challenge_budget_exhausted|pre_write_validator_caught|pre_write_validator_false_positive|manual_bypass_approved|pre_write_unsupported_shape)$"
     },
     "ts": {
       "type": "string",
       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$",
-      "description": "RFC 3339 UTC timestamp with `Z` suffix. When the record was written. Pattern matches `2026-04-22T08:07:11.147952Z` and `2026-04-22T08:07:11Z`."
+      "description": "When the line was written, in UTC, such as 2026-04-22T08:07:11Z."
     },
-    "finding": {
-      "type": "string",
-      "description": "One-line summary. Present on FP-family and TP-family kinds."
-    },
+    "finding": {"type": "string", "description": "The finding in one line."},
     "severity": {
       "type": "string",
       "enum": ["CRITICAL", "MAJOR", "MINOR", "POLISH", "critical", "major", "minor", "polish"],
-      "description": "Severity as flagged by the reviewer. Case-insensitive accepted (extant corpora carry both UPPER and lower forms). POLISH is an orthogonal value-add tier — not on the defect axis CRITICAL/MAJOR/MINOR; see skills/methodology/references/severity-confidence.md. Present on FP-family and TP-family kinds."
+      "description": "The severity that the reviewer gave. Write capitals; older records also have small letters."
     },
     "impact_tier": {
       "type": "string",
       "enum": ["CATASTROPHIC", "SEVERE", "MODERATE", "NEGLIGIBLE"],
-      "description": "Optional legacy-schema compatibility rules DEFECT-track impact tier captured when calibrating a finding emitted under `severity_model: impact_likelihood`. Mirrors finding.json and is stored alongside `likelihood` so reviewers can later audit whether the severity cell-map was applied correctly."
+      "description": "From a finding with the severity model impact_likelihood."
     },
     "likelihood": {
       "type": "string",
       "enum": ["CERTAIN", "PROBABLE", "POSSIBLE", "UNLIKELY"],
-      "description": "Optional legacy-schema compatibility rules DEFECT-track likelihood captured when calibrating a finding emitted under `severity_model: impact_likelihood`. Mirrors finding.json and is stored alongside `impact_tier` so calibration can distinguish high-impact rare defects from high-impact common defects."
+      "description": "From a finding with the severity model impact_likelihood."
     },
     "manifestation": {
       "type": "string",
       "enum": ["observed", "not_observed", "unknown"],
-      "description": "Optional impact-likelihood outcome evidence. `observed` means the defect or harm mode manifested in runtime, tests, user report, incident evidence, or a reproduced failure. `not_observed` means the finding was confirmed real but no manifestation was observed in the available evidence window. `unknown` preserves that no manifestation evidence is available and is excluded from likelihood-calibration percentages. FP/TP adjudication is reviewer-correctness evidence, not a substitute for this field."
+      "description": "Whether the problem really happened: observed (in a test, in use, in an incident, or reproduced), not_observed (it is real, but nobody saw it happen so far), or unknown. This is not the same as whether the finding was right."
     },
     "value": {
       "type": "string",
       "enum": ["high", "medium", "low"],
-      "description": "Optional legacy-schema compatibility rules IMPROVEMENT-track value rating for POLISH findings. Mirrors finding.json and supports Quick-Win calibration without promoting behavior-preserving improvements to defect tiers."
+      "description": "How much an improvement is worth."
     },
     "effort": {
       "type": "string",
       "enum": ["trivial", "moderate", "invasive"],
-      "description": "Optional legacy-schema compatibility rules IMPROVEMENT-track effort rating for POLISH findings. Mirrors finding.json and pairs with `value`; `value: high` plus `effort: trivial` is the Quick-Win shape."
+      "description": "How much work an improvement is."
     },
-    "reason": {
-      "type": "string",
-      "description": "Free-form explanation. Common on FP records (why dismissed) and on convergence records (signal interpretation). Either `reason` or `evidence` (or both) typically present on FP/TP records."
-    },
-    "evidence": {
-      "type": "string",
-      "description": "Free-form supporting detail. Common on TP records (why a real defect) and on FP records (verification context). Either `reason` or `evidence` (or both) typically present on FP/TP records."
-    },
-    "bug": {
-      "type": "string",
-      "description": "Bug description. Required on `false_negative` records."
-    },
+    "reason": {"type": "string", "description": "Why the finding was wrong or right."},
+    "evidence": {"type": "string", "description": "What shows that the finding was wrong or right."},
+    "rule_id": {"type": ["string", "null"], "description": "The rule that the finding named, such as A11Y-2.4.11."},
+    "bug": {"type": "string", "description": "The problem that the review missed."},
     "category": {
       "type": "string",
       "enum": ["correctness", "security", "edge-case"],
-      "description": "Bug category. Present on `false_negative` records."
+      "description": "The kind of the missed problem."
     },
-    "fix_regression": {
-      "type": "string",
-      "description": "What broke after the fix was applied. Required on `bad_fix` records."
-    },
-    "root_cause_of_bad_fix": {
-      "type": "string",
-      "description": "Why the fix went wrong. Free-form (per calibration README guidance). Example values observed so far: `prerequisite-not-met`, `other`. Required on `bad_fix` records. Promotion to formal enum gated on N≥3 distinct empirical values per Operating Principle 1."
-    },
+    "fix_regression": {"type": "string", "description": "What the fix broke."},
+    "root_cause_of_bad_fix": {"type": "string", "description": "Why the fix went wrong, in your own words."},
     "findings_produced": {
       "type": "integer",
       "minimum": 0,
-      "description": "`findings_produced` is integer >=0; count of the in-memory canonical findings array Step 7.5 will write to the review log. For `cold_multi_review` and `cold_multi_model`, use the post-dedup synthesized finding count from Step 6, not the sum of per-reviewer or per-provider raw findings; for `cold_single_review` and `same_agent_review`, use parsed JSONL sidecar count. Zero-finding clean reviews emit 0."
+      "description": "The saved findings that belong to this lens. A finding of several lenses belongs to the first one. In older records of a review with several lenses, this can be the total of the review."
     },
-    "reviewers": {
-      "type": "integer",
-      "minimum": 1,
-      "description": "Number of reviewers in the session. Mirrors `review_log.reviewers`. Required on `review_meta` records."
-    },
+    "reviewers": {"type": "integer", "minimum": 1, "description": "All reviewers of the review."},
     "review_id": {
       "type": "string",
-      "description": "Invocation ID linking the record back to `<target>/.aivv/state/review-<id>.json` (or `fix-<id>.json` when `/aivv-fix` writes the record per the de-dup contract). Unique key for the `review_meta` corpus. Required on `review_meta` records."
+      "description": "The ID of the review, or of the fix if its findings did not come from a review."
     },
-    "excerpt": {
-      "type": "string",
-      "description": "Optional short excerpt or quote supporting the record. Free-form."
-    },
-    "original_fix_finding_id": {
-      "type": "string",
-      "description": "Finding ID from the prior /aivv-fix session whose fix introduced the regression. Required on `fix_introduced_bug` records."
-    },
-    "regression_summary": {
-      "type": "string",
-      "description": "One-line description of the regression introduced by the prior fix. Required on `fix_introduced_bug` records."
-    },
+    "excerpt": {"type": "string", "description": "A quote."},
+    "original_fix_finding_id": {"type": "string", "description": "The finding whose fix broke something."},
+    "regression_summary": {"type": "string", "description": "What it broke, in one line."},
     "caught_by_round": {
       "type": "integer",
-      "description": "Cycle number (cycle_count) at which the regression was caught by the verifier. Required on `fix_introduced_bug` records."
+      "description": "The attempt in which the check found it, counted from 1."
     },
     "predecessor_review_id": {
       "type": ["string", "null"],
       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}-[0-9]{2}-[0-9]{2}-[0-9a-f]{4}$",
-      "description": "ID of the predecessor review session that introduced the regression. Format matches the review-log `id` field pattern. Required on `fix_introduced_bug` records (non-null); null on records emitted from within-invocation Case A regressions when no prior /aivv review preceded the fix-cycle."
-    },
-    "fix_confidence_at_plan": {
-      "type": "string",
-      "enum": ["high", "medium", "low"],
-      "description": "Optional on per-fix-finding kinds (fix_introduced_bug, challenger_caught_issue, challenger_false_positive); carries the fix_confidence value computed at Step 4 PLAN (Change 2). NOT in required[] — added when emitting the per-fix record."
+      "description": "The review behind the fix that broke something, or null if that fix did not come from a review."
     },
     "fix_outcome": {
       "type": "string",
-      "enum": ["resolved", "regression-introduced", "verifier-pass-with-residual-warning", "escalated", "abandoned"],
-      "description": "Optional on per-fix-finding kinds; carries the Step 6 verifier outcome. NOT in required[] — added when emitting the per-fix record."
+      "enum": [
+        "resolved",
+        "regression-introduced",
+        "verifier-pass-with-residual-warning",
+        "escalated",
+        "abandoned"
+      ],
+      "description": "How the fix ended."
     },
-    "finding_id": {
-      "type": "string",
-      "description": "The finding ID this calibration record refers to. Required on `challenger_caught_issue`, `challenger_false_positive`, and `recurring_class_missed` records."
-    },
-    "challenger_verdict": {
-      "type": "string",
-      "description": "The verdict returned by the Step 4.5 challenger (REVISE or REJECT). Required on `challenger_caught_issue` records."
-    },
-    "concern_kind": {
-      "type": "string",
-      "description": "The concern kind from the challenger (e.g., regression-risk, unverified-execution-claim). Required on `challenger_caught_issue` and `challenger_false_positive` records."
-    },
-    "fix_revised": {
-      "type": "boolean",
-      "description": "Whether the fix was revised after the challenger's REVISE/REJECT verdict. Required on `challenger_caught_issue` records."
-    },
-    "user_override_reason": {
-      "type": "string",
-      "description": "Explanation of why the user overrode the challenger's concern. Required on `challenger_false_positive` records."
-    },
-    "class_signature": {
-      "type": "string",
-      "description": "Grep-pattern (≤120 chars) describing the generalizable class this finding belongs to. Required on `recurring_class_missed` records."
-    },
+    "finding_id": {"type": "string", "description": "The ID of the finding."},
+    "challenger_verdict": {"type": "string", "description": "REVISE or REJECT."},
+    "concern_kind": {"type": "string", "description": "The kind of the concern, as the challenger named it."},
+    "fix_revised": {"type": "boolean", "description": "Whether the plan was changed after that."},
+    "user_override_reason": {"type": "string", "description": "Why the user went on against the concern."},
+    "class_signature": {"type": "string", "description": "A search pattern that finds the same mistake."},
     "sibling_locations": {
       "type": "array",
       "items": {"type": "string"},
-      "description": "File:line locations matching the class_signature that were NOT in the original fix scope. Required on `recurring_class_missed` records."
+      "description": "The places, as file:line, that the earlier fix left out."
     },
-    "invocation_id": {
-      "type": "string",
-      "description": "The /aivv-fix invocation ID where the challenge budget was exhausted. Required on `challenge_budget_exhausted` records."
-    },
+    "invocation_id": {"type": "string", "description": "The ID of the fix run."},
     "max_challenges": {
       "type": "integer",
-      "description": "The max_challenges_per_invocation value that was hit. Required on `challenge_budget_exhausted` records."
+      "description": "The limit that was reached: the setting max_challenges_per_invocation."
     },
-    "batches_skipped": {
-      "type": "integer",
-      "description": "Number of batches that did not receive a challenger due to budget exhaustion. Required on `challenge_budget_exhausted` records."
-    },
+    "batches_skipped": {"type": "integer", "description": "How many groups of findings were left over."},
     "context": {
       "type": "object",
-      "description": "Optional structured context for calibration records. For B4 challenge_budget_exhausted records this may include write_intent_risk, detector_verdicts, batches_skipped_safe, and batches_halted_risky.",
+      "description": "More about the event. Older challenge_budget_exhausted records have write_intent_risk, batches_skipped_safe and batches_halted_risky.",
       "properties": {
         "write_intent_risk": {"type": "boolean"},
-        "detector_verdicts": {
-          "type": "array",
-          "items": {"type": "string"}
-        },
-        "batches_skipped_safe": {
-          "type": "array",
-          "items": {"type": "string"}
-        },
-        "batches_halted_risky": {
-          "type": "array",
-          "items": {"type": "string"}
-        },
+        "batches_skipped_safe": {"type": "array", "items": {"type": "string"}},
+        "batches_halted_risky": {"type": "array", "items": {"type": "string"}},
         "reason_code": {"type": "string"}
       }
     },
     "validator_check": {
       "type": "string",
       "enum": ["jq-parses", "schema-coherence", "line-cite-valid", "shell-syntax-valid"],
-      "description": "Which Step 5.4 sub-check caught the defect. Required on `pre_write_validator_caught` records. (There is deliberately no `count-matches-enumeration` sub-check — count-vs-enumeration drift is addressed by eliminating bare-count-in-prose at authoring time, not by deterministic validation.)"
+      "description": "Which check found it. line-cite-valid is only in older records."
     },
-    "would_have_been_n_class": {
-      "type": "string",
-      "description": "One-line description of the defect class that would have shipped if Step 5.4 hadn't caught it (e.g., 'dotted-string property key', 'L<N> drift'). Required on `pre_write_validator_caught` records."
-    },
+    "would_have_been_n_class": {"type": "string", "description": "What was broken, in one line."},
     "grounded_by": {
       "type": "array",
-      "description": "Optional structured citation evidence. Same shape as `finding.json#/properties/grounded_by`. The legacy `grounded_by:{<source_type>:<source_ref>}` substring form inside any string field remains accepted during the migration window — readers MUST handle both forms. Absence is valid: not every record rests on a groundable claim.",
+      "description": "The sources behind the record, in the form of a finding. Older records can have them as text, grounded_by:{<source_type>:<source_ref>}, inside another field.",
       "items": {
         "type": "object",
         "required": ["source_type", "source_ref"],
@@ -206,44 +152,34 @@
         "properties": {
           "source_type": {
             "type": "string",
-            "enum": ["websearch", "webfetch", "context7", "runtime", "unverified", "unverifiable", "internal-repo"]
+            "enum": [
+              "websearch",
+              "webfetch",
+              "context7",
+              "runtime",
+              "unverified",
+              "unverifiable",
+              "internal-repo"
+            ]
           },
-          "source_ref": {
-            "type": "string",
-            "minLength": 1
-          },
-          "excerpt": {
-            "type": "string"
-          }
+          "source_ref": {"type": "string", "minLength": 1},
+          "excerpt": {"type": "string"}
         }
       }
     },
-    "write_intent_id": {
-      "type": "string",
-      "description": "B4 write intent ID associated with bypass or unsupported-shape calibration records."
-    },
-    "shape": {
-      "type": "string",
-      "description": "Detected B4 content shape, e.g. unsupported-risky-shape."
-    },
-    "approval_event_id": {
-      "type": "string",
-      "description": "Host user input event ID for a manual bypass approval."
-    },
+    "write_intent_id": {"type": "string", "description": "The planned change."},
+    "shape": {"type": "string", "description": "The kind of content that the check could not judge."},
+    "approval_event_id": {"type": "string", "description": "The answer with which the user allowed it."},
     "content_sha": {
       "type": "string",
       "pattern": "^[0-9a-f]{64}$",
-      "description": "Approved write-intent content hash for B4 bypass calibration records."
+      "description": "The hash of the content that the user allowed."
     },
-    "false_positive_reason": {
-      "type": "string",
-      "description": "Why a pre-write validator halt was later determined harmless."
-    }
+    "false_positive_reason": {"type": "string", "description": "Why the stop turned out to be wrong."}
   },
   "oneOf": [
     {
-      "title": "FP family (false_positive + dual/n_way convergence + suffix-extended forms)",
-      "description": "False-positive records — the reviewer flagged a finding that turned out not to be a real defect. Convergence forms (`dual_false_positive`, `n_way_false_positive`) plus operator-extended suffixed forms.",
+      "description": "A finding was wrong. dual_ if two reviewers of one lens reported it, n_way_ if more did.",
       "properties": {
         "kind": {
           "type": "string",
@@ -253,8 +189,7 @@
       "required": ["kind", "finding", "severity"]
     },
     {
-      "title": "TP family (true_positive + dual/n_way convergence + suffix-extended forms)",
-      "description": "True-positive records — the reviewer flagged a finding that was confirmed as a real defect. Convergence forms (`dual_true_positive`, `n_way_true_positive_agreement`) plus operator-extended suffixed forms.",
+      "description": "A finding was a real problem. dual_ if two reviewers of one lens reported it, n_way_ if more did.",
       "properties": {
         "kind": {
           "type": "string",
@@ -264,106 +199,97 @@
       "required": ["kind", "finding", "severity"]
     },
     {
-      "title": "false_negative — missed bug recorded post-ship",
-      "description": "A real defect that the reviewer(s) failed to catch. Recorded after the fact (post-ship empirical evidence).",
-      "properties": {
-        "kind": {
-          "const": "false_negative"
-        }
-      },
+      "description": "A review missed a problem.",
+      "properties": {"kind": {"const": "false_negative"}},
       "required": ["kind", "bug", "category"]
     },
     {
-      "title": "bad_fix — regression introduced by /aivv-fix",
-      "description": "A fix proposed and executed by `/aivv-fix` later found to have introduced a regression. Distinct from FP (fix wasn't needed) and FN (fix didn't catch a real bug).",
-      "properties": {
-        "kind": {
-          "const": "bad_fix"
-        }
-      },
+      "description": "Only in older records: a fix broke something. Today this is fix_introduced_bug.",
+      "properties": {"kind": {"const": "bad_fix"}},
       "required": ["kind", "fix_regression", "root_cause_of_bad_fix"]
     },
     {
-      "title": "auto_deferred_at_cap — Phase 1 cap-residual auto-disposition (legacy; no longer emitted)",
-      "description": "Records a cycle-3 cap-residual finding auto-classified by the /aivv-fix Step 4 three-gate auto-disposition rule: severity ∈ {MINOR, POLISH}, grounded_by exclusively cites AIVV's own validation stages (legacy), target-project marker-file check returns AIVV-self. Per-cycle ephemeral — does NOT populate wont-fix-registry; the same finding may re-surface and be auto-deferred again.",
-      "properties": {
-        "kind": {"const": "auto_deferred_at_cap"},
-        "grounded_by": {"minItems": 1}
-      },
+      "description": "Only in older records: AIVV put a small finding off by itself.",
+      "properties": {"kind": {"const": "auto_deferred_at_cap"}, "grounded_by": {"minItems": 1}},
       "required": ["kind", "finding", "severity", "grounded_by"]
     },
     {
-      "title": "review_meta — per-review-session metadata",
-      "description": "One record per `/aivv` invocation regardless of finding count. Provides the `findings_produced` denominator for the 'findings per review' trend. Excluded from FP/TP-rate denominators.",
+      "description": "One for each lens of every saved review, also if it found nothing.",
       "properties": {
-        "kind": {
-          "const": "review_meta"
-        },
-        "fix_confidence_distribution": {
-          "type": "object",
-          "description": "Optional. Distribution of fix_confidence scores across all findings in the session. Populated by /aivv-fix Step 7 when fix_confidence was computed for at least one finding.",
-          "properties": {
-            "high": {"type": "integer", "minimum": 0},
-            "medium": {"type": "integer", "minimum": 0},
-            "low": {"type": "integer", "minimum": 0}
-          }
-        },
+        "kind": {"const": "review_meta"},
         "thoroughness": {
           "type": "string",
           "enum": ["fast", "balanced", "thorough", "exhaustive"],
-          "description": "Optional. The resolved thoroughness dial tier for this review session. Enforced enum (the branch lives inside the kind-discriminated oneOf)."
+          "description": "How deep the review went."
         }
       },
       "required": ["kind", "findings_produced", "reviewers", "review_id"]
     },
     {
-      "title": "fix_introduced_bug — regression introduced by a prior /aivv-fix cycle",
-      "description": "Auto-emitted by Step 6 when a regression finding's file matches a files_modified entry from the prior round's session_changes. Captures fix-quality post-mortems without manual annotation.",
+      "description": "A fix of an earlier run or attempt broke something.",
       "properties": {"kind": {"const": "fix_introduced_bug"}},
-      "required": ["kind", "original_fix_finding_id", "regression_summary", "caught_by_round", "predecessor_review_id"]
+      "required": [
+        "kind",
+        "original_fix_finding_id",
+        "regression_summary",
+        "caught_by_round",
+        "predecessor_review_id"
+      ]
     },
     {
-      "title": "challenger_caught_issue — Step 4.5 REVISE/REJECT led to a corrected fix",
-      "description": "Auto-emitted by Step 7 when the fix-challenger returned REVISE/REJECT, a revised fix was applied, and Step 6 verifier confirmed the revised fix resolved the finding.",
+      "description": "The challenger stopped a plan, and the corrected fix holds.",
       "properties": {"kind": {"const": "challenger_caught_issue"}},
       "required": ["kind", "finding_id", "challenger_verdict", "concern_kind", "fix_revised"]
     },
     {
-      "title": "challenger_false_positive — challenger concern overridden by user; original fix correct",
-      "description": "Auto-emitted by Step 7 when the challenger raised a concern that the user explicitly overrode AND Step 6 verifier confirmed the original fix was correct.",
+      "description": "The user went on against a concern of the challenger, and the fix holds.",
       "properties": {"kind": {"const": "challenger_false_positive"}},
       "required": ["kind", "finding_id", "concern_kind", "user_override_reason"]
     },
     {
-      "title": "recurring_class_missed — a finding's class_signature matched a regression's location",
-      "description": "Auto-emitted by Step 6 when a regression finding's location matches a prior finding's class_signature pattern.",
+      "description": "The same mistake was at a place that an earlier fix left out.",
       "properties": {"kind": {"const": "recurring_class_missed"}},
       "required": ["kind", "finding_id", "class_signature", "sibling_locations"]
     },
     {
-      "title": "challenge_budget_exhausted — token-budget circuit-breaker fired in Step 4.5",
-      "description": "Informational. Emitted by Step 4.5 when max_challenges_per_invocation is reached; remaining batches skip the challenger.",
+      "description": "Findings were left over at the limit of challenges, so they are not fixed. In older records they were fixed without a challenge.",
       "properties": {"kind": {"const": "challenge_budget_exhausted"}},
       "required": ["kind", "invocation_id", "max_challenges", "batches_skipped"]
     },
     {
-      "title": "pre_write_validator_caught — Step 5.4 PRE-WRITE-VALIDATE deterministically caught a defect",
+      "description": "The check before a write found broken JSON or shell code.",
       "properties": {"kind": {"const": "pre_write_validator_caught"}},
       "required": ["lens", "kind", "ts", "finding_id", "validator_check", "would_have_been_n_class"]
     },
     {
-      "title": "pre_write_validator_false_positive — B4 pre-write halt later determined harmless",
+      "description": "Only in older records: that check stopped a change that was right.",
       "properties": {"kind": {"const": "pre_write_validator_false_positive"}},
       "required": ["lens", "kind", "ts", "finding_id", "validator_check", "false_positive_reason"]
     },
     {
-      "title": "manual_bypass_approved — host user approved a per-intent unsupported-risky-shape bypass",
-      "properties": {"kind": {"const": "manual_bypass_approved"}, "shape": {"const": "unsupported-risky-shape"}},
-      "required": ["lens", "kind", "ts", "finding_id", "write_intent_id", "shape", "approval_event_id", "content_sha", "reason"]
+      "description": "Only in older records: the user allowed a change that the check could not judge.",
+      "properties": {
+        "kind": {"const": "manual_bypass_approved"},
+        "shape": {"const": "unsupported-risky-shape"}
+      },
+      "required": [
+        "lens",
+        "kind",
+        "ts",
+        "finding_id",
+        "write_intent_id",
+        "shape",
+        "approval_event_id",
+        "content_sha",
+        "reason"
+      ]
     },
     {
-      "title": "pre_write_unsupported_shape — unsupported risky shape halted without bypass",
-      "properties": {"kind": {"const": "pre_write_unsupported_shape"}, "shape": {"const": "unsupported-risky-shape"}},
+      "description": "Only in older records: a change was not written because the check could not judge it.",
+      "properties": {
+        "kind": {"const": "pre_write_unsupported_shape"},
+        "shape": {"const": "unsupported-risky-shape"}
+      },
       "required": ["lens", "kind", "ts", "finding_id", "write_intent_id", "shape", "reason"]
     }
   ]

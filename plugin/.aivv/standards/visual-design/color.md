@@ -42,9 +42,9 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 ### VD-COLOR-03: Opacity as state signal
 
-**Severity**: MINOR
-**Rationale**: Disabled state communicated only via opacity (`opacity: 0.5`) hurts contrast (compound with low-contrast text → fails WCAG; contrast compliance is runtime-deferred, see `visual-verification-triggers/`). Opacity also breaks colors-against-non-default-backgrounds. Prefer state-token color swap.
-**Source**: Material Design 3 color-system — https://m3.material.io/styles/color/system/overview
+**Severity**: POLISH
+**Rationale**: A disabled state shown only by opacity is hard to read and picks up whatever is behind it. WCAG sets no contrast minimum for disabled controls, so this is readability, not compliance.
+**Source**: https://m3.material.io/foundations/interaction/states/applying-states (a disabled state is shown by other colors)
 
 **The rule**: disabled / inactive / loading state uses dedicated state tokens (`color-disabled`, `bg-disabled`) — not `opacity` reduction on the active state.
 
@@ -59,22 +59,9 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 ---
 
-### VD-COLOR-04: Color-only state signaling (defer-to A11Y-032)
+### VD-COLOR-04: Color-only state signaling (see A11Y-032)
 
-**Severity**: MINOR
-**Rationale**: Error indicated only by red border is invisible to color-blind users; success indicated only by green check + green text fails the same way. Combine color with shape / icon / text. The WCAG-compliance variant lives at A11Y-032 (in `accessibility/color-motion.md`, severity MAJOR); VD-COLOR-04 flags the aesthetic-tier pattern.
-**Source**: web.dev color-and-contrast — https://web.dev/learn/css/color (cross-reference: WCAG 1.4.1 Use of Color)
-
-**The rule**: state changes that rely on color also surface a non-color signal (icon, text, shape, position). Defer-to A11Y-032 ("Do not convey information by color alone") for the compliance variant.
-
-**Code patterns to flag**:
-- Form-field error border with no icon + no error-text
-- "Online" / "Offline" status dots with no text label
-- Required-field asterisk styled only with `text-red-*`
-
-**Correct pattern**: error: red border + error icon + descriptive text; status dot: green-dot + "Online" label.
-
-**Quick-fix hint**: state-change components — verify ≥ 2 channels (color + shape/text).
+Same rule as [A11Y-032](../accessibility/color-motion.md); use and cite that one.
 
 ---
 
@@ -84,19 +71,17 @@ Part of [.aivv/standards/visual-design/](README.md).
 **Rationale**: A surface that looks fine in light mode but breaks in dark mode (white text on white bg, low-contrast hover states) is a common failure mode of "we added dark mode later." Token-based color systems prevent this — every color used in light mode must have a dark counterpart.
 **Source**: Material Design 3 color-system — https://m3.material.io/styles/color/system/overview
 
-**The rule**: if the project supports dark mode, every color token used has both light- and dark-mode value definitions. Hardcoded white / black in component code breaks dark mode.
+**The rule**: if the project supports dark mode, every color token used has both light- and dark-mode value definitions. Hardcoded white / black in component code breaks dark mode, unless a `dark:` partner or a `prefers-color-scheme` rule replaces it.
 
 **Code patterns to flag**:
-- `bg-white` in components when project has dark mode (should be `bg-surface`)
-- `text-black` literal (should be `text-on-surface`)
-- `border-gray-200` literal (should be `border-default`)
+- `bg-white`, `text-black` or `border-gray-200` without a `dark:` partner, in a project with dark mode
 - `dark:` variants applied unevenly (some components themed, others not)
 
 **Correct pattern**: `bg-surface text-on-surface border-default` — single token works in both modes.
 
-**Quick-fix hint**: grep `bg-white`, `bg-black`, `text-white`, `text-black` in components.
+**Quick-fix hint**: grep `bg-white`, `bg-black`, `text-black` in components, and look for the `dark:` partner.
 
-**See also**: **VVT-057** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger when code adds or changes the `color-scheme` CSS property or `<meta name="color-scheme">` tag; this rule defines the *design-token coverage policy*, VVT-057 flags when UA-chrome (form controls, scrollbars, spellcheck) coverage needs runtime check. **VVT-058** (same file) — runtime-verification trigger when code uses the `light-dark()` CSS color function (Baseline 2024 Newly available); `light-dark()` is one of the canonical implementation paths for the dark-mode token-coverage policy defined here.
+**See also**: **VVT-057** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger when code adds or changes the `color-scheme` CSS property or `<meta name="color-scheme">` tag; this rule defines the *design-token coverage policy*, VVT-057 flags when UA-chrome (form controls, scrollbars, spellcheck) coverage needs runtime check. **VVT-058** (same file) — runtime-verification trigger when code uses the `light-dark()` CSS color function; `light-dark()` is one of the canonical implementation paths for the dark-mode token-coverage policy defined here.
 
 ---
 
@@ -121,8 +106,8 @@ Part of [.aivv/standards/visual-design/](README.md).
 ### VD-COLOR-07: Gradient stop choice
 
 **Severity**: POLISH
-**Rationale**: Two-stop gradients between adjacent-hue colors produce "muddy" intermediate colors (e.g., red→green muddles through brown). Stops in HCL or LCH color space, or multi-stop gradients through neutral, avoid the muddy midpoint.
-**Source**: web.dev color-spaces-and-functions — https://www.w3.org/TR/css-color-4/
+**Rationale**: Two-stop gradients between distant hues produce "muddy" intermediate colors (e.g., red→green muddles through brown). Stops in HCL or LCH color space, or multi-stop gradients through neutral, avoid the muddy midpoint.
+**Source**: W3C CSS Color 4 — https://www.w3.org/TR/css-color-4/
 
 **The rule**: multi-stop gradients between distinct hues use intermediate stops or LCH/Oklch interpolation to avoid muddy midpoints.
 
@@ -142,36 +127,35 @@ Part of [.aivv/standards/visual-design/](README.md).
 ### VD-COLOR-08: Modern CSS color syntax
 
 **Severity**: POLISH
-**Rationale**: Modern CSS color functions (`color-mix()`, `lab()`, `oklch()`, `color()` with `display-p3`) are widely supported and produce better perceptual color manipulation than `rgb()` arithmetic. Legacy `rgba(0, 0, 0, 0.5)` for alpha + neutral mix is brittle.
+**Rationale**: Modern CSS color functions (`color-mix()`, `lab()`, `oklch()`, `color()` with `display-p3`) are widely supported and produce better perceptual color manipulation than `rgb()` arithmetic.
 **Source**: MDN CSS color — https://developer.mozilla.org/en-US/docs/Web/CSS/color_value
 
-**The rule**: for color mixing / lightening / darkening / alpha overlays, prefer `color-mix()` over hardcoded `rgba` arithmetic where supported.
+**The rule**: for color mixing / lightening / darkening, prefer `color-mix()` over hardcoded arithmetic where supported. A translucent overlay keeps its alpha (`rgb(0 0 0 / 5%)`): the mix of two opaque colors is opaque.
 
 **Code patterns to flag**:
-- `rgba(0, 0, 0, 0.05)` overlay manually computed
 - `darken($brand, 10%)` SCSS function calls (works but pre-modern)
 - Manual hue shifts via decimal HSL arithmetic
 
 **Correct pattern**: `color-mix(in oklch, var(--surface) 90%, black 10%)` for "10% darker surface."
 
-**Quick-fix hint**: alpha-overlay patterns and lighten/darken manual math.
+**Quick-fix hint**: lighten/darken manual math.
 
-**See also**: **VVT-068** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger when code adds or modifies `oklch()` / `oklab()` declarations or `color-mix(in oklch, ...)` calls; this rule defines the design-system policy preferring modern color syntax, VVT-068 flags the runtime verification of rendered output (gamut mapping on sRGB displays, hue-angle differences from HSL, fallback declaration order on pre-Baseline browsers).
+**See also**: **VVT-068** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger when code adds or modifies `oklch()` / `oklab()` declarations or `color-mix(in oklch, ...)` calls; this rule defines the design-system policy preferring modern color syntax, VVT-068 flags the runtime verification of rendered output (gamut mapping on sRGB displays, hue-angle differences from HSL, fallback declaration order in older browsers).
 
 ---
 
-### VD-COLOR-09: Color contrast at token level (compliance is runtime-deferred)
+### VD-COLOR-09: Color contrast at token level
 
 **Severity**: MINOR
-**Rationale**: Background + foreground token pairs must meet 4.5:1 contrast for normal text, 3:1 for large text (WCAG 1.4.3 SC AA). Computed contrast is runtime-deferred per `accessibility/` (no code-reviewable A11Y rule covers ratio measurement) — VD-COLOR-09 surfaces the design-system *pattern* of validating contrast at token-pair level. For runtime measurement, see `visual-verification-triggers/` and `runtime-visual.md`.
-**Source**: web.dev color-and-contrast — https://web.dev/learn/css/color
+**Rationale**: Background + foreground token pairs must meet 4.5:1 contrast for normal text, 3:1 for large text (WCAG 1.4.3 SC AA). Checking each pair once in the design system is cheaper than checking each place where it is used. How to measure the contrast on the page: `runtime-visual.md`.
+**Source**: WCAG 1.4.3 — https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html
 
-**The rule**: token pairs documented for use together (`--bg-surface` + `--text-on-surface`) have documented contrast ratios. Per-instance contrast checking is too late.
+**The rule**: token pairs documented for use together (`--bg-surface` + `--text-on-surface`) have documented contrast ratios. A pair is measured before components use it.
 
 **Code patterns to flag**:
 - New token pair introduced without contrast-pair documentation
 - Theme override that swaps one token of a pair without re-validating
-- Custom color combinations in component code (`text-gray-400` on `bg-white` = ~3:1, fails 4.5)
+- Custom color combinations in component code (`text-gray-400` on `bg-white` = about 2.5:1, fails 4.5)
 
 **Correct pattern**: design-system docs list contrast ratios for token pairs; new pairs validated before merge.
 
@@ -185,7 +169,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 **Severity**: POLISH
 **Rationale**: Hover state often loses contrast (lightened text on lightened background). Focus rings that pick a color barely-distinct-from-content fail to communicate focus.
-**Source**: Material Design 3 color-system — https://m3.material.io/styles/color/system/overview
+**Source**: WCAG 1.4.11 — https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html (a hover effect must not cost the control its contrast)
 
 **The rule**: hover and focus state tokens preserve contrast against the surface; focus rings choose high-contrast colors against both background and adjacent content.
 
@@ -202,19 +186,16 @@ Part of [.aivv/standards/visual-design/](README.md).
 ### VD-COLOR-11: Color-coding in data viz
 
 **Severity**: MINOR
-**Rationale**: Data-visualization that distinguishes categories by color alone fails color-blind users (8% of men, 0.5% of women). Pair color with pattern, label, or shape. Sequential data uses perceptually-uniform palettes (Viridis, Cividis), not rainbow.
-**Source**: web.dev color-and-contrast — https://web.dev/learn/css/color
+**Rationale**: About 8% of men and 0.5% of women have a color-vision deficiency. A rainbow palette also shows steps that are not in the data.
+**Source**: https://www.colourblindawareness.org/colour-blindness/ (how many people); https://matplotlib.org/stable/users/explain/colors/colormaps.html (perceptually uniform palettes)
 
-**The rule**: data viz uses color + a second channel (pattern, direct label, icon, shape) for categorical data; sequential data uses perceptually-uniform palettes.
+**The rule**: categories get colors that people with a color-vision deficiency can tell apart, and sequential data a perceptually uniform palette (Viridis, Cividis). For series that differ in nothing but color cite A11Y-032.
 
 **Code patterns to flag**:
-- Chart libraries with default category colors (often non-color-blind-friendly) without override
+- Default category colors of a chart library that are hard to tell apart, with no override
 - Rainbow palette (red→green) for sequential data
-- Legend referencing color names only (no shape / pattern)
 
-**Correct pattern**: categorical data: distinct hues + direct labels OR icons; sequential: Viridis-family.
-
-**Quick-fix hint**: chart-library default-palette use; verify color-blind-safe palette selected.
+**Correct pattern**: distinct hues with labels next to the lines or bars; sequential: Viridis family.
 
 ---
 
@@ -240,14 +221,14 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 **Severity**: POLISH
 **Rationale**: Components hardcoded with theme-specific colors (light-only) cannot be reused inside a dark-mode override container. CSS custom properties cascade and provide per-subtree theming; hardcoded colors do not.
-**Source**: Material Design 3 color-system — https://m3.material.io/styles/color/system/overview
+**Source**: https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_cascading_variables/Using_CSS_custom_properties (they inherit their value from the parent)
 
 **The rule**: components rely on CSS custom properties for color so a theme override at any ancestor swaps the palette automatically.
 
 **Code patterns to flag**:
 - Component CSS using SCSS variables for color (compiled at build, not runtime-swappable)
 - React component reading theme from JS prop only (no CSS-var fallback)
-- Hardcoded `color: white` inside a card component (breaks if card placed on dark bg)
+- Hardcoded `color: white` inside a card component (breaks when the card stands on a light background)
 
 **Correct pattern**: `.card { color: var(--text-on-surface); }` — cascades from theme root.
 
@@ -271,4 +252,4 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 **Quick-fix hint**: global focus styles — verify visibility across multiple surface colors.
 
-**See also**: **VVT-063** (`visual-verification-triggers/state-interaction.md`) — runtime-verification trigger when code adds or modifies `:focus-visible` rules; this rule defines the design-token policy for theme-aware focus-ring color, VVT-063 flags when code changes warrant runtime check (per-surface contrast verification, UA heuristic behavior, fallback rendering).
+**See also**: **VVT-063** (`visual-verification-triggers/state-interaction.md`) — runtime-verification trigger when code adds or modifies `:focus-visible` rules; this rule defines the design-token policy for theme-aware focus-ring color, VVT-063 flags when code changes warrant runtime check (per-surface contrast verification, UA heuristic behavior).

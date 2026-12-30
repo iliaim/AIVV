@@ -5,28 +5,28 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 ### DP-PR-01: Greenwashing in product copy
 
 **Severity**: MAJOR
-**Rationale**: Sustainability / carbon-neutral / eco-friendly claims without verifiable backing. FTC Green Guides apply.
-**Source**: FTC Green Guides — https://www.ftc.gov/business-guidance/advertising-marketing/environmental-marketing
+**Rationale**: Green claims without evidence mislead buyers. In the US, the FTC Green Guides apply. In the EU, generic green claims without recognised excellent environmental performance, and claims that a product is neutral because of offsets, are banned since 27 September 2026.
+**Source**: FTC Green Guides — https://www.ftc.gov/business-guidance/advertising-marketing/environmental-marketing; Directive (EU) 2024/825 — https://eur-lex.europa.eu/eli/dir/2024/825/oj
 
-**The rule**: environmental claims tied to specific, verifiable measurements or third-party certifications. Defer-to DP-LEGAL-11 for the FTC compliance variant.
+**The rule**: environmental claims are specific, say what they cover and are backed by evidence. Where the law covers it, use and cite DP-LEGAL-11.
 
 **Code patterns to flag**:
-- Product badge "Eco-friendly" / "Carbon neutral" / "Sustainable" without certification reference
-- Marketing copy "100% green" without offset disclosure
+- Generic badge ("Eco-friendly", "Green", "Sustainable") with no specific, substantiated claim
+- Product called carbon or climate neutral because of offsets (banned in the EU; needs reliable evidence in the US)
 
-**Correct pattern**: claims tied to certifications (LEED, Energy Star, B Corp, etc.) with verifiable references.
+**Correct pattern**: "Bottle made of 80% recycled plastic" with a link to the evidence, instead of "Eco-friendly bottle".
 
-**Quick-fix hint**: sustainability badges / copy — verify backing certification.
+**Quick-fix hint**: sustainability badges / copy — look for the evidence behind each claim.
 
 ---
 
 ### DP-PR-02: AI-washing in feature copy
 
 **Severity**: MAJOR
-**Rationale**: Marketing features as "AI-powered" / "ML-driven" / "Smart" when the underlying implementation is heuristic / rules-based / lookup-table — misrepresents capability.
-**Source**: FTC Health Claims / Online Advertising — https://www.ftc.gov/business-guidance/advertising-marketing/health-claims
+**Rationale**: Marketing features as "AI-powered" / "ML-driven" when the underlying implementation is heuristic / rules-based / lookup-table — misrepresents capability.
+**Source**: FTC order against accessiBe (unproven claims about an AI tool) — https://www.ftc.gov/news-events/news/press-releases/2025/04/ftc-approves-final-order-requiring-accessibe-pay-1-million
 
-**The rule**: AI / ML claims accurately describe the underlying technology; "smart"-prefix features document what makes them smart.
+**The rule**: AI / ML claims accurately describe the underlying technology. "Smart" alone promises no AI.
 
 **Code patterns to flag**:
 - Feature labeled "AI" backed by `if/else` heuristics
@@ -34,41 +34,28 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Correct pattern**: technology claims match implementation; "AI" reserved for ML-backed features.
 
-**Quick-fix hint**: AI / ML / Smart-prefix feature copy — trace implementation.
+**Quick-fix hint**: AI / ML feature copy — trace implementation.
 
 ---
 
-### DP-PR-03: Diversity / inclusion claims without practice
+### DP-PR-03: Diversity / inclusion claims without practice (see DP-PR-08)
 
-**Severity**: MINOR
-**Rationale**: "Inclusive" / "Diverse team" claims in product copy / about pages without backing data — pinkwashing / rainbowwashing variants.
-**Source**: FTC truth-in-advertising — https://www.ftc.gov/business-guidance/advertising-marketing
-
-**The rule**: diversity claims tied to measurable / verifiable data; not just decorative copy.
-
-**Code patterns to flag**:
-- About-page boilerplate "We celebrate diversity" without team-diversity data
-- Pride-month rainbow logo without sustained inclusion commitment
-
-**Correct pattern**: diversity claims backed by transparent reporting.
-
-**Quick-fix hint**: about / mission pages — review diversity claim specificity.
+Same rule as [DP-PR-08](pr-washing.md); use and cite that one.
 
 ---
 
 ### DP-PR-04: Fake "we listen to feedback" UX
 
 **Severity**: MINOR
-**Rationale**: Feedback widgets / "let us know what you think" surfaces that send to a black-hole inbox without any visible response or acknowledgment process.
-**Source**: NN/g — https://www.nngroup.com/articles/
+**Rationale**: People take the time to write, and nobody gets the text.
+**Source**: NN/g on asking for feedback: explain briefly how it will be used — https://www.nngroup.com/articles/user-feedback/
 
-**The rule**: feedback channels include realistic SLAs / response acknowledgments; "we value your input" copy ties to actual process.
+**The rule**: a feedback form says how the feedback is used and promises only what happens with it.
 
 **Code patterns to flag**:
-- Feedback form posting to `/dev/null` (closed Slack channel, unmonitored inbox)
-- "We read every message" copy with no triage system
+- Feedback form that drops the text, or sends it to a closed channel or inbox
 
-**Correct pattern**: feedback flow with documented response SLA + auto-acknowledgment.
+**Correct pattern**: "We use your answers to improve this page. We cannot reply to each one."
 
 **Quick-fix hint**: feedback form — trace backend destination.
 
@@ -128,18 +115,17 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 ---
 
-### DP-PR-08: Press / award badges with no link to source
+### DP-PR-08: Award or certificate badges that do not say who gave them
 
 **Severity**: MINOR
-**Rationale**: "Featured in Forbes / TechCrunch / NYT" logos that don't link to actual coverage; "Best of 2024" badges with no awarding-body link.
-**Source**: NN/g — https://www.nngroup.com/articles/
+**Rationale**: Nobody can check "Best of 2024" or "Certified fair employer" without a name behind it.
+**Source**: NN/g on trust: links to outside sources show that you are transparent — https://www.nngroup.com/articles/trustworthy-design/
 
-**The rule**: press / award badges link to the original publication or awarding-body source.
+**The rule**: a badge says who gave the award or certificate, and links to them if possible. A press logo without a link, a Pride logo or "We celebrate diversity" is not a finding by itself.
 
 **Code patterns to flag**:
-- Logo strip "As seen in" without `<a href>` per logo
-- Award badge with no awarding-body link
+- "Best of 2024" or "Certified fair employer" badge with neither a name nor a link
 
-**Correct pattern**: every badge is a link to the source.
+**Correct pattern**: a badge "Best of 2024, Example Magazine" that links to the list of winners.
 
-**Quick-fix hint**: logo / award strips — verify each image is linked.
+**Quick-fix hint**: badge strips — look for the name of who gave each one.

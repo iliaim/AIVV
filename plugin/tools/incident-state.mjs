@@ -1,28 +1,20 @@
 #!/usr/bin/env node
 import crypto from "node:crypto";
-import { withExistingStorageReadLock, resolveStorage, readStorageContext, ensureStorage, withStorageLock, validateContainedPath, ensurePrivateDirectory } from "./storage-paths.mjs";
+import { withExistingStorageReadLock, writePrivateFile } from "./storage-paths.mjs";
 import { isImportPathVisible } from "./state-import.mjs";
+import { redactSecrets } from "./redact-secrets.mjs";
+import { loadSchema, schemaProblems } from "./schema-check.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-// Dual-path schema resolution: sibling-first (`<root>/.aivv/schemas`, correct when this
-// script lives at `<ship-root>/tools/` — plugin payload and Codex aivv-runtime bundle),
-// falling back to the legacy repo-root layout (`<repo>/plugin/.aivv/schemas`).
-const SCHEMA_DIR_CANDIDATES = [
-  path.join(REPO_ROOT, ".aivv", "schemas"),
-  path.join(REPO_ROOT, "plugin", ".aivv", "schemas")
-];
-const SCHEMA_DIR = SCHEMA_DIR_CANDIDATES.find((dir) => fs.existsSync(dir)) || SCHEMA_DIR_CANDIDATES[0];
 const INCIDENT_ID_RE = /^INC-[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}-[0-9]{2}-[0-9]{2}-[A-Za-z0-9][A-Za-z0-9-]*$/;
 const PROBLEM_ID_RE = /^PROB-[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const LOCAL_ISSUE_ID_RE = /^ISS-[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const EVIDENCE_ID_RE = /^EVID-[A-Za-z0-9][A-Za-z0-9._:-]*$/;
 const LIFECYCLE_RECORD_ID_RE = /^(?:INC-[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}-[0-9]{2}-[0-9]{2}-[A-Za-z0-9][A-Za-z0-9-]*|PROB-[A-Za-z0-9][A-Za-z0-9._-]*|ISS-[A-Za-z0-9][A-Za-z0-9._-]*)$/;
 const CROSS_EVIDENCE_RE = new RegExp(`^(${LIFECYCLE_RECORD_ID_RE.source.slice(1, -1)})#(${EVIDENCE_ID_RE.source.slice(1, -1)})$`);
-const DEDUPE_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 const TERMINAL_GATE_OK = new Set(["satisfied", "accepted-exception"]);
 const STATUSES = new Set(["detected", "triaged", "mitigating", "resolved", "review-needed", "actions-open", "closed"]);
 const PROBLEM_STATUSES = new Set(["candidate", "investigating", "prevention-active", "monitoring", "closed"]);
@@ -40,7 +32,7 @@ const ALLOWED_TRANSITIONS = new Set([
   "actions-open->closed"
 ]);
 const PROBLEM_TRANSITIONS = new Set(["null->candidate", "candidate->investigating", "candidate->prevention-active", "investigating->prevention-active", "prevention-active->monitoring", "monitoring->closed"]);
-const LOCAL_ISSUE_TRANSITIONS = new Set(["null->drafted", "drafted->rca-pending", "rca-pending->rca-reviewed", "rca-reviewed->fix-planned", "fix-planned->fix-implemented", "fix-implemented->prevention-verified", "prevention-verified->closed"]);
+const LOCAL_ISSUE_TRANSITIONS = new Set(["null->drafted", "drafted->rca-pending", "rca-pending->rca-reviewed", "rca-reviewed->fix-planned", "fix-planned->fix-implemented", "fix-implemented->rca-pending", "fix-implemented->prevention-verified", "prevention-verified->closed"]);
 const PROBLEM_CLOSURE_GATES = ["linked_incidents_closed", "retirement_criteria_met", "recurrence_monitoring_documented"];
 const LOCAL_ISSUE_CLOSURE_GATES = ["acceptance_criteria_met", "verification_evidence", "linked_lifecycle_records_current"];
 const LINK_TYPES = new Set([
@@ -65,17 +57,10 @@ const LINK_ROLES = new Set([
   "created-from"
 ]);
 
-const REDACTION_PATTERNS = [
-  ["anthropic-token", /\bsk-ant-[A-Za-z0-9._-]+\b/g],
-  ["openai-token", /\bsk-proj-[A-Za-z0-9._-]+\b/g],
-  ["api-key", /\b[A-Z0-9_]*API_KEY=([^\s]+)/g],
-  ["github-token", /\b(?:ghp|github_pat)_[A-Za-z0-9_]+\b/g],
-  ["oauth-token", /\boauth[_-]?token=([^\s&]+)/gi],
-  ["bearer-token", /Authorization:\s*Bearer\s+[A-Za-z0-9._-]+/gi],
-  ["env-assignment-secret", /\b[A-Z0-9_]*(?:TOKEN|SECRET|PASSWORD|KEY)=([^\s]+)/g],
-  ["secret-query-param", /([?&](?:token|access_token|api_key|secret)=)[^&\s]+/gi],
+// Evidence can be published in an issue, so personal details go as well.
+const PERSONAL_DETAILS = [
   ["email-address", /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi],
-  ["home-directory-path", /\/Users\/[^\s]+/g]
+  ["home-directory-path", /(?:\/Users\/|\/home\/|\b[A-Z]:\\Users\\)\S+/gi]
 ];
 
 export function sha256(value) {
@@ -83,17 +68,11 @@ export function sha256(value) {
 }
 
 export function redactText(input, maxChars = 4000) {
-  let text = String(input);
-  const applied = new Set();
-  for (const [label, re] of REDACTION_PATTERNS) {
-    text = text.replace(re, (match, group1) => {
-      applied.add(label);
-      if (label === "secret-query-param" && group1) return `${group1}[REDACTED:${label}]`;
-      if ((label === "api-key" || label === "env-assignment-secret" || label === "oauth-token") && group1) {
-        if (group1.includes("[REDACTED:")) return group1;
-        return match.replace(group1, `[REDACTED:${label}]`);
-      }
-      return `[REDACTED:${label}]`;
+  let { text, kinds } = redactSecrets(input);
+  for (const [kind, pattern] of PERSONAL_DETAILS) {
+    text = text.replace(pattern, () => {
+      kinds.push(kind);
+      return `[REDACTED:${kind}]`;
     });
   }
   const truncated = text.length > maxChars;
@@ -101,10 +80,10 @@ export function redactText(input, maxChars = 4000) {
   return {
     status: "redacted",
     redacted_excerpt,
-    redactions_applied: [...applied].sort(),
+    redactions_applied: [...new Set(kinds)].sort(),
     sha256: sha256(redacted_excerpt),
     truncated,
-    sensitive: applied.size > 0
+    sensitive: kinds.length > 0
   };
 }
 
@@ -124,202 +103,14 @@ function parseJsonFile(file) {
   }
 }
 
-const schemaCache = new Map();
-
-function loadJsonSchema(name) {
-  if (!schemaCache.has(name)) {
-    schemaCache.set(name, JSON.parse(fs.readFileSync(path.join(SCHEMA_DIR, name), "utf8")));
-  }
-  return schemaCache.get(name);
-}
-
-function decodeJsonPointerPart(part) {
-  return part.replace(/~1/g, "/").replace(/~0/g, "~");
-}
-
-function resolveJsonPointer(root, pointer) {
-  if (pointer === "#") return root;
-  if (!pointer.startsWith("#/")) throw new Error(`Unsupported schema ref: ${pointer}`);
-  return pointer
-    .slice(2)
-    .split("/")
-    .map(decodeJsonPointerPart)
-    .reduce((value, key) => value?.[key], root);
-}
-
-function schemaTypeMatches(value, type) {
-  if (type === "null") return value === null;
-  if (type === "array") return Array.isArray(value);
-  if (type === "object") return isObject(value);
-  if (type === "integer") return Number.isInteger(value);
-  if (type === "number") return typeof value === "number" && Number.isFinite(value);
-  return typeof value === type;
-}
-
-function schemaValueEquals(left, right) {
-  return JSON.stringify(left) === JSON.stringify(right);
-}
-
-const RFC3339_DATE_TIME_RE = /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?([Zz]|[+-]\d{2}:\d{2})$/;
-
-function isLeapYear(year) {
-  return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
-}
-
-function daysInMonth(year, month) {
-  if (month === 2) return isLeapYear(year) ? 29 : 28;
-  if ([4, 6, 9, 11].includes(month)) return 30;
-  return 31;
-}
-
-export function isStrictRfc3339DateTime(value) {
-  const match = RFC3339_DATE_TIME_RE.exec(value);
-  if (!match) return false;
-
-  const [, yearText, monthText, dayText, hourText, minuteText, secondText, offsetText] = match;
-  const year = Number(yearText);
-  const month = Number(monthText);
-  const day = Number(dayText);
-  const hour = Number(hourText);
-  const minute = Number(minuteText);
-  const second = Number(secondText);
-
-  if (month < 1 || month > 12) return false;
-  if (day < 1 || day > daysInMonth(year, month)) return false;
-  if (hour > 23 || minute > 59) return false;
-  // Incident timestamps intentionally reject leap seconds; generated values use ordinary ISO seconds.
-  if (second > 59) return false;
-
-  if (!/^[Zz]$/.test(offsetText)) {
-    const offsetHour = Number(offsetText.slice(1, 3));
-    const offsetMinute = Number(offsetText.slice(4, 6));
-    if (offsetHour > 23 || offsetMinute > 59) return false;
-  }
-  return true;
-}
-
-function validateStringFormat(value, format, dataPath) {
-  if (format === "date-time" && !isStrictRfc3339DateTime(value)) {
-    return `${dataPath} must be a valid date-time`;
-  }
-  if (format === "uri") {
-    try {
-      new URL(value);
-    } catch {
-      return `${dataPath} must be a valid uri`;
-    }
-  }
-  return null;
-}
-
-function resolveSchemaRef(ref, rootSchema) {
-  const hashIndex = ref.indexOf("#");
-  const filePart = hashIndex === -1 ? ref : ref.slice(0, hashIndex);
-  const pointer = hashIndex === -1 ? "#" : `#${ref.slice(hashIndex + 1)}`;
-  if (!filePart) {
-    return { schema: resolveJsonPointer(rootSchema, pointer), rootSchema };
-  }
-  const externalRoot = loadJsonSchema(path.basename(filePart));
-  return { schema: resolveJsonPointer(externalRoot, pointer), rootSchema: externalRoot };
-}
-
-function validateSchemaValue(value, schema, dataPath, rootSchema) {
-  if (!isObject(schema)) return [];
-  if (schema.$ref) {
-    const resolved = resolveSchemaRef(schema.$ref, rootSchema);
-    return validateSchemaValue(value, resolved.schema, dataPath, resolved.rootSchema);
-  }
-
-  const errors = [];
-  if (schema.allOf) {
-    for (const subschema of schema.allOf) {
-      errors.push(...validateSchemaValue(value, subschema, dataPath, rootSchema));
-    }
-  }
-  if (schema.if) {
-    const ifErrors = validateSchemaValue(value, schema.if, dataPath, rootSchema);
-    if (ifErrors.length === 0 && schema.then) {
-      errors.push(...validateSchemaValue(value, schema.then, dataPath, rootSchema));
-    }
-  }
-  if (schema.anyOf) {
-    const anyOfResults = schema.anyOf.map((subschema) => validateSchemaValue(value, subschema, dataPath, rootSchema));
-    if (!anyOfResults.some((result) => result.length === 0)) {
-      errors.push(`${dataPath} must match at least one allowed schema`);
-    }
-  }
-
-  if (schema.const !== undefined && !schemaValueEquals(value, schema.const)) {
-    errors.push(`${dataPath} must equal ${JSON.stringify(schema.const)}`);
-  }
-  if (Array.isArray(schema.enum) && !schema.enum.some((entry) => schemaValueEquals(value, entry))) {
-    errors.push(`${dataPath} must be one of ${schema.enum.map((entry) => JSON.stringify(entry)).join(", ")}`);
-  }
-  if (schema.type !== undefined) {
-    const types = Array.isArray(schema.type) ? schema.type : [schema.type];
-    if (!types.some((type) => schemaTypeMatches(value, type))) {
-      errors.push(`${dataPath} must be ${types.join("|")}`);
-      return errors;
-    }
-  }
-
-  if (typeof value === "string") {
-    if (schema.minLength !== undefined && value.length < schema.minLength) {
-      errors.push(`${dataPath} must be at least ${schema.minLength} characters`);
-    }
-    if (schema.pattern !== undefined && !new RegExp(schema.pattern).test(value)) {
-      errors.push(`${dataPath} must match ${schema.pattern}`);
-    }
-    if (schema.format !== undefined) {
-      const formatError = validateStringFormat(value, schema.format, dataPath);
-      if (formatError) errors.push(formatError);
-    }
-  }
-  if (typeof value === "number" && schema.minimum !== undefined && value < schema.minimum) {
-    errors.push(`${dataPath} must be >= ${schema.minimum}`);
-  }
-  if (Array.isArray(value) && schema.items) {
-    for (const [index, item] of value.entries()) {
-      errors.push(...validateSchemaValue(item, schema.items, `${dataPath}[${index}]`, rootSchema));
-    }
-  }
-  if (isObject(value)) {
-    const properties = isObject(schema.properties) ? schema.properties : {};
-    if (Array.isArray(schema.required)) {
-      for (const key of schema.required) {
-        if (!Object.hasOwn(value, key)) errors.push(`${dataPath}.${key} is required`);
-      }
-    }
-    if (schema.additionalProperties === false) {
-      for (const key of Object.keys(value)) {
-        if (!Object.hasOwn(properties, key)) errors.push(`${dataPath}.${key} is not allowed`);
-      }
-    }
-    for (const [key, propertySchema] of Object.entries(properties)) {
-      if (Object.hasOwn(value, key)) {
-        errors.push(...validateSchemaValue(value[key], propertySchema, `${dataPath}.${key}`, rootSchema));
-      }
-    }
-  }
-  return errors;
-}
-
 function validateSchemaShape(record, schemaName) {
-  const schema = loadJsonSchema(schemaName);
-  const errors = validateSchemaValue(record, schema, "$", schema);
-  if (errors.length > 0) return invalid("schema-shape-invalid", errors[0]);
-  return null;
+  const problems = schemaProblems(loadSchema(schemaName), record);
+  if (problems.length === 0) return null;
+  return invalid("schema-shape-invalid", problems.map(({ at, text }) => `${at}: ${text}`).join("\n"));
 }
 
 function evidenceIdsFor(record) {
   return new Set(Array.isArray(record.evidence) ? record.evidence.map((entry) => entry?.id).filter(Boolean) : []);
-}
-
-function hasSecretLikeText(text) {
-  return REDACTION_PATTERNS.some(([, re]) => {
-    re.lastIndex = 0;
-    return re.test(String(text));
-  });
 }
 
 function visibilityContext(options, file = options.file) {
@@ -359,8 +150,7 @@ function lifecycleSubdirForId(id) {
 function lifecycleRecordSearchDirs(id, options) {
   const subdir = lifecycleSubdirForId(id);
   const dirs = subdir ? lifecycleSearchDirs(options.stateDir, options.file, subdir) : [];
-  // Preserve Slice 1A incident fixture behavior where peer incidents lived in
-  // the state root/current fixture directory before subdir loading existed.
+  // Older incidents lie next to the file or in the state folder itself.
   if (INCIDENT_ID_RE.test(id)) {
     if (options.stateDir) dirs.push(path.resolve(options.stateDir));
     if (options.file) dirs.push(path.dirname(path.resolve(options.file)));
@@ -511,7 +301,7 @@ function validateSensitivity(record) {
     if (typeof entry.redacted_excerpt !== "string") {
       return invalid("invalid-evidence", `evidence[${index}].redacted_excerpt must be a string`);
     }
-    if (hasSecretLikeText(entry.redacted_excerpt)) {
+    if (redactText(entry.redacted_excerpt).sensitive) {
       return invalid("raw-secret-in-evidence", `evidence[${index}].redacted_excerpt contains unredacted sensitive content`);
     }
   }
@@ -698,7 +488,7 @@ function parseArgs(argv) {
 
 function usage(message) {
   if (message) console.error(message);
-  console.error("Usage: node <AIVV_ROOT>/tools/incident-state.mjs <validate|redact|record-viewer-render-error> [options]");
+  console.error("Usage: node <AIVV_ROOT>/tools/incident-state.mjs validate --file <record> [--state-dir <dir>] [--kind <incident|problem|local-issue>]");
   process.exit(64);
 }
 
@@ -722,323 +512,37 @@ function validateLifecycleRecord(record, options) {
   return invalid("unsupported-lifecycle-kind", kind ?? String(record?.id ?? "<missing-id>"));
 }
 
-function nowIso() {
-  return new Date().toISOString();
-}
-
-export function incidentTimestamp(date = new Date()) {
-  return date.toISOString().replace(/\.[0-9]{3}Z$/, "Z").replace(/:/g, "-").replace(/Z$/, "");
-}
-
-function atomicWriteJson(file, value) {
+export function atomicWriteJson(file, value) {
   const dir = path.dirname(file);
   fs.mkdirSync(dir, { recursive: true });
   const tmp = path.join(dir, `.${path.basename(file)}.${crypto.randomUUID()}.tmp`);
-  fs.writeFileSync(tmp, `${JSON.stringify(value, null, 2)}\n`, { mode: 0o600, flag: "wx" });
+  writePrivateFile(tmp, `${JSON.stringify(value, null, 2)}\n`);
   fs.renameSync(tmp, file);
 }
 
-function atomicCreateJson(file, value) {
-  const dir = path.dirname(file);
-  fs.mkdirSync(dir, { recursive: true });
-  const tmp = path.join(dir, `.${path.basename(file)}.${process.pid}.${Date.now()}.${crypto.randomUUID()}.tmp`);
-  fs.writeFileSync(tmp, `${JSON.stringify(value, null, 2)}\n`, { mode: 0o600, flag: "wx" });
-  try {
-    fs.linkSync(tmp, file);
-  } finally {
-    fs.rmSync(tmp, { force: true });
-  }
-}
-
-function incidentFileForId(incidentDir, id) {
-  return path.join(incidentDir, `incident-${id.slice("INC-".length)}.json`);
-}
-
-function allocateNewIncidentTarget(incidentDir, incident, baseId = incident.id) {
-  let id = baseId;
-  let file = incidentFileForId(incidentDir, id);
-  while (fs.existsSync(file)) {
-    id = `${baseId}-${crypto.randomUUID().slice(0, 8)}`;
-    file = incidentFileForId(incidentDir, id);
-  }
-  incident.id = id;
-  return file;
-}
-
-function readTextFile(file) {
-  return fs.readFileSync(file, "utf8");
-}
-
-function reviewIdFromRecord(record) {
-  if (record.review_id !== undefined) return record.review_id;
-  const link = Array.isArray(record.links)
-    ? record.links.find((entry) => entry?.type === "review_log" && entry?.role === "created-from")
-    : null;
-  return link?.id ?? null;
-}
-
-function incidentsInDir(incidentDir) {
-  if (!fs.existsSync(incidentDir)) return null;
-  const records = [];
-  for (const name of fs.readdirSync(incidentDir).filter((entry) => entry.endsWith(".json")).sort()) {
-    const file = path.join(incidentDir, name);
-    const parsed = parseJsonFile(file);
-    if (parsed.error || !isObject(parsed.value)) continue;
-    records.push({ file, record: parsed.value });
-  }
-  return records;
-}
-
-function sameDedupeKey(record, candidate) {
-  return (
-    record.trigger === candidate.trigger &&
-    record.command === candidate.command &&
-    String(record.exit_code) === String(candidate.exit_code) &&
-    record.recurrence_key === candidate.recurrence_key &&
-    (reviewIdFromRecord(record) ?? null) === (candidate.review_id ?? null)
-  );
-}
-
-function withinDedupeCooldown(record, seenAt) {
-  const lastSeen = Date.parse(record.last_seen_at);
-  return Number.isFinite(lastSeen) && seenAt.getTime() - lastSeen <= DEDUPE_COOLDOWN_MS;
-}
-
-function findDedupeCandidate(incidentDir, candidate, seenAt) {
-  for (const entry of incidentsInDir(incidentDir) ?? []) {
-    if (entry.record.status === "closed") continue;
-    if (sameDedupeKey(entry.record, candidate) && withinDedupeCooldown(entry.record, seenAt)) return entry;
-  }
-  return null;
-}
-
-function findClosedRelatedIncident(incidentDir, candidate, seenAt) {
-  let newest = null;
-  for (const entry of incidentsInDir(incidentDir) ?? []) {
-    if (entry.record.status !== "closed") continue;
-    if (!sameDedupeKey(entry.record, candidate) || !withinDedupeCooldown(entry.record, seenAt)) continue;
-    const lastSeen = Date.parse(entry.record.last_seen_at);
-    if (!newest || lastSeen > newest.lastSeen) newest = { ...entry, lastSeen };
-  }
-  return newest;
-}
-
-function evidenceRequiresSensitivity(evidence) {
-  return (Array.isArray(evidence) ? evidence : []).some((entry) =>
-    entry?.local_only === true || (Array.isArray(entry?.redactions_applied) && entry.redactions_applied.length > 0)
-  );
-}
-
-function ensureValidIncidentForWrite(record, options) {
-  const result = validateIncidentRecord(record, options);
-  if (result.status !== "valid") {
-    throw new Error(`refusing to write invalid incident ${record.id ?? "<missing-id>"}: ${result.reason}: ${result.detail}`);
-  }
-  return null;
-}
-
-function buildViewerIncident({ stateDir, reviewId, command, exitCode, stderrFile, stdoutFile, reportPath }) {
-  const capturedAt = nowIso();
-  const ts = incidentTimestamp(new Date(capturedAt));
-  const stderr = readTextFile(stderrFile);
-  const stdout = readTextFile(stdoutFile);
-  const sourceKind = stderr.length > 0 ? "stderr" : "stdout";
-  const sourceText = stderr.length > 0 ? stderr : stdout;
-  const redacted = redactText(sourceText);
-  const evidenceId = sourceKind === "stderr" ? "EVID-view-html-stderr" : "EVID-view-html-stdout";
-  const sensitive = redacted.sensitive;
-  const links = [];
-  const normalizedReviewId = reviewId === "none" ? null : reviewId;
-  if (normalizedReviewId) {
-    links.push({
-      type: "review_log",
-      role: "created-from",
-      id: normalizedReviewId,
-      sync_status: "local-only"
-    });
-  }
-  return {
-    schema_version: 1,
-    id: `INC-${ts}-viewer-render-error`,
-    type: "runtime-tooling",
-    status: "detected",
-    severity: "medium",
-    summary: "AIVV viewer failed while rendering an HTML report.",
-    detected_at: capturedAt,
-    last_seen_at: capturedAt,
-    resolved_at: null,
-    trigger: "viewer-render-error",
-    command,
-    exit_code: Number(exitCode),
-    review_id: normalizedReviewId,
-    report_path: reportPath === "none" ? null : reportPath,
-    occurrence_count: 1,
-    sensitive,
-    impact: {
-      user_visible: true,
-      summary: "The requested static report was not generated."
-    },
-    timeline: [
-      {
-        ts: capturedAt,
-        kind: "transition",
-        summary: `HTML renderer exited with code ${exitCode}.`,
-        transitioned_at: capturedAt,
-        transitioned_by: "agent",
-        transition_source: "auto",
-        from_status: null,
-        to_status: "detected"
-      }
-    ],
-    evidence: [
-      {
-        id: evidenceId,
-        kind: sourceKind,
-        source_ref: command,
-        redacted_excerpt: redacted.redacted_excerpt,
-        sha256: redacted.sha256,
-        redactions_applied: redacted.redactions_applied,
-        publishable: !redacted.sensitive,
-        local_only: redacted.sensitive,
-        captured_at: capturedAt
-      }
-    ],
-    recurrence_key: "viewer-render:aivv-html",
-    rca_status: "draft",
-    root_cause_analysis: {
-      problem_specification: null,
-      surface_symptom: "The static HTML report renderer exited non-zero.",
-      why_1: null,
-      why_2: null,
-      why_3: null,
-      why_4: null,
-      why_5: null,
-      root_cause: null,
-      root_cause_category: null,
-      confidence: "low",
-      verification_method: "unable-to-verify",
-      verification_evidence: null,
-      confidence_gap: "Need renderer stderr/stdout and input report context.",
-      confidence_gap_shape: "code-shaped"
-    },
-    incident_context: {
-      detection_failure: null,
-      contributing_factors: []
-    },
-    prevention_plan: null,
-    source_fix_ref: null,
-    lifecycle_evidence_refs: [evidenceId],
-    closure_profile: "review-required",
-    closure_gates: {
-      rca_reviewed: { status: "pending", evidence_links: [], accepted_by: null, accepted_at: null, rationale: null },
-      impact_mitigated: { status: "pending", evidence_links: [], accepted_by: null, accepted_at: null, rationale: null },
-      prevention_defined: { status: "pending", evidence_links: [], accepted_by: null, accepted_at: null, rationale: null }
-    },
-    links
-  };
-}
-
-function recordViewerRenderError(args) {
-  for (const key of ["state-dir", "review-id", "command", "exit-code", "stderr-file", "stdout-file", "report-path"]) {
-    if (!args[key]) usage(`Missing --${key}`);
-  }
-  const stateDir = path.resolve(args["state-dir"]);
-  const incidentDir = path.join(stateDir, "incidents");
-  ensurePrivateDirectory(incidentDir, stateDir);
-  const incident = buildViewerIncident({
-    stateDir,
-    reviewId: args["review-id"],
-    command: args.command,
-    exitCode: args["exit-code"],
-    stderrFile: args["stderr-file"],
-    stdoutFile: args["stdout-file"],
-    reportPath: args["report-path"]
-  });
-  const now = new Date(incident.last_seen_at);
-  ensureValidIncidentForWrite(incident, { stateDir });
-  const match = findDedupeCandidate(incidentDir, incident, now);
-  if (match) {
-    const existingHashes = new Set((match.record.evidence ?? []).map((entry) => entry.sha256));
-    match.record.occurrence_count = Number(match.record.occurrence_count ?? 1) + 1;
-    match.record.last_seen_at = incident.last_seen_at;
-    match.record.timeline.push({
-      ts: incident.last_seen_at,
-      kind: "observed",
-      summary: `Viewer render error observed again with exit code ${incident.exit_code}.`
-    });
-    if (!existingHashes.has(incident.evidence[0].sha256)) {
-      match.record.evidence.push(incident.evidence[0]);
-    }
-    match.record.sensitive = evidenceRequiresSensitivity(match.record.evidence);
-    ensureValidIncidentForWrite(match.record, { stateDir, file: match.file });
-    validateContainedPath(match.file, stateDir);
-    atomicWriteJson(match.file, match.record);
-    return { status: "recorded", incident_id: match.record.id, path: match.file, deduped: true };
-  }
-  const related = findClosedRelatedIncident(incidentDir, incident, now);
-  if (related) {
-    incident.links.push({
-      type: "incident",
-      role: "related",
-      id: related.record.id,
-      sync_status: "local-only"
-    });
-  }
-  const baseId = incident.id;
-  while (true) {
-    const file = allocateNewIncidentTarget(incidentDir, incident, baseId);
-    ensureValidIncidentForWrite(incident, { stateDir, file });
-    try {
-      validateContainedPath(file, stateDir);
-      atomicCreateJson(file, incident);
-      return { status: "recorded", incident_id: incident.id, path: file, deduped: false };
-    } catch (error) {
-      if (error.code !== "EEXIST") throw error;
-    }
-  }
-}
-
-async function main() {
+function main() {
   const [command, ...rest] = process.argv.slice(2);
   const args = parseArgs(rest);
+  if (command !== "validate") usage("Missing or unknown command");
+  if (!args.file) usage("Missing --file");
   try {
-    if (command === "validate") {
-      if (!args.file) usage("Missing --file");
-      const file = path.resolve(args.file);
-      const snapshot = () => {
-        const parsed = parseJsonFile(file);
-        if (parsed.error) return invalid("json-parse-failed", parsed.error.message);
-        return validateLifecycleRecord(parsed.value, {
-          file, stateDir: args["state-dir"] ? path.resolve(args["state-dir"]) : undefined, kind: args.kind
-        });
-      };
-      const context = visibilityContext({ file, stateDir: args["state-dir"] });
-      const result = fs.existsSync(path.join(context.target_dir, "target.json"))
-        ? withExistingStorageReadLock(context, snapshot) || invalid("record-missing", "Selected namespace disappeared") : snapshot();
-      if (result.status === "valid") {
-        writeJsonLine({ status: "valid", file: args.file });
-        process.exit(0);
-      }
-      writeJsonLine(result);
-      process.exit(2);
-    }
-    if (command === "redact") {
-      if (!args["input-file"]) usage("Missing --input-file");
-      const maxChars = args["max-chars"] === undefined ? 4000 : Number(args["max-chars"]);
-      if (!Number.isInteger(maxChars) || maxChars < 0) usage("--max-chars must be a non-negative integer");
-      writeJsonLine(redactText(readTextFile(args["input-file"]), maxChars));
+    const file = path.resolve(args.file);
+    const snapshot = () => {
+      const parsed = parseJsonFile(file);
+      if (parsed.error) return invalid("json-parse-failed", parsed.error.message);
+      return validateLifecycleRecord(parsed.value, {
+        file, stateDir: args["state-dir"] ? path.resolve(args["state-dir"]) : undefined, kind: args.kind
+      });
+    };
+    const context = visibilityContext({ file, stateDir: args["state-dir"] });
+    const result = fs.existsSync(path.join(context.target_dir, "target.json"))
+      ? withExistingStorageReadLock(context, snapshot) || invalid("record-missing", "Selected namespace disappeared") : snapshot();
+    if (result.status === "valid") {
+      writeJsonLine({ status: "valid", file: args.file });
       process.exit(0);
     }
-    if (command === "record-viewer-render-error") {
-      const context = args.context ? readStorageContext(args.context) : resolveStorage({ target: args.target });
-      if (args.target && fs.realpathSync(path.resolve(args.target)) !== context.target) throw new Error("storage-context-target-mismatch");
-      if (args["state-dir"] && path.resolve(args["state-dir"]) !== context.state_dir) throw new Error("state-dir-does-not-match-target");
-      ensureStorage(context);
-      args["state-dir"] = context.state_dir;
-      writeJsonLine(await withStorageLock(context, () => recordViewerRenderError(args)));
-      process.exit(0);
-    }
-    usage("Missing or unknown command");
+    writeJsonLine(result);
+    process.exit(2);
   } catch (error) {
     writeJsonLine({ status: "error", reason: "unexpected-error", detail: error.message });
     process.exit(1);

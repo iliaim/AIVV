@@ -4,18 +4,17 @@ Part of [.aivv/standards/accessibility/aria/](README.md) (A11Y-024..029). These 
 
 ### A11Y-024: Prefer native HTML over ARIA (first rule of ARIA)
 
-**Severity**: MAJOR
-**WCAG**: 4.1.2 Level A
+**Severity**: POLISH; a control that the keyboard cannot reach or use is A11Y-017
+**WCAG**: none (best practice)
 **Source**: https://www.w3.org/TR/using-aria/#rule1
 
-**The rule**: If a native HTML element or attribute provides the needed semantics and behavior, use it instead of repurposing a generic element with ARIA.
+**The rule**: If a native HTML element or attribute provides the needed semantics and behavior, use it instead of repurposing a generic element with ARIA. A generic element with the right role, name and keys works too, but is easier to break.
 
 **Code patterns to flag**:
 - `<div role="button">` where `<button>` would work
 - `<div role="link">` instead of `<a href>`
 - `<div role="navigation">` instead of `<nav>`
 - `<div role="heading" aria-level="2">` instead of `<h2>`
-- `<ul role="list">` (redundant — flag as MINOR)
 
 **Correct pattern**:
 ```html
@@ -34,13 +33,11 @@ Part of [.aivv/standards/accessibility/aria/](README.md) (A11Y-024..029). These 
 **WCAG**: 4.1.2 Level A
 **Source**: https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-hidden
 
-**The rule**: `aria-hidden="true"` removes an element (and its subtree) from the accessibility tree. Applying it to an element that can receive focus — or that contains one — makes it operable but invisible to assistive tech.
+**The rule**: `aria-hidden="true"` removes an element (and its subtree) from the accessibility tree. Applying it to an element that can receive focus — or that contains one — makes it operable but invisible to assistive tech. A field that nothing focuses, such as a honeypot with `tabindex="-1"`, is fine.
 
 **Code patterns to flag**:
-- `aria-hidden="true"` on `<button>`, `<a href>`, `<input>`, `<select>`, `<textarea>`
+- `aria-hidden="true"` on a `<button>`, `<a href>`, `<input>`, `<select>` or `<textarea>` that Tab can reach
 - `aria-hidden="true"` on a container that holds any of the above
-- `aria-hidden="true"` combined with `display: none` / `hidden` attribute (redundant — flag as MINOR)
-- `aria-hidden="false"` on a child whose ancestor has `aria-hidden="true"` (has no effect)
 
 **Correct pattern**:
 ```html
@@ -61,12 +58,11 @@ Part of [.aivv/standards/accessibility/aria/](README.md) (A11Y-024..029). These 
 **WCAG**: 4.1.2 Level A
 **Source**: https://www.w3.org/TR/wai-aria-1.2/#aria-labelledby
 
-**The rule**: `aria-labelledby` and `aria-describedby` must reference `id` values that exist in the DOM; `aria-label` must have a non-empty string. These attributes apply to elements with a role that accepts naming (most interactive and landmark roles).
+**The rule**: `aria-labelledby` must reference `id` values that exist in the DOM; `aria-label` must have a non-empty string. An `id` in `aria-describedby` has to exist while its text is shown: an error that is rendered only when it occurs is fine (A11Y-013). These attributes apply to elements with a role that accepts naming (most interactive and landmark roles).
 
 **Code patterns to flag**:
-- `aria-labelledby="xyz"` where `id="xyz"` is not in the document (or is itself hidden)
-- `aria-label=""` (empty)
-- `aria-label` duplicating the element's visible text verbatim (redundant, also risks failing 2.5.3 Label in Name if they don't match)
+- `aria-labelledby="xyz"` where `id="xyz"` is not in the document. If the element still gets a name from its own text or label: POLISH
+- `aria-label=""` does nothing (POLISH). For a control that then has no name cite A11Y-009
 - `aria-label` on a `<div>` / `<span>` with no role — ignored by AT
 
 **Correct pattern**:
@@ -78,7 +74,7 @@ Part of [.aivv/standards/accessibility/aria/](README.md) (A11Y-024..029). These 
 <nav aria-label="Footer">…</nav>
 ```
 
-**Quick-fix hint**: Verify the referenced `id` exists; remove empty / redundant labels.
+**Quick-fix hint**: Verify the referenced `id` exists; remove empty labels.
 
 **See also**: **COMP-WCAG-AAA-07** (`compliance/wcag-aaa.md`, "Identify purpose of UI components, icons, and regions") — A11Y-026 enforces correct attachment of `aria-label` / `aria-labelledby` to elements with naming-capable roles (WCAG 4.1.2 A); COMP-WCAG-AAA-07 builds on this baseline to require that the accessible names themselves convey component purpose programmatically (WCAG 1.3.6 AAA).
 
@@ -90,11 +86,10 @@ Part of [.aivv/standards/accessibility/aria/](README.md) (A11Y-024..029). These 
 **WCAG**: 2.5.3 Level A
 **Source**: https://www.w3.org/WAI/WCAG21/Understanding/label-in-name.html
 
-**The rule**: If a control has visible text, its accessible name (from `aria-label` or `aria-labelledby`) must contain that visible text verbatim — otherwise voice-control users cannot reach it by speaking what they see.
+**The rule**: If a control has visible text, its accessible name (from `aria-label` or `aria-labelledby`) must contain the visible words in the same order — otherwise voice-control users cannot reach it by speaking what they see. Case, punctuation and symbols do not count: a button that shows × may be called "Close", and one that shows ↑ "Move up".
 
 **Code patterns to flag**:
 - `<button aria-label="Submit form">Save</button>` (visible "Save" is absent from the accessible name)
-- Icon-button with visible text-tooltip that differs from its `aria-label`
 
 **Correct pattern**:
 ```html
@@ -104,7 +99,7 @@ Part of [.aivv/standards/accessibility/aria/](README.md) (A11Y-024..029). These 
 
 **Quick-fix hint**: Include the visible text at the start of the `aria-label`, or drop the `aria-label` and let the visible text become the accessible name.
 
-**See also**: **COMP-WCAG-AAA-07** (`compliance/wcag-aaa.md`, "Identify purpose of UI components, icons, and regions") — A11Y-027 enforces the Label-in-Name rule that the accessible name contains visible label text verbatim (WCAG 2.5.3 A); COMP-WCAG-AAA-07 extends to the strict-AAA programmatically-typed-purpose requirement covering icon-only components where the accessible name carries purpose semantics beyond visible text (WCAG 1.3.6 AAA). **COMP-WCAG-AAA-10** (`compliance/wcag-aaa.md`, "Link purpose identifiable from link text alone") — A11Y-027 ensures visible link text appears verbatim in the accessible name (WCAG 2.5.3 A); COMP-WCAG-AAA-10 extends to require that the accessible name itself is sufficient for purpose-identification without surrounding-context disambiguation (WCAG 2.4.9 AAA).
+**See also**: COMP-WCAG-AAA-07 and COMP-WCAG-AAA-10 (`compliance/wcag-aaa.md`), Level AAA: icons whose purpose software can read, and link text that is clear without the text around it.
 
 ---
 
@@ -114,13 +109,12 @@ Part of [.aivv/standards/accessibility/aria/](README.md) (A11Y-024..029). These 
 **WCAG**: 4.1.3 Level AA
 **Source**: https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Guides/Live_regions
 
-**The rule**: Live-region containers must exist in the DOM before their content is updated. Adding `aria-live` at the same moment new text is injected leads to silent announcements.
+**The rule**: Live-region containers must exist in the DOM before their content is updated. A `role="status"` or `aria-live` region created together with its text is often not announced. `role="alert"` usually is even then, but an existing container is more reliable.
 
 **Code patterns to flag**:
-- JS that first `setAttribute("aria-live", "polite")` and *then* writes text — flip the order
+- `role="status"` or `aria-live` region created in the same step as its text: render the empty region first
 - `aria-live="assertive"` on non-urgent status (confirmations, saves) — should be `polite`
-- `role="alert"` *and* `aria-live="assertive"` on the same element (redundant; `role="alert"` implies `assertive`)
-- `aria-live="off"` (does not disable — misleading; use `aria-hidden` instead)
+- `role="alert"` *and* `aria-live="assertive"` on the same element: redundant, and VoiceOver on iOS reads the text twice (MINOR)
 
 **Correct pattern**:
 ```jsx
@@ -128,12 +122,12 @@ Part of [.aivv/standards/accessibility/aria/](README.md) (A11Y-024..029). These 
 <div role="status" aria-live="polite">{statusText}</div>
 
 {/* critical errors only */}
-{error && <div role="alert">{error}</div>}
+<div role="alert">{error ?? ""}</div>
 ```
 
 **Quick-fix hint**: Render the live region once as empty; update its text later. Reserve `assertive`/`alert` for errors and time-critical warnings.
 
-**See also**: **COMP-WCAG-AAA-11** (`compliance/wcag-aaa.md`, "Context changes only on user request") — A11Y-028 ensures dynamic-content updates ARE announced to assistive tech via live regions (WCAG 4.1.3 AA); COMP-WCAG-AAA-11 ensures dynamic-content updates are USER-initiated in the first place (WCAG 3.2.5 AAA) — the two rules are complementary axes on the dynamic-content surface. **COMP-APG-04** (`compliance/aria-apg-full.md`, "Feed — `role='feed'` + `aria-busy` + per-article `aria-posinset` / `aria-setsize`") — A11Y-028 governs live-region announcements for dynamic content generally; COMP-APG-04 covers the *in-pattern* announcement mechanism (`aria-busy` toggle) for the feed-specific lazy-loading case where the APG Feed pattern's own state announcement supersedes generic live-region announcements. **COMP-APG-10** (`compliance/aria-apg-full.md`, "Meter — `role='meter'` + `aria-valuenow/min/max` for static measurement (NOT progress)") — for unbounded dynamic values (view counts, real-time scores) that don't fit the meter pattern's "meaningful maximum" requirement, prefer plain text in an `aria-live` region per A11Y-028 instead of mis-using meter role.
+**See also**: COMP-WCAG-AAA-11 (`compliance/wcag-aaa.md`): changes that the user did not ask for. COMP-APG-04 (`compliance/aria-apg-full.md`): a feed is not a live region. COMP-APG-10: a changing number without a meaningful maximum is plain text, and a live region only when people need to hear every change.
 
 ---
 
@@ -146,7 +140,6 @@ Part of [.aivv/standards/accessibility/aria/](README.md) (A11Y-024..029). These 
 **The rule**: Native form controls should use the `disabled` attribute (removes from tab order, blocks interaction). Use `aria-disabled="true"` only when the control must remain focusable (e.g., to explain *why* it's disabled) — and then block activation in JS.
 
 **Code patterns to flag**:
-- `<button disabled aria-disabled="true">` (redundant)
 - `<div role="button" disabled>` (`disabled` is not valid on `<div>`)
 - `aria-disabled="true"` on a control with no JS guard against click/Enter/Space
 - "Disabled" styling via CSS class alone, with no `disabled` / `aria-disabled` attribute
@@ -162,4 +155,4 @@ Part of [.aivv/standards/accessibility/aria/](README.md) (A11Y-024..029). These 
 
 **Quick-fix hint**: Use `disabled` unless the element must stay focusable; if `aria-disabled`, block the action in the handler.
 
-**See also**: **COMP-APG-02** (`compliance/aria-apg-full.md`, "Checkbox (tri-state / mixed) — `role='checkbox'` + `aria-checked='mixed'` cycle") — A11Y-029 governs disabled-state coding for individual controls; COMP-APG-02 references A11Y-029 when child checkboxes in a tri-state group are conditionally disabled (parent `aria-checked` derivation must handle disabled children per the group's documented semantics). **COMP-APG-11** (`compliance/aria-apg-full.md`, "Window Splitter — `role='separator'` + `aria-controls` + arrow-key resize + Enter to collapse/restore") — when a splitter's pane is in the collapsed state, the splitter remains focusable so Enter can restore; do NOT set `aria-disabled="true"` on the splitter, only update `aria-valuenow` to reflect the collapsed position.
+**See also**: COMP-APG-02 (`compliance/aria-apg-full.md`): a group of checkboxes in which some are disabled. COMP-APG-11: the splitter of a collapsed pane stays usable, so it gets no `aria-disabled`.

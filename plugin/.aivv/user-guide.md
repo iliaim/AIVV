@@ -1,105 +1,74 @@
-# AIVV User Guide
+# AIVV user guide
 
-This guide is the short path for everyday AIVV use. Common workflows are first, with the full flag catalog left to advanced references.
+## Your first review
 
-## Common Workflows
+Run `/aivv` when your agent has done some work. AIVV says what it will review and starts. It asks first only if it cannot tell what you mean, for example in a new session without any work.
 
-| Goal | Run | Notes |
-|---|---|---|
-| Review current session work | `/aivv` | Default: general lens; clarify material scope or method ambiguity before dispatch. |
-| Review with more confidence | `/aivv --reviewers=2` | Uses two reviewers when cold reviewer dispatch is available. |
-| Review a file | `/aivv path/to/file` | Relative paths resolve from the current target project. |
-| Require explicit scope approval | `/aivv --ask-scope` | Shows the resolved proposal and waits for approval, even when scope is clear. |
-| Challenge an idea | `/aivv "Should we use Redis here?"` | Treats the quoted text as the review subject. |
-| Review a plan before building | `/aivv --plan docs/plan.md` | Forward-looking review; implementation verification is skipped. |
-| Review and then fix | `/aivv --reviewers=2 --fix` | Requests a fix handoff after a successful save and any required decision. Some hosts require manual resume. |
-| Preview fixes without applying | `/aivv --reviewers=2 --fix --dry-run` | Investigates and plans only; no remediation writes. |
-| Fix findings from a review | `/aivv-fix --review-id=<review-id>` | Uses the durable review log instead of rescanning chat. |
-| Reopen a saved review | `/aivv-view <full-review-id> --summary` | Run from the original checkout. If the review used a different bound store or session-only context, follow the saved review's recovery instructions rather than guessing. |
+| To review | Run |
+| --- | --- |
+| The work of this session | `/aivv` |
+| One file | `/aivv path/to/file` |
+| A plan, before you build it | `/aivv --plan docs/plan.md` |
+| An idea or a question | `/aivv "Should we use Redis here?"` |
 
-## Choosing Review Shape
+Add `--ask-scope` if you want to approve the scope before it starts.
 
-Start with `/aivv`. Add shape only when the work needs it:
+## Read the result
 
-- Use `--lens=code` for a code-focused pass; the default `general` lens also handles documents, research, plans, designs, workflows, and decisions.
-- Use `--reviewers=2` for ambiguous, high-risk, or decision-heavy work.
-- Use `--lens=sec` for security-focused review.
-- Use `--lens=visual` for static UI/visual review.
-- Use `--full-a11y` for accessibility conformance review.
-- Use `--full` only when broad coverage is worth the cost and time.
+- **CRITICAL**, **MAJOR** and **MINOR** say how much harm a problem can do. **POLISH** is an improvement, not a problem.
+- **Confidence** says how sure the reviewer is that the problem is real.
+- Each finding has evidence and a way to check it. Check before you act: reviewers make mistakes, and two reviewers can make the same one.
+- If the result begins with "This is a self-check, not an independent review", there was no separate reviewer: the agent that did the work checked itself.
+- The last lines give the ID of the review and the command that opens it again.
 
-The full flag catalog remains available through `/aivv --help` and `skills/aivv/references/argument-parsing.md`.
+## Fix what it found
 
-Before each review, AIVV uses the available chat and artifacts to resolve the
-goal, materials, boundaries, and intended review method. Clear requests proceed
-without a second approval. If a material boundary or method is unclear, answer
-one concise clarification; without it, the review waits and does not dispatch
-reviewers or start fixes. Outer-loop passes reuse the initiating request while
-the scope stays within it. Use `--ask-scope` when you want approval even for a
-clear proposal. Legacy `announce` preferences and `--auto-scope` are accepted
-with a warning and use the default clarification behavior.
+1. See the plan. This changes nothing: `/aivv-fix --review-id=<review-id> --dry-run`
+2. Fix: `/aivv-fix --review-id=<review-id>`
 
-The reviewer selects relevant questions and evidence from the
-[general review checklist](../skills/methodology/references/general-review-checklist.md).
-It checks accuracy, completeness, fitness for the goal, design, alternatives, and
-applicable risks. Maintainability and scalability are assessed against real needs;
-improvement suggestions must justify their added complexity. A clean review may
-recommend keeping the current approach. Code and runtime checks apply when the
-subject calls for them; a non-code or zero-diff session is valid review material.
+For a bug, it first adds a test that fails because of the bug, if the project has tests. Separate agents question the plan and check the result, except for small, simple fixes.
 
-Existing configured lens choices, including `default_lenses: "code"`, remain in
-effect. Omitted values use the new `general` default. To choose it explicitly, use
-`/aivv --lens=general` or `/aivv --config-set default_lenses=general`.
+It asks you before it fixes something if
 
-## Target And State
+- it is an improvement and not a problem,
+- the cause is not certain, or there are several good solutions,
+- a mistake could do much harm: security, sign-in, stored data, a migration, CI or the build, a public API, or more than two files,
+- the design has to change, or a new document is needed,
+- a law or an accessibility criterion (WCAG Level A or AA) is the reason.
 
-AIVV writes review logs, fix logs, and calibration to a private external store for
-the resolved target project. In normal use, run AIVV from the project you are reviewing.
-
-Use `--target=/path/to/project` when the current working directory is not the project whose state should receive the logs.
-
-## Safe Fix Path
-
-Prefer review-log handoff for fixes:
+It fixes everything else without asking, when all its checks pass. To decide about every fix yourself, run this once, with `--user` at the end for all your projects:
 
 ```text
-/aivv --reviewers=2 --fix --dry-run
-/aivv-fix --review-id=<review-id>
+/aivv --config-set fix_apply_policy='{"code-bug":"ask","design-flaw":"ask","process-violation":"ask","documentation-gap":"ask"}'
 ```
 
-`--dry-run` is the safe preview path. It still runs collection, triage, investigation, and fix planning, but it does not apply changes.
+Without a review ID, `/aivv-fix` takes the latest review of this session and what you asked to have fixed.
 
-`--dangerously-auto-apply` is a per-run bypass for advanced users. It is intentionally not a default and cannot be set persistently.
+You can also choose in the HTML report what to fix, what can wait and what stays as it is. Copy your choices there and paste them to your agent with `/aivv-fix --resolve <review-id>`. A problem that you accept (**Won't fix**) is left out of later fixes, but a review can still report it. `/aivv-fix --list-wont-fix` shows what you accepted.
 
-## Advanced References
+## Find an old review
 
-- Configuration: `.aivv/configuration.md`
-- Methodology and scope boundary: `.aivv/methodology.md`
-- Runtime and host contracts: `.aivv/runtime-contract.md`
-- Full `/aivv` flag rules: `skills/aivv/references/argument-parsing.md`
-- Full `/aivv-fix` flag rules: `skills/aivv-fix/references/fix-flags.md`
+| To | Run |
+| --- | --- |
+| See all reviews on one page | `/aivv-view` |
+| Read one as text (the start of the ID is enough) | `/aivv-view <review-id>` |
+| Open one as a page | `/aivv-view <review-id> --html` |
 
-## Glossary
+Run these in the project that you reviewed. Each clone and each worktree has its own history. If you moved the project, AIVV says where its old reviews are, and your agent can import them. If it does not, for example after a move to another disk, tell your agent the old path.
 
-Concise definitions for AIVV's core vocabulary. Full contracts live in the shipped references linked from each entry.
+## When you want more
 
-- **IV&V** — Independent Verification and Validation: reviewing work with people/agents not involved in producing it. AIVV substitutes structural independence (a separate engineering team) with cold spawning, context isolation, adversarial prompting, and lens separation. What each mechanism actually delivers is honestly bounded in `.aivv/methodology.md` "The Core Claim".
-- **Lens** — a methodological viewpoint applied by a reviewer (`general`, `code`, `sec`, `visual`, `ux`, `polish`, `compliance`, `i18n`, `user-journey`). Selected via `--lens=<name>`. Lens catalogs live at `.aivv/lenses/`.
-- **Reviewer** — an isolated agent that reads the review target and emits findings. "Cold" means spawned without inherited conversation history; "isolated" means it sees only what the orchestrator explicitly passes.
-- **Finding** — one discrete issue emitted by a reviewer, carrying severity, location, and grounded evidence.
-- **`review_mode` values** — how reviewers were dispatched:
-  - `cold_single_review` — one isolated reviewer (default).
-  - `cold_multi_review` — N isolated reviewers plus consensus synthesis (`--reviewers=N`).
-  - `cold_multi_model` — provider-diverse dispatch across model vendors.
-  - `same_agent_review` — fallback with no independent epistemic signal; always surfaced to the user, never silent.
-  - `evidence_only_review` — review from supplied evidence artifacts only.
-- **Severity tiers (defect track)** — **CRITICAL** (catastrophic/severe harm reachable under real-world conditions), **MAJOR** (serious impact after likelihood and exposure), **MINOR** (real defect, limited or bounded impact).
-- **POLISH** — orthogonal to the defect tiers. A value-add improvement suggestion where the reviewer can establish a present need, the specific improvement, and its net value. If any of the three is missing, the finding is dropped instead of downgraded to MINOR.
-- **Trust Card** — a compact block rendered before findings that summarizes `review_mode`, reviewers, lenses, capability degradations, applied filters, and evidence posture — so you can calibrate how much to trust the run. See `skills/aivv/references/result-rendering-policy.md`.
-- **Thoroughness (dial)** — effort tier controlling review depth: `fast` | `balanced` (default) | `thorough` | `exhaustive`. Configured via the `thoroughness` config key or `--thoroughness=` flag. Full mechanics: `skills/aivv/references/thoroughness-dial.md`.
-- **wont-fix registry** — a persisted fingerprint list (`wont-fix-registry.json` in the resolved external state directory) of findings the user explicitly accepted as not-to-fix; prevents re-surfacing on later runs.
-- **Calibration** — the append-only JSONL corpus (`<lens>/*.jsonl` per-invocation shards in the resolved external calibration directory) recording per-invocation reviewer outcomes for FP/TP analytics. Persisted per-target-project. Format: `.aivv/calibration/README.md`.
+- `--reviewers=2` for risky or unclear work.
+- `--lens=code`, `--lens=sec` or `--lens=visual` for one focus. `--lens=general,sec` uses one reviewer for each.
+- `--multi-model --reviewers=2` for reviewers of other AI companies. AIVV shows what it would send and asks first.
+- `--full` for broad coverage. It starts 14 reviewers.
+- `/aivv --setup` to change your defaults, and `/aivv --help` for every option.
 
-## Runtime storage and older history
+## Words you will meet
 
-AIVV keeps review, fix, and calibration history in your user data folder, not in the project. Older in-project records stay readable; import them explicitly with `state-import.mjs` if you need old decisions. Separate clones and worktrees don't share history.
+- **Reviewer**: a separate agent that reads the work and has not seen your conversation.
+- **Lens**: what a reviewer looks for, such as security or accessibility.
+- **Brief**: what your agent tells the reviewer about the work.
+- **Calibration**: notes on which findings turned out right or wrong. `/aivv-calibrate` adds them up.
+
+More: [settings](configuration.md), [how AIVV works and how far to trust it](methodology.md), [where your data goes](https://github.com/iliaim/AIVV/blob/main/INSTALL.md#your-data).

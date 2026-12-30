@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import "../support/no-outer-git.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const hook = path.join(root, "plugin/tools/investigator-bash-guard.mjs");
@@ -14,6 +15,8 @@ function run(agentType, command, cwd = process.cwd()) {
     encoding: "utf8",
   });
 }
+
+const indexGit = "git --no-pager --no-optional-locks -c core.fsmonitor=false";
 
 for (const command of [
   "git --no-pager --no-optional-locks -c core.fsmonitor=false status --short",
@@ -26,15 +29,33 @@ for (const command of [
   "ls -R .",
   "grep --exclude=generated.txt -n token README.md",
   "grep --ignore-case token README.md",
+  // Quoted text is literal, so patterns and names may contain what the shell would expand.
+  "grep -nE 'request\\.(form|json)|\\$\\{id\\}' README.md",
+  "cat 'app/[slug]/page.tsx'",
+  "git --no-pager log --no-ext-diff --no-textconv --format=\"%h (%an)\"",
+  "git --no-pager show --no-ext-diff --no-textconv HEAD~1:README.md",
+  `${indexGit} diff --no-textconv --no-ext-diff main~2..HEAD^~1`,
+  "git --no-pager show --no-ext-diff --no-textconv 'stash@{0}'",
+  // Claude Code has no Grep or Glob tool for these agents on macOS and Linux.
+  `${indexGit} grep -nE --untracked -e '(get|post)\\(' -- plugin`,
+  `${indexGit} grep -n -e '/api/users'`,
+  `${indexGit} grep --no-index --text token`,
+  `${indexGit} ls-files -o --exclude-standard '*.mjs'`,
 ]) {
-  const result = run("aivv:investigator", command);
-  assert.equal(result.status, 0, `expected investigator command to pass: ${command}`);
+  for (const agent of command.startsWith("git") ? ["aivv:investigator", "aivv:reviewer"] : ["aivv:investigator"]) {
+    const result = run(agent, command);
+    assert.equal(result.status, 0, `expected ${agent} command to pass: ${command}\n${result.stderr}`);
+  }
 }
 
 for (const command of [
   "pwd",
   "git reset --hard",
   "git show --output=result.txt HEAD",
+  // Complete apart from the one option that writes a file.
+  "git --no-pager show --no-ext-diff --no-textconv --output=result.txt HEAD",
+  "git --no-pager log --no-ext-diff --no-textconv --output result.txt",
+  `${indexGit} diff --no-ext-diff --no-textconv --output=result.txt`,
   "git status --short",
   "git --no-pager status --short",
   "git --no-pager diff",
@@ -83,6 +104,34 @@ for (const command of [
   "ls -laL .",
   "grep password /etc/passwd",
   "git --no-pager blame README.md",
+  // Git reads the opt-outs as options only directly after the subcommand. Here they are a path, a comment
+  // or another option's value, and a configured external diff would run.
+  `${indexGit} diff -- --no-ext-diff --no-textconv README.md`,
+  `${indexGit} diff # --no-ext-diff --no-textconv`,
+  `${indexGit} diff -S --no-ext-diff --no-textconv`,
+  // zsh runs the text after (e: as a command.
+  "cat README.md(e:'touch marker':)",
+  'cat "$(printenv SECRET)"',
+  "cat x=~/secret",
+  "cat 'README.md' ~",
+  // `-e` takes the next word, even `--`, so what follows is still read as options.
+  "grep -e -- -R secret .",
+  "grep --filter='md:./program' secret README.md",
+  "git --no-pager grep token",
+  "git --no-pager ls-files",
+  `${indexGit} grep -O./program token`,
+  `${indexGit} grep -nO./program token`,
+  `${indexGit} grep --open-files-in-pager=./program token`,
+  `${indexGit} grep --op=./program token`,
+  `${indexGit} grep -e -- -O./program -e token`,
+  `${indexGit} grep -f patterns.txt`,
+  `${indexGit} grep --textconv token`,
+  `${indexGit} grep token -- /etc/passwd`,
+  // A path can also hide behind an option.
+  `${indexGit} ls-files -o --exclude-from=/etc/hosts`,
+  `${indexGit} ls-files -o -X/etc/hosts`,
+  `${indexGit} grep -e -e /etc/passwd`,
+  `${indexGit} grep token -- -e /etc/passwd`,
 ]) {
   const result = run("aivv:investigator", command);
   assert.equal(result.status, 2, `expected investigator command to be blocked: ${command}`);
@@ -96,6 +145,27 @@ for (const command of ["find .", "jq . README.md", "file README.md"]) {
   assert.equal(result.status, 2, `expected allowlist-only command to be blocked: ${command}`);
   assert.match(result.stderr, /outside the read-only investigator allowlist/);
 }
+
+// The agents are told exactly what to run, so each documented command must pass and be declared.
+for (const [name, count] of [["investigator", 7], ["reviewer", 6]]) {
+  const agent = readFileSync(path.join(root, `plugin/agents/${name}.md`), "utf8");
+  const declared = [...agent.match(/^tools: .*$/m)[0].matchAll(/Bash\(([^:]+):\*\)/g)].map(([, prefix]) => prefix);
+  const documented = agent.match(/```text\n([\s\S]+?)\n```/)[1].split("\n");
+  assert.equal(documented.length, count);
+  for (const command of documented) {
+    assert.equal(run(`aivv:${name}`, command).status, 0, `${name} is told to run: ${command}`);
+    assert.ok(declared.some((prefix) => command.startsWith(`${prefix} `)), `${name} does not declare: ${command}`);
+  }
+}
+
+// A refusal says what to write instead.
+for (const [command, advice] of [
+  ["git log", /git --no-pager/],
+  ["git --no-pager grep token", /git --no-pager --no-optional-locks -c core\.fsmonitor=false grep/],
+  ["git --no-pager log -5", /--no-ext-diff --no-textconv directly after `log`/],
+  ["cat *", /single quotes/],
+  [`${indexGit} grep '/etc'`, /-e/],
+]) assert.match(run("aivv:investigator", command).stderr, advice, command);
 
 // The plugin hook is session-wide; unguarded agents and the parent keep their
 // normal Bash access. Only the named AIVV read-only agents use these policies.
@@ -113,6 +183,11 @@ const symlinkWorkspace = mkdtempSync(path.join(tmpdir(), "aivv-bash-guard-"));
 try {
   symlinkSync("/etc", path.join(symlinkWorkspace, "-"), "dir");
   symlinkSync("/etc/passwd", path.join(symlinkWorkspace, "outside-file"));
+  // The shell keeps these characters inside a name, so the guard must check the whole name.
+  for (const space of ["\v", "\f", "\u00a0"]) {
+    symlinkSync("/etc/passwd", path.join(symlinkWorkspace, `a${space}b`));
+    assert.equal(run("aivv:investigator", `cat a${space}b`, symlinkWorkspace).status, 2);
+  }
   assert.equal(run("aivv:investigator", "cat -/passwd", symlinkWorkspace).status, 2);
   assert.equal(run("aivv:investigator", "cat -../../../etc/passwd", symlinkWorkspace).status, 2);
   assert.equal(run("aivv:investigator", "cat -- -/passwd", symlinkWorkspace).status, 2);
@@ -136,7 +211,7 @@ try {
   const fsmonitor = path.join(gitWorkspace, "fsmonitor.sh");
   writeFileSync(fsmonitor, `#!/bin/sh\nprintf invoked > '${marker}'\nprintf 'token\\n'\n`);
   chmodSync(fsmonitor, 0o755);
-  const config = spawnSync("git", ["config", "core.fsmonitor", fsmonitor], { cwd: gitWorkspace, encoding: "utf8" });
+  const config = spawnSync("git", ["config", "core.fsmonitor", `'${fsmonitor}'`], { cwd: gitWorkspace, encoding: "utf8" });
   assert.equal(config.status, 0, `temporary fsmonitor config failed: ${config.stderr}`);
 
   const future = new Date(Date.now() + 5000);

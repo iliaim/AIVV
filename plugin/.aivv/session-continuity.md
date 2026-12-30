@@ -36,8 +36,8 @@ text at each phase. If even one item does not fit, use text updates.
 
 1. **No existing list:** create AIVV's items as the whole list.
 2. **Nested run:** a run is nested when an enclosing AIVV run started it:
-   `/aivv` Step 8 (a `/aivv --fix` chain) or `/aivv-fix` Step 6.5 (an outer-loop
-   cycle re-entering `/aivv`). Decide this from how the run started, not from
+   `/aivv --fix` starts `/aivv-fix`, and `/aivv-fix` Step 6.5 starts `/aivv` for
+   another round. Decide this from how the run started, not from
    the list, which may be absent or out of view. Reuse its own items if present (set them back to pending
    for a new cycle); otherwise insert them immediately after the enclosing run's
    in-progress AIVV item. A nested run does not pause or restore user items and
@@ -66,8 +66,8 @@ text at each phase. If even one item does not fit, use text updates.
 
 Applies to every ending of the outermost run, with or without a progress list:
 normal completion, dry-run halt, a held or cancelled scope question, an exhausted
-rework budget, a verification failure, an outer-loop stop, an installation or
-stale-cache halt, and a failed skill handoff. A nested run skips these steps
+rework budget, a verification failure, an outer-loop stop, an incomplete
+installation, and a failed skill handoff. A nested run skips these steps
 and returns control to its enclosing run (see Nested run above).
 
 1. **Close AIVV's items:** mark completed the items whose phases ran; remove the

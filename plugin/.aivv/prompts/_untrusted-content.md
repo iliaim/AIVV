@@ -31,14 +31,12 @@ concept coverage is.
 Surfaces are identified by **naming convention**, not by a hand-maintained list:
 
 - **Role files:** `.aivv/prompts/*-role.md`
-- **Dispatch templates:** `skills/*/references/*-template.md` (the prompt templates and the
-  class-sibling triage template — every reference-dir `*-template.md` carries untrusted evidence
-  into a dispatched agent)
+- **Dispatch templates:** `skills/*/references/*-template.md` (every one of them carries
+  untrusted evidence into a dispatched agent)
 
 Current members: `reviewer-role.md`, `investigator-role.md`, `fix-challenger-role.md`,
 `verifier-role.md`, `reviewer-prompt-template.md`, `investigator-prompt-template.md`,
-`fix-challenger-prompt-template.md`, `verifier-prompt-template.md`,
-`class-sibling-triage-template.md`.
+`fix-challenger-prompt-template.md`, `verifier-prompt-template.md`.
 
 ## Enforcement
 
@@ -48,12 +46,14 @@ no automated check: review every new or edited surface against them by hand.
 
 ## Structural delimiter enforcement
 
-Provider prompts are rendered with random nonce-delimited `<AIVV_UNTRUSTED_*_nonce>`
-fences. Native host prompt templates generate one fresh nonce per dispatch with the shipped
-`tools/native-prompt-boundary.mjs --nonce` helper. Each substituted placeholder value is
-passed through that helper's `--wrap <nonce> <FIELD>` mode, which emits a matching
-`<AIVV_UNTRUSTED_<nonce>_<FIELD>>` pair around the exact stdin bytes.
-`tests/security/native-prompt-boundary.test.mjs` tests fresh nonce generation, wrapper output,
-and prompt-shaped input. The native host has no separate post-assembly prompt validator, so
-the dispatch templates require the orchestrator to use the helper output for each substituted
-value and keep the resulting prompt available for normal review.
+Every value that is put into a prompt stands between a pair of `<AIVV_UNTRUSTED_…>` tags
+with a random number, which nothing in the value can know. Tools do this, and nobody fills in
+a prompt by hand:
+
+- `tools/aivv-prompt-bundle.mjs` for reviewers of other providers;
+- `tools/stage-native-solo-review.mjs prepare` for every other reviewer;
+- `tools/aivv-fix-records.mjs prompt` for the investigator, the challenger and the verifier
+  of `/aivv-fix`.
+
+`tests/security/native-prompt-boundary.test.mjs`, `tests/review-publication.test.mjs` and
+`tests/aivv-fix-records.test.mjs` test this with text that looks like a prompt.

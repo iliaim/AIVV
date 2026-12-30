@@ -5,40 +5,40 @@ Part of [.aivv/standards/interaction-states/](README.md) (IS-001..005).
 ### IS-001: Async-action button must render a loading state
 
 **Severity**: MAJOR
-**Rationale**: A button that triggers an async operation but doesn't visually change during the operation produces user repeat-clicks (multi-submit), perceived bugs, and visibility-of-system-status violations (HEU-NN1).
-**Source**: https://www.nngroup.com/articles/visibility-system-status/ + Apple HIG buttons + Material Design progress indicators
+**Rationale**: When nothing changes after a click, users think that it did not work. They click again or leave before the work is done.
+**Source**: https://www.nngroup.com/articles/response-times-3-important-limits/ ("For delays of more than 1 second, indicate to the user that the computer is working on the problem")
 
-**The rule**: every `onClick` handler that calls `await` (or returns a Promise) must surface that pending state visibly — spinner inline, button text swap, `aria-busy="true"`, or a sibling progress indicator.
+**The rule**: An action that can take longer than a second shows that it is running: another label ("Saving…"), a spinner in the button or a progress indicator next to it. One that is done at once, such as copying to the clipboard, needs no such sign.
 
 **Code patterns to flag**:
-- `<button onClick={async () => { await save(); }}>` with no `disabled={loading}` or pending visual
-- Form submission that fires async without disabling submit
-- Buttons with an `isLoading` / `pending` prop wired but no UI consuming it
+- A click or submit handler that waits for a request while nothing on the screen changes: `<button onClick={async () => { await save(); }}>`
+- An `isLoading` or `pending` state that is set and never shown
 
-**Correct pattern**: `<button disabled={loading} aria-busy={loading}>{loading ? <Spinner /> : "Save"}</button>` (or framework equivalent).
+**Correct pattern**: `<button disabled={loading}>{loading && <Spinner aria-hidden="true" />} {loading ? "Saving…" : "Save"}</button>` (or framework equivalent). A button that shows only a spinner loses its accessible name.
 
 **Quick-fix hint**: from each async handler, trace forward: does any UI element render differently while the await is pending?
 
-**See also**: **UJ-ACT-01** (`user-journey.md`) — extends IS-001 from the implementation layer (does the loading state technically render?) to the user-journey layer (did the user PERCEIVE that the action took effect?). IS-001 fires on missing loading state; UJ-ACT-01 fires on invisible activation feedback regardless of whether a loading state was used.
+**See also**: UX-008 (a view that loads its data), UX-003 (a second click must do nothing), UJ-ACT-01 (nobody sees that the action took effect).
 
 ---
 
-### IS-002: Async-action button must clear loading state in `finally`
+### IS-002: Async-action button must clear its loading state, also when the action fails
 
 **Severity**: MAJOR
 **Rationale**: A button that clears `loading=false` only in the success branch leaves the user permanently locked out of the action when an error occurs, masquerading as a hung UI.
 **Source**: https://react.dev/reference/react/useState + general async-handler best practice
 
-**The rule**: every `setLoading(true)` must be paired with `setLoading(false)` in a `finally` block (or equivalent) — not in `try` alone.
+**The rule**: every `setLoading(true)` must be paired with `setLoading(false)` in a `finally` block (or equivalent) — not in `try` alone. The exception is a success that leaves the page, such as a redirect to a payment: then clear it only in `catch`. `finally` would open the button again while the next page loads, and a second click orders twice.
 
 **Code patterns to flag**:
 - `try { await ...; setLoading(false); } catch (e) { setError(e); }` (no finally — error path leaves loading=true)
 - Promise chains with `.then(() => setLoading(false))` and no `.catch().finally()`
 - `useEffect(() => { fetch().then(...).then(() => setLoading(false)) }, [])` without error path
+- `finally { setLoading(false) }` after `location.href = …` on an action that must not run twice: cite UX-003
 
-**Correct pattern**: `try { await ...; } catch (e) { setError(e); } finally { setLoading(false); }`.
+**Correct pattern**: `try { await ...; } catch (e) { setError(e); } finally { setLoading(false); }`. If a newer request can abort this one, the newer one is still loading: `finally { if (!signal.aborted) setLoading(false); }`. If the state stays set because the page is left, clear it on `pageshow` when `event.persisted` is true: Back can show the page as it was, with a dead button.
 
-**Quick-fix hint**: any pending state must clear regardless of outcome — success, failure, or aborted.
+**Quick-fix hint**: ask of each pending state what clears it after a success, after a failure and after Back.
 
 ---
 
@@ -46,55 +46,27 @@ Part of [.aivv/standards/interaction-states/](README.md) (IS-001..005).
 
 **Severity**: MINOR
 **Rationale**: A button that's disabled with no explanation forces the user to guess the precondition. Disabled-state alone violates recognition-over-recall (HEU-NN6).
-**Source**: https://www.nngroup.com/articles/disabled-buttons-usability/
+**Source**: https://design-system.service.gov.uk/components/button/ ("Disabled buttons have poor contrast and can confuse some users, so avoid them if possible.")
 
-**The rule**: when a button is disabled, surface why — inline help text, tooltip on hover/focus, or pre-condition checklist nearby.
+**The rule**: when a button is disabled, say why nearby: inline help text or a list of what is missing.
 
 **Code patterns to flag**:
 - `<button disabled={!isValid}>Save</button>` with no inline text explaining what's invalid
 - Submit buttons disabled when form has empty required fields with no per-field error
 - Action buttons disabled by permissions check with no "you need X to do this" message
 
-**Correct pattern**: `<Tooltip when={disabled} content={reason}><button disabled>...</button></Tooltip>` or inline disabled-reason prose.
+**Correct pattern**: inline text next to the button, or `<button aria-disabled="true" aria-describedby="why">` whose handler does nothing. A `disabled` button cannot receive focus, so keyboard users never see a tooltip on it.
 
 **Quick-fix hint**: a disabled button without explanation is a riddle. Solve it for the user.
 
 ---
 
-### IS-004: Destructive button must require explicit confirmation
+### IS-004: Destructive button must require explicit confirmation (see UX-012)
 
-**Severity**: MAJOR
-**Rationale**: Destructive operations (delete, remove, archive, drop) executed on a single click are user-control and freedom violations (HEU-NN3); they generate one of the most-reported support categories.
-**Source**: https://www.nngroup.com/articles/confirmation-dialog/
-
-**The rule**: any operation labeled `Delete` / `Remove` / `Drop` / `Erase` / `Wipe` / `Discard` (or causing irreversible state change) requires either: (a) typed-confirm gate, (b) two-step click with explicit second confirm, or (c) post-action time-bounded undo toast. Single-click execution is forbidden.
-
-**Code patterns to flag**:
-- `<button onClick={() => deleteItem(id)}>Delete</button>` with no confirm or undo
-- Bulk-delete affordances without summary confirmation ("Delete 47 items?")
-- Account-deletion buttons with no typed-confirm or password re-prompt
-
-**Correct pattern**: typed-confirm for high-stakes; undo toast for routine destructive; password re-prompt for account-level.
-
-**Quick-fix hint**: for every destructive verb, ask: how does the user reverse this if it was a misclick?
+Same rule as [UX-012](../ui-ux/feedback-confirmation.md); use and cite that one.
 
 ---
 
-### IS-005: Focus state must be visible on all interactive controls
+### IS-005: Focus state must be visible on all interactive controls (see A11Y-030)
 
-**Severity**: MAJOR
-**Rationale**: Removing or suppressing the focus ring breaks keyboard navigation entirely for keyboard / screen-reader users — violating WCAG SC 2.4.7 (L1 legal/safety floor).
-**Source**: https://www.w3.org/WAI/WCAG21/Understanding/focus-visible.html
-
-**The rule**: never use `outline: none` or `:focus { outline: 0 }` without providing an equivalent `:focus-visible` ring. Custom focus styles must be visible against any background the control renders against.
-
-**Code patterns to flag**:
-- `outline: none` or `outline: 0` in any rule for `:focus` without a sibling `:focus-visible` with a visible ring
-- `:focus { box-shadow: none }` overriding a default focus shadow
-- `tabindex="-1"` on interactive controls (removes from keyboard nav entirely)
-
-**Correct pattern**: `:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px }`.
-
-**Quick-fix hint**: tab through your UI without a mouse. Does every interactive element show a focus indicator?
-
-**See also**: **VVT-063** (`visual-verification-triggers/state-interaction.md`) — runtime-verification trigger when code adds or modifies `:focus-visible` rules; this rule defines the interaction-state-inventory policy for focus visibility, VVT-063 flags when code changes warrant runtime check. **VVT-066** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger when code adds `appearance: none` on form controls; stripping UA chrome removes the native focus ring and the custom replacement must satisfy this rule's all-controls policy.
+Same rule as [A11Y-030](../accessibility/keyboard-focus.md); use and cite that one.

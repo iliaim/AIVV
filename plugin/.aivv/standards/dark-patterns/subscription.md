@@ -8,12 +8,12 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 **Rationale**: "Roach motel" pattern — easy to sign up, hard to cancel. Subscription cancellation must be at least as easy as signup (ROSCA's "simple mechanisms" requirement and state automatic-renewal laws; the 2024 FTC "click to cancel" rule was vacated in July 2025 — see DP-LEGAL-01).
 **Source**: ROSCA, 15 U.S.C. §§8401-8405 — https://www.ftc.gov/legal-library/browse/statutes/restore-online-shoppers-confidence-act
 
-**The rule**: cancellation entry point reachable from the same surface as signup (account page, settings) in N≤2 clicks. Defer-to DP-LEGAL-01 for the compliance variant.
+**The rule**: cancellation entry point reachable from the same surface as signup (account page, settings) in N≤2 clicks. Where the law covers it, use and cite DP-LEGAL-01 (US) or DP-LEGAL-14 (EU, UK).
 
 **Code patterns to flag**:
-- Settings route `/account/billing` has no "Cancel subscription" link or button
+- Settings route `/account/billing` with no "Cancel subscription" link or button, and none that opens the billing service's page for it (such as Stripe's customer portal)
 - Cancel flow requires phone call when signup was online-only
-- Cancel link hidden in `<Footer>` or `<Help>` rather than in account settings
+- Cancel link that people do not recognise as one: under another name, or inside a help text. A plainly named link in the footer is no finding; in Germany that is its usual place
 
 **Correct pattern**: "Cancel subscription" button on the billing/subscription page; same channel as signup.
 
@@ -25,13 +25,13 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Severity**: MAJOR
 **Rationale**: Forcing the user through 5+ "Are you sure?" / "But you'll lose features!" steps to cancel is a friction-engineered dark pattern.
-**Source**: deceptive.design "Roach Motel" — https://www.deceptive.design/types
+**Source**: deceptive.design "Hard to cancel" — https://www.deceptive.design/types
 
-**The rule**: cancellation flow has at most 1 confirmation step (matching MC-026 destructive-confirmation discipline). Defer-to MC-027 (severity MAJOR — "Confirm destructive actions; don't gate non-destructive actions", lives in `microcopy/confirmations.md`) for the microcopy rule.
+**The rule**: cancellation flow has at most 1 confirmation step (matching MC-026 destructive-confirmation discipline).
 
 **Code patterns to flag**:
 - Multi-step cancel wizard (`<Step1Reason>` → `<Step2Discount>` → `<Step3Survey>` → `<Step4Confirm>`)
-- Cancel button that re-routes to a "wait, let us help" surface
+- Cancel button that leads to a page with offers or help and no visible button that cancels directly
 
 **Correct pattern**: single confirmation modal with "Yes, cancel" + "Keep subscription".
 
@@ -45,7 +45,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 **Rationale**: Showing a "Wait! Have 50% off!" offer between clicking "Cancel" and the cancel-confirmation step is a manipulation lever — even when the offer is legitimate.
 **Source**: NN/g deceptive patterns — https://www.nngroup.com/articles/deceptive-patterns/
 
-**The rule**: retention offers (if shown) are dismissable in one click and never block the path to cancellation.
+**The rule**: retention offers (if shown) are dismissable in one click and never block the path to cancellation. California wants a "click to cancel" button right next to the offer (Business and Professions Code §17602(e)(2)). In Germany the page behind the cancel button shows no offer at all (DP-LEGAL-14).
 
 **Code patterns to flag**:
 - Modal with "Cancel" disabled until user views the offer
@@ -63,11 +63,11 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 **Rationale**: Channel-asymmetric cancellation (online signup but phone-only cancel) is a frequent FTC enforcement target under ROSCA and is prohibited by state automatic-renewal laws such as California's for online sign-ups.
 **Source**: ROSCA, 15 U.S.C. §§8401-8405 — https://www.ftc.gov/legal-library/browse/statutes/restore-online-shoppers-confidence-act
 
-**The rule**: cancellation available in the same channel as signup. Defer-to DP-LEGAL-02 for the compliance variant.
+**The rule**: cancellation available in the same channel as signup. Where the law covers it, use and cite DP-LEGAL-02 (US) or DP-LEGAL-14 (EU, UK).
 
 **Code patterns to flag**:
 - "To cancel, please call us at 1-800-..." in account settings
-- `<CancelButton>` that opens a `mailto:` link rather than performing cancellation
+- `<CancelButton>` that opens a `mailto:` link rather than performing cancellation (unless the link opens a ready-to-send termination email that needs no more information)
 
 **Correct pattern**: web-signup → web-cancel; in-app signup → in-app cancel.
 
@@ -78,32 +78,33 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 ### DP-SUB-05: Pre-checked "auto-renew" with no opt-out
 
 **Severity**: MAJOR
-**Rationale**: Auto-renewal opt-in checked by default without an explicit user action violates GDPR Article 7 valid-consent requirements (must be active, unambiguous opt-in for EU users).
-**Source**: GDPR Article 7 — https://gdpr-info.eu/art-7-gdpr/
+**Rationale**: A renewal option that is on by default hides a contract term. In the EU, a trader may not infer consent to an extra payment from a default option (Directive 2011/83/EU, Article 22). In the US, ROSCA requires express informed consent before charging.
+**Source**: Directive 2011/83/EU, Articles 8(2) and 22 — https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32011L0083; ROSCA, 15 U.S.C. §8403 — https://www.law.cornell.edu/uscode/text/15/8403
 
-**The rule**: auto-renewal is opt-in via active user choice — not default-checked. Defer-to DP-LEGAL-05 for the GDPR compliance variant.
+**The rule**: where auto-renewal is an option, it starts unchecked. Where a plan always renews, the renewal, its price and its period stand next to the order button. Where the law covers it, use and cite DP-LEGAL-04.
 
 **Code patterns to flag**:
 - `<Checkbox checked={true} name="autoRenew">` as the default state at checkout
-- Auto-renewal toggle pre-flipped in account settings on first visit
+- Plan that renews by itself, with the renewal, its price or its period missing next to the order button
 
-**Correct pattern**: `<Checkbox checked={false} name="autoRenew">` with explicit user action to enable.
+**Correct pattern**: `<Checkbox checked={false} name="autoRenew">`; or, for a plan that always renews, "$9 per month, renews every month until you cancel" next to the order button.
 
-**Quick-fix hint**: checkout form — auto-renew checkbox default state.
+**Quick-fix hint**: checkout form — default state of the auto-renew checkbox, or the renewal terms next to the order button.
 
 ---
 
 ### DP-SUB-06: Trial silently converts to paid
 
 **Severity**: MAJOR
-**Rationale**: Trial-to-paid conversion with no pre-conversion email, in-app notification, or prominent disclosure is a "forced continuity" subscription dark pattern.
-**Source**: deceptive.design "Forced Continuity" — https://www.deceptive.design/types
+**Rationale**: Trial-to-paid conversion without a notice charges people who forgot the trial.
+**Source**: deceptive.design "Hidden subscription" — https://www.deceptive.design/types
 
-**The rule**: trial conversion to paid is preceded by at least one explicit notification (email + in-app) at least 3 days before the charge. Defer-to DP-LEGAL-04 for the compliance variant.
+**The rule**: the user gets at least one explicit notice (email or in-app) at least 3 days before the first charge. This is good practice. DP-PRICE-08 covers the price shown at sign-up. California and the UK require notices: there use and cite DP-LEGAL-04, which says when.
 
 **Code patterns to flag**:
-- Trial-conversion job that charges without a preceding notification trigger
-- `sendTrialEndingNotification()` function absent or commented-out
+- Own job that charges at the end of the trial and sends no notice before
+- Notice that is commented out or never called
+- Where a billing service charges, it can also send the notice (Stripe has a setting for it). Say that you could not check it
 
 **Correct pattern**: scheduled trial-ending notification at trial-end minus 3 days, AND email confirmation at charge.
 
@@ -115,9 +116,9 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Severity**: MAJOR
 **Rationale**: Forcing the user to cancel a subscription before deleting an account (or vice versa) without a single combined flow makes both actions harder. Some patterns hide one path behind the other.
-**Source**: deceptive.design "Roach Motel" — https://www.deceptive.design/types
+**Source**: deceptive.design "Hard to cancel" — https://www.deceptive.design/types
 
-**The rule**: account-deletion and subscription-cancellation are accessible independently; account deletion implicitly cancels active subscriptions with one confirmation.
+**The rule**: account-deletion and subscription-cancellation are accessible independently; account deletion implicitly cancels active subscriptions with one confirmation. An app cannot cancel a subscription that Apple bills: it says that billing goes on there and links to Apple's page for it (https://developer.apple.com/support/offering-account-deletion-in-your-app/).
 
 **Code patterns to flag**:
 - "Delete account" disabled while a subscription is active without a "Cancel subscription first" combined flow
@@ -133,7 +134,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Severity**: MAJOR
 **Rationale**: When a user updates a payment method after their card expired and the subscription lapsed, automatically resuming the subscription without explicit re-confirmation is dark.
-**Source**: FTC Negative Option Rule — https://www.ftc.gov/legal-library/browse/rules/negative-option-rule
+**Source**: ROSCA, 15 U.S.C. §8403 — https://www.law.cornell.edu/uscode/text/15/8403 (express informed consent before charging)
 
 **The rule**: payment-method update on a lapsed subscription requires explicit "Resume subscription" action — does not auto-resume.
 
@@ -169,7 +170,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Severity**: MINOR
 **Rationale**: Account dashboard doesn't show the next billing date, current plan name, or cancellation status — forcing users to dig through emails or call support.
-**Source**: Baymard subscription-UX — https://www.baymard.com/blog
+**Source**: Apple Human Interface Guidelines, "Helping people manage their subscriptions" — https://developer.apple.com/design/human-interface-guidelines/apple-in-app-purchase
 
 **The rule**: subscription dashboard shows plan name, billing amount, next billing date, and cancellation status at a glance.
 

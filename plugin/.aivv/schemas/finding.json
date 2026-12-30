@@ -1,8 +1,8 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://aivv.dev/schemas/finding.json",
-  "title": "AIVV Finding Envelope",
-  "description": "Machine-parseable envelope for a single IV&V finding. Emitted as JSONL by aivv:reviewer AFTER the prose review. Consumed by /aivv-fix Step 1 COLLECT, wont-fix registry fingerprinting, and multi-reviewer consensus dedup. Envelope only — the full investigator schema (skills/aivv-fix/references/json-schema.md) extends this with root-cause analysis, codebase scan, fix proposal, and prevention mechanism fields. Citation evidence per the reviewer-grounding methodology may be carried in two forms: the typed `grounded_by` array (preferred) or as legacy free-form `grounded_by:{<source_type>:<source_ref>}` substrings inside `summary` (accepted during the migration window). Readers MUST handle both forms.",
+  "title": "AIVV Finding",
+  "description": "One finding, as a reviewer returns it. The page .aivv/prompts/reviewer-answer.md shows the form, and tools/stage-native-solo-review.mjs checks it.",
   "type": "object",
   "required": ["id", "severity", "confidence", "category", "summary"],
   "additionalProperties": false,
@@ -10,27 +10,27 @@
     "id": {
       "type": "string",
       "pattern": "^F[0-9]{3,}$",
-      "description": "Finding ID assigned by the reviewer or orchestrator. Format: F001, F002, ..., F999+."
+      "description": "F001, F002 and so on, counted by each reviewer."
     },
     "severity": {
       "type": "string",
       "enum": ["CRITICAL", "MAJOR", "MINOR", "POLISH"],
-      "description": "Severity classification. CRITICAL: immediate blocker or safety issue. MAJOR: real issue requiring fix. MINOR: low-impact, may defer. POLISH: improvement opportunity / value-add suggestion (NOT a defect tier — orthogonal to CRITICAL/MAJOR/MINOR). Reviewer must establish verified present need, a specific Improvement, and positive net Value per the Improvement-articulation pass in skills/methodology/references/severity-confidence.md; if any is missing, drop the finding rather than emit POLISH."
+      "description": "CRITICAL: blocks, or does serious harm. MAJOR: a real problem to fix. MINOR: little harm, can wait. POLISH: an improvement, not a problem. skills/methodology/references/severity-confidence.md says how to decide."
     },
     "confidence": {
       "type": "string",
       "enum": ["HIGH", "MEDIUM", "LOW"],
-      "description": "Reviewer confidence in the finding. HIGH: directly observed in code/evidence. MEDIUM: strong inference. LOW: speculative — should pair with additional context."
+      "description": "How sure the reviewer is that the finding is right. HIGH: seen directly. MEDIUM: a strong conclusion. LOW: a guess that needs a check."
     },
     "likelihood": {
       "type": "string",
       "enum": ["CERTAIN", "PROBABLE", "POSSIBLE", "UNLIKELY"],
-      "description": "Probability the harmful condition is reached and triggered at the current real-world inputs — reasoned through reachability × exposure × trigger-conditionality (will-it-manifest). Distinct from `confidence`, which is existence-certainty (is-it-real): a finding can be HIGH-confidence-real yet UNLIKELY to trigger, or vice-versa. CERTAIN: triggers on every / the common path. PROBABLE: triggers under ordinary real-world conditions. POSSIBLE: needs a specific but reachable condition. UNLIKELY: rare path, narrow input, or seldom-hit branch. Optional; consumed by the impact×likelihood severity model (`severity_model: impact_likelihood`) where it pairs with `impact_tier` in the 4×4 cell-map. Absent under the default `legacy_4pass`. See the project's severity-model decision records."
+      "description": "Only with the severity model impact_likelihood: how often the problem happens with real input today. CERTAIN: always or on the usual path. PROBABLE: in ordinary use. POSSIBLE: under a special condition that can occur. UNLIKELY: on a rare path. This is not confidence: a finding can be certainly right and rarely happen."
     },
     "impact_tier": {
       "type": "string",
       "enum": ["CATASTROPHIC", "SEVERE", "MODERATE", "NEGLIGIBLE"],
-      "description": "Magnitude of harm if the finding is real AND triggered — reasonable worst-case, anchored to observable harm categories (data loss/corruption, auth/authz bypass, financial loss, core-task failure, legal/compliance exposure, cosmetic) and NEVER to reviewer prose tone. CATASTROPHIC: data loss/corruption, auth/authz bypass, or equivalent irreversible/financial harm. SEVERE: core-task failure or significant legal/compliance exposure. MODERATE: degraded-but-recoverable experience. NEGLIGIBLE: cosmetic / no functional harm. Optional; pairs with `likelihood` in the impact×likelihood severity model's 4×4 cell-map (`severity_model: impact_likelihood`). Absent under the default `legacy_4pass`. See the project's severity-model decision records."
+      "description": "Only with the severity model impact_likelihood: how bad it is when it happens. CATASTROPHIC: lost data, broken sign-in or permissions, or harm that cannot be undone. SEVERE: a main task fails, or a law is broken. MODERATE: worse, but people can go on. NEGLIGIBLE: only how it looks."
     },
     "category": {
       "type": "string",
@@ -42,27 +42,27 @@
         "clarification-needed",
         "improvement"
       ],
-      "description": "Finding category aligned with /aivv-fix Step 2 triage classification. `improvement`: a behaviour-preserving betterment (clarity, complexity reduction, redundancy removal, ergonomics) rather than a defect — orthogonal to defect severity. Renders as POLISH and may be prioritized by optional `value`/`effort` metadata (Quick Wins); a behaviour-preserving betterment is never a defect tier. Routes to Step 5 Branch F (scoped simplification, behaviour-preserving)."
+      "description": "The kind of finding. An improvement changes no behavior and always has the severity POLISH."
     },
     "summary": {
       "type": "string",
-      "minLength": 8,
-      "description": "One-line human-readable summary of the finding. Keep under ~200 characters for readable diff output."
+      "pattern": "\\S",
+      "description": "The finding in one line, best below 200 characters."
     },
     "value": {
       "type": "string",
       "enum": ["high", "medium", "low"],
-      "description": "Optional improvement-track prominence metadata. Use only for `category: improvement` / POLISH findings after verified present need and positive net value are established: high = clearly valuable simplification, maintainability, or clarity now; medium = useful but not urgent; low = marginal. Hypothetical future-proofing alone is insufficient. Used only for sorting/prominence within POLISH, never as a defect severity tier."
+      "description": "Only for an improvement: how much it is worth today. It sorts improvements and never raises a severity."
     },
     "effort": {
       "type": "string",
       "enum": ["trivial", "moderate", "invasive"],
-      "description": "Optional improvement-track cost metadata. Use only for `category: improvement` / POLISH findings: trivial = small localized edit; moderate = bounded multi-step change; invasive = broad or structural change. Used with `value` for Quick-Win prominence; invasive improvements remain advisory unless separately authorized."
+      "description": "Only for an improvement or POLISH: trivial is a small edit in one place, moderate has a few steps, invasive changes much or the structure."
     },
     "quality_profile": {
       "type": "string",
       "enum": ["modern"],
-      "description": "When present, this finding uses the strict modern new-write profile. Legacy findings may omit this field and remain readable."
+      "description": "Set for every new finding: the fields in allOf are then required. Older findings do not have it."
     },
     "scope_ref": {
       "type": "object",
@@ -78,7 +78,7 @@
           "pattern": "\\S"
         }
       },
-      "description": "Stable non-file scope for process/session/artifact findings. Use instead of inventing fake file paths."
+      "description": "What the finding is about if it has no file."
     },
     "evidence": {
       "type": "array",
@@ -102,15 +102,15 @@
           }
         }
       },
-      "description": "Concrete evidence that makes the finding reproducible."
+      "description": "What the reviewer saw."
     },
     "impact": {
       "type": "string",
-      "minLength": 12
+      "pattern": "\\S"
     },
     "severity_rationale": {
       "type": "string",
-      "minLength": 12
+      "pattern": "\\S"
     },
     "recommended_next_step": {
       "type": "string",
@@ -118,7 +118,7 @@
     },
     "verification_path": {
       "type": "string",
-      "minLength": 8
+      "pattern": "\\S"
     },
     "proportional_remediation": {
       "type": "object",
@@ -132,55 +132,55 @@
       "properties": {
         "present_problem": {
           "type": "string",
-          "minLength": 8
+          "pattern": "\\S"
         },
         "simplest_viable_correction": {
           "type": "string",
-          "minLength": 8
+          "pattern": "\\S"
         },
         "net_complexity": {
           "type": "string",
-          "minLength": 8
+          "pattern": "\\S"
         },
         "why_current_shape_insufficient": {
           "type": "string",
-          "minLength": 8
+          "pattern": "\\S"
         }
       },
-      "description": "The minimum-sufficient-remediation decision for this recommended change. New modern findings must state the current problem, smallest adequate correction, added/removed moving pieces, and why no change or a smaller local correction is insufficient."
+      "description": "Why the suggested change is worth making and is the smallest that helps."
     },
     "file": {
       "type": ["string", "null"],
-      "description": "File path (repo-relative) where the finding is located. Omit or null for findings without a code location (e.g., process, documentation-gap on the whole project)."
+      "description": "The path from the project folder, or null if the finding is not about a file."
     },
     "line": {
       "type": ["integer", "null"],
       "minimum": 1,
-      "description": "1-indexed line number within `file`. Omit or null if not applicable."
+      "description": "The line in the file, counted from 1."
     },
     "reviewer": {
       "type": "string",
-      "description": "Reviewer label. 'alpha', 'beta', 'gamma', ... for N-way consensus runs; 'solo' for N=1. Enables cross-reviewer dedup and consensus synthesis."
+      "description": "Name of the reviewer in its review: 'reviewer' for a single one, otherwise its lens or its provider, such as 'sec-2'. Older records use 'solo', 'alpha', 'beta', 'gamma'."
     },
     "lens": {
       "type": "string",
       "enum": ["general", "code", "sec", "visual", "ux", "polish", "compliance", "i18n", "user-journey", "perf", "a11y"],
       "default": "code",
-      "description": "Review lens. Shipped lenses (one entry per lens file under .aivv/lenses/): general (broad goal-fit, evidence, design, and risk review), code (default for legacy findings), sec (security), visual (UI/a11y/component correctness), ux (heuristic walkthrough + microcopy + interaction states), polish (improvement-articulation / value-add), compliance (WCAG AAA + ARIA APG full + legal-risk subset), i18n (translation discipline + CLDR + Intl.* + RTL), user-journey (UJ-* rules). Forward-look planned lenses retained for compatibility with calibration corpora that may pre-emit them: perf (performance review; planned), a11y (pure-a11y split distinct from visual lens's UI-a11y; planned). Findings without this field continue to default to 'code'."
+      "description": "The lens of the reviewer. A finding without it, from an older version, has the lens code. Nothing uses perf and a11y yet."
     },
     "rule_id": {
       "type": "string",
       "pattern": "^(A11Y|UX|MC|VVT|VD|DP|COMP|I18N|RTV|SEC|HEU|IS|UJ|AS|CQ)-[A-Za-z0-9.-]+$",
-      "description": "Optional stable rule identifier from .aivv/standards/. Pattern enforces the documented prefix space (per the .aivv/standards/README.md rule-ID prefix table): A11Y-* (accessibility/), UX-* (ui-ux/), MC-* (microcopy/), VVT-* (visual-verification-triggers/), HEU-* (ux-heuristics/), IS-* (interaction-states/), VD-* (visual-design/), DP-* (dark-patterns/), COMP-* (compliance/), I18N-* (i18n/), RTV-* (runtime-visual.md), UJ-* (user-journey.md), AS-* (architecture.md), CQ-* (code-quality.md). SEC-* is reserved for a security rule-ID space with no shipped catalog yet; reviewers citing a rule that is not in a shipped standards file use grounded_by[*].source_type='unverifiable' instead of inventing an ID (see .aivv/lenses/ux.md Forward-reference rule). Read by the orchestrator for L1-source forced-override (per skills/aivv-fix/references/polish-and-l1-source-policy.md L1-source detection logic) and by per-rule FP/TP calibration aggregators (per .aivv/calibration/README.md). Older findings emitted without rule_id remain valid; the field is optional everywhere."
+      "description": "A rule from .aivv/standards/ that the reviewer has read. .aivv/standards/README.md lists the prefixes. SEC is reserved: there are no security rules yet."
     },
     "devils_advocate": {
       "type": "boolean",
       "default": false,
-      "description": "True if the finding was surfaced by the Devil's Advocate Challenge (pre-mortem / assumption inventory / inversion test / simpler-path test). Two+ reviewers independently marking true is the highest-confidence adversarial signal."
+      "description": "Whether the reviewer found it by questioning the assumptions."
     },
     "grounded_by": {
       "type": "array",
-      "description": "Structured citation evidence backing the finding, per the reviewer-grounding methodology. PREFERRED form for new emissions. The legacy `grounded_by:{<source_type>:<source_ref>}` substring form inside `summary` remains accepted during the migration window — readers MUST handle both forms. Absence is valid: not every finding rests on a groundable claim.",
+      "description": "The sources behind the claim. Older findings can have them as text, grounded_by:{<source_type>:<source_ref>}, inside summary.",
       "items": {
         "type": "object",
         "required": ["source_type", "source_ref"],
@@ -189,16 +189,16 @@
           "source_type": {
             "type": "string",
             "enum": ["websearch", "webfetch", "context7", "runtime", "unverified", "unverifiable", "internal-repo"],
-            "description": "Citation source category. `websearch` / `webfetch` for URLs surfaced via WebSearch / WebFetch. `context7` for library identifiers from Context7 MCP (form: `<library-id>@<version>`). `runtime` for orchestrator-captured runtime artifacts such as axe-core output, computed-style contrast records, screenshots, or screenshot diffs. `internal-repo` for repo-relative paths used as evidence (verify by Grep, not external source). `unverified` when no external grounding was applied. `unverifiable` when the claim was attempted-but-failed to ground (no authoritative source located). The `unverifiable` value is preserved for parity with skills/methodology/SKILL.md emission contract."
+            "description": "websearch and webfetch: a page on the web. context7: library documentation. runtime: something seen in the running program. internal-repo: a file of the project. unverified: nobody looked for a source. unverifiable: somebody looked and found none."
           },
           "source_ref": {
             "type": "string",
             "minLength": 1,
-            "description": "URL, library identifier (`<id>@<version>` for context7), or repo-relative path (for internal-repo). For `unverified` / `unverifiable`, a one-line label describing what was not grounded."
+            "description": "The address, the library with its version, or the path. For unverified and unverifiable: what has no source."
           },
           "excerpt": {
             "type": "string",
-            "description": "Optional short excerpt or quote from the source supporting the claim. Helps consumers verify the citation without re-fetching."
+            "description": "A short quote from the source."
           }
         }
       }

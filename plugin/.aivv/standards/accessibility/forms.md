@@ -2,30 +2,33 @@
 
 Part of [.aivv/standards/accessibility/](README.md) (A11Y-009..014, A11Y-042..044, A11Y-061..064).
 
-### A11Y-009: Every form control must have a programmatic label
+### A11Y-009: Every form control, link and icon button must have a label or another accessible name
 
-**Severity**: CRITICAL
-**WCAG**: 1.3.1 Level A, 3.3.2 Level A, 4.1.2 Level A
-**Source**: https://webaim.org/techniques/forms/controls
+**Severity**: CRITICAL when the task needs the control, such as a required field; MAJOR otherwise
+**WCAG**: 4.1.2 Level A, for fields also 1.3.1 and 3.3.2 Level A
+**Source**: https://webaim.org/techniques/forms/controls, https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html
 
-**The rule**: Every `<input>` (except `type="hidden"`, `submit`, `button`, `reset`, `image`), `<select>`, and `<textarea>` must have an accessible name via `<label for>`, wrapping `<label>`, `aria-label`, or `aria-labelledby`.
+**The rule**: Every field, button and link has a name that a screen reader can say. A field (`<input>`, `<select>`, `<textarea>`) gets it from a `<label for>`, a wrapping `<label>`, `aria-label` or `aria-labelledby`. A button or link gets it from its text, which may be visually hidden, from the `alt` of an image or the `<title>` of an SVG in it, or from the same two attributes. A `title` attribute names an icon button too, but touch and keyboard users never see it (POLISH).
 
 **Code patterns to flag**:
-- `<input>` with no adjacent `<label for="...">`, no wrapping `<label>`, no `aria-label`, no `aria-labelledby`
-- `<label>` whose `for` does not match any `id` in the DOM
-- Placeholder used as the sole label (`<input placeholder="Email">`)
-- Icon-only form controls with no `aria-label`
-- Multiple inputs sharing the same `id`
+- A field with none of these
+- A `<label>` that neither wraps a field nor has the field's `id` in `for`
+- An icon button or icon link without a name: `<button><TrashIcon /></button>`, `<a href="/cart"><img src="cart.svg"></a>`, `aria-label=""`
+- Several fields with the same `id`: the label names only the first
+
+A field whose only label is a placeholder has a name. For that defect cite UX-002.
 
 **Correct pattern**:
 ```jsx
 <label htmlFor="email">Email</label>
 <input id="email" name="email" type="email" autoComplete="email" />
+
+<button type="button" aria-label="Delete file"><TrashIcon aria-hidden="true" /></button>
 ```
 
-**Quick-fix hint**: Add `<label for="<id>">` or `aria-label`; stop using placeholder as a label.
+**Quick-fix hint**: `<label for="…">` for a field, `aria-label` for an icon button.
 
-**See also**: **I18N-RTL-06** (`i18n/rtl-bidi.md`, "Form-control alignment respects `dir` attribute") — A11Y-009 ensures programmatic LABEL presence on every form control; I18N-RTL-06 ensures the form control itself ALIGNS correctly under RTL (native controls auto-handle; custom controls need explicit logical-property styling). The two rules compose: a labeled form control + correct direction-aware alignment together produce a usable RTL form.
+**See also**: A11Y-027 (the name contains the visible text), I18N-RTL-06 (fields in right-to-left text).
 
 ---
 
@@ -35,13 +38,11 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-009..014, A11Y-042..04
 **WCAG**: 1.3.1 Level A, 3.3.2 Level A
 **Source**: https://www.w3.org/WAI/WCAG21/Techniques/html/H71
 
-**The rule**: Radio-button groups, checkbox groups, and semantically related input clusters (e.g., address fields) must be wrapped in `<fieldset>` with a `<legend>`.
+**The rule**: Radio buttons and checkboxes whose labels do not say what the question is ("Yes", "No", "Daily"), and fields whose labels occur twice, such as a shipping and a billing address, need a group with a name: `<fieldset>` with a `<legend>`, or `role="radiogroup"` / `role="group"` with a name ([ARIA17](https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA17)). Labels that are clear on their own need no group, as the source says.
 
 **Code patterns to flag**:
-- Multiple `<input type="radio">` sharing a `name` but no `<fieldset>` wrapper
-- `<fieldset>` with no `<legend>` or empty `<legend>`
-- Checkbox groups (select-many) without a group label
-- `<legend>` that is not the first child of `<fieldset>`
+- Radio buttons or checkboxes whose labels are not clear without the question, with neither a `<fieldset>` nor a named `role="radiogroup"` / `role="group"` around them
+- A `<fieldset>` for such a group that has no name: no `<legend>`, an empty one, or one inside another element
 
 **Correct pattern**:
 ```html
@@ -52,34 +53,13 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-009..014, A11Y-042..04
 </fieldset>
 ```
 
-**Quick-fix hint**: Wrap the group in `<fieldset>` with a descriptive `<legend>` as its first child.
+**Quick-fix hint**: Wrap the group in `<fieldset>` with the question as its `<legend>`, the first child.
 
 ---
 
-### A11Y-011: Common inputs should declare `autocomplete`
+### A11Y-011: Common inputs should declare `autocomplete` (see A11Y-061)
 
-**Severity**: MINOR
-**WCAG**: 1.3.5 Level AA
-**Source**: https://www.w3.org/WAI/WCAG21/Understanding/identify-input-purpose.html
-
-**The rule**: Inputs collecting a user's identity/contact/payment data must carry an `autocomplete` token from the WCAG-defined list so UA autofill and cognitive-aid tools can identify the purpose.
-
-**Code patterns to flag**:
-- Email / name / phone / address / postal / payment inputs with no `autocomplete`
-- `autocomplete="off"` on personal-data inputs without a documented security/privacy reason
-- Invalid autocomplete token (e.g., `autocomplete="username-field"`)
-
-**Correct pattern**:
-```html
-<input type="email"    autocomplete="email">
-<input type="tel"      autocomplete="tel">
-<input type="text"     autocomplete="given-name">
-<input type="text"     autocomplete="postal-code">
-```
-
-**Quick-fix hint**: Add the appropriate `autocomplete` token from the WHATWG/WCAG list.
-
-**See also**: **COMP-WCAG-AAA-07** (`compliance/wcag-aaa.md`, "Identify purpose of UI components, icons, and regions") — A11Y-011 enforces input-field purpose-identification via `autocomplete` tokens (WCAG 1.3.5 AA); COMP-WCAG-AAA-07 extends the programmatically-determinable-purpose requirement beyond input fields to UI components, icons, and page regions (WCAG 1.3.6 AAA).
+Same rule as [A11Y-061](forms.md); use and cite that one.
 
 ---
 
@@ -89,11 +69,10 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-009..014, A11Y-042..04
 **WCAG**: 3.3.2 Level A
 **Source**: https://webaim.org/techniques/forms/controls
 
-**The rule**: Required inputs must expose `required` (or `aria-required="true"`); a visible asterisk alone is not sufficient.
+**The rule**: Required inputs must expose `required` (or `aria-required="true"`), or say "required" in the label text. An asterisk that the page does not explain is not sufficient ([H90](https://www.w3.org/WAI/WCAG22/Techniques/html/H90)).
 
 **Code patterns to flag**:
-- Visual `*` in label text but no `required` attribute on the input
-- `aria-required="true"` applied to a native `<input required>` (redundant — flag as MINOR)
+- Visual `*` in label text, with no `required` attribute on the input and no note before the fields that explains the `*`
 - `required` on a non-form-control element
 
 **Correct pattern**:
@@ -110,46 +89,32 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-009..014, A11Y-042..04
 
 **Severity**: MAJOR
 **WCAG**: 3.3.1 Level A, 3.3.3 Level AA
-**Source**: https://www.w3.org/WAI/WCAG21/Techniques/aria/ARIA18
+**Source**: https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA21
 
 **The rule**: Inline field errors and hints must be associated with the input via `aria-describedby`, and the input flagged with `aria-invalid="true"` when in an error state.
 
 **Code patterns to flag**:
 - Error `<div>` / `<p>` rendered near input with no `aria-describedby` linking it to the input
 - Input in visible error state without `aria-invalid="true"`
-- `aria-describedby` referencing an `id` that doesn't exist
-- Error text inserted only via `::before`/`::after` CSS content (invisible to AT)
+- `aria-describedby` with an `id` that is not on the page while the error is shown. Before that, a missing one does no harm
+- Error text inserted only via `::before`/`::after` CSS content (cannot be selected, and is lost when styles are off)
 
 **Correct pattern**:
 ```jsx
 <label htmlFor="email">Email</label>
-<input id="email" type="email"
+<input id="email" type="email" autoComplete="email"
        aria-invalid={hasError}
-       aria-describedby={hasError ? "email-err" : undefined} />
-{hasError && <p id="email-err" role="alert">Enter a valid email address.</p>}
+       aria-describedby="email-err" />
+<p id="email-err" role="alert">{hasError ? "Enter a valid email address." : ""}</p>
 ```
 
 **Quick-fix hint**: Wire error text via `aria-describedby`; toggle `aria-invalid` on the input.
 
 ---
 
-### A11Y-014: Do not use `autofocus` on page load
+### A11Y-014: Do not use `autofocus` on page load (see IS-012)
 
-**Severity**: MINOR
-**WCAG**: 2.4.3 Level A (best practice)
-**Source**: https://www.a11yproject.com/checklist/
-
-**The rule**: `autofocus` on initial load disorients screen-reader and magnifier users by bypassing page context.
-
-**Code patterns to flag**:
-- `autofocus` attribute on any top-level form on a page's initial render
-- React `autoFocus` in components rendered at route entry
-
-**Correct pattern**: Remove `autofocus`; rely on user action. Inside a modal dialog, setting focus via JS to the first focusable element is acceptable and expected.
-
-**Quick-fix hint**: Delete the attribute; move focus programmatically only after an explicit user trigger (dialog open, step transition).
-
-**See also**: **COMP-WCAG-AAA-11** (`compliance/wcag-aaa.md`, "Context changes only on user request") — A11Y-014 enforces the no-auto-focus best practice (focus-change on page load is a context-change variant); COMP-WCAG-AAA-11 is the broader AAA SC (WCAG 3.2.5) covering all automatic context-changes (focus, navigation, refresh, layout) not just initial focus.
+Same rule as [IS-012](../interaction-states/form-fields.md); use and cite that one.
 
 ---
 
@@ -159,7 +124,7 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-009..014, A11Y-042..04
 **WCAG**: 3.3.7 Level A (WCAG 2.2 NEW)
 **Source**: https://www.w3.org/WAI/WCAG22/Understanding/redundant-entry.html
 
-**The rule**: Information previously entered by or provided to the user in the same process must be auto-populated or available for the user to select — not re-prompted for fresh entry. Exceptions: when re-entry is essential (security-critical confirmation), when previous info is no longer valid, or when the user has explicitly cleared it.
+**The rule**: Information previously entered by or provided to the user in the same process must be auto-populated or available for the user to select — not re-prompted for fresh entry. Exceptions: re-entry is essential, it is needed to keep the content secure, or the earlier information is no longer valid.
 
 **Code patterns to flag**:
 - Multi-step checkout / signup forms that re-prompt for email, name, or address already collected in a prior step with no pre-fill
@@ -170,11 +135,10 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-009..014, A11Y-042..04
 
 **Correct pattern**:
 ```jsx
-<input
-  name="shippingEmail"
-  defaultValue={previouslyEnteredEmail}
-  autoComplete="email"
-/>
+<label>
+  Email for delivery updates
+  <input name="shippingEmail" type="email" defaultValue={previouslyEnteredEmail} autoComplete="email" />
+</label>
 {/* OR offer a "same as billing" toggle */}
 <label>
   <input type="checkbox" onChange={(e) => e.target.checked && copyBillingToShipping()} />
@@ -194,36 +158,27 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-009..014, A11Y-042..04
 **WCAG**: 3.3.8 Level AA (WCAG 2.2 NEW)
 **Source**: https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum.html
 
-**The rule**: An authentication step in a process must not require the user to solve, recall, or transcribe information (cognitive function test) unless an alternative authentication method is available OR the test has assistance such as auto-fill / paste / password manager support.
+**The rule**: An authentication step in a process must not require the user to solve, recall, or transcribe information (cognitive function test) unless an alternative authentication method is available OR the test has assistance such as auto-fill / paste / password manager support OR the test is to recognise objects or non-text content the user provided (allowed at AA, not at AAA: A11Y-044).
 
 **Code patterns to flag**:
-- Password input with `autocomplete="off"` or `autocomplete="new-password"` on a sign-in form (blocks password manager — removes assistance)
+- `autocomplete="new-password"` on the password field of a sign-in form: password managers then offer a new password instead of the saved one. For `autocomplete="off"` cite A11Y-061
 - OTP / 2FA code input that disables paste (`onPaste={(e) => e.preventDefault()}`)
-- Custom CAPTCHA implementation with no audio alternative, no honeypot fallback, no "skip via verified identity provider" path
+- CAPTCHA that asks for distorted text, a puzzle or arithmetic, with no other way to sign in (an audio version that must be transcribed is not an alternative)
 - Per-character split OTP inputs (6 separate `<input maxLength="1">`) that fight password managers and break paste
 - Re-entry of remembered info ("type your mother's maiden name") as the sole auth path
-- Authentication challenge requiring user to memorize and type a code from email/SMS without a click-link alternative
+- Emailed or texted code that cannot be pasted or autofilled
 
 **Correct pattern**:
 ```jsx
-/* sign-in form */
-<input
-  name="password"
-  type="password"
-  autoComplete="current-password"  /* "current-password" on sign-in; "new-password" only on signup */
-/>
+{/* Sign-in form. "new-password" is only for choosing a new password. */}
+<label>Password <input name="password" type="password" autoComplete="current-password" /></label>
 
-/* OTP / 2FA input on any form */
-<input
-  name="otp"
-  inputMode="numeric"
-  autoComplete="one-time-code"     /* allows OS-level OTP autofill */
-  maxLength={6}
-  onPaste={undefined}              /* DO NOT block paste */
-/>
+{/* One-time code: a single field, so that autofill and paste work. No maxLength:
+    it would cut a pasted "123 456" to "123 45". Remove the spaces before you check it. */}
+<label>Code <input name="otp" inputMode="numeric" autoComplete="one-time-code" /></label>
 ```
 
-**Quick-fix hint**: Allow `autocomplete`, allow paste, support `one-time-code` autofill; if a CAPTCHA is in the flow, provide an audio variant or a verified-identity-provider alternative.
+**Quick-fix hint**: Allow `autocomplete`, allow paste, support `one-time-code` autofill; if a CAPTCHA is in the flow, also offer a method with no cognitive test (passkey, email link, identity provider).
 
 ---
 
@@ -233,86 +188,82 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-009..014, A11Y-042..04
 **WCAG**: 3.3.9 Level AAA (WCAG 2.2 NEW)
 **Source**: https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-enhanced.html
 
-**The rule**: AAA-level extension of A11Y-043 — even with assistance, the cognitive function test must not require recognizing objects in images or identifying non-text content. SC 3.3.9 differs from SC 3.3.8 specifically by REMOVING the "Object Recognition" and "Personal Content" exceptions that 3.3.8 grants — at AAA conformance, an image CAPTCHA or "pick the photos containing X" gate is NOT permitted even if a non-cognitive alternative is also offered.
+**The rule**: AAA version of A11Y-043. SC 3.3.9 drops the exceptions for recognising objects and the user's own content, so a gate such as "pick the photos containing X" passes only if another method without a cognitive function test is offered.
 
 **Code patterns to flag**:
 - reCAPTCHA v2 image-grid challenges ("select all photos with traffic lights") as the only auth gate
-- Audio CAPTCHA with no text alternative for cognitively-impaired users
 - Picture-password / pick-your-image authentication with no text-password alternative
-- Custom "recognize this brand logo" / "click the cat photos" gates
+- Custom "recognize this brand logo" / "click the cat photos" gates with no other method
 
 **Correct pattern**: pair any media-recognition gate with a non-media alternative (verified email link, hardware security key, federated identity provider, text-based password manager flow).
 
-**Quick-fix hint**: Most production apps target AA (A11Y-043) baseline; this AAA rule applies when the codebase declares WCAG 2.2 AAA conformance. At AAA, replace any media-recognition CAPTCHA with non-cognitive alternatives (verified email link, hardware security key, federated identity provider) — even pairing the CAPTCHA with a non-cognitive path does not satisfy 3.3.9.
+**Quick-fix hint**: Most production apps target AA (A11Y-043); raise this rule only when the project declares WCAG 2.2 AAA conformance. Offer a method with no cognitive function test next to any such gate.
 
 ---
 
 ### A11Y-061: Use HTML `autocomplete` attribute on personal-information fields
 
 **Severity**: MAJOR
-**WCAG**: 1.3.5 Identify Input Purpose Level AA, 3.3.2 Labels or Instructions Level A
+**WCAG**: 1.3.5 Identify Input Purpose Level AA
 **Source**: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/autocomplete (HTML autocomplete spec, MDN canonical reference)
-**COGA**: O6 (Help users avoid mistakes by not requiring memory) — https://www.w3.org/TR/coga-usable/
+**COGA**: O6 (Ensure processes do not rely on memory) — https://www.w3.org/TR/coga-usable/
 
-**The rule**: Personal-information form fields must carry the canonical HTML `autocomplete` attribute value matching the field's purpose. This enables password managers, autofill, and assistive-tech "fill in known info" behaviors — especially important for cognitive-disability users per COGA Objective 6.
+**The rule**: Form fields that ask for the user's own personal information must carry the canonical HTML `autocomplete` attribute value matching the field's purpose. This enables password managers, autofill, and assistive-tech "fill in known info" behaviors — especially important for cognitive-disability users per COGA Objective 6.
 
 **Code patterns to flag**:
-- `<input type="email">` without `autocomplete="email"`
+- `<input type="email">` for the user's own address without `autocomplete="email"` (not a field about someone else, such as an invitation, and not the one of a sign-in form)
 - Name fields without `autocomplete="given-name"` / `family-name"` / `name"` (per field semantics)
 - Address fields without `autocomplete="street-address"` / `postal-code"` / `address-level1"` etc.
 - Phone fields without `autocomplete="tel"`
 - Credit-card fields without `autocomplete="cc-number"` / `cc-name"` / `cc-exp"` / `cc-csc"`
-- Sign-in form without `autocomplete="username"` on the user input
+- Sign-in form whose field for the user has neither `autocomplete="username"` nor `"email"`. `username` is better, also for an e-mail address: password managers look for it
+- Password field with neither `autocomplete="current-password"` (sign-in) nor `"new-password"` (sign-up, change of password)
+- `autocomplete="off"` on such a field without a documented security or privacy reason, or a token that does not exist (e.g., `autocomplete="username-field"`)
 
 **Correct pattern**:
 ```jsx
-<input name="email" type="email" autoComplete="email" />
-<input name="firstName" autoComplete="given-name" />
-<input name="lastName" autoComplete="family-name" />
-<input name="zip" autoComplete="postal-code" inputMode="numeric" />
-<input name="cc-number" autoComplete="cc-number" inputMode="numeric" />
+<label>Email <input name="email" type="email" autoComplete="email" /></label>
+<label>Full name <input name="name" autoComplete="name" /></label>
+<label>ZIP code <input name="zip" autoComplete="postal-code" inputMode="numeric" /></label>
+<label>Card number <input name="cc-number" autoComplete="cc-number" inputMode="numeric" /></label>
 ```
 
 **Quick-fix hint**: Map each personal-info input to its canonical `autocomplete` token per MDN/HTML spec. Use `shipping`/`billing` **mode tokens** (and `section-*` for named subgroups) when a form has multiple address sections (e.g., `autocomplete="shipping street-address"` for a shipping address form; `section-checkout postal-code` to disambiguate same-mode sections).
 
-**See also**: **VVT-059** (`visual-verification-triggers/state-interaction.md`) — runtime-verification trigger when code adds or changes `autocomplete` token-list attributes; this rule defines the WCAG-1.3.5 + COGA-O6 personal-info-field policy + cc-* commerce token authority, VVT-059 flags when code changes warrant runtime check (browser autofill UI variation, password-manager interaction with `autocomplete="off"`, multi-address mode-prefix disambiguation, Firefox dynamic-state persistence). **COMP-WCAG-AAA-07** (`compliance/wcag-aaa.md`, "Identify purpose of UI components, icons, and regions") — A11Y-061 enforces input-field purpose-identification on personal-information fields (WCAG 1.3.5 AA); COMP-WCAG-AAA-07 extends purpose-identification to components, icons, and regions (WCAG 1.3.6 AAA). **COMP-LEGAL-01** (`compliance/legal-risk.md`, "GDPR Article 13 — disclose required information at point of data collection") — A11Y-061's `autocomplete` tokens for personal-info fields are themselves a GDPR data-subject signal (the field is collecting personal data); COMP-LEGAL-01 enforces Article 13 disclosure presence whenever the form collects personal data — these autocomplete-tokened fields are the canonical triggering signal.
+**See also**: VVT-059 (`visual-verification-triggers/state-interaction.md`): what to check in the browser after a change to `autocomplete`. COMP-WCAG-AAA-07 (`compliance/wcag-aaa.md`), Level AAA: the same for icons and regions. COMP-LEGAL-01 (`compliance/legal-risk.md`): what a form that collects personal data has to say.
 
 ---
 
-### A11Y-062: Pair HTML `required` with `aria-required` redundantly for assistive-tech coverage
+### A11Y-062: Expose required state: `required` on native inputs, `aria-required` on custom widgets
 
 **Severity**: MINOR
 **WCAG**: 3.3.2 Level A, 4.1.2 Level A
-**Source**: https://www.w3.org/TR/wai-aria-1.2/#aria-required
+**Source**: https://www.w3.org/TR/wai-aria-1.2/#aria-required, https://www.w3.org/TR/html-aria/ (authors should not use `aria-required="true"` on an element that has `required`)
 
-**The rule**: When a form input is required, ensure required-state is communicated to AT. For native inputs (`<input required>`), modern AT consume the implicit accessibility-tree mapping correctly — `aria-required` is redundant per WAI-ARIA "use host-language semantics" authoring guidance. However, for **custom widgets** (`<div role="combobox">`, `<div role="textbox">`, etc.) WITHOUT native HTML required-state, explicit `aria-required="true"` is necessary. For maximum coverage across legacy JAWS versions + custom-widget patterns, the redundant pairing (`required` + `aria-required="true"`) is also a defensible defensive choice.
+**The rule**: A native control needs only `required`; browsers expose it to assistive technology. A custom widget (`<div role="combobox">`, `<div role="textbox">`, etc.) has no native required state and needs `aria-required="true"`. Native fields marked required only by a visual `*` are A11Y-012.
 
 **Code patterns to flag**:
-- Required field with only visual `*` indicator (no `required` + no `aria-required`)
-- Native `<input required>` paired with no `aria-required` AND a known custom widget wrapping it
 - Custom widget (`<div role="textbox">`, etc.) marked "required" via label only with no `aria-required="true"`
 
 **Correct pattern**:
-```jsx
-<label htmlFor="email">
-  Email <span aria-hidden="true">*</span>
-</label>
-<input
-  id="email"
-  type="email"
-  required
-  aria-required="true"
-  autoComplete="email"
-/>
+```html
+<!-- native control: `required` alone -->
+<label for="email">Email <span aria-hidden="true">*</span></label>
+<input id="email" type="email" required autocomplete="email">
+
+<!-- custom widget -->
+<span id="bio-label">About you (required)</span>
+<div role="textbox" contenteditable="true" aria-multiline="true"
+     aria-labelledby="bio-label" aria-required="true"></div>
 ```
 
-**Quick-fix hint**: When in doubt, add both `required` + `aria-required="true"` — the redundancy is harmless and increases AT coverage. Pair with visible "* required" label-suffix or "(required)" text for sighted users.
+**Quick-fix hint**: Native control: `required` only. Custom widget: `aria-required="true"`. Show "*" or "(required)" in the label for sighted users.
 
 ---
 
 ### A11Y-063: Multi-step processes must indicate current step via `aria-current="step"`
 
-**Severity**: MAJOR
+**Severity**: MINOR
 **WCAG**: 1.3.1 Level A
 **Source**: https://www.w3.org/TR/wai-aria-1.2/#aria-current
 **COGA**: O1 (Help users understand what things are and how to use them)
@@ -342,35 +293,6 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-009..014, A11Y-042..04
 
 ---
 
-### A11Y-064: Destructive actions require confirmation OR undo
+### A11Y-064: Destructive actions require confirmation OR undo (see UX-012)
 
-**Severity**: MAJOR
-**WCAG**: 3.3.4 Error Prevention (Legal, Financial, Data) Level AA
-**Source**: https://www.w3.org/WAI/WCAG21/Understanding/error-prevention-legal-financial-data.html
-**COGA**: O4 (Help users avoid mistakes / correct them)
-
-**The rule**: Actions that delete user data, send messages, complete legal/financial transactions, or otherwise have hard-to-reverse consequences must provide AT LEAST ONE of: (a) confirmation dialog (A11Y-047 alertdialog pattern), (b) undo mechanism within a reasonable time window, OR (c) review-before-submit page.
-
-**Code patterns to flag**:
-- "Delete" / "Remove" / "Cancel subscription" / "Send" button with no confirmation dialog AND no undo path AND no review step
-- Bulk-delete UI (select-all + delete) without alertdialog (A11Y-047) confirming the action
-- Form submission to legal/financial endpoint with no review/edit step
-- Single-click "Send to all contacts" / "Publish to all subscribers" patterns
-
-**Correct pattern**:
-```jsx
-<button onClick={() => setShowConfirm(true)}>Delete account</button>
-
-{showConfirm && (
-  <dialog open role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-desc">
-    <h2 id="confirm-title">Delete account?</h2>
-    <p id="confirm-desc">This action cannot be undone. All your data will be permanently removed.</p>
-    <button autofocus onClick={() => setShowConfirm(false)}>Cancel</button>
-    <button onClick={handleDelete}>Delete forever</button>
-  </dialog>
-)}
-```
-
-**Quick-fix hint**: Wrap destructive actions in an alertdialog (A11Y-047) for hard-to-reverse ones; offer toast+undo for soft-deletes (e.g., trash with restore). Match the severity of the action to the friction of the confirmation.
-
-**See also**: **COMP-WCAG-AAA-12** (`compliance/wcag-aaa.md`, "Error prevention for all submissions (reversible / checked / confirmed)") — A11Y-064 enforces the AA-baseline WCAG 3.3.4 case (destructive / legal / financial / data submissions only); COMP-WCAG-AAA-12 extends to ALL form submissions regardless of consequence (WCAG 3.3.6 AAA). A11Y-064's "confirmation OR undo OR review" mechanism choice maps onto COMP-WCAG-AAA-12's Confirmed / Reversible / Checked options.
+Same rule as [UX-012](../ui-ux/feedback-confirmation.md); use and cite that one.

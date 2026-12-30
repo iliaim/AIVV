@@ -6,9 +6,9 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Severity**: MAJOR
 **Rationale**: Product reviews that are paid placements or written by sponsored creators without `#sponsored` / `#ad` disclosure violate FTC endorsement guidelines.
-**Source**: FTC Endorsements & Influencers — https://www.ftc.gov/business-guidance/advertising-marketing/endorsements-influencers-reviews
+**Source**: FTC Endorsements — https://www.ftc.gov/business-guidance/advertising-marketing/endorsements-influencers-reviews; 16 CFR 465.2, 465.4 and 465.5 (fake, bought and insider reviews) — https://www.ecfr.gov/current/title-16/part-465
 
-**The rule**: sponsored / incentivized reviews are clearly labeled (visible badge, not just metadata). Defer-to DP-LEGAL-10 for the FTC compliance variant.
+**The rule**: sponsored / incentivized reviews are clearly labeled (visible badge, not just metadata). Where the law covers it, use and cite COMP-LEGAL-04 when the disclosure is missing, and DP-LEGAL-10 when it is there but played down.
 
 **Code patterns to flag**:
 - Review card without `<Badge>` rendering for `review.sponsored === true`
@@ -24,7 +24,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Severity**: MAJOR
 **Rationale**: Defaulting review-list sort to "Most positive" or filtering 1-star reviews from default view manipulates perception.
-**Source**: FTC Endorsements — https://www.ftc.gov/business-guidance/advertising-marketing/endorsements-influencers-reviews
+**Source**: FTC Endorsements — https://www.ftc.gov/business-guidance/advertising-marketing/endorsements-influencers-reviews; 16 CFR 465.7 (withholding reviews because of a low rating) — https://www.ecfr.gov/current/title-16/part-465
 
 **The rule**: default review-sort is "Most recent" or "Most helpful (cross-rating)"; low-star reviews are not silently filtered.
 
@@ -42,12 +42,12 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Severity**: MAJOR
 **Rationale**: "Join 100,000+ happy customers!" without verifiable backing or testimonials attributed to people who don't exist violates FTC truth-in-advertising.
-**Source**: FTC Endorsements — https://www.ftc.gov/business-guidance/advertising-marketing/endorsements-influencers-reviews
+**Source**: FTC Endorsements — https://www.ftc.gov/business-guidance/advertising-marketing/endorsements-influencers-reviews; 16 CFR 465.2 (fake testimonials) and 465.8 (fake followers, likes or views) — https://www.ecfr.gov/current/title-16/part-465
 
 **The rule**: user-count claims tie to actual figures; testimonials attribute to real users with consent.
 
 **Code patterns to flag**:
-- Hardcoded "100,000+ customers" without analytics-backing
+- User count that the code makes up: random, or growing with the clock. A fixed number is no finding by itself: say that you could not check it
 - Testimonial component with fixture / placeholder names rendered to production
 
 **Correct pattern**: dynamic user-count tied to real metrics; testimonials linked to consenting real users.
@@ -60,9 +60,9 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Severity**: MAJOR
 **Rationale**: "Verified buyer" badges on reviews without actually verifying purchase history misleads users about review credibility.
-**Source**: FTC Endorsements — https://www.ftc.gov/business-guidance/advertising-marketing/endorsements-influencers-reviews
+**Source**: Directive 2005/29/EC, Annex I, point 23b (saying that reviews come from real buyers without reasonable checks), added by Directive (EU) 2019/2161 — https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32019L2161; FTC Endorsements — https://www.ftc.gov/business-guidance/advertising-marketing/endorsements-influencers-reviews
 
-**The rule**: "Verified buyer" / "Verified purchase" badges require real purchase verification at render time.
+**The rule**: a badge "Verified buyer" / "Verified purchase" depends on a purchase. If another service sets it, say that you could not check it.
 
 **Code patterns to flag**:
 - Verified-badge rendered whenever `review.author.account_age > 0` (not purchase-verified)
@@ -77,18 +77,17 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 ### DP-SOCIAL-05: Manipulated review-summary statistics
 
 **Severity**: MAJOR
-**Rationale**: "4.8 stars (10,000 reviews)" prominently displayed while the actual displayed reviews show a much different rating distribution.
-**Source**: NN/g social proof — https://www.nngroup.com/articles/social-proof-ux/
+**Rationale**: "4.8 stars" misleads buyers when the bad reviews were left out of the average.
+**Source**: Directive 2005/29/EC, Annex I, point 23c (misrepresenting reviews to promote a product), added by Directive (EU) 2019/2161 — https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32019L2161
 
-**The rule**: summary statistics tie to the full review dataset; histogram (5/4/3/2/1 star breakdown) is shown.
+**The rule**: the average and the number count all reviews, except spam and fakes. A breakdown by stars is not required.
 
 **Code patterns to flag**:
-- `<RatingSummary>${product.avgRating}</RatingSummary>` without histogram
-- Summary computed on a filtered subset of reviews
+- Average or number computed after a filter on the rating or on criticism
 
-**Correct pattern**: summary on all reviews; histogram visible.
+**Correct pattern**: one query over all reviews of the product, with no condition on the rating.
 
-**Quick-fix hint**: rating-summary component — verify histogram + full-dataset computation.
+**Quick-fix hint**: find the query behind the average and read its filter.
 
 ---
 
@@ -96,7 +95,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Severity**: MINOR
 **Rationale**: "Recently purchased by..." feeds that don't reflect actual recent activity (e.g., showing the same 5 purchases for weeks) deceive users.
-**Source**: deceptive.design "Social Proof" — https://www.deceptive.design/types
+**Source**: deceptive.design "Fake social proof" — https://www.deceptive.design/types
 
 **The rule**: activity feeds reflect real, time-bounded data; stale displays are removed or labeled.
 

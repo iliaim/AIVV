@@ -2,22 +2,9 @@
 
 Part of [.aivv/standards/interaction-states/](README.md) (IS-027..030).
 
-### IS-027: Toasts must be dismissible
+### IS-027: Toasts must be dismissible (see UX-013)
 
-**Severity**: MINOR
-**Rationale**: Toasts that linger without dismiss control trap user attention; auto-dismiss-only without manual dismiss is a user-control violation (HEU-NN3).
-**Source**: https://m3.material.io/components/snackbar + Apple HIG Notifications
-
-**The rule**: toasts have either (a) explicit dismiss (X button), (b) auto-dismiss timer (5–10s for info, 0 = no auto for errors), or both. Errors should not auto-dismiss.
-
-**Code patterns to flag**:
-- `<Toast>` components without close button or auto-dismiss timer
-- Error toasts that auto-dismiss before user can read them
-- Persistent toasts (no timer, no close) blocking primary content
-
-**Correct pattern**: dismiss button on errors; 5s auto-dismiss with manual close on info / success.
-
-**Quick-fix hint**: a toast appears. Can the user close it manually if needed?
+Same rule as [UX-013](../ui-ux/feedback-confirmation.md); use and cite that one.
 
 ---
 
@@ -44,7 +31,7 @@ Part of [.aivv/standards/interaction-states/](README.md) (IS-027..030).
 
 **Severity**: MINOR
 **Rationale**: ARIA live regions broadcast updates to screen readers; misconfigured priority spams users (everything `aria-live="assertive"`) or misses updates (everything `polite`).
-**Source**: https://www.w3.org/WAI/ARIA/apg/practices/live-regions/
+**Source**: https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Guides/Live_regions
 
 **The rule**: `aria-live="polite"` for non-urgent updates (success, info); `aria-live="assertive"` for urgent (error, alert). Don't apply assertive to routine confirmations.
 
@@ -59,19 +46,6 @@ Part of [.aivv/standards/interaction-states/](README.md) (IS-027..030).
 
 ---
 
-### IS-030: Critical errors must surface persistently, not via auto-dismissed toast
+### IS-030: Critical errors must surface persistently, not via auto-dismissed toast (see UX-013, UX-011)
 
-**Severity**: MAJOR
-**Rationale**: Toasts that auto-dismiss after 5s while a critical operation has failed may be missed entirely — the user is left believing the operation succeeded.
-**Source**: https://www.nngroup.com/articles/error-message-guidelines/ + Apple HIG alerts
-
-**The rule**: errors that block downstream actions or indicate data loss surface persistently — banner, modal, inline section. Toasts are acceptable only for non-critical feedback.
-
-**Code patterns to flag**:
-- "Save failed" rendered as auto-dismissing toast
-- Network errors shown only via toast on data-loading screens
-- Validation errors collapsed into toasts (rather than inline-at-field per IS-007)
-
-**Correct pattern**: persistent error banner; modal for high-stakes; toast only for completed-successfully or routine info.
-
-**Quick-fix hint**: the operation failed. Can the user still see the error 30 seconds later if they were looking elsewhere?
+Covered by [UX-013](../ui-ux/feedback-confirmation.md) (errors stay until dismissed) and [UX-011](../ui-ux/state-handling.md) (an error on the screen itself, with a way to recover); use and cite those.

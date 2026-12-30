@@ -1,121 +1,72 @@
 ---
 name: ux
-description: UX review lens — heuristics (Nielsen, Schneiderman, Laws of UX), microcopy, interaction-state completeness
-calibration_lens: ux
-applies_to: JSX/TSX, Vue, Svelte, HTML, copy strings, i18n catalogs, form/dialog/empty-state markup, navigation structure, error/loading components
-detect_paths: "**/*.tsx, **/*.jsx, **/*.vue, **/*.svelte, **/*.html, **/forms/**, **/*form*, **/*wizard*, **/*onboarding*, **/*checkout*, **/*dialog*"
-detect_keywords: "ux, usability, form, flow, onboarding, error message, microcopy, interaction, validation feedback"
-detect_high_risk: false
-runtime_driver: optional (heuristic walkthrough is static; runtime confirmation of state-machine timing optionally upgradable when B3 runtime evidence or a host adapter is present — see Graceful degradation)
+description: How it feels to use - clear texts, every state, feedback, a way back
+detect_paths: "**/*.tsx, **/*.jsx, **/*.vue, **/*.svelte, **/*.html, **/forms/**, **/form[-_.sA-Z]*, **/*[-_.]form[-_.s]*, **/*Form[-_.sA-Z]*, **/*wizard*, **/*onboarding*, **/*checkout*, **/*dialog*"
 ---
 
 ## Focus
 
-Apply these review concerns **in addition to** the universal Phase 2 VERIFY rules. The `ux` lens evaluates the *experience* dimension of UI code — does the surface follow operationalized heuristics, is the microcopy correct, are the interaction states complete?
+Can people see what happens, do they understand the words, and can they get back? Walk their path as your role describes, not the diff. This lens starts where they have already found the feature. Whether they find it is a question for `user-journey`.
 
-When `--lens=ux` is active, Phase 2 VERIFY is structured as a **heuristic walkthrough** (see `.aivv/prompts/reviewer-role.md` Phase 2 VERIFY for the walkthrough framework). The reviewer steps through the change set asking heuristic questions, not just diff-line questions.
+Only texts and screens for users count, not notes for the people who work on the project.
 
-### Heuristic baseline (operationalized)
+### Texts
 
-The lens treats the following heuristic catalogs as the L2 cognitive-psychology layer of the source-precedence model (see `.aivv/methodology.md` and `.aivv/standards/README.md`). When a code change exercises a primitive these heuristics cover, the reviewer asks the operationalized question — not a vague "does this feel usable?"
+- A label names what the field holds ("Email"), and is not an instruction ("Enter your email"). A placeholder is no label: it is gone as soon as someone types (UX-002).
+- A button says what it does ("Save changes", "Delete account"), not "OK" or "Submit" (MC-006).
+- An error says what is wrong and what to do now, in the words of the user. No code, no stack trace, not just "Invalid input" (UX-005).
+- An empty list says what will be here and how to start, not just "No data" (UX-010).
+- A question before something that cannot be undone names the thing and the consequence: "Delete project Acme? This cannot be undone."
+- Sentence case, unless the product has decided otherwise.
+- Numbers and dates follow the reader's language. `Intl.NumberFormat('en-US')` in an app for several countries does not. Whether every text can be translated is a question for `i18n`.
 
-- **Nielsen's 10 usability heuristics** (`HEU-NN1..NN10`): visibility of system status, real-world match, user control, consistency, error prevention, recognition over recall, flexibility, minimal aesthetic, error recovery, help/docs.
-- **Schneiderman's 8 golden rules** (`HEU-SCH1..SCH8`): consistency, universal usability, informative feedback, dialog closure, error handling, easy reversal, internal locus of control, short-term memory load.
-- **Laws of UX** (`HEU-LUX-<slug>`): Doherty Threshold (≤400ms perceived response), Fitts's Law (target size + distance), Hick's Law (choice count → decision time), Miller's Law (7±2 chunking), Postel's Law (input tolerance), Jakob's Law (convention familiarity), and others — see [.aivv/standards/ux-heuristics/README.md](../standards/ux-heuristics/README.md) for the full catalog.
+### States
 
-The specific `HEU-*` rule IDs (`HEU-NN1`, `HEU-LUX-doherty`, etc.) are defined in [.aivv/standards/ux-heuristics/README.md](../standards/ux-heuristics/README.md). Reviewers cite these rule IDs directly in findings; the Forward-reference rule under "Standards to consult" below covers rules that are not yet catalogued.
+Every control and every view has a known set of states. The list is in [interaction-states/](../standards/interaction-states/README.md). For something new, check that each one is there:
 
-The operationalization principle: each heuristic is paired with a code-reviewable question. *"Visibility of system status"* becomes *"does every async operation that takes > 1 second display a loading indicator before the response arrives?"* — a question answerable from JSX + handler code.
+- What takes longer than a second shows that it is working (a view: UX-008, a button: IS-001). `<Suspense>`, a loader of the route or the server can do that. What takes longer than ten seconds shows how far it is.
+- A state such as `setLoading(true)` is really shown somewhere.
+- A list has a look for loading, nothing, an error and content.
+- A field error appears after the field was left or the form was sent, not at first sight and not while someone types. It stands at the field (UX-004).
+- Deleting asks first or can be undone (UX-012).
+- A change that is shown before the server has confirmed it is taken back if the server refuses.
+- A message that disappears by itself stays long enough to read. An error or the only "Undo" does not disappear by itself (UX-013).
+- A dialog holds the focus and gives it back, so that nobody loses their place.
 
-### Microcopy & UX writing (see `.aivv/standards/microcopy/README.md`)
+### Order and choice
 
-- Labels are nouns describing what the field captures, not instructions ("Email" not "Enter your email")
-- Buttons start with verbs describing the action ("Save changes", "Delete account") not generic verbs ("OK", "Submit") unless context is unambiguous
-- Error messages: what went wrong + what to do next, in user terms (not stack traces, not error codes alone, not "Invalid input")
-- Empty states explain what the user will see when content arrives + how to create the first item — never a bare "No data."
-- Confirmation prose for destructive actions names the object and the consequence ("Delete project Acme — this cannot be undone" not "Are you sure?")
-- Sentence case on UI labels by default (Material/web convention); Title Case reserved for product names + headings where consistency demands
-- Number formatting respects locale (1,234.56 vs. 1.234,56) — flag hardcoded `.toLocaleString('en-US')` or `Intl.NumberFormat('en-US')` in non-locale-pinned contexts
+- Several steps show how far one is, and going back loses nothing.
+- There is one main button per screen, dialog or form (MC-009).
+- A suggestion by an AI can be accepted, refused and undone. It never changes a text silently.
 
-### Interaction-state completeness (see `.aivv/standards/interaction-states/README.md`)
+### Known principles
 
-Every interactive primitive has a finite set of states it must handle. See [.aivv/standards/interaction-states/README.md](../standards/interaction-states/README.md) for the canonical per-primitive state inventory (button / form-field / async-list / dialog / navigation / toast). Diffs that introduce a new primitive without covering the full state inventory should produce a finding — *"This `<Button loading={...} />` doesn't render a `loading` indicator; the disabled state covers click suppression but not user feedback."*
-
-Specifics:
-- Async ops > 1s without loading state — visibility-of-system-status violation
-- Async ops > 10s without optimistic update / progress indication — Doherty-threshold violation
-- Forms without inline validation feedback — error-prevention violation
-- Lists without empty state — recognition-over-recall violation
-- Destructive actions without confirmation + undo — error-recovery violation
-- Skeleton/spinner/SWR-stale indicator missing on data-fetching components
-
-### Navigation and AI-pattern misuse
-
-- Multi-step flows: progress indication, ability to navigate back without losing state — internal-locus-of-control violation
-- Primary CTA per screen ≤ 1 — Hick's-Law operationalized (adding decisions costs time)
-- AI suggestion patterns (autocomplete, AI rewrites, "summarize this") — user can dismiss, undo, or override; the AI never silently mutates user input
+Nielsen's heuristics (HEU-NN*), Shneiderman's rules (HEU-SCH*) and the "Laws of UX" (HEU-LUX-*) are in [ux-heuristics/](../standards/ux-heuristics/README.md). Turn each into a question that the code can answer: "visibility of system status" becomes "does something show that it is working when the answer takes longer than a second?". A famous name does not raise the severity.
 
 ## Severity anchors
 
-When `severity_model: impact_likelihood` is active, use these anchors for UX findings. In legacy mode, treat them as reviewer reasoning guidance, not an override of the configured shared severity model. UX severity is not based on whether the prose sounds annoying; it follows task impact and how often the user encounters the friction.
+What counts is whether people reach their goal, and how often they stumble. What disturbs them every time is worse than what they meet once.
 
-### IMPACT: experience harm if encountered
+With the severity model `impact_likelihood`, use these levels. Otherwise they only help you to judge.
 
-- **CATASTROPHIC** — the primary task cannot be completed, a destructive or irreversible action is easy to trigger accidentally, or users are trapped without a recoverable path.
-- **SEVERE** — a core form, dialog, navigation path, or state transition is substantially confusing or error-prone; completion requires non-obvious workarounds.
-- **MODERATE** — the interface adds avoidable friction, ambiguity, memory load, or recovery cost, but the task remains completable.
-- **NEGLIGIBLE** — copy/style convention drift, low-risk preference mismatch, or isolated heuristic concern with no plausible task harm.
+**`impact_tier`**
 
-### LIKELIHOOD: frequency and persistence
+- `CATASTROPHIC`: the main task cannot be done, something that cannot be undone happens easily by accident, or there is no way out.
+- `SEVERE`: an important form, dialog or change of state misleads people, and they succeed only with a trick that nobody would guess.
+- `MODERATE`: it costs them time, thought or repetition, but they succeed.
+- `NEGLIGIBLE`: a deviation from a convention that costs nobody anything.
 
-- **CERTAIN** — every user sees it on initial render, every primary-flow attempt, or every activation of a required control.
-- **PROBABLE** — common users encounter it in normal form/dialog/list states, common variants, or repeated workflow steps.
-- **POSSIBLE** — it appears only on an error path, optional branch, less common role, unusual input size, or secondary workflow.
-- **UNLIKELY** — test/story-only state, hidden branch, speculative interaction, or issue only reachable through unusual setup not present in the reviewed project.
+**`likelihood`**
 
-Persistence is a likelihood/exposure modifier: friction that recurs every interaction ranks higher than a one-time onboarding stumble with the same local impact. Do not upgrade a finding solely because it cites a well-known heuristic; the observable user consequence still controls impact.
-
-## Trigger patterns
-
-These patterns produce a finding under the `ux` lens unless the surrounding context establishes a justified exception:
-
-- `<button>OK</button>` / `<button>Submit</button>` / `<button>Cancel</button>` — generic verb without object/consequence (cite MC-006, HEU-NN6 — recognition-over-recall: the user must remember which action they're confirming when the verb doesn't name the object)
-- `<input placeholder="Email">` without an associated label — placeholder-as-label is an established UX defect (cite UX-001, MC-013)
-- Async fetch / mutation handler without a `loading` / `pending` UI branch — visibility of system status
-- `setLoading(true)` / `setSubmitting(true)` set without any UI consumer reading it — dead-state-management bug
-- List/table components rendered without an empty-state branch (`{data.length === 0 ? ... : ...}` missing) (cite MC-022)
-- Destructive button (`Delete`, `Remove`, `Drop`) without a confirmation step in the same component or a parent that gates it (cite MC-007, MC-026)
-- Hardcoded English-only strings in components likely to ship to multi-locale targets (out-of-`i18n`-lens scope; `ux` lens flags as MINOR microcopy concern with i18n note)
-- Primary buttons stacked > 1 per visible screen / modal / form (Hick's-Law — `variant="primary"` count > 1 in the rendered subtree) (cite MC-009)
-- Toasts / notifications without a dismiss control or auto-dismiss timer — user-control violation (cite MC-033, MC-034)
-- Modal / dialog opens without focus trap + return-focus-on-close — also a `visual` lens trigger; `ux` flags the *flow* impact (user loses orientation)
-- Form fields with required validation that activates on first render before user interaction (premature error display) — error-prevention violation (cite MC-021)
-- Optimistic UI updates without an error-rollback path
-- AI-suggestion pattern (autocomplete dropdown, AI rewrite preview) with no explicit accept/reject control — silent mutation risk
-
-### Boundary with the `user-journey` lens
-
-The `ux` lens audits *the surface a user encounters*, assuming the user is already on it. The `user-journey` lens audits *the journey* — discovery, activation, perceptible feedback, completion. When a finding is about whether a zero-knowledge user can *discover* an entry point, *perceive* that activation succeeded, or *complete* the underlying task (not just "use the surface heuristically well"), prefer `user-journey` — emit the finding under that lens, not `ux`. Conversely, microcopy quality, interaction-state completeness, and heuristic conformance on a surface the user is already on remain in `ux`. Two reviewers running `--lens=ux,user-journey` will produce intentionally complementary findings; consensus synthesis deduplicates only at the fingerprint layer.
+- `CERTAIN`: everybody sees it at once or in every use.
+- `PROBABLE`: it appears in ordinary use or in common variants.
+- `POSSIBLE`: only after an error, with a rare role, or with an unusual amount of content.
+- `UNLIKELY`: only in a test, a story or a hidden branch.
 
 ## Standards to consult
 
-- [.aivv/standards/ui-ux/README.md](../standards/ui-ux/README.md) — UX-* form/nav/error/loading/checkout/tables/pagination/search/filter/status patterns (the static-code subset of `ux` lens scope)
-- [.aivv/standards/microcopy/README.md](../standards/microcopy/README.md) — MC-* UX-writing rule catalog with authoritative-source citations
-- [.aivv/standards/ux-heuristics/README.md](../standards/ux-heuristics/README.md) — HEU-* rule catalog (Nielsen, Schneiderman, Laws of UX, cognitive biases) with authoritative-source citations
-- [.aivv/standards/interaction-states/README.md](../standards/interaction-states/README.md) — IS-* per-primitive state inventories with authoritative-source citations
-- [.aivv/standards/dark-patterns/README.md](../standards/dark-patterns/README.md) — DP-* manipulative-UX detection (DP-LEGAL-* in `legal.md`): pricing / subscription / consent / urgency / scarcity / social-proof / gamification / accessibility-trap / dark-PR; the **DP-LEGAL-*** subset carries L1 source-class (FTC / EU DSA / GDPR citations), forced-shows regardless of `severity_threshold`, and uses the context-gated hard legal floor
-- [.aivv/methodology.md](../methodology.md) — universal review phases (still apply; this lens is additive)
-
-**Forward-reference rule for unshipped standards files (general convention):** when a finding rests on operationalized heuristic prose from THIS lens file but the cited rule_id is not yet defined in any shipped standards file (e.g., a `SEC-*` ID, which has no shipped catalog), the reviewer MUST NOT cite a fabricated rule ID. Emit the finding with the descriptive heuristic name IN-LINE in the prose, and set `grounded_by[*].source_type = "unverifiable"` with a `source_ref` value of `"<heuristic-name>:standards-file-pending"`. If a backing standards file later ships, the operator's calibration aggregator can promote these unverifiable groundings to verified ones via the new rule-IDs at that time. This prevents calibration-corpus pollution with non-resolving rule-ID strings while preserving the lens's ability to ship before its full standards backing.
-
-## Graceful degradation
-
-The `ux` lens is a **static heuristic walkthrough** — JSX/HTML/copy-string inspection against the standards files above + the operationalized-heuristic catalog. This requires no browser, no MCP, no runtime.
-
-**When runtime evidence is supplied** (B3 generated probes + user-run Playwright JSON, or an explicitly supported host adapter), the lens may upgrade to runtime confirmation for state-machine timing (e.g., empirical Doherty-threshold check against rendered async ops). Runtime upgrade is **optional** and **not required for the lens to function**.
-
-**No-UI-in-change-set case**: if the review target contains no UI code, no copy strings, and no interaction surface, the `ux` lens returns zero findings with: "UX lens: no UX surface in review target; no findings applicable." Do not force-apply heuristics to non-UI code.
-
-**Author-only / private-doc-only change**: same as above — pure markdown/internal-doc changes do not exercise the UX surface even when they touch user-facing words. The lens fires on rendered UI copy, not on contributor-facing prose.
-
-**Cross-lens overlap**: many `ux`-lens triggers also fire under `visual` (a11y, focus management, color-only signaling) or `sec` (CSRF on forms, autocomplete on sensitive fields). The `ux` lens emits the *experience* angle (what the user perceives, decides, recovers from); peer lenses cover the *correctness* and *safety* angles. When N reviewers run with different lenses against the same diff, expect intentional overlap — consensus synthesis (`/aivv` Step 6) deduplicates by rule-ID where applicable.
+- [microcopy/](../standards/microcopy/README.md): MC-*, texts
+- [interaction-states/](../standards/interaction-states/README.md): IS-*, states
+- [ui-ux/](../standards/ui-ux/README.md): UX-*, forms, navigation, errors, waiting, checkout, tables, search
+- [ux-heuristics/](../standards/ux-heuristics/README.md): HEU-*
+- [dark-patterns/](../standards/dark-patterns/README.md): DP-*, tricks that work against the user

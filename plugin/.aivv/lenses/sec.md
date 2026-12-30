@@ -1,118 +1,83 @@
 ---
 name: sec
-description: Security review lens — auth/authz, input validation, injection surfaces, secret handling, dependency hygiene
-calibration_lens: sec
-applies_to: source code, config, auth/session flows, API handlers, data-access code
+description: Security - who may do what, untrusted input, secrets, encryption, dependencies
 detect_paths: "**/auth/**, **/*auth*, **/*login*, **/*signin*, **/*session*, **/*token*, **/*jwt*, **/*oauth*, **/*sso*, **/*crypto*, **/*password*, **/*secret*, **/*credential*, **/*.pem, **/*.key, **/middleware/**, **/*sql*, **/*query*"
-detect_keywords: "security, authentication, authorization, injection, vulnerability, secret, credential, encryption, token, session, sql, xss, csrf"
-detect_high_risk: true
 high_risk_paths: "**/auth/**, **/*login*, **/*session*, **/*token*, **/*crypto*, **/*password*, **/*secret*, **/*credential*, **/*.pem, **/*.key, **/payments/**, **/*payment*, **/*billing*, **/*checkout*, **/*charge*, **/*invoice*, **/*stripe*, **/*pii*, **/*personal*, **/migrations/**, **/*migration*, **/*.env, **/*.env.*, **/secrets/**"
-runtime_driver: none
 ---
 
 ## Focus
 
-Apply these review concerns **in addition to** the universal Phase 2 VERIFY rules:
+Find the places where something from outside comes in: requests, files, messages, web pages, answers of other services. Follow it to where it does something. Read the code only; attack nothing.
 
-### Authentication & authorization
+### Who may do what
 
-- Every state-changing endpoint verifies session/token validity before side-effects
-- Authorization checks are co-located with the action (not assumed to happen upstream)
-- Privilege escalation paths: user-controlled input → role or permission assignment
-- Session invalidation: logout, password change, role change — does the session lifecycle close correctly?
-- Token handling: lifetime, rotation, storage (never in localStorage for sensitive tokens), transmission (HTTPS-only)
+- Every endpoint that changes something checks who is asking before it acts, and whether that person may do it to this record. The check stands next to the action, not somewhere before it that a new route can skip.
+- Nobody can raise their own rights: no role, owner or price comes from the request unchecked.
+- A session ends at logout, and after a new password or role. Tokens expire, travel only over HTTPS and are not kept in `localStorage` if they matter.
+- With session cookies, requests that change something need protection against CSRF. The cookies have `HttpOnly`, `Secure` and `SameSite`.
 
-### Input validation at trust boundaries
+### Input
 
-- User input is validated/normalized at the trust boundary, not deep inside business logic
-- Validation is positive (allowlist/parse-don't-validate), not negative (blocklist of known-bad patterns)
-- Size/length/type constraints enforced before parsing
-- Redirect URLs, callback URLs, filenames, content-types — anywhere user input flows into a privileged operation
+- It is checked where it enters, for what is allowed and not for known bad patterns, and its size is limited before it is parsed.
+- Also check addresses for redirects and callbacks, file names and content types.
 
-### Injection surfaces
+### Where input becomes a command
 
-- **SQL / ORM**: parameterized queries only; no string concatenation / template-interpolation into queries; beware ORM `raw()`/`exec()` escape hatches
-- **Command**: no `subprocess.run(shell=True)`, `exec()`, `eval()`, `os.system()` with user-controlled input; use `subprocess.run([args...])` list form
-- **HTML/XSS**: no `dangerouslySetInnerHTML` / `v-html` / `innerHTML =` with user content without sanitization; React/Vue default escaping relied on explicitly
-- **SSRF**: server-side HTTP clients with user-controlled URLs — allowlist host, block internal/loopback/metadata-service targets (AWS `169.254.169.254`, GCP `metadata.google.internal`)
-- **Path traversal**: user-controlled filenames → `path.resolve` + verify inside allowed root; reject `..` segments
-- **Template injection**: user-controlled strings into template engines (Jinja, Handlebars, ERB) as templates, not as data
-- **Deserialization**: `pickle.loads`, `yaml.load` (non-safe), PHP `unserialize`, Java `ObjectInputStream` on untrusted input
+| Place | Safe | Not safe with input from outside |
+|---|---|---|
+| Database | Parameters | Text joined into a query, `raw()` and `exec()` of an ORM |
+| Shell and code | A list of arguments without a shell | `shell=True`, `os.system(`, backticks in Ruby, PHP or Perl, `eval(`, `new Function(`, `setTimeout("text")` |
+| Web page | The escaping of the framework | `dangerouslySetInnerHTML`, `v-html`, `innerHTML =`, `document.write(` without a sanitizer |
+| Requests by the server (SSRF) | A list of allowed hosts | A URL from the user that can reach internal addresses, such as `169.254.169.254` or `metadata.google.internal` |
+| Files | The resolved path is inside the allowed folder | A file name with `..` or an absolute path |
+| Templates | Input as data | Input as the template itself |
+| Stored objects | JSON and a schema | `pickle.loads(`, `yaml.load(` (PyYAML without `SafeLoader`, js-yaml before version 4), `jsonpickle.decode(`, `unserialize`, `ObjectInputStream` |
 
-### Secret handling
+### Secrets
 
-- No hardcoded secrets, API keys, tokens, or credentials in source code (especially not in test fixtures or examples)
-- Secrets loaded from environment, secret manager, or external config — never from checked-in config files
-- Logs/error messages don't leak secrets, full SQL, or internal paths
-- `.env*` files are gitignored; if present, verify they're untracked
+- No keys, passwords or tokens in the code, in tests, examples or settings that are checked in. Long random texts can also be commit IDs, checksums or lockfile entries: look before you report.
+- `.env` files are ignored by Git and were never added.
+- Logs and error messages contain no secrets. In production they show users no stack trace, SQL or paths, and they do not tell strangers whether a protected record exists.
 
-### Dependency hygiene (if lockfile present)
+### Encryption and random numbers
 
-- Lockfile is committed (`package-lock.json`, `yarn.lock`, `poetry.lock`, `Pipfile.lock`, `Cargo.lock`, `go.sum`)
-- Flag known-vulnerable patterns visible in code: outdated crypto libs (MD5/SHA1 for auth, DES, ECB mode), deprecated packages (`request`, old Express versions)
-- No automatic version-range upgrades in lockfile (e.g., `^` without a lockfile to pin)
+- Tokens come from a secure source (`crypto.randomBytes`, `crypto.randomUUID`, Python's `secrets`), not from `Math.random()` or `random`.
+- Passwords are hashed with Argon2id, scrypt or bcrypt, or with PBKDF2 and [enough rounds](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) (600,000 with HMAC-SHA-256).
+- MD5, SHA-1, DES and ECB protect nothing. MD5 or SHA-1 as a plain checksum or cache key is no finding.
+- Messages are signed with an HMAC, and secrets are compared in constant time.
+- The certificate check stays on: no `verify=False`, `rejectUnauthorized: false` or `InsecureSkipVerify: true`.
+- The signature of a JWT is checked, also in development, and `alg: none` is refused.
 
-### Crypto & randomness
+### Other sites and packages
 
-- `crypto.randomUUID` / `crypto.randomBytes` / `secrets.token_urlsafe` for tokens — never `Math.random()` / `random.random()` for security-sensitive randomness
-- Passwords hashed with bcrypt/argon2/scrypt — never MD5/SHA1/plain-SHA256 without a work factor
-- HMAC for message integrity, not plain hashes; constant-time comparison for secrets (`crypto.timingSafeEqual`, `hmac.compare_digest`)
-
-### Error handling that doesn't leak
-
-- Stack traces/internal paths/SQL errors aren't returned to end users (dev mode acceptable; production not)
-- 404 vs 403 distinction: don't leak existence of protected resources via differential responses
+- `Access-Control-Allow-Credentials: true` with an `Access-Control-Allow-Origin` that repeats any `Origin` lets other sites read a signed-in user's data. With `*` the browser does not hand over the answer: a mistake, but no leak.
+- The lockfile is checked in. A package that is known to be unsafe or abandoned is a finding only if you can name the source.
 
 ## Severity anchors
 
-When `severity_model: impact_likelihood` is active, use these anchors for security findings: first decide whether the issue has a real harm mode, then assign IMPACT and LIKELIHOOD before mapping to the shared severity table. In legacy mode, treat the same anchors as reviewer reasoning guidance, not an override of the configured shared severity model. Do not promote a finding to CRITICAL merely because it is security-adjacent; reachability and exposure still matter.
+That something concerns security does not make it `CRITICAL`. What counts is what an attacker gets and whether they can reach it. If it depends on something you cannot see, such as a check in another service, say so.
 
-### IMPACT: security harm if triggered
+With the severity model `impact_likelihood`, use these levels. Otherwise they only help you to judge.
 
-- **CATASTROPHIC** — likely full account takeover, cross-tenant data exposure, irreversible data loss/corruption, production secret compromise, or broad service compromise.
-- **SEVERE** — unauthorized access to sensitive data or privileged action, exploitable injection on a meaningful path, authentication/session bypass for a bounded role or tenant, or high-confidence credential/session leakage.
-- **MODERATE** — limited privilege confusion, information disclosure without sensitive data, denial of service with bounded blast radius, missing hardening that materially weakens a reachable boundary, or security control bypass with compensating checks.
-- **NEGLIGIBLE** — hardening gap with no plausible current exploit path, dead defensive-code issue, misleading security-adjacent naming, or a convention mismatch that does not weaken a trust boundary.
+**`impact_tier`**
 
-### LIKELIHOOD: reachability and exposure
+- `CATASTROPHIC`: takes over any account or the whole service, shows the data of other customers, destroys data for good, or gives away a production secret.
+- `SEVERE`: reads sensitive data or acts without permission, an injection on a path that matters, gets around the sign-in of one role.
+- `MODERATE`: shows data that is not sensitive, slows or stops one part, or weakens a border that something else still guards.
+- `NEGLIGIBLE`: a missing safeguard without a way to use it today.
 
-- **CERTAIN** — reachable from a normal request, page load, or job; attacker-controlled input flows directly to the vulnerable operation; no unusual privileges or timing needed.
-- **PROBABLE** — reachable from a real feature with common preconditions, low privilege, or a likely configuration; exploitation requires some setup but no rare state.
-- **POSSIBLE** — reachable only through a less common role, admin path, migration/import flow, unusual data shape, or chained precondition; plausible but not expected on most runs.
-- **UNLIKELY** — dead or test-only code, disabled feature, unreachable branch, trusted-only input with enforced upstream controls, or exploit requires a rare deployment/configuration not present in the reviewed project.
+**`likelihood`**
 
-### Worked examples
+- `CERTAIN`: an ordinary request reaches it, without special rights or timing.
+- `PROBABLE`: a real feature reaches it with common rights or settings.
+- `POSSIBLE`: only an administrator, an import, unusual data or several steps reach it.
+- `UNLIKELY`: code that is never called, tests only, or input that a check before it always stops.
 
-- Dead-code SQL injection in an unused helper with no current call path: IMPACT can remain SEVERE if it would expose or mutate sensitive data when called, but LIKELIHOOD is UNLIKELY, so the shared table maps it below CRITICAL.
-- Live unauthenticated SQL injection in a public API handler: IMPACT is CATASTROPHIC or SEVERE depending on data/action scope, and LIKELIHOOD is CERTAIN or PROBABLE, so it usually maps to CRITICAL.
-
-## Trigger patterns
-
-These patterns should always produce a finding unless the surrounding context clearly establishes safety. If the safety claim depends on legal or compliance applicability, use declared `project_context` rather than a prose hedge; undeclared context is a reason to state the assumption, not a reason to drop the finding:
-
-- Unparameterized SQL/query construction with user input
-- `dangerouslySetInnerHTML`, `v-html`, `innerHTML =`, `document.write(` with dynamic content
-- `eval(`, `new Function(`, `setTimeout(`/`setInterval(` with string arguments
-- `subprocess.run(..., shell=True)`, `os.system(`, backticks in shell-adjacent contexts
-- `pickle.loads(`, `yaml.load(` (without `SafeLoader`), `jsonpickle.decode(` on untrusted input
-- Hardcoded strings that look like secrets: `api_key = "sk_..."`, `password = "..."`, 40+ char hex strings, AWS/GCP key prefixes
-- `Math.random()` / `random.random()` in auth, token generation, CSRF tokens
-- `Access-Control-Allow-Origin: *` combined with `Access-Control-Allow-Credentials: true`
-- Missing CSRF tokens on state-changing non-idempotent endpoints (POST/PUT/DELETE/PATCH) in session-cookie auth
-- JWT `alg: none`, JWT decoded but not verified, JWT signature check skipped in dev paths
-- SSL/TLS verification disabled (`verify=False`, `rejectUnauthorized: false`, `InsecureSkipVerify: true`)
-- Cookie flags missing on auth cookies: `HttpOnly`, `Secure`, `SameSite`
+Examples: an SQL injection in a public endpoint is `CATASTROPHIC` or `SEVERE`, and `CERTAIN`. The same line in a helper that nothing calls is `SEVERE` but `UNLIKELY`.
 
 ## Standards to consult
 
-- OWASP Top 10 (2021) — awareness of categories, not a checklist
-- CWE catalog — when recommending a classification for an identified flaw
-- `.aivv/methodology.md` — universal review phases still apply; this lens is additive
+- [OWASP Top 10 (2025)](https://top10.owasp.org/2025/) for names, not as a list to tick off; [CWE](https://cwe.mitre.org/) for the number of a known kind of flaw
+- AIVV's catalog has no security rules, so these findings usually have no `rule_id`. Never invent one.
 
-(Future: vendored security reference content from `agent-skills:security-review` when Tier 3 `/aivv-sec` graduates — see the public roadmap and platform adapter notes for current support status.)
-
-## Graceful degradation
-
-The `sec` lens operates on static artifacts only (per methodology.md Three-Tier scope — no runtime fuzzing, no network probes). If the change set contains no code (pure doc/config change), return zero security findings and state explicitly: "Security lens: no code in review target; no findings applicable."
-
-If the reviewer encounters domain-specific security conventions that aren't in this lens (industry frameworks — HIPAA, PCI, SOC2), note them as *out-of-lens* with: "This change touches {domain}; specialist review recommended beyond AIVV's generic security lens." Do not fabricate compliance judgments.
+If the project has to meet the security rules of an industry, such as HIPAA, PCI DSS or SOC 2, name them among what you could not check and recommend a specialist.

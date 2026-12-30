@@ -4,15 +4,15 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 ### DP-GAME-01: Streak-shame to coerce return
 
-**Severity**: MAJOR
+**Severity**: MAJOR when the text is not true or people cannot turn it off; MINOR otherwise
 **Rationale**: "You'll lose your 47-day streak if you don't come back today!" pressure based on engineered emotional investment.
 **Source**: deceptive.design "Nagging" — https://www.deceptive.design/types
 
 **The rule**: streak / progress mechanics may exist, but pressure-laden notifications about streak loss are minimized; user can disable streak-tracking entirely.
 
 **Code patterns to flag**:
-- Push-notification template: "You're about to lose your N-day streak!"
-- App-open prompt that surfaces streak-imminent-loss
+- "You're about to lose your streak!" although it does not end today
+- Several such messages for one streak, or none of them can be turned off
 
 **Correct pattern**: streaks visible if user opts in; notifications about loss are factual / one-time / dismissible.
 
@@ -30,7 +30,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Code patterns to flag**:
 - Notification template selecting between specific-content and curiosity-gap copy at random
-- A/B test on notification-content type optimizing for open rate
+- Text that hides what happened ("You won't believe what you missed") although the code knows it. A test of two clear texts is no finding
 
 **Correct pattern**: notifications report actual events specifically.
 
@@ -40,17 +40,17 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 ### DP-GAME-03: Endless scroll / no stopping cues
 
-**Severity**: MAJOR
+**Severity**: MINOR
 **Rationale**: Removing pagination / endpoints / "Done for the day?" prompts to maximize session duration is dark engagement (a documented pattern).
-**Source**: deceptive.design — https://www.deceptive.design/types
+**Source**: deceptive.design "Addictive design" — https://www.deceptive.design/types
 
-**The rule**: long content feeds include stopping cues (pagination, daily-limit, summary-of-progress) at reasonable intervals; not infinite-scroll without breaks. Defer-to UX-025 (lives in `ui-ux/data-performance.md` — "Use 'Load more' over pure infinite scroll", severity MINOR).
+**The rule**: long content feeds include stopping cues (pagination, daily-limit, summary-of-progress) at reasonable intervals; not infinite-scroll without breaks. For lists that people work through, use UX-025 ("Load more" button, `ui-ux/data-performance.md`).
 
 **Code patterns to flag**:
 - `<InfiniteScroll>` with no `<EndOfDay>` or pagination break
 - Feed where the "you're caught up" state never renders
 
-**Correct pattern**: include "you're caught up" / "load more" affordances; defer-to UX-025.
+**Correct pattern**: include "you're caught up" / "load more" affordances.
 
 **Quick-fix hint**: infinite-scroll component — verify stopping-cue presence.
 
@@ -114,7 +114,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Severity**: MINOR
 **Rationale**: Time-limited "special events" / "double XP weekends" that pressure users to engage during specific windows or miss out.
-**Source**: deceptive.design "Urgency" / "Scarcity" — https://www.deceptive.design/types
+**Source**: deceptive.design "Addictive design" — https://www.deceptive.design/types
 
 **The rule**: time-limited events are clearly bounded with reasonable advance notice; engagement isn't punitive outside event windows.
 
@@ -146,21 +146,21 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 ---
 
-### DP-GAME-09: Read receipts / "last seen" without symmetric disclosure
+### DP-GAME-09: Read receipts / "last seen" that people cannot turn off
 
 **Severity**: MINOR
-**Rationale**: Showing "last seen X minutes ago" or read receipts unilaterally — without giving the user the same visibility about who's watching them.
-**Source**: NN/g — https://www.nngroup.com/articles/
+**Rationale**: Others see when someone was online or read a message, and that person cannot prevent it.
+**Source**: online status: Cobb et al., PoPETs 2020 — https://petsymposium.org/popets/2020/popets-2020-0057.php; read receipts: Hoyle et al., CHI 2017 — https://www.cs.oberlin.edu/~rhoyle/papers/hoyle-chi17.pdf
 
-**The rule**: presence / last-seen / read-receipt features are reciprocal (you see what others see about you) and disable-able.
+**The rule**: people can turn off what others see of them: online status, "last seen" and read receipts.
 
 **Code patterns to flag**:
 - `<LastSeen>` component with no setting to hide own status
 - Read-receipt always-on with no toggle
 
-**Correct pattern**: presence features default to symmetric / disable-able.
+**Correct pattern**: a setting for each, such as "Show when I was last online".
 
-**Quick-fix hint**: presence components — verify settings + symmetry.
+**Quick-fix hint**: presence components — look for the setting.
 
 ---
 

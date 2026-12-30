@@ -28,6 +28,7 @@ const PREFLIGHT_FILES = {
     ".aivv/standards/README.md",
     ".aivv/standards/index.json",
     ".aivv/prompts/reviewer-role.md",
+    ".aivv/prompts/reviewer-answer.md",
     ".aivv/lenses/code.md",
     ".aivv/lenses/compliance.md",
     ".aivv/lenses/general.md",
@@ -51,14 +52,15 @@ const PREFLIGHT_FILES = {
     "skills/methodology/references/general-review-checklist.md",
     "tools/storage-paths.mjs",
     "tools/pre-write-validator.mjs",
-    "tools/aivv-review-log.mjs",
     "tools/aivv-prompt-bundle.mjs",
     "tools/native-prompt-boundary.mjs",
     "tools/stage-native-solo-review.mjs",
     "tools/dispatch.mjs",
     "tools/runtime-evidence.mjs",
     "tools/incident-state.mjs",
+    "tools/schema-check.mjs",
     "tools/provider-trust.mjs",
+    "tools/redact-secrets.mjs",
     "tools/provider-registry.mjs",
     "tools/model-selection.mjs",
     "tools/standards-lookup.mjs",
@@ -70,14 +72,8 @@ const PREFLIGHT_FILES = {
     "skills/aivv/references/consensus-output-templates.md",
     "skills/aivv/references/eval-harness.md",
     "skills/aivv/references/help-text.md",
-    "skills/aivv/references/lens-composition.md",
     "skills/aivv/references/multi-model-dispatch.md",
-    "skills/aivv/references/non-native-provider-commands/claude.json",
-    "skills/aivv/references/non-native-provider-commands/codex.json",
-    "skills/aivv/references/non-native-provider-commands/gemini.json",
-    "skills/aivv/references/orchestration-workflow.md",
-    "skills/aivv/references/preferences.md",
-    "skills/aivv/references/result-rendering-policy.md",
+    "skills/aivv/references/native-solo.md",
     "skills/aivv/references/review-dispatch-lifecycle.md",
     "skills/aivv/references/review-shape-resolution.md",
     "skills/aivv/references/scope-confirmation.md",
@@ -94,6 +90,7 @@ const PREFLIGHT_FILES = {
     ".aivv/platform-adapters/antigravity.md",
     ".aivv/platform-adapters/hermes-agent.md",
     "skills/aivv/SKILL.md",
+    "skills/aivv/references/viewer-hook.md",
     ".aivv/runtime-root.md",
     ".aivv/runtime-contract.md",
     ".aivv/target-resolution.md",
@@ -127,6 +124,7 @@ const PREFLIGHT_FILES = {
     ".aivv/platform-adapters/openai.md",
     "tools/storage-paths.mjs",
     "tools/pre-write-validator.mjs",
+    "tools/redact-secrets.mjs",
     "tools/runtime-evidence.mjs",
     "tools/native-prompt-boundary.mjs",
     "tools/aivv-fix-records.mjs",
@@ -134,31 +132,24 @@ const PREFLIGHT_FILES = {
     "tools/state-import.mjs",
     "tools/incident-lifecycle-route.mjs",
     "tools/incident-state.mjs",
+    "tools/schema-check.mjs",
     "tools/incident-github-sync.mjs",
     "tools/standards-lookup.mjs",
     "tools/state-compat-index.mjs",
     "tools/aivv-calibrate.mjs",
     "skills/aivv-fix/references/action-inbox.md",
     "skills/aivv-fix/references/apply-policy-and-gates.md",
-    "skills/aivv-fix/references/batched-and-challenger-schemas.md",
     "skills/aivv-fix/references/challenge-loop.md",
-    "skills/aivv-fix/references/class-sibling-triage-template.md",
-    "skills/aivv-fix/references/codex-dispatch-preflight.md",
     "skills/aivv-fix/references/containment.md",
     "skills/aivv-fix/references/document-and-calibration.md",
     "skills/aivv-fix/references/execution-branches.md",
     "skills/aivv-fix/references/execution-branches-b-to-f.md",
-    "skills/aivv-fix/references/execution-decisioning.md",
     "skills/aivv-fix/references/fast-path.md",
     "skills/aivv-fix/references/finding-collection.md",
     "skills/aivv-fix/references/fix-challenger-prompt-template.md",
     "skills/aivv-fix/references/fix-flags.md",
     "skills/aivv-fix/references/fix-log-contract.md",
-    "skills/aivv-fix/references/fix-preferences.md",
     "skills/aivv-fix/references/investigation-dispatch.md",
-    "skills/aivv-fix/references/investigator-enrichment-fields.md",
-    "skills/aivv-fix/references/investigator-field-definitions.md",
-    "skills/aivv-fix/references/investigator-output-example.md",
     "skills/aivv-fix/references/investigator-prompt-template.md",
     "skills/aivv-fix/references/json-schema.md",
     "skills/aivv-fix/references/lifecycle-route.md",
@@ -166,18 +157,14 @@ const PREFLIGHT_FILES = {
     "skills/aivv-fix/references/polish-and-l1-source-policy.md",
     "skills/aivv-fix/references/red-green-gate.md",
     "skills/aivv-fix/references/reproducibility-gate.md",
-    "skills/aivv-fix/references/review-id-resolution.md",
     "skills/aivv-fix/references/triage.md",
     "skills/aivv-fix/references/verifier-dispatch.md",
     "skills/aivv-fix/references/verifier-prompt-template.md",
-    "skills/aivv-fix/references/viewer-hook.md",
     "skills/aivv-fix/references/write-intents-and-prewrite-validation.md",
     "skills/aivv-fix/references/wont-fix-registry-handlers.md",
   ],
   "aivv-view": [
     "skills/aivv-view/SKILL.md",
-    ".aivv/platform-adapters/antigravity.md",
-    ".aivv/platform-adapters/hermes-agent.md",
     ".aivv/runtime-root.md",
     ".aivv/runtime-contract.md",
     ".aivv/target-resolution.md",
@@ -185,7 +172,6 @@ const PREFLIGHT_FILES = {
     ".aivv/schemas/fix-log.json",
     ".aivv/schemas/decisions.json",
     ".aivv/schemas/remediation-request.json",
-    ".aivv/schemas/state-compat-index.json",
     ".aivv/schemas/incident.json",
     ".aivv/schemas/problem.json",
     ".aivv/schemas/local-issue.json",
@@ -193,18 +179,23 @@ const PREFLIGHT_FILES = {
     "tools/aivv-action-inbox.mjs",
     "tools/state-import.mjs",
     "tools/state-compat-index.mjs",
+    "tools/pre-write-validator.mjs",
+    "tools/runtime-evidence.mjs",
     "tools/incident-state.mjs",
-    "skills/aivv-view/references/canonical-envelope-schema.json",
+    "tools/schema-check.mjs",
+    "tools/redact-secrets.mjs",
     "skills/aivv-view/references/humanize.md",
     "skills/aivv-view/references/loader-warnings.md",
     "skills/aivv-view/references/projection-table.md",
     "skills/aivv-view/references/report-renderer-contract.md",
     "skills/aivv-fix/references/action-inbox.md",
     "skills/aivv-view/scripts/_lib.sh",
+    "skills/aivv-view/scripts/browser.jq",
     "skills/aivv-view/scripts/humanize.jq",
-    "skills/aivv-view/scripts/humanize.sh",
-    "skills/aivv-view/scripts/loader-content.sh",
+    "skills/aivv-view/scripts/loader.jq",
+    "skills/aivv-view/scripts/report.jq",
     "skills/aivv-view/scripts/storage.mjs",
+    "skills/aivv-view/scripts/text.jq",
     "skills/aivv-view/scripts/view-browser.sh",
     "skills/aivv-view/scripts/view-html.sh",
     "skills/aivv-view/scripts/view-loader.sh",
@@ -215,8 +206,6 @@ const PREFLIGHT_FILES = {
   ],
   "aivv-calibrate": [
     "skills/aivv-calibrate/SKILL.md",
-    ".aivv/platform-adapters/antigravity.md",
-    ".aivv/platform-adapters/hermes-agent.md",
     "skills/aivv/SKILL.md",
     "skills/aivv-fix/SKILL.md",
     ".aivv/runtime-root.md",
@@ -277,6 +266,12 @@ function canonicalSkillDir(candidate) {
   }
 }
 
+// Other tools use these variable names too, so the folder must contain this resolver.
+function namedPluginRoot(name) {
+  const candidate = process.env[name]?.trim();
+  return candidate && fs.existsSync(path.join(candidate, ".aivv", "runtime-root.mjs")) ? canonicalCandidate(candidate) : "";
+}
+
 function resolveRuntimeRoot(skillDir) {
   const requestedRoot = process.env.AIVV_ROOT;
   if (requestedRoot) {
@@ -286,16 +281,8 @@ function resolveRuntimeRoot(skillDir) {
     return canonicalCandidate(requestedRoot);
   }
 
-  const claudeRoot = process.env.CLAUDE_PLUGIN_ROOT?.trim();
-  if (claudeRoot) return canonicalCandidate(claudeRoot);
-
-  const pluginRoot = process.env.PLUGIN_ROOT?.trim();
-  if (pluginRoot) return canonicalCandidate(pluginRoot);
-
-  const resolverOverride = process.env.AIVV_RUNTIME_ROOT_HELPER?.trim();
-  if (resolverOverride) {
-    return resolveStandaloneSkillRoot(contractRoot) || contractRoot;
-  }
+  const pluginRoot = namedPluginRoot("CLAUDE_PLUGIN_ROOT") || namedPluginRoot("PLUGIN_ROOT");
+  if (pluginRoot) return pluginRoot;
 
   const skillRoot = canonicalSkillDir(skillDir);
   const standaloneRoot = resolveStandaloneSkillRoot(skillRoot);

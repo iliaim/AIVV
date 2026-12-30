@@ -4,18 +4,17 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-006..010).
 
 ### MC-006: Buttons start with verbs that describe the specific action
 
-**Severity**: MAJOR
-**Rationale**: "OK" / "Submit" / "Yes" / "Cancel" don't tell the user what will happen. Specific verbs ("Save changes", "Delete account", "Send invitation") confirm intent and prevent miss-clicks. NN/g found that specific button labels reduce dialog-abandonment by ~25% in usability tests.
+**Severity**: POLISH
+**Rationale**: "OK", "Submit" and "Yes" say less than "Save changes", "Delete account" or "Send invitation".
 **Source**: https://www.nngroup.com/articles/ok-cancel-or-cancel-ok/
 
-**The rule**: Primary action buttons start with a verb that names the action AND, when ambiguity is possible, the object of the action. "Save" alone is acceptable when the object is unambiguous in context; "Save changes" / "Save draft" / "Save and exit" are better when the surface allows multiple save modes.
+**The rule**: Primary action buttons start with a verb that names the action AND, when ambiguity is possible, the object of the action. "Save" alone is acceptable when the object is unambiguous in context; "Save changes" / "Save draft" / "Save and exit" are better when the surface allows multiple save modes. For a button that destroys something cite MC-007.
 
 **Code patterns to flag**:
 - `<button>OK</button>`, `<button>Submit</button>`, `<button>Yes</button>`, `<button>No</button>` as the only label on a primary action
 - `<button>Continue</button>` when there are 2+ "continue" branches in the flow (which one?)
-- Icon-only buttons (`<button><Icon /></button>`) without `aria-label`
 
-**Correct pattern**: `<button>Save changes</button>` / `<button>Send invitation</button>` / `<button aria-label="Delete project">…</button>`
+**Correct pattern**: `<button>Save changes</button>` / `<button>Send invitation</button>`
 
 **Quick-fix hint**: Replace generic verbs with the verb the user would say if asked "what does this button do?"
 
@@ -25,30 +24,29 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-006..010).
 
 ### MC-007: Destructive action buttons name the consequence, not just the verb
 
-**Severity**: MAJOR
-**Rationale**: "Delete" alone doesn't tell the user what will be deleted. When the deletion is irreversible, the button label is the user's last guard against accidental loss. Apple HIG and Material Design both require the deletion target be named.
-**Source**: https://developer.apple.com/design/human-interface-guidelines/writing#Buttons
+**Severity**: MINOR
+**Rationale**: Many users read only the button. NN/g recommends labels that say what will happen ("Delete file", "Keep file"). Apple accepts "Delete" or "Erase" when the alert text says what is affected.
+**Source**: https://www.nngroup.com/articles/confirmation-dialog/, https://developer.apple.com/design/human-interface-guidelines/alerts, https://www.nngroup.com/articles/ok-cancel-or-cancel-ok/
 
-**The rule**: Buttons that delete, archive, cancel-with-loss, or otherwise destroy data name the specific object affected: "Delete project", "Cancel subscription", "Archive 12 messages", not bare "Delete" / "Cancel" / "Archive".
+**The rule**: A button that deletes, archives or ends something says so, and names the object unless the dialog does: "Delete project", "Archive 12 messages". The button in the confirmation uses the same verb as the button that opened it.
 
 **Code patterns to flag**:
-- `<button>Delete</button>` in a destructive-confirmation modal (the modal title may name the object, but the button itself is what users click; many users skim past the title)
-- `<button>Cancel</button>` used as the destructive action (also conflicts with the conventional "cancel = abort this dialog, no harm done" meaning of `Cancel`)
-- Confirmation buttons that say "Yes" / "Confirm" without restating the action
+- `<button>Delete</button>` in a dialog whose title and text do not name the object either
+- "Yes", "OK", "Confirm" or "Continue" as the button that destroys
+
+For "Cancel" on such a button cite MC-008.
 
 **Correct pattern**: `<button>Delete project</button>` / `<button>Cancel subscription and lose access</button>` / `<button>Archive 12 messages</button>`
 
-**Quick-fix hint**: If a user clicks this by accident, the button label should make them notice in the half-second before the action completes.
-
 ---
 
-### MC-008: Reserve "Cancel" for "abandon this dialog without changes"
+### MC-008: No bare "Cancel" on a button that ends an order, a booking or a subscription
 
 **Severity**: MAJOR
-**Rationale**: "Cancel" has a stable conventional meaning across operating systems and the web: dismiss the current dialog, do not commit any pending change, no destructive side-effect. Using "Cancel" as the verb for a destructive action (canceling a subscription, canceling an order) collides with the convention and produces double-take confusion.
-**Source**: https://www.nngroup.com/articles/ok-cancel-or-cancel-ok/
+**Rationale**: in a dialog, "Cancel" has a stable conventional meaning across operating systems and the web: dismiss the dialog, do not commit any pending change, no destructive side-effect. Using "Cancel" as the verb for a destructive action (canceling a subscription, canceling an order) collides with the convention and produces double-take confusion.
+**Source**: https://www.nngroup.com/articles/ok-cancel-or-cancel-ok/ ("Cancel moves the user back"), https://developer.apple.com/design/human-interface-guidelines/progress-indicators (a Cancel button for a process that people can interrupt)
 
-**The rule**: The button labeled "Cancel" closes the dialog. If the destructive action is "cancel a subscription", label that button "Cancel subscription" or "End subscription" — the qualifier disambiguates from the dismiss-dialog convention.
+**The rule**: The button labeled "Cancel" closes the dialog or stops what is still running. If the destructive action is "cancel a subscription", label that button "Cancel subscription" or "End subscription" — the qualifier disambiguates from the dismiss-dialog convention.
 
 **Code patterns to flag**:
 - A modal with `<button>Cancel</button>` (dismiss) + `<button>Cancel</button>` (the destructive action) on the same screen
@@ -56,7 +54,9 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-006..010).
 
 **Correct pattern**: Pair "Cancel" (dismiss) with the action's specific verb ("Save", "Delete project", "End subscription").
 
-**Quick-fix hint**: If the button does anything other than close-without-changes, do not label it "Cancel".
+**Not**: a "Cancel" that stops something still running, such as an upload or an export.
+
+**Quick-fix hint**: If the button ends an order, a booking or a subscription, name what it ends.
 
 ---
 
@@ -64,9 +64,9 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-006..010).
 
 **Severity**: MINOR
 **Rationale**: Visually competing primary CTAs ("Save AND Cancel both styled `variant="primary"`") destroy the visual signal that primary buttons are supposed to carry. Hick's Law operationalized: one obvious primary action reduces decision time.
-**Source**: https://www.nngroup.com/articles/cta-buttons/
+**Source**: https://design-system.service.gov.uk/components/button/ ("Avoid using multiple default buttons on a single page")
 
-**The rule**: Within a single rendered screen, dialog, or form, exactly one button is `variant="primary"`. Secondary actions are `variant="secondary"` / `variant="ghost"` / `variant="link"`.
+**The rule**: A rendered screen, dialog, or form has at most one `variant="primary"` button. Secondary actions are `variant="secondary"` / `variant="ghost"` / `variant="link"`.
 
 **Code patterns to flag**:
 - Two or more `<Button variant="primary">` rendered in the same modal or form subtree
@@ -82,9 +82,9 @@ Part of [.aivv/standards/microcopy/](README.md) (MC-006..010).
 
 **Severity**: POLISH
 **Rationale**: Sentence case ("Save changes") matches the predominant casing convention used in major web design systems (Polaris, Atlassian, Material 3, GOV.UK). ALL CAPS for full words reduces legibility for users skimming UI and reads as shouting in conversational contexts; established UX-writing guidance reserves ALL CAPS for short single-word labels at most.
-**Source**: https://polaris.shopify.com/content/grammar-and-mechanics
+**Source**: https://atlassian.design/foundations/content/language-and-grammar
 
-**The rule**: Button labels use sentence case by default. Title Case is acceptable only when the project's design system or brand guideline mandates it. ALL CAPS is acceptable as a *visual treatment* (CSS `text-transform: uppercase`) for short single-word labels in some design systems, but the source string itself should be sentence case so screen readers don't spell it.
+**The rule**: Button labels use sentence case by default. Title Case is acceptable only when the project's design system or brand guideline mandates it. ALL CAPS is acceptable as a *visual treatment* (CSS `text-transform: uppercase`) for short single-word labels in some design systems; the source string itself stays in sentence case.
 
 **Code patterns to flag**:
 - `<button>Save Changes</button>` / `<button>SAVE CHANGES</button>` (with no design-system mandate)

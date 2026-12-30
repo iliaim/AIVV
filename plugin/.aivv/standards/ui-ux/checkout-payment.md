@@ -1,14 +1,14 @@
 # UI/UX — Checkout & payment
 
-Part of [.aivv/standards/ui-ux/](README.md). Baymard-checkout-research and web.dev-payment-form patterns for e-commerce checkout flows. Each rule cites a verified authoritative source.
+Part of [.aivv/standards/ui-ux/](README.md). Baymard-checkout-research and web.dev-payment-form patterns for e-commerce checkout flows.
 
-Rules in this subfile are conversion-rate-and-UX-oriented (cart abandonment, friction). Where a payment-form pattern intersects with accessibility (e.g., autocomplete tokens on personal-info fields), the **A11Y-NNN** rule is the WCAG-compliance authority and rules here cross-reference it explicitly — do NOT duplicate the cc-* enumeration that A11Y-061 already owns.
+These rules are about buyers who give up. Where a rule also touches accessibility, such as the `autocomplete` values of personal data, it names the A11Y rule to use.
 
 ### UX-030: Offer guest checkout (do not force account creation)
 
 **Severity**: MAJOR
-**Rationale**: Baymard's e-commerce checkout-usability research (2024) finds that **84% of top US sites still force or strongly nudge account creation during checkout** — a top-3 driver of cart abandonment. Account creation, when desired, should happen after the order is placed (one or two password fields on the confirmation page, since user info is already entered).
-**Source**: https://baymard.com/blog/checkout-flow-average-form-fields (WebFetch-verified 2026-05-11: "84% fail to delay account creation"; "delaying account creation until after checkout is more effective")
+**Rationale**: A forced or prominent account step puts people off, and some leave. Offer the account after the order is placed: one password field on the confirmation page is enough, because the rest is already entered. In Baymard's benchmark, 84% of sites did not delay account creation until after the order.
+**Source**: https://baymard.com/research-articles/checkout-flow-average-form-fields
 
 **The rule**: Checkout flows must surface a "Guest checkout" / "Check out as guest" affordance with equal or greater visual weight than the "Create account" / "Sign in" affordances. Account creation, if offered, must not block order completion.
 
@@ -37,8 +37,8 @@ Rules in this subfile are conversion-rate-and-UX-oriented (cart abandonment, fri
 ### UX-031: Use a single name field, not split first-name + last-name
 
 **Severity**: MINOR
-**Rationale**: Baymard's 2024 benchmark found **89% of top US e-commerce sites still use multiple name fields** despite splitting names being a top-7 friction source: non-Western naming conventions break (single-name cultures, patronymic, mononym, multi-part surnames), users hesitate where to put a middle initial, and the second field adds zero conversion value. A single `name` field also enables one-line `autocomplete="name"` autofill on mobile.
-**Source**: https://baymard.com/blog/checkout-flow-average-form-fields (WebFetch-verified 2026-05-11: "89% of sites still use multiple name fields (rather than one)")
+**Rationale**: People think of their name as one thing. In Baymard's tests, 42% of participants typed their full name into the "First name" field at least once, and 89% of sites had more than one name field. Split fields also do not fit people with one name or with several surnames.
+**Source**: https://baymard.com/research-articles/checkout-flow-average-form-fields
 
 **The rule**: Prefer a single name input (`<input autocomplete="name">`) over split first-name + last-name inputs in checkout / signup / shipping forms. Reserve split fields ONLY when downstream business logic genuinely requires the surname-vs-given-name distinction (e.g., legal-document generation, formal correspondence) AND that requirement is documented.
 
@@ -62,8 +62,8 @@ Rules in this subfile are conversion-rate-and-UX-oriented (cart abandonment, fri
 ### UX-032: Collapse "Address Line 2" by default
 
 **Severity**: MINOR
-**Rationale**: Baymard's 2024 benchmark found **75% of top US sites still display Address Line 2 by default** despite the field being relevant to a minority of addresses (apartment, suite, unit number). The visual weight of two address-line inputs incorrectly suggests Line 2 is required — many users add their first address line to Line 1 and the second half to Line 2, breaking parsing downstream.
-**Source**: https://baymard.com/blog/checkout-flow-average-form-fields (WebFetch-verified 2026-05-11: "75% don't hide Address Line 2")
+**Rationale**: Few addresses need a second line. In Baymard's tests, 30% of participants stopped at "Address Line 2", and some then doubted what they had put in line 1. 75% of sites did not hide it.
+**Source**: https://baymard.com/research-articles/checkout-flow-average-form-fields
 
 **The rule**: "Address Line 2" should be hidden behind a disclosure ("+ Add apartment / suite / unit") rather than rendered as a sibling field next to "Address Line 1". When expanded, the input gets the appropriate `autocomplete="address-line2"` token.
 
@@ -92,8 +92,8 @@ Rules in this subfile are conversion-rate-and-UX-oriented (cart abandonment, fri
 ### UX-033: Collapse coupon / promo code field by default
 
 **Severity**: MINOR
-**Rationale**: Baymard's 2024 benchmark found **35% of top US sites display the coupon-code field by default** — a high-impact friction source. A prominent coupon field signals "you should have a code; pause and search for one." Users who don't have a code experience guilt or anxiety; users who have one don't need the field surfaced upfront.
-**Source**: https://baymard.com/blog/checkout-flow-average-form-fields (WebFetch-verified 2026-05-11: "35% display coupon code fields by default")
+**Rationale**: An open coupon field makes people without a code stop and look for one, and some do not come back. In Baymard's benchmark, 35% of the sites with such a field showed it by default.
+**Source**: https://baymard.com/research-articles/checkout-flow-average-form-fields
 
 **The rule**: Coupon / promo / gift-card code fields should be hidden behind a disclosure ("Have a coupon code?") rather than rendered as a primary field in the checkout form. When expanded, the input accepts the code.
 
@@ -122,9 +122,9 @@ Rules in this subfile are conversion-rate-and-UX-oriented (cart abandonment, fri
 
 **Severity**: MAJOR
 **Rationale**: For the cc-* token enumeration (cc-name, cc-number, cc-exp, cc-csc) on credit-card inputs, **A11Y-061** is the authority — it covers WCAG 1.3.5 personal-info autocomplete AND the commerce cc-* tokens AND the shipping/billing mode-prefix pattern. UX-034's distinct contribution: (a) the **explicit anti-pattern callout** that `autocomplete="off"` on payment fields blocks browser autofill (a conversion-rate-relevant framing not in A11Y-061's compliance-oriented framing), and (b) the **multi-address disambiguation rule** that becomes load-bearing when a checkout form has BOTH shipping and billing in the same DOM (browsers autofill both with the same stored value if mode-prefixes are absent — a checkout-specific friction A11Y-061 doesn't surface).
-**Source**: https://web.dev/learn/forms/autofill (WebFetch-verified 2026-05-11: "To tell the browser which is the postal code for the billing address, you can use `autocomplete=\"billing postal-code\"`. For the shipping address, use `shipping` as the first value."); see A11Y-061 in `accessibility/forms.md` for the WCAG / cc-* enumeration authority.
+**Source**: https://web.dev/learn/forms/autofill ("To tell the browser which is the postal code for the billing address, you can use `autocomplete=\"billing postal-code\"`. For the shipping address, use `shipping` as the first value."); see A11Y-061 in `accessibility/forms.md` for the WCAG / cc-* enumeration authority.
 
-**The rule**: When a checkout form has separate shipping and billing address blocks in the same DOM, every address input in each block MUST carry the `shipping` or `billing` mode prefix (`autocomplete="shipping street-address"` / `autocomplete="billing street-address"`). Payment inputs MUST NOT carry `autocomplete="off"` — that disables browser autofill, the single largest checkout-conversion lever. (For the cc-* token list itself, follow A11Y-061.)
+**The rule**: When a checkout form has separate shipping and billing address blocks in the same DOM, every address input in each block MUST carry the `shipping` or `billing` mode prefix (`autocomplete="shipping street-address"` / `autocomplete="billing street-address"`). Payment inputs MUST NOT carry `autocomplete="off"` — that disables browser autofill, which makes checkout slower and more error-prone. (For the cc-* token list itself, follow A11Y-061.)
 
 **Code patterns to flag**:
 - Payment input with `autocomplete="off"` (e.g., `<input name="cardnum" autocomplete="off">`)
@@ -135,20 +135,25 @@ Rules in this subfile are conversion-rate-and-UX-oriented (cart abandonment, fri
 
 **Correct pattern**:
 ```jsx
-{/* Shipping block */}
-<input autoComplete="shipping street-address" />
-<input autoComplete="shipping postal-code" />
+<fieldset>
+  <legend>Shipping address</legend>
+  <label>Address <input name="shipAddress" autoComplete="shipping street-address" /></label>
+  <label>ZIP code <input name="shipZip" autoComplete="shipping postal-code" /></label>
+</fieldset>
 
-{/* Billing block (when distinct from shipping) */}
-<input autoComplete="billing street-address" />
-<input autoComplete="billing postal-code" />
+{/* Only when it differs from the shipping address */}
+<fieldset>
+  <legend>Billing address</legend>
+  <label>Address <input name="billAddress" autoComplete="billing street-address" /></label>
+  <label>ZIP code <input name="billZip" autoComplete="billing postal-code" /></label>
+</fieldset>
 
 {/* Payment block — see A11Y-061 for cc-* token enumeration; just don't disable autofill: */}
-<input name="cardnum" autoComplete="cc-number" inputMode="numeric" pattern="[0-9 ]+" />
+<label>Card number <input name="cardnum" autoComplete="cc-number" inputMode="numeric" pattern="[0-9 ]+" /></label>
 {/* NOT: <input name="cardnum" autoComplete="off" /> */}
 ```
 
-**Quick-fix hint**: For the cc-* tokens, defer-to A11Y-061. For UX-034 specifically: add `shipping` / `billing` mode prefixes when both addresses appear in the same DOM; remove any `autocomplete="off"` from payment inputs.
+**Quick-fix hint**: For the `cc-*` tokens, use A11Y-061. Add `shipping` / `billing` mode prefixes when both addresses appear in the same DOM; remove any `autocomplete="off"` from payment inputs.
 
 **See also**: A11Y-061 (in `accessibility/forms.md`) — WCAG 1.3.5 / commerce autocomplete-token authority; UX-035 (`inputmode="numeric"`) — applied alongside UX-034 on numeric payment inputs. **VVT-059** (`visual-verification-triggers/state-interaction.md`) — runtime-verification trigger when code adds or changes `autocomplete` token-list attributes; this rule defines the multi-address mode-prefix + payment-autocomplete-off-anti-pattern policy, VVT-059 flags when code changes warrant runtime check (mode-prefix collision verification, password-manager respect of `autocomplete="off"`).
 
@@ -157,18 +162,20 @@ Rules in this subfile are conversion-rate-and-UX-oriented (cart abandonment, fri
 ### UX-035: Use `inputmode="numeric"` on numeric-only payment inputs
 
 **Severity**: MINOR
-**Rationale**: Per web.dev/learn/forms/payment, `inputmode="numeric"` shows the optimized numeric on-screen keyboard on mobile devices for card-number and security-code fields. This is distinct from `type="number"` (which adds spinner controls and rejects spaces — incorrect for card numbers that users often paste with spaces). `inputmode` only affects the on-screen keyboard; the input remains a `type="text"` for spaces / paste tolerance.
-**Source**: https://web.dev/learn/forms/payment (WebFetch-verified 2026-05-11: "Use inputmode=\"numeric\" for the card number and security code fields to show an optimized on-screen keyboard for entering numbers"; "use pattern=\"[0-9 ]+\" to allow spaces" for card-number)
+**Rationale**: Per web.dev/learn/forms/payment, `inputmode="numeric"` shows the optimized numeric on-screen keyboard on mobile devices for card-number and security-code fields. This is distinct from `type="number"` (which is for amounts: it adds arrows that change the number, and accepts "e", "+" and "-"). `inputmode` only affects the on-screen keyboard; the input remains a `type="text"` for spaces / paste tolerance.
+**Source**: https://web.dev/learn/forms/payment ("Use inputmode=\"numeric\" for the card number and security code fields to show an optimized on-screen keyboard for entering numbers"; "use pattern=\"[0-9 ]+\" to allow spaces" for card-number)
 
-**The rule**: Card-number, security-code (CVV), expiry, postal-code, and other numeric-only checkout inputs should carry `inputmode="numeric"` for mobile keyboard optimization. Use `type="text"` (not `type="number"`) so users can paste card numbers with spaces from password managers or card-storage apps.
+**The rule**: Card-number and security-code (CVV) inputs carry `inputmode="numeric"`. Use it on a postal code only when the form accepts nothing but an all-digit format such as a US ZIP code: UK, Canadian, Dutch and Irish postcodes contain letters, which the numeric keyboard lacks. Use `type="text"` (not `type="number"`) so users can paste card numbers with spaces from password managers or card-storage apps.
 
 **Code patterns to flag**:
-- `<input type="number">` for card number (rejects pasted "4242 4242 4242 4242" format with spaces)
-- Card-number / CVV / postal-code inputs without `inputmode="numeric"`
+- `<input type="number">` for a card number: a turn of the mouse wheel or an arrow key can change it
+- Card-number or CVV inputs without `inputmode="numeric"`
+- `inputmode="numeric"` on a postcode field that can receive an address with letters in the postcode
 - Card-number input with `pattern="[0-9]+"` (no space) — blocks valid paste from card-on-file apps that store with separator spaces
 
 **Correct pattern**:
 ```jsx
+<label htmlFor="cardnum">Card number</label>
 <input id="cardnum" type="text"
        autoComplete="cc-number"
        inputMode="numeric"
@@ -176,25 +183,25 @@ Rules in this subfile are conversion-rate-and-UX-oriented (cart abandonment, fri
        required />
 ```
 
-**Quick-fix hint**: Replace `type="number"` with `type="text" inputmode="numeric"` on card-number/CVV/postal-code inputs; allow spaces in `pattern`.
+**Quick-fix hint**: Replace `type="number"` with `type="text" inputmode="numeric"` on card-number and CVV inputs; allow spaces in `pattern`.
 
-**See also**: UX-034 (shipping/billing mode prefix + `autocomplete="off"` anti-pattern); A11Y-061 (cc-* token enumeration authority per WCAG 1.3.5); **VVT-055** (`visual-verification-triggers/state-interaction.md`) — runtime-verification trigger for `inputmode` changes broadly; this rule defines the payment-specific policy, VVT-055 flags when code changes warrant runtime verification (real-device virtual-keyboard layout test, paste-path validation gap, type-vs-inputmode separation).
+**See also**: UX-034 (shipping/billing mode prefix + `autocomplete="off"` anti-pattern); A11Y-061 (cc-* token enumeration authority per WCAG 1.3.5); **VVT-055** (`visual-verification-triggers/state-interaction.md`) — runtime-verification trigger for `inputmode` changes broadly; this rule defines the payment-specific policy, VVT-055 flags when code changes warrant runtime verification (real-device virtual-keyboard layout test, paste-path validation gap).
 
 ---
 
 ### UX-036: Preserve entered form data on validation failure
 
 **Severity**: MAJOR
-**Rationale**: Per NN/g error-message guidelines, when validation fails the form must display the user's original entries so they can edit rather than re-enter. Clearing the form on error (especially after a long checkout flow) is a top abandonment cause — users do not retry. This is also a WCAG 3.3.4 (Error Prevention: Legal, Financial, Data) consideration for legal/financial transactions. **A11Y-042 (Redundant Entry, WCAG 3.3.7 Level A) is the compliance authority for cross-step data-preservation**; UX-036 is the cross-error-render extension — the two are complementary, not duplicative (A11Y-042 fires on multi-step navigation; UX-036 fires on submission-error re-render).
-**Source**: https://www.nngroup.com/articles/error-message-guidelines/ (WebFetch-verified 2026-05-11: "Let users correct errors by editing their original action instead of starting over"; "Display the original text entered into fields so users can modify rather than re-enter information")
+**Rationale**: A form that is empty after an error makes the user enter everything again, and some give up.
+**Source**: https://www.nngroup.com/articles/error-message-guidelines/ ("Let users correct errors by editing their original action instead of starting over")
 
-**The rule**: Form submission failures (server-side validation errors, payment-processor declines, address-verification fails) must re-render the form with all user-entered values preserved. Sensitive fields (CVV, password) may be re-cleared for security, but every other field's value persists.
+**The rule**: When a submit fails (validation on the server, a declined payment, an address that cannot be found), the form shows everything the user entered. Only secrets such as the CVV or a password may be cleared. For data from an earlier step cite A11Y-042.
 
 **Code patterns to flag**:
 - Server-error response rendered as a redirect to a fresh form (loses entered data)
-- Form-state stored only in component state without persistence across validation-error renders
 - Error-render path that calls `form.reset()` or sets all fields to empty
 - React form using uncontrolled inputs that re-mount on error (losing the DOM-stored values)
+- React 19 `<form action={fn}>` whose fields have no `defaultValue` from the returned state: React empties the form after the action, also when it returns an error
 
 **Correct pattern**:
 ```jsx
@@ -206,22 +213,13 @@ async function handleSubmit(e) {
   try {
     await submitForm(values);
   } catch (err) {
-    // Preserve entered values; only update errors.
-    setErrors(err.fieldErrors);
-    // Do NOT setValues(initialValues) or reset the form.
+    // Only the errors change. A network error has no fieldErrors.
+    setErrors(err.fieldErrors ?? { form: "We couldn't save this. Try again." });
   }
 }
+// Show errors.form above the button. Block a second submit: UX-003.
 ```
 
-**Quick-fix hint**: On validation-error / server-error response, preserve `values` state; only update `errors`. Never call `form.reset()` on error.
+**Quick-fix hint**: In your own submit handler, change only `errors` when it fails, and never call `form.reset()`. A React form action returns the entered values together with the error, and the fields take them as `defaultValue`.
 
-**See also**: A11Y-042 (in `accessibility/forms.md`) — Redundant Entry, WCAG 3.3.7 Level A authority for cross-step data-preservation; UX-004 (in `ui-ux/forms.md`) — Validate on blur, show errors inline next to the field (the on-blur validation timing UX-036 implicitly assumes); UX-005 — Validation summary at form level for screen readers.
-
----
-
-## Maintenance
-
-When adding checkout / payment rules:
-- Cite a WebFetch-verifiable authoritative source (Baymard checkout-usability research, web.dev/learn/forms, NN/g articles, MDN attribute references). Fetch every cited URL before adding the rule and record the verified quote inline as `(WebFetch-verified <date>: "<quote>")`.
-- Distinguish from peer A11Y-* (WCAG-compliance authority) and MC-* (UX-writing patterns). Where the same pattern intersects accessibility AND conversion-rate, the A11Y-NNN rule is the compliance authority and the UX-NNN rule names the commerce-specific extension.
-- Runtime-deferred concerns (rendered button-tap-target, perceived load time of the checkout summary, actual conversion-rate measurement) stay in the parent README's runtime-deferred list — UX rules here are code-reviewable patterns only.
+**See also**: UX-004 (`ui-ux/forms.md`), when and where to show a field error.

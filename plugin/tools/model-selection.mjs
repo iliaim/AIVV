@@ -14,6 +14,7 @@ const MODEL_POLICIES = new Set(['aivv-recommended', 'family-latest', 'pinned']);
 export function buildRequestSettings(config = {}) {
   validateProviderCatalog();
   const providerAuthModes = { ...(config.provider_auth_modes || {}) };
+  for (const providerId of [...Object.keys(providerAuthModes), ...Object.keys(config.model_overrides || {})]) getProvider(providerId);
   for (const providerId of providerIds) {
     const legacyKey = getProvider(providerId).legacy_auth_mode_key;
     if (legacyKey && providerAuthModes[providerId] == null && config[legacyKey] != null) {
@@ -69,7 +70,7 @@ export function resolveModelSelection({
     warnings.push('pinned model policy has no override for ' + providerId + '; using the registered default.');
   }
   if (provider.models.acceptance.recommended.status === 'unverified-legacy') {
-    warnings.push('The registered default model for ' + providerId + ' is an unverified legacy catalog value; confirm model-specific adapter acceptance before treating it as release-current.');
+    warnings.push('AIVV has not tested ' + provider.models.recommended + ', its default model for ' + providerId + ', with this release. To use another, name a model in the request, or set model_policy to "pinned" and list it in model_overrides.');
   }
   return { provider: providerId, model: provider.models.recommended, model_source: 'model-catalog', warnings };
 }

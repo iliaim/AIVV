@@ -1,47 +1,44 @@
-# Runtime-visual standards — axe-core, computed contrast, screenshot diff
+# Results of a Run (RTV-*)
 
-Part of [.aivv/standards/](README.md). RTV-* rule namespace. Opt-in via `/aivv --runtime` or explicit runtime-evidence emit/ingest flags. B3 runtime-visual review extends the `visual` lens with rendered-output verification that static review structurally cannot perform by using generated Playwright probe scaffolds plus user-run JSON ingest by default. Host browser-driver adapters may provide read-only enrichment when explicitly supported.
+How to read what a run in a browser shows: results of axe-core, measured contrast, screenshots. Use these rules only when your prompt contains such results or names a file with them. From the code alone there is no RTV finding. Say [what someone has to look at](../../skills/methodology/references/runtime-visual-verification.md#what-someone-has-to-look-at) instead.
 
-**Hard scope boundary per runtime-visual opt-in path §Three-Tier scope extension:** default runtime-visual is scaffold generation plus artifact ingestion. Form submission, button clicks through app workflows, state mutations, migrations, dependency installs, and silent baseline blessing are OUT-of-scope. The `--runtime` flag does NOT enable behavioral testing.
+AIVV does not open a browser. With `/aivv --runtime` it writes Playwright tests into `<project>/.aivv/runtime-probes/<review-id>/`. The user completes and runs them, and `--ingest-runtime-results` adds what they show to the review ([how](../../skills/aivv/references/review-log-schema.md#runtime-evidence)). Such a test only looks at the page. It sends no forms, changes no data and installs nothing.
 
-**Driver:** B3 inside `/aivv` uses its preflighted `AIVV_ROOT` for `"$AIVV_ROOT/tools/runtime-evidence.mjs"` to emit `<target>/.aivv/runtime-probes/manifest.json` plus Playwright spec scaffolds and to ingest user-run Playwright JSON. Playwright MCP (`mcp__playwright__browser_*`) or DevTools MCP may be used only as explicit host adapters. When no adapter or runtime results are available, static-review baseline still functions; RTV-* findings remain evidence-limited until artifacts are supplied.
-
-**Severity discipline:** RTV-AXE-* default MAJOR (axe-core rules cover WCAG-conformance defects rendered review can detect). RTV-CONTRAST-* default MAJOR when violating WCAG AA (1.4.3); MINOR when violating only AAA (1.4.6). RTV-DIFF-* default MINOR (baseline-vs-current screenshot diff is regression detection, not conformance).
+**Severity:** for a result of axe-core see RTV-AXE-02. Contrast below WCAG Level AA is `MAJOR`. It is `MINOR` if it only misses Level AAA, or if text falls below only while the control is hovered, pressed or focused (RTV-CONTRAST-05). For screenshots, what has changed decides (RTV-DIFF-05).
 
 ---
 
 ## RTV-AXE-* — axe-core driven runtime checks
 
-### RTV-AXE-01: Run axe-core against rendered DOM with `tags: ['wcag2a', 'wcag2aa']` baseline
+### RTV-AXE-01: Run axe-core against the rendered DOM with every WCAG A and AA tag
 
-**Severity**: MAJOR
-**Authority**: Deque Systems axe-core; WCAG 2.1 AA conformance
-**Source**: https://github.com/dequelabs/axe-core/blob/develop/doc/API.md — axe-core official API documentation; `axe.run(context, options)` with `tags` option filtering ruleset
+**Severity**: MAJOR (MINOR when only `wcag22aa` is missing)
+**Authority**: Deque Systems axe-core; WCAG 2.2 AA conformance
+**Source**: https://github.com/dequelabs/axe-core/blob/develop/doc/API.md
 
-**The rule**: Runtime-visual sessions MUST configure axe-core's `run()` invocation with `{ runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } }` at minimum. Optional escalation to `wcag2aaa` when project declares AAA conformance (when a project declares AAA conformance). Running axe-core with default tag set (`['wcag2a', 'wcag2aa', 'wcag21aa', 'best-practice']`) is acceptable; running without tag filter (axe-core's `experimental` rules included) is NOT — experimental rules produce false positives that pollute the finding stream.
+**The rule**: Run axe-core with `{ runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] } }`. Add `wcag2aaa` when the project declares AAA conformance. Tags are not cumulative: `wcag2aa` does not include the rules added for WCAG 2.1 or 2.2, and `target-size` runs only when `wcag22aa` is listed. `axe.run()` with no options is also fine, but it skips `target-size` as well as the experimental and AAA rules.
 
 **Code patterns to flag**:
-- `axe.run()` invocation without explicit `runOnly` configuration
+- A tag list without the `wcag21*` tags
+- A tag list that lacks only `wcag22aa`: say that `target-size` was not checked
 - Custom rule additions without project-declared rationale + Source: cite
 - `axe.run(context, { rules: { ... } })` disabling specific rules without inline justification
 
-**See also**: A11Y-001..074 (static A11Y baseline — runtime-visual extends, does not replace); COMP-WCAG-AAA-01..15 (AAA scope when project-declared).
+**See also**: A11Y-001 to A11Y-074 (what the code itself shows); COMP-WCAG-AAA-01 to -15 (if the project wants to reach AAA).
 
 ---
 
-### RTV-AXE-02: Axe-core violations of `serious` or `critical` impact map to MAJOR or CRITICAL severity
+### RTV-AXE-02: Severity of an axe-core violation: the A11Y rule first, axe-core's level as the upper limit
 
 **Severity**: MAJOR
 **Authority**: Deque axe-core impact levels
 **Source**: https://github.com/dequelabs/axe-core/blob/develop/doc/rule-descriptions.md — axe-core's per-rule impact field documents Deque's classification (minor / moderate / serious / critical)
 
-**The rule**: Map axe-core impact levels to AIVV finding severities deterministically: `critical` → CRITICAL, `serious` → MAJOR, `moderate` → MINOR, `minor` → POLISH. Reviewer prose MUST cite axe-core's `impact` field in the `grounded_by` field (e.g., `{runtime: 'axe-core', rule_id: 'color-contrast', impact: 'serious'}`) so the severity assignment is auditable. Custom impact-overrides require inline justification cite.
+**The rule**: If an A11Y rule describes the defect, its severity counts. Otherwise the level that axe-core reports is the upper limit: `critical` → CRITICAL, `serious` → MAJOR, `moderate` → MINOR, `minor` → POLISH. Below that, ask who is stopped by it: axe-core also calls a decorative line without `alt` `critical`. Put axe-core's rule and level into `evidence`, for example `{"kind": "runtime", "ref": "axe-core: color-contrast", "excerpt": "impact: serious"}`. The Severity lines of RTV-AXE-03 to -10 apply only when there is no axe data.
 
 **Code patterns to flag**:
-- Findings from axe-core surfaced without `impact` field grounding
-- Severity classification inconsistent with axe-core's published impact
-
-**See also**: AIVV `.aivv/schemas/finding.json` severity enum; AIVV reviewer methodology Phase 3 severity-mapping rules.
+- A finding from axe-core that does not name its level
+- A severity above that of the A11Y rule or, where no A11Y rule fits, above axe-core's level
 
 ---
 
@@ -61,13 +58,13 @@ Part of [.aivv/standards/](README.md). RTV-* rule namespace. Opt-in via `/aivv -
 
 ---
 
-### RTV-AXE-04: `focus-order-semantics` and `tabindex` violations require keyboard-navigation reproduction
+### RTV-AXE-04: A `tabindex` violation needs a keyboard walk to confirm the focus order
 
 **Severity**: MAJOR
-**Authority**: WCAG 2.1 SC 2.4.3 (Focus Order); axe-core `focus-order-semantics` + `tabindex` rules
+**Authority**: WCAG 2.1 SC 2.4.3 (Focus Order); axe-core `tabindex` rule
 **Source**: https://www.w3.org/WAI/WCAG21/Understanding/focus-order.html — WCAG 2.4.3
 
-**The rule**: axe-core's `focus-order-semantics` and `tabindex` rules surface tab-order anomalies at the DOM level (static structure), but the FULL focus-order defect requires runtime keyboard-navigation reproduction. When runtime evidence is supplied, verify `Tab` traversal against the rendered page and confirm `document.activeElement` traversal order matches the visual reading order. A host adapter may use Playwright MCP keypress tooling for this, but the default B3 path is a generated probe scaffold plus user-run results. The static + runtime cross-check catches defects each surface alone would miss.
+**The rule**: axe-core's `tabindex` rule finds positive `tabindex` values. It does not check the focus order itself. With runtime evidence, press `Tab` through the rendered page and compare the order of `document.activeElement` with the visual reading order.
 
 **Code patterns to flag**:
 - Static `tabindex > 0` (axe-core flags; finding stands on static alone)
@@ -77,20 +74,19 @@ Part of [.aivv/standards/](README.md). RTV-* rule namespace. Opt-in via `/aivv -
 
 ---
 
-### RTV-AXE-05: ARIA-applied-vs-declared mismatch (runtime axe-core catches what static cannot)
+### RTV-AXE-05: Compare ARIA states with the screen; axe-core cannot see a stale one
 
 **Severity**: MAJOR
 **Authority**: WAI-ARIA 1.2 specification; axe-core `aria-*` rule family
 **Source**: https://www.w3.org/TR/wai-aria-1.2/ — ARIA 1.2 normative spec
 
-**The rule**: Static review can verify ARIA attribute presence/syntax in source (A11Y-045..060 cover the baseline subset); runtime can verify the COMPUTED ARIA tree matches the declared attributes after JavaScript framework rendering, dynamic state changes, and ARIA-applied-vs-declared divergence (e.g., a React component declares `aria-expanded` in JSX but the runtime state doesn't update on click — static sees the attribute, runtime sees the stale value). axe-core's runtime tree-walk catches this class.
+**The rule**: axe-core checks that ARIA values are valid, not that they are true. To catch a stale state, operate the control and compare the attribute with what is on screen.
 
 **Code patterns to flag**:
 - ARIA states (`aria-expanded`, `aria-pressed`, `aria-checked`) declared but not bound to component state
-- ARIA labels (`aria-label`, `aria-labelledby`) with stale or undefined target references at runtime
-- Custom widget components claiming APG conformance but failing axe-core's APG rule subset at runtime
+- `aria-labelledby` whose target does not exist in the rendered page, or `aria-describedby` whose target is missing while its text is on screen
 
-**See also**: A11Y-045..060 (static ARIA baseline); COMP-APG-01..15 (full APG widget conformance, runtime verification adds defense-in-depth).
+**See also**: A11Y-045..060 (static ARIA baseline); COMP-APG-01..15 (ARIA APG widget patterns in full).
 
 ---
 
@@ -100,7 +96,7 @@ Part of [.aivv/standards/](README.md). RTV-* rule namespace. Opt-in via `/aivv -
 **Authority**: WCAG 2.1 SC 1.3.1 (Info and Relationships); axe-core `region` + `landmark-one-main` rules
 **Source**: https://dequeuniversity.com/rules/axe/4.9/region
 
-**The rule**: Landmarks (`<main>`, `<nav>`, `<aside>`, `<header>`, `<footer>`) at the source level (A11Y-004 use landmark elements for page regions) may be correctly declared but lose their semantic role at runtime if framework rendering wraps them in non-landmark containers, applies ARIA-hidden, or generates duplicates. axe-core's `region` + `landmark-one-main` rules walk the rendered tree to verify post-render landmark structure.
+**The rule**: Landmarks (`<main>`, `<nav>`, `<aside>`, `<header>`, `<footer>`) at the source level (A11Y-004 use landmark elements for page regions) may be correctly declared but lose their semantic role at runtime if framework rendering puts `<header>` or `<footer>` into an `<article>` or a `<section>`, applies `aria-hidden`, or generates duplicates. axe-core's `region` + `landmark-one-main` rules walk the rendered tree to verify post-render landmark structure.
 
 **Code patterns to flag**:
 - Multiple `<main>` elements rendered (one per route in SPA mis-config)
@@ -113,28 +109,28 @@ Part of [.aivv/standards/](README.md). RTV-* rule namespace. Opt-in via `/aivv -
 
 ### RTV-AXE-07: Form-label association rules require rendered-form runtime walk
 
-**Severity**: MAJOR
+**Severity**: as in A11Y-009
 **Authority**: WCAG 2.1 SC 3.3.2 (Labels or Instructions), 1.3.1 (Info and Relationships); axe-core `label` + `form-field-multiple-labels` rules
 **Source**: https://dequeuniversity.com/rules/axe/4.9/label
 
-**The rule**: Static review verifies `<label for="X">` source patterns (A11Y-009 + UX-001..005). Runtime axe-core verifies the rendered DOM's actual label-control association: `<label>` referencing nonexistent `id`, dynamically-generated `id` collisions, framework-injected wrapper breaking the `for` reference, multiple labels associating with the same control. The runtime check catches framework-hydration defects static review structurally cannot detect.
+**The rule**: Static review verifies `<label for="X">` source patterns (A11Y-009). Runtime axe-core verifies the rendered DOM's actual label-control association: `<label>` referencing nonexistent `id`, dynamically-generated `id` collisions, framework-injected wrapper breaking the `for` reference, multiple labels associating with the same control. The runtime check catches framework-hydration defects static review structurally cannot detect.
 
 **Code patterns to flag**:
-- Dynamic `id` generation that produces collisions (`React.useId()` collisions across SSR/CSR boundaries)
+- Dynamic `id` generation that produces collisions (several React roots on one page that use `useId()` without their own `identifierPrefix`)
 - `<label>` with `htmlFor` pointing at id resolved at runtime to nonexistent target
 - Form controls with multiple associated labels (one explicit `<label for>`, one implicit `<label>` wrap)
 
-**See also**: A11Y-009 (form-control programmatic labels); UX-001..005 (form UX baseline).
+**See also**: A11Y-009 (a name for every control); UX-002 (a placeholder as the only label).
 
 ---
 
-### RTV-AXE-08: `image-alt` runtime check catches dynamic `alt` defects
+### RTV-AXE-08: Compare each rendered image with its alt text; axe-core finds only a missing `alt`
 
 **Severity**: MAJOR
 **Authority**: WCAG 2.1 SC 1.1.1 (Non-text Content); axe-core `image-alt` rule
 **Source**: https://dequeuniversity.com/rules/axe/4.9/image-alt
 
-**The rule**: Static review catches missing `alt` attribute in JSX source (A11Y-020 `<img>` must have alt + A11Y-021 inline SVG accessible naming). Runtime axe-core catches dynamically-rendered images where `alt` is computed from data and produces empty-string (`alt=""`) for non-decorative images, or stale `alt` mismatched to the rendered `src`. Common in image carousels, CMS-driven content, lazy-loaded galleries.
+**The rule**: axe-core reports a missing `alt`. It cannot tell that `alt=""` hides a meaningful image or that the text describes another image. Compare the rendered image with its alt text, most of all in carousels, galleries and content from a CMS.
 
 **Code patterns to flag**:
 - `<img alt={data.altText}>` where `data.altText` can be `undefined` or empty for non-decorative images
@@ -147,7 +143,7 @@ Part of [.aivv/standards/](README.md). RTV-* rule namespace. Opt-in via `/aivv -
 
 ### RTV-AXE-09: `link-name` runtime check catches empty-link defects at render-time
 
-**Severity**: MAJOR
+**Severity**: as in A11Y-009
 **Authority**: WCAG 2.1 SC 2.4.4 (Link Purpose), 4.1.2 (Name, Role, Value); axe-core `link-name` rule
 **Source**: https://dequeuniversity.com/rules/axe/4.9/link-name
 
@@ -158,17 +154,17 @@ Part of [.aivv/standards/](README.md). RTV-* rule namespace. Opt-in via `/aivv -
 - Conditional rendering: `<a href="...">{label && label}</a>` where label can be falsy
 - Image-link: `<a href="..."><img src="..."></a>` where `<img>` lacks `alt`
 
-**See also**: A11Y-015 (Use the correct element — link vs button); A11Y-027 (Accessible name must include visible label text); A11Y-021 (Inline SVG accessible naming for icon-only links).
+**See also**: A11Y-009 (a name for every control); A11Y-027 (Accessible name must include visible label text).
 
 ---
 
-### RTV-AXE-10: `html-has-lang` runtime verification catches SPA lang-switching defects
+### RTV-AXE-10: After a language switch, compare `<html lang>` with the language shown
 
 **Severity**: MAJOR
 **Authority**: WCAG 2.1 SC 3.1.1 (Language of Page); axe-core `html-has-lang` rule
 **Source**: https://dequeuniversity.com/rules/axe/4.9/html-has-lang
 
-**The rule**: Static review verifies `<html lang>` in source (A11Y-001 + I18N-STR-03). Runtime catches SPA locale-switching defects where `<html lang>` is set at initial render but stale after JavaScript locale switch (i18next-driven locale change updates body content but forgets to update `document.documentElement.lang`). Per I18N-STR-03's "runtime correctness" requirement.
+**The rule**: `html-has-lang` only checks that the attribute exists. After switching the language, read `document.documentElement.lang` and compare it with the language shown.
 
 **Code patterns to flag**:
 - Locale-switcher JS that updates `document.body` content but not `document.documentElement.lang`
@@ -186,29 +182,29 @@ Part of [.aivv/standards/](README.md). RTV-* rule namespace. Opt-in via `/aivv -
 **Authority**: WCAG 2.1 SC 1.4.3 (Contrast Minimum) + 1.4.6 (Contrast Enhanced)
 **Source**: https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum.html
 
-**The rule**: For text elements where the background color is determined dynamically (CSS variable + theme switching, gradient backgrounds where text overlaps multiple colors, image-overlaid text), runtime-visual MUST compute the actual rendered contrast via `getComputedStyle()` against the actually-rendered foreground/background pixels (not the source CSS declaration). axe-core's `color-contrast` rule covers most cases; this rule covers what axe-core's heuristics miss (e.g., text over `linear-gradient` backgrounds where axe-core samples only declared color).
+**The rule**: For text elements where the background color is determined dynamically (CSS variable + theme switching, gradient backgrounds where text overlaps multiple colors, image-overlaid text), take the text color from `getComputedStyle()` and the background from the pixels of a screenshot, not from the source CSS. Mix the text color with the background by its alpha and by the `opacity` of the element and its ancestors: `getComputedStyle()` shows a faded text in its full color. axe-core's `color-contrast` rule measures solid backgrounds. For text over a gradient or an image it returns `incomplete`, which is not a pass: measure it where the contrast is lowest.
 
 **Code patterns to flag**:
-- Text on `background-image: linear-gradient(...)` — axe-core often skips with `color-contrast-enhanced` undetermined
+- Text on `background-image: linear-gradient(...)` that axe-core lists under `incomplete` and nobody measured
 - Text on semi-transparent overlays — alpha blending changes effective contrast
 - Theme-switched text where the dark/light theme bases were not both contrast-tested
 
-**See also**: RTV-AXE-03 (axe-core color-contrast baseline); COMP-WCAG-AAA-01 (AAA 7:1 contrast enhancement); accessibility/README.md §"WCAG 1.4.3 Contrast (Minimum)" — no static A11Y rule exists for color-contrast per the runtime-deferred scope-boundary at accessibility/README.md L40; runtime path is the canonical mechanism.
+**See also**: RTV-AXE-03 (axe-core color-contrast baseline); COMP-WCAG-AAA-01 (7:1 for AAA). There is no A11Y rule for contrast, because only a run shows it.
 
 ---
 
 ### RTV-CONTRAST-02: Focus-indicator contrast against adjacent colors
 
 **Severity**: MAJOR
-**Authority**: WCAG 2.1 SC 1.4.11 (Non-text Contrast) + WCAG 2.2 SC 2.4.13 (Focus Appearance)
-**Source**: https://www.w3.org/WAI/WCAG21/Understanding/non-text-contrast.html + https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance.html
+**Authority**: WCAG 2.2 SC 1.4.11 (Non-text Contrast); 2.4.13 (Focus Appearance) when AAA is a goal
+**Source**: https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html + https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance.html
 
-**The rule**: Focus indicators (the `:focus` / `:focus-visible` outline ring) MUST achieve 3:1 contrast against ALL adjacent colors — both the focused element's background AND the outside-element background. axe-core's static analysis covers single-color cases; runtime measurement is required for: element-on-button-on-card composites (3-layer color stack), gradient borders, focus rings that visually-cross color boundaries.
+**The rule**: A focus indicator needs 3:1. For a ring outside the control, measure against the background around the control. For a ring that overlaps the control's edge, contrast with either side is enough. If the control's own border is the indicator, it needs 3:1 on both sides. A focus style that the site has not changed only has to be visible. axe-core has no check for this, so measure it in each theme and on each background the control appears on.
 
 **Code patterns to flag**:
-- Custom focus styles with `outline-color` set against only one background context
-- `outline: none` replaced by box-shadow without contrast verification against adjacent layers
-- Theme-switched focus styles where each theme's outline was tested in isolation, not against in-context backgrounds
+- Custom focus styles with `outline-color` checked against only one of the backgrounds it appears on
+- `outline: none` replaced by a box-shadow whose contrast was not measured
+- Theme-switched focus styles checked in one theme only
 
 **See also**: A11Y-037 (Focused element must be fully visible — Enhanced); A11Y-038 (Focus indicator must meet thickness and contrast minimums).
 
@@ -220,14 +216,14 @@ Part of [.aivv/standards/](README.md). RTV-* rule namespace. Opt-in via `/aivv -
 **Authority**: WCAG 2.1 SC 1.4.11 (Non-text Contrast 3:1 for UI components)
 **Source**: https://www.w3.org/WAI/WCAG21/Understanding/non-text-contrast.html
 
-**The rule**: Icon-only buttons, form-control borders, toggle switches, and checkbox/radio indicators MUST achieve 3:1 contrast against their adjacent background. Runtime measurement extracts the actual rendered SVG fill colors / border colors against the actual component background. Static review cannot verify because SVG fill may inherit from theme variables resolved at runtime.
+**The rule**: Icons, borders and indicators need 3:1 against what is next to them only when users need them to identify the control or its state. A border is not required if text or fill identifies the control. Inactive controls are exempt. Runtime measurement extracts the actual rendered SVG fill colors / border colors against the actual component background. Static review cannot verify because SVG fill may inherit from theme variables resolved at runtime.
 
 **Code patterns to flag**:
 - SVG icons with `fill="currentColor"` where parent color resolves to insufficient contrast
-- Form-control borders with `border-color` from CSS variable that resolves below 3:1 in dark theme
+- A field identified only by its border, where the `border-color` variable resolves below 3:1 in dark theme
 - Toggle switches where the "off" state indicator falls below 3:1 against off-background
 
-**See also**: VD-COLOR-04 (color-only signal anti-pattern). Note: no static A11Y rule exists for non-text contrast per accessibility/README.md L40 runtime-deferred scope boundary.
+**See also**: A11Y-032 (color as the only signal). There is no A11Y rule for the contrast of controls, because only a run shows it.
 
 ---
 
@@ -247,51 +243,49 @@ Part of [.aivv/standards/](README.md). RTV-* rule namespace. Opt-in via `/aivv -
 
 ---
 
-### RTV-CONTRAST-05: State-color contrast (hover, active, disabled)
+### RTV-CONTRAST-05: State-color contrast (hover, active, focus)
 
 **Severity**: MINOR
-**Authority**: WCAG 2.1 SC 1.4.11 (UI components include state changes per Understanding doc)
-**Source**: https://www.w3.org/WAI/WCAG21/Understanding/non-text-contrast.html
+**Authority**: WCAG 2.2 SC 1.4.3 (Contrast Minimum)
+**Source**: https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html + https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html
 
-**The rule**: Component state visualizations (`:hover`, `:active`, `:focus`, `:disabled`) MUST each independently meet contrast requirements. Common defect: `:disabled` state styled with low-contrast gray that fails 3:1 against background, masking the perceptual indication of disabled state from low-vision users. Runtime measurement should walk each state class through generated probes, user-run Playwright results, or an explicitly supported host adapter.
+**The rule**: Text in a hovered, pressed or focused control still needs 4.5:1 (3:1 for large text). The hover or pressed effect itself does not need 3:1. Disabled controls have no contrast requirement (RTV-CONTRAST-07). Measure each state.
 
 **Code patterns to flag**:
-- Disabled buttons styled `opacity: 0.5` or `color: #ccc` without contrast verification
-- Hover-state color changes that produce LOWER contrast (counter-intuitive but common pattern)
+- A hover, pressed or focus color that takes text below its minimum
 
-**See also**: IS-* interaction-state inventory. Note: state-color contrast is runtime-deferred per accessibility/README.md L40; no static A11Y rule covers this surface.
+**See also**: IS-* (the states of a control).
 
 ---
 
-### RTV-CONTRAST-06: Placeholder text contrast (the canonical low-contrast antipattern)
+### RTV-CONTRAST-06: Placeholder text contrast
 
 **Severity**: MAJOR
-**Authority**: WCAG 2.1 SC 1.4.3 (Contrast Minimum applies to placeholder text per W3C clarification 2024)
+**Authority**: WCAG 2.1 SC 1.4.3 (Contrast Minimum), which also covers placeholder text
 **Source**: https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum.html
 
-**The rule**: HTML `<input placeholder>` text rendered by browsers defaults to a low-contrast UA stylesheet color (commonly ~3:1 in Chrome's `gray` default). Custom CSS often inherits this or sets `::placeholder { color: #ccc }` style which falls below 4.5:1. Runtime measurement of computed `::placeholder` color against input background is the reliable check.
+**The rule**: Placeholder text needs 4.5:1 against the field. Chrome's default color, `#757575`, passes on white (4.61:1) but not on every gray. Custom colors such as `::placeholder { color: #ccc }` fail. Measure the computed `::placeholder` color against the background of the field.
 
 **Code patterns to flag**:
 - `::placeholder { color: ... }` rules without contrast verification
 - Placeholder-as-label patterns (already flagged by UX-002) compound the contrast defect when the placeholder IS the only label
 
-**See also**: UX-002 (placeholder-as-label antipattern). Note: placeholder contrast is runtime-deferred per accessibility/README.md L40; no static A11Y rule covers this surface.
+**See also**: UX-002 (a placeholder instead of a label).
 
 ---
 
 ### RTV-CONTRAST-07: Disabled form-control + button contrast
 
-**Severity**: MINOR (state semantics partially exempt under WCAG 1.4.3 §incidental) / MAJOR (when the disabled state is the only visual cue for unavailability)
-**Authority**: WCAG 2.1 SC 1.4.3 incidental exception; SC 3.3.2 (Labels or Instructions)
-**Source**: https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum.html — §incidental
+**Severity**: POLISH
+**Authority**: WCAG 2.2 SC 1.4.3 and 1.4.11, which both exempt inactive controls
+**Source**: https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html + https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html
 
-**The rule**: Disabled form controls are partially exempt from 1.4.3 under the "incidental" exception, but when the disabled state is the user's only indication that an action is unavailable (no text explanation, no inline error message), the contrast must remain perceivable. Runtime measurement + cross-check with surrounding inline text presence.
+**The rule**: WCAG sets no contrast minimum for disabled controls. Report a hard-to-read one as a usability improvement, not a WCAG failure. The better fix is often to say why the control is disabled (IS-003).
 
 **Code patterns to flag**:
-- Disabled submit button styled `opacity: 0.4` without inline explanation of why disabled
-- Disabled checkboxes that fade below 1.4:1 — perceptually indistinguishable from missing element
+- A disabled control so faint that it can be missed
 
-**See also**: UX-004 (form-error messaging); IS-* interaction-states.
+**See also**: IS-003 (disabled buttons must communicate why).
 
 ---
 
@@ -300,16 +294,16 @@ Part of [.aivv/standards/](README.md). RTV-* rule namespace. Opt-in via `/aivv -
 ### RTV-DIFF-01: Baseline screenshot capture at canonical viewport (1280×800)
 
 **Severity**: MINOR
-**Authority**: Playwright `page.screenshot()` API + AIVV runtime-visual implementation choice
+**Authority**: Playwright `page.screenshot()` API; the size is AIVV's choice
 **Source**: https://playwright.dev/docs/api/class-page#page-screenshot — Playwright API reference
 
-**The rule**: When runtime evidence includes baseline screenshots, the canonical viewport is `1280×800` (desktop laptop reference; matches Playwright's default + common dev-server preview size). Baseline files are stored at `<target>/.aivv/visual-baselines/<route-slug>-<viewport>.png` when the project chooses screenshot-baseline persistence. Pixel-diff threshold: <1% diff = no finding; ≥1% diff = MINOR; ≥5% diff = MAJOR (substantial UI regression).
+**The rule**: When runtime evidence includes baseline screenshots, the canonical viewport is `1280×800`. Set it: Playwright's own default is `1280×720`. Baseline files are stored at `<target>/.aivv/visual-baselines/<route-slug>-<viewport>.png` when the project chooses screenshot-baseline persistence. RTV-DIFF-05 says how to judge a difference.
 
 **Code patterns to flag**:
-- Viewport-specific layout issues that pass at 1280×800 but fail at common mobile widths (375×667 iPhone SE, 414×896 iPhone 12)
+- Viewport-specific layout issues that pass at 1280×800 but fail at common mobile widths (375×667 iPhone SE, 390×844 iPhone 12)
 - Responsive breakpoint defects requiring multi-viewport screenshot batch
 
-**See also**: VVT-001..050 (visual-verification triggers — when static review emits ⚠ Visual verification required); RTV-DIFF-02 (multi-viewport batch).
+**See also**: VVT-001 to VVT-074 (what someone has to look at); RTV-DIFF-02 (multi-viewport batch).
 
 ---
 
@@ -325,71 +319,72 @@ Part of [.aivv/standards/](README.md). RTV-* rule namespace. Opt-in via `/aivv -
 - Pages with `@media` queries but baseline captured at only one viewport
 - Mobile-first CSS without mobile-viewport baseline screenshot
 
-**See also**: VVT-003 (breakpoint or media-query changes); RTV-DIFF-01 (canonical desktop baseline).
+**See also**: VVT-004 (breakpoint or media-query changes); RTV-DIFF-01 (canonical desktop baseline).
 
 ---
 
-### RTV-DIFF-03: Animation-frozen screenshots via `prefers-reduced-motion`
+### RTV-DIFF-03: Freeze animations when you capture a screenshot
 
 **Severity**: MINOR
-**Authority**: Playwright `emulateMedia({ reducedMotion: 'reduce' })` API; W3C `prefers-reduced-motion` media query
-**Source**: https://playwright.dev/docs/api/class-page#page-emulate-media + https://www.w3.org/TR/mediaqueries-5/#prefers-reduced-motion
+**Authority**: Playwright `page.screenshot()` API
+**Source**: https://playwright.dev/docs/api/class-page#page-screenshot — `animations` option
 
-**The rule**: Screenshots of pages with CSS animations / transitions MUST emulate `prefers-reduced-motion: reduce` before capture. Otherwise screenshot pixel-diff registers false-positive failures from animation timing differences between runs. Playwright's `page.emulateMedia({ reducedMotion: 'reduce' })` is the canonical API.
+**The rule**: Capture with `page.screenshot({ animations: 'disabled' })`. It stops CSS animations, CSS transitions and Web Animations, also on pages that ignore `prefers-reduced-motion`. `expect(page).toHaveScreenshot()` does this by default. Use `page.emulateMedia({ reducedMotion: 'reduce' })` for something else: to test the page's own reduced-motion styles.
 
 **Code patterns to flag**:
-- Screenshot capture without animation freezing → false-positive diffs from animation timing
-- CSS `transition` or `animation` properties that ignore `@media (prefers-reduced-motion: reduce)` rule (separately fires A11Y-033 / A11Y-070)
+- `page.screenshot()` without `animations: 'disabled'`, so that animation timing shows up as a difference
+- Reduced-motion emulation used to freeze the page
 
-**See also**: A11Y-033 (prefers-reduced-motion respect); A11Y-070 (animation duration cap); VVT-008 (animation/transition changes).
+**See also**: A11Y-033 (respect `prefers-reduced-motion`); VVT-006 (animation/transition changes).
 
 ---
 
-### RTV-DIFF-04: Font-loading wait via `page.waitForLoadState('networkidle')`
+### RTV-DIFF-04: Wait for the content before you capture a screenshot
 
 **Severity**: MINOR
-**Authority**: Playwright `waitForLoadState` API
+**Authority**: Playwright `page.waitForLoadState()` API
 **Source**: https://playwright.dev/docs/api/class-page#page-wait-for-load-state
 
-**The rule**: Before screenshot capture, the runtime driver MUST `await page.waitForLoadState('networkidle')` to ensure custom web fonts have loaded. Otherwise screenshots register false-positive diffs from FOIT/FOUT (Flash of Invisible/Unstyled Text) timing. Combined with `prefers-reduced-motion` freeze (RTV-DIFF-03), this eliminates the two most common screenshot-flakiness sources.
+**The rule**: Before a capture, wait for the content you check, for example `await expect(page.getByRole('main')).toBeVisible()`. Do not wait for `networkidle`: Playwright discourages it, and a page that polls never gets there. `page.screenshot()` itself waits for fonts that are still loading.
 
 **Code patterns to flag**:
-- Screenshots taken before font-display CSS rule completes
-- `page.goto(URL)` + immediate `page.screenshot()` without waitForLoadState
+- `page.waitForLoadState('networkidle')`, or a fixed `waitForTimeout`, before a capture
+- A capture that shows a skeleton or spinner instead of the content under review
 
 **See also**: VD-TYPE-06 (FOIT timeout); RTV-DIFF-03 (animation freeze).
 
 ---
 
-### RTV-DIFF-05: Pixel-diff threshold + tolerance per visual-element type
+### RTV-DIFF-05: Judge a screenshot difference by what changed, not by its percentage
 
-**Severity**: MINOR (default; <1% diff = no finding)
-**Authority**: AIVV runtime-visual implementation choice
-**Source**: Per the runtime-visual opt-in path §implementation — AIVV-chosen aggregate-percent thresholds. Other visual-regression tools (Percy, Chromatic) use related-but-distinct threshold conventions (per-pixel YIQ-distance vs aggregate-percent); CI integrators MUST calibrate thresholds against the documented convention of each tool rather than assuming numeric equivalence with AIVV's aggregate-percent.
+**Severity**: that of the defect you see (an expected change is not a finding)
+**Authority**: AIVV's choice
+**Source**: https://playwright.dev/docs/test-snapshots — screenshots differ between operating systems, browser versions and hardware, so compare only captures from the same environment
 
-**The rule**: Pixel-diff result classification: 0-1% aggregate-pixel-diff = no finding (anti-aliasing + sub-pixel rendering noise); 1-5% aggregate-pixel-diff = MINOR (likely intentional UI change OR low-impact regression); ≥5% aggregate-pixel-diff = MAJOR (substantial regression requiring baseline review); ≥20% aggregate-pixel-diff = CRITICAL (page broken or wrong content). Per-region tolerance higher for text (5% baseline; fonts antialias differently across OS/font-version) than for static images (1% baseline). Per-pixel YIQ-distance vs aggregate-percent differ semantically — AIVV's thresholds are aggregate-percent; tools like Chromatic use per-pixel YIQ-distance instead; consult the cited tool docs when configuring CI integration.
+**The rule**: Use the percentage of changed pixels only to decide where to look first. With animations disabled, the same browser build and the same fonts, two captures of an unchanged page match. So open every changed region, however small, and grade it by what changed. A missing button changes less than 1% of the page and can be serious. A new banner that pushes the content down changes far more and may be no defect.
 
 **Code patterns to flag**:
-- Tightening threshold below 1% without OS/font-version baseline-blessing process (produces flaky cross-CI false positives)
-- Loosening threshold above 5% silently (masks regressions)
+- A difference dismissed or graded by its percentage alone
+- A tolerance (`maxDiffPixels`, `maxDiffPixelRatio`, `threshold`) raised until the comparison passes
+- Baseline and comparison captured on different operating systems, browser builds or font versions
 
-**See also**: RTV-DIFF-01 (canonical viewport); RTV-DIFF-06 (baseline-blessing flow).
+**See also**: RTV-DIFF-01 (canonical viewport); RTV-DIFF-06 (replacing a baseline).
 
 ---
 
-### RTV-DIFF-06: Baseline-blessing requires explicit user confirmation
+### RTV-DIFF-06: Replace a baseline only after the user confirms it
 
 **Severity**: MAJOR
-**Authority**: AIVV runtime-visual implementation choice; mutation-safety hard requirement per runtime-visual opt-in path §Three-Tier scope extension
-**Source**: Per the runtime-visual opt-in path §implementation — baseline-blessing requires explicit user confirmation (interactive prompt OR `--bless-baseline=<route>` flag with target). Silent baseline overwrite is never allowed.
+**Authority**: AIVV's choice
+**Source**: AIVV's own rule: a review never replaces a baseline by itself
 
-**The rule**: When UI legitimately changes and the user wants to update a screenshot baseline, the runtime evidence workflow MUST require explicit user confirmation. Silent baseline overwrite is NEVER allowed — it would defeat regression detection by accepting any drift as new truth. Baseline files are gitignored or committed per project preference (declared in `.aivv/config.json` or default to gitignored for binary-blob avoidance).
+**The rule**: When the UI changes on purpose, ask the user before you replace a baseline, and name the route. A baseline that is replaced silently accepts every defect as the new truth. Whether baseline files are committed is the project's choice.
 
 **Code patterns to flag**:
-- Automated CI flows that auto-bless on any diff (this defeats the purpose)
-- Baseline overwrite without git-history retention
+- CI that accepts every difference automatically (for example `--update-snapshots` in the test job)
+- A baseline replaced without a look at the old and the new image
 
-**See also**: runtime-visual opt-in path §implementation; UX-035 (destructive-action confirmation pattern).
+**See also**: UX-012 (confirmation or undo for destructive actions).
 
 ---
 
@@ -405,37 +400,20 @@ Part of [.aivv/standards/](README.md). RTV-* rule namespace. Opt-in via `/aivv -
 - Sites with dark-theme support but baseline captured at only one theme
 - Theme-conditional styles that produce visually-identical output (suggests broken theme switching)
 
-**See also**: VVT-058 (light-dark() function); VVT-061 (prefers-contrast); A11Y-070 (theme switching + reduced-motion interactions).
+**See also**: VVT-058 (light-dark() function); VVT-061 (prefers-contrast); A11Y-071 (respect `prefers-color-scheme`).
 
 ---
 
 ### RTV-DIFF-08: Cross-browser baseline (Chromium + Firefox + WebKit)
 
-**Severity**: MINOR (default; many cross-browser diffs are acceptable rendering variations) / MAJOR (when diff is functional layout-break)
+**Severity**: MINOR / MAJOR when the layout breaks in one engine
 **Authority**: Playwright multi-browser launch API
 **Source**: https://playwright.dev/docs/browsers
 
-**The rule**: For projects with explicit cross-browser support (declared in package.json `browserslist` or `.aivv/config.json` `runtime_browsers` array), runtime screenshot evidence should capture a baseline per browser engine. Pixel-diff threshold for cross-browser comparison is LOOSENED to 5% (different rendering engines anti-alias differently). The browser-pair diff catches engine-specific layout breaks (Safari `position: sticky` bugs, Firefox flex-gap rendering differences).
+**The rule**: For projects with explicit cross-browser support (declared in package.json `browserslist`), runtime screenshot evidence should capture a baseline per browser engine. Compare each engine only with its own baseline (RTV-DIFF-05): engines draw text and edges differently, so a comparison between engines shows differences everywhere. To find a layout break in one engine, look at the captures side by side.
 
 **Code patterns to flag**:
 - Projects with `browserslist` declaring multiple engines but baseline captured in only Chromium
 - Engine-specific CSS hacks (`@supports (-webkit-touch-callout: none)`, `@-moz-document`) without per-engine baseline verification
 
 **See also**: RTV-DIFF-01 (canonical viewport); browserslist convention.
-
----
-
-## Cross-catalog See-also (back-references received)
-
-This catalog receives cross-catalog back-cites from related rules:
-
-- **A11Y-001** (html lang presence) → receives back-cite for RTV-AXE-10 SPA lang-switching runtime verification
-- **Visual-verification triggers** → reciprocal back-cites in the catalog index, at catalog scope to avoid duplicate references on every individual rule.
-- **COMP-WCAG-AAA-01** (Contrast Enhanced 7:1) → receives back-cite for RTV-CONTRAST-04 AAA runtime verification
-- Note: no static A11Y rule exists for color-contrast / non-text-contrast per accessibility/README.md L40 runtime-deferred scope boundary — the runtime path (RTV-CONTRAST-*) is the canonical mechanism; there is no back-cite to inject in static A11Y for these.
-
-Reciprocal back-citations should be updated together whenever a standard is added or revised, so source guidance and cross-references remain consistent.
-
-## Driver-status note
-
-Per `.aivv/lenses/visual.md` (B3 update): `runtime_driver: optional (externalized probe scaffolds + user-run Playwright JSON ingest)`. When runtime artifacts are unavailable, RTV-* findings are evidence-limited; the visual lens's static-review baseline continues with A11Y-*, UX-*, VVT-*, VD-*, DP-* rule coverage unaffected. Graceful degradation: absence of runtime artifacts does not fabricate RTV-* findings.

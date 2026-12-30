@@ -1,60 +1,43 @@
 ---
 name: code
-description: Specialist code-review lens — implementation correctness, code quality, and software architecture
-calibration_lens: code
-applies_to: source code, configuration, schemas, tests
-runtime_driver: none
+description: Program code, settings, schemas and tests - does it work, is it simple, is it in the right place
 ---
 
 ## Focus
 
-The `code` lens is a specialist focus for implementation and software architecture reviews. The shared methodology and general review checklist apply to every lens; this lens adds concrete code-quality and architecture lookup routing when code is in scope.
+Every review of code asks the questions under [Code](../../skills/methodology/references/review-phases.md#code): edges, failures, cleanup, two things at once, input, tests. With this lens, go deeper in three ways.
 
-This file exists for:
-- **Discoverability** — listing `.aivv/lenses/` enumerates all shipped lenses.
-- **Symmetry** — every lens selectable via `--lens=X` has a corresponding file.
-- **Prompt routing** — explicit code reviews receive the same lens-specific focus section as other selected lenses.
+**Does it work?** Do not stop at the changed lines. Follow each changed function to the places that call it and to what it calls. Do both sides still agree on types, units, empty values, errors and order? What happens to data that was saved, sent or cached before the change?
 
-**Code simplicity & maintainability signals**: when the diff includes logic code (not pure UI/markup/config), consult [.aivv/standards/code-quality.md](../standards/code-quality.md) for the CQ-* signal catalog — simplification process discipline, complexity signals, and redundancy & abstraction. Under `severity_model: impact_likelihood`, classify DEFECT-track issues through the shared IMPACT and LIKELIHOOD anchors below; POLISH-default improvement rules require verified present need, a specific improvement, and positive net value. CQ-025 (relocated-not-removed) carries a deterministic net-lines anchor (`git diff --numstat`); the file-size attention-trigger lives at AS-001 (architecture altitude).
+**Is it as simple as it can be?** Read [code-quality.md](../standards/code-quality.md) (CQ-*) when the change contains logic and not only markup or settings. It covers needless branches, layers and settings, repetition, and code that was moved instead of removed (CQ-025, which `git diff --numstat` shows).
 
-**Architecture & structure signals**: when the diff's *structural shape* is in view — new files, moved files, cross-module imports, a growing god-file, a directory gaining its Nth sibling — also consult [.aivv/standards/architecture.md](../standards/architecture.md) for the AS-* catalog: module shape, cross-file knowledge duplication, dependency & layout, and document/collection structure. AS-* is the cross-file / architecture-altitude complement to CQ-* (within-file): AS-003 complements CQ-021 (DRY across files vs within a file), AS-001 complements CQ-013 (whole-file cohesion vs within-function size). AS-* findings carry `category: improvement`; structural (multi-file) restructures are surfaced advisory, never auto-applied (`/aivv-fix` Branch F).
+**Is it in the right place?** Read [architecture.md](../standards/architecture.md) (AS-*) when files are new or moved, when one part imports another, or when a file or folder keeps growing. It covers the shape of modules, the same knowledge in several files, and dependencies.
+
+Simplicity and structure are improvements unless something really goes wrong. Such a finding has to pass the [improvement check](../../skills/methodology/references/severity-confidence.md#improvement-articulation-pass), and gets the category `improvement`. Changes to the structure of several files are advice: `/aivv-fix` does not make them by itself.
 
 ## Severity anchors
 
-When `severity_model: impact_likelihood` is active, use these anchors for code findings after the two-track discriminator: DEFECT-track findings get IMPACT and LIKELIHOOD before mapping to the shared severity table; IMPROVEMENT-track findings route through the three-part articulation/proportionality gate and optional value/effort metadata. In legacy mode, treat these anchors as reviewer reasoning guidance, not an override of the configured shared severity model. Do not upgrade severity merely because a finding cites a named smell or best-practice rule; observable harm and reachable execution path control the rating.
+The name of a rule or of a smell never raises the severity. What counts is the harm and whether real use gets there. An error that the compiler, a required check or an existing test is sure to catch is less likely to do harm than one that slips through.
 
-### IMPACT: code harm if triggered
+With the severity model `impact_likelihood`, use these levels. Otherwise they only help you to judge.
 
-- **CATASTROPHIC** — likely irreversible data loss/corruption, cross-tenant or broad confidential-data exposure, production outage, unbounded financial loss, or a broken update/migration path that can brick live systems.
-- **SEVERE** — wrong permissions or data returned for a meaningful user/admin path, persistent incorrect state, important workflow failure, high-blast-radius crash, or a test-contract weakening that can hide behavior regression in production code.
-- **MODERATE** — localized incorrect behavior, bounded crash/error state, partial feature failure, maintainability issue with an already-materialized defect path, or a regression caught late but still before broad user exposure.
-- **NEGLIGIBLE** — dead branch, test-only issue, naming/style/convention drift, speculative maintainability concern, or improvement opportunity without current behavior harm.
+**`impact_tier`**
 
-### LIKELIHOOD: reachability and escapability
+- `CATASTROPHIC`: data lost or corrupted for good, confidential data shown to many or to another customer, an outage, unlimited loss of money, an update that breaks running systems.
+- `SEVERE`: wrong permissions or data for real users, a wrong state that stays, an important task that fails, a weaker test that hides wrong behavior.
+- `MODERATE`: wrong behavior in one place, a crash that can be contained, a part of a feature that fails, a problem of upkeep that has already caused a defect.
+- `NEGLIGIBLE`: code that never runs, tests only, names and style, guesses about later upkeep.
 
-- **CERTAIN** — normal execution, common request/job, startup path, migration, or required workflow reaches the issue; no unusual data, role, timing, or configuration needed.
-- **PROBABLE** — reachable in common variants, normal error handling, common data shapes, supported configurations, or a regularly used role; tests or type checks do not reliably catch it before release.
-- **POSSIBLE** — reachable only through less common roles, optional integrations, uncommon data shapes, rare timing/order, migration/import flows, or multi-step preconditions.
-- **UNLIKELY** — dead or disabled code, test/story-only path, unreachable branch, unsupported configuration, or a failure reliably blocked by compiler/type checks, deterministic validation, CI, or an existing test that must fail before ship.
+**`likelihood`**
 
-Escapability is part of likelihood: a defect that is certain to be caught by the type system, deterministic schema validation, or a required test before release is lower likelihood than the same defect silently escaping to runtime. Conversely, user-visible runtime paths, persistent state writes, background jobs, migrations, and async/concurrency paths with weak test coverage raise likelihood because the issue can escape review and affect real executions.
+- `CERTAIN`: normal use gets there without unusual data, roles, timing or settings.
+- `PROBABLE`: common variants, errors, data or roles get there, and nothing reliably catches it before.
+- `POSSIBLE`: only rare roles, data, timing, imports or several conditions together get there.
+- `UNLIKELY`: code that is switched off or never called, or something that a compiler, a check or a test stops for sure.
 
-### Worked examples
-
-- A missing null guard in dead code behind a disabled feature flag: IMPACT may be MODERATE if it would crash when enabled, but LIKELIHOOD is UNLIKELY while the path is disabled and uncalled.
-- A schema/parser mismatch caught by mandatory validation in CI: IMPACT follows the broken contract, but LIKELIHOOD is usually UNLIKELY or POSSIBLE because escapability is low.
-- A production migration that can silently corrupt records on a common deployment path: IMPACT is CATASTROPHIC or SEVERE and LIKELIHOOD is PROBABLE or CERTAIN depending on rollout reach, so it usually maps high even if the diff is small.
-
-## Trigger patterns
-
-All Phase 2 VERIFY rules apply as written. No lens-specific triggers.
+Examples: a missing check for `null` behind a feature that is switched off is `MODERATE` and `UNLIKELY`. A migration that silently damages records on the usual way to production is `CATASTROPHIC` or `SEVERE`, and `PROBABLE` or `CERTAIN`, however small the diff is.
 
 ## Standards to consult
 
-- `.aivv/methodology.md` — universal review phases + Three-Tier scope + Scope Discipline
-- `.aivv/standards/code-quality.md` (CQ-*, within-file simplification) + `.aivv/standards/architecture.md` (AS-*, cross-file/structure) — code-simplification + architecture-altitude signals for logic-code diffs
-- `.aivv/standards/ui-ux/README.md`, `.aivv/standards/accessibility/README.md`, `.aivv/standards/visual-verification-triggers/README.md` — consulted when the change touches UI code even under the `code` lens (the lens focus is *code review*, but UI code is still code)
-
-## Graceful degradation
-
-N/A — the code lens requires no runtime driver or external infra. Always available.
+- [code-quality.md](../standards/code-quality.md) and [architecture.md](../standards/architecture.md), as above
+- For code of a user interface also [ui-ux/](../standards/ui-ux/README.md) and [accessibility/](../standards/accessibility/README.md)

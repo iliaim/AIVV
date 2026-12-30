@@ -5,7 +5,7 @@ import path from "node:path";
 import process from "node:process";
 import { validateIncidentRecord, validateLocalIssueRecord, validateProblemRecord } from "./incident-state.mjs";
 
-import { withExistingStorageReadLock, resolveStorage, readStorageContext } from "./storage-paths.mjs";
+import { canonicalPath, gitEnv, withExistingStorageReadLock, resolveStorage, readStorageContext } from "./storage-paths.mjs";
 import { isImportPathVisible, assertNoPendingImports } from "./state-import.mjs";
 
 let boundContext;
@@ -34,7 +34,7 @@ function blockMissingState(selector, target, stateDir) {
     selector: selector?.value,
     target_project: target,
     state_dir: stateDir,
-    detail: `no AIVV state for this checkout at ${stateDir}. State is kept per checkout, so ${github ? "an issue mirrored" : "a record created"} from another worktree or clone is not visible here; run from that checkout or pass its --target or --context.`
+    detail: `no AIVV state for this checkout at ${stateDir}. State is kept per checkout, so ${github ? "an issue mirrored" : "a record created"} from another worktree or clone is not visible here; run from that checkout or pass its --target or --context. AIVV does not create these records itself.`
   });
 }
 
@@ -72,7 +72,7 @@ function readJsonFile(file) {
 }
 
 function stateDirForTarget(target) {
-  return boundContext && boundContext.target === fs.realpathSync(target) ? boundContext.state_dir : resolveStorage({ target }).state_dir;
+  return boundContext && boundContext.target === canonicalPath(target) ? boundContext.state_dir : resolveStorage({ target }).state_dir;
 }
 
 function resolveExplicitTarget(rawTarget, selector) {
@@ -118,35 +118,6 @@ function loadRecords(target, kind) {
   return records;
 }
 
-function targetFromCwd(selector, kind) {
-  const cwd = resolveStorage().target;
-  const stateDir = stateDirForTarget(cwd);
-  if (!fs.existsSync(stateDir)) {
-    blockMissingState(selector, cwd, stateDir);
-  }
-  const matches = matchingLocalRecords(cwd, kind, selector.value);
-  if (matches.invalidJson.length > 0) {
-    blocked("lifecycle-record-invalid-json", {
-      selector_type: selector.type,
-      selector: selector.value,
-      record_path: matches.invalidJson[0].file,
-      detail: matches.invalidJson[0].error.message
-    });
-  }
-  if (matches.records.length === 1) return cwd;
-  if (matches.records.length > 1) {
-    blocked("lifecycle-target-ambiguous", {
-      selector_type: selector.type,
-      selector: selector.value,
-      candidates: matches.records.map((entry) => entry.file)
-    });
-  }
-  blocked("lifecycle-record-missing", {
-    selector_type: selector.type,
-    selector: selector.value
-  });
-}
-
 function expectedKindForSelector(selectorType) {
   if (selectorType === "incident") return "incident";
   if (selectorType === "problem") return "problem";
@@ -180,9 +151,12 @@ function resolveLocalRecord(target, selector, kind) {
     });
   }
   if (matches.records.length === 0) {
-    blocked("lifecycle-record-missing", {
+    // An old version kept its records inside the project.
+    const source = resolveStorage({ target }).legacy_state_dirs.map((dir) => path.join(dir, KIND_DIR[kind])).filter((dir) => fs.existsSync(dir));
+    blocked(source.length ? "lifecycle-import-needed" : "lifecycle-record-missing", {
       selector_type: selector.type,
-      selector: selector.value
+      selector: selector.value,
+      ...(source.length ? { source } : {})
     });
   }
   if (matches.records.length > 1) {
@@ -222,7 +196,7 @@ function parseGithubRemote(value) {
 }
 
 function targetRemote(target) {
-  const result = spawnSync("git", ["remote", "get-url", "origin"], { cwd: target, encoding: "utf8" });
+  const result = spawnSync("git", ["remote", "get-url", "origin"], { cwd: target, encoding: "utf8", env: gitEnv() });
   if (result.status !== 0) return null;
   return parseGithubRemote(result.stdout.trim());
 }
@@ -410,7 +384,9 @@ function resolveRoute(args) {
     kind = "issue";
     entry = resolveGithubRecord(target, selector);
   } else {
-    if (!target) target = targetFromCwd(selector, kind);
+    if (!target) target = resolveStorage().target;
+    const stateDir = stateDirForTarget(target);
+    if (!fs.existsSync(stateDir)) blockMissingState(selector, target, stateDir);
     entry = resolveLocalRecord(target, selector, kind);
   }
 
@@ -428,7 +404,7 @@ try {
   const args = parseArgs(process.argv.slice(2));
   if (args.context) {
     boundContext = readStorageContext(args.context);
-    if (args.target && fs.realpathSync(path.resolve(args.target)) !== boundContext.target) blocked("storage-context-target-mismatch");
+    if (args.target && canonicalPath(args.target) !== boundContext.target) blocked("storage-context-target-mismatch");
     args.target = boundContext.target;
   }
   const selector = args.selectors[0];

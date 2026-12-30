@@ -22,30 +22,30 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 ---
 
-### VD-TYPE-02: Body text minimum 16px
+### VD-TYPE-02: Long texts and input fields at least 16px
 
 **Severity**: MINOR
-**Rationale**: Body text below 16px on web (sub-13px on mobile native) causes Safari iOS zoom on input focus, hurts low-vision readers, and looks "cramped." Refactoring UI: smaller-than-16px is reserved for *secondary* metadata, not primary content.
-**Source**: web.dev font-size — https://web.dev/learn/css/typography
+**Rationale**: a long text below 16px is tiring to read, above all for people with low vision. Safari on iOS zooms into an input field with smaller text when it gets the focus.
+**Source**: https://atlassian.design/foundations/typography/applying-typography (16px for long texts, 14px as the default in components); https://css-tricks.com/16px-or-larger-text-prevents-ios-form-zoom/
 
-**The rule**: primary body / paragraph / form-input text is ≥ 16px (or `1rem` with `:root` font-size at default). Smaller scales reserved for meta (timestamps, attribution, label-secondary).
+**The rule**: long texts (articles, help pages, posts) and the text in input fields are ≥ 16px (or `1rem` with `:root` font-size at default). For short texts in an application, such as tables, labels and descriptions, the project's design system counts; 14px is a common default.
 
 **Code patterns to flag**:
-- `<p className="text-xs">` (12px in Tailwind default) used for primary copy
+- `<p className="text-sm">` or `text-xs` (14px and 12px in Tailwind) for a long text
 - `<input style={{ fontSize: '14px' }}>` (triggers iOS zoom)
-- Body CSS reset: `body { font-size: 14px; }`
+- `body { font-size: 14px; }` on a site made of long texts
 
-**Correct pattern**: body / inputs at `text-base` (16px); `text-sm` (14px) for secondary meta only.
+**Correct pattern**: long texts and inputs at `text-base` (16px).
 
-**Quick-fix hint**: scan for `text-xs` / `text-sm` on `<p>`, `<input>`, `<textarea>`, paragraph-wrappers — many are mis-classified.
+**Quick-fix hint**: scan for `text-xs` / `text-sm` on `<input>`, `<textarea>` and the wrappers of long texts.
 
 ---
 
 ### VD-TYPE-03: Line-height for body vs headings
 
 **Severity**: POLISH
-**Rationale**: Body copy needs generous line-height (1.4–1.7) for scanning long-form reading; headings tighten to 1.1–1.25 because they're short and visual rhythm dominates. Uniform `line-height: 1.5` everywhere produces airy headings and cramped paragraphs.
-**Source**: Material Design 3 typography — https://m3.material.io/styles/typography/overview
+**Rationale**: Body copy needs generous line-height (1.4–1.7) for scanning long-form reading; headings tighten to 1.1–1.25 because they're short and visual rhythm dominates. Uniform `line-height: 1.5` everywhere produces loose headings.
+**Source**: https://m3.material.io/styles/typography/applying-type (about 1.2 times the type size for headings, 1.5 for body text)
 
 **The rule**: distinct line-height tokens for body (loose) and headings (tight). Single global `line-height` value applied to both is a smell.
 
@@ -81,39 +81,35 @@ Part of [.aivv/standards/visual-design/](README.md).
 ### VD-TYPE-05: Font-family stack robustness
 
 **Severity**: MINOR
-**Rationale**: `font-family: "Brand Sans";` without fallbacks fails the moment the web font fails to load — text falls back to serif (browser default), producing a layout shift and bad first impression. Comprehensive stacks (`-apple-system`, `BlinkMacSystemFont`, `Segoe UI`, etc.) provide near-native rendering during font-load.
+**Rationale**: While a web font loads, and when it fails, the browser takes the next font in the list. With no list that is usually a serif font.
 **Source**: web.dev font-best-practices — https://web.dev/articles/font-best-practices
 
-**The rule**: every `font-family` declaration has a system-font fallback stack ending in `sans-serif` or `serif` keyword.
+**The rule**: every `font-family` with a web font ends in `sans-serif`, `serif`, `monospace` or `system-ui`. Named system fonts before that are optional. Icon fonts are exempt, because their fallback letters mean nothing.
 
 **Code patterns to flag**:
 - `font-family: 'Inter';` (no fallback)
-- `font-family: 'Inter', sans-serif;` (no system-fonts intermediate — works but misses native render during load)
 - Tailwind default `font-sans` when overridden by a custom font without re-establishing fallbacks
 
-**Correct pattern**: `font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;` or design-token `--font-sans` configured at theme root.
-
-**Quick-fix hint**: search `font-family:` and Tailwind `font-` config overrides; verify keyword fallback exists.
+**Correct pattern**: `font-family: 'Inter', sans-serif;`
 
 ---
 
 ### VD-TYPE-06: Web-font loading strategy
 
 **Severity**: MINOR
-**Rationale**: Default web-font behavior is FOIT (invisible text during 3s timeout) — looks broken. `font-display: swap` shows fallback immediately and swaps when font arrives (FOUT — visible). `font-display: optional` is best for fonts that aren't load-critical.
-**Source**: web.dev font-display — https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face/font-display
+**Rationale**: By default, text can stay invisible for up to about 3 s while its font loads (FOIT) — looks broken. `font-display: swap` shows fallback immediately and swaps when font arrives (FOUT — visible). `font-display: optional` is best for fonts that aren't load-critical.
+**Source**: MDN font-display — https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face/font-display
 
-**The rule**: every `@font-face` declaration has `font-display: swap` (or `optional`). Missing `font-display` is the default-FOIT smell.
+**The rule**: every `@font-face` for a text font has `font-display: swap`, `fallback` or `optional`. An icon font may use `block`, because its fallback letters mean nothing.
 
 **Code patterns to flag**:
 - `@font-face { font-family: ...; src: ...; }` without `font-display`
-- Next.js `next/font` configured without `display` option
-- Google Fonts `<link>` without `&display=swap` query param
-- `font-display: block` (3s invisible — almost always wrong on web)
+- Google Fonts `<link>` without `&display=`
+- `font-display: block` on a text font
 
-**Correct pattern**: `@font-face { font-family: 'Inter'; src: ...; font-display: swap; }` or `next/font` with `display: 'swap'`.
+**Correct pattern**: `@font-face { font-family: 'Inter'; src: ...; font-display: swap; }`. `next/font` uses `swap` by default.
 
-**Quick-fix hint**: grep `@font-face` and `next/font`; verify `font-display` set.
+**Quick-fix hint**: grep `@font-face`; verify `font-display` set.
 
 **See also**: **VVT-053** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger for `font-display` descriptor changes; the runtime-trigger complement to this aesthetic-baseline rule (this rule defines the *policy* — what `font-display` value to author; VVT-053 flags when code changes warrant runtime verification of the resulting block/swap/failure-period behavior).
 
@@ -122,7 +118,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 ### VD-TYPE-07: Variable-font axes vs static-weight files
 
 **Severity**: POLISH
-**Rationale**: Loading 4 static weight files (300/400/500/700) costs ~400 KB. A single variable-font file at ~150 KB exposes all weights via `font-weight: <number>` 1–999. Variable fonts also enable smooth weight transitions for hover/state animation.
+**Rationale**: Every static weight is another file to load. A variable font holds a range of weights in one file and can animate between them. With one or two weights the static files can be smaller.
 **Source**: web.dev variable-fonts — https://web.dev/articles/variable-fonts
 
 **The rule**: if 3+ static font weights are loaded for the same family, prefer the variable-font alternative.
@@ -133,7 +129,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 **Correct pattern**: single `Inter[wght].woff2` variable font + `font-variation-settings: 'wght' 400;` or `font-weight: 400;`.
 
-**Quick-fix hint**: count `@font-face` blocks per family; > 2 of the same family is a candidate for variable-font consolidation.
+**Quick-fix hint**: count the weights per family, not the `@font-face` blocks: one weight is often split into `unicode-range` parts.
 
 ---
 
@@ -141,7 +137,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 
 **Severity**: POLISH
 **Rationale**: Long-form text becomes hard to scan past ~75 characters per line — the eye loses its place on the carriage return. Below ~45ch, the text breaks awkwardly and feels choppy. The `ch` unit (width of `0`) ties this to the rendered font.
-**Source**: web.dev line-length — https://web.dev/learn/css/typography
+**Source**: https://web.dev/learn/design/typography (45 to 75 characters, after Bringhurst)
 
 **The rule**: text containers with long-form prose (`<p>`, `<article>`, `<main>`) cap width at ~65ch (range 45–75ch).
 
@@ -159,8 +155,8 @@ Part of [.aivv/standards/visual-design/](README.md).
 ### VD-TYPE-09: text-wrap balance / pretty
 
 **Severity**: POLISH
-**Rationale**: Default line-breaking produces orphans (last line is one word). `text-wrap: balance` (CSS Text Level 4) balances line lengths for headings; `text-wrap: pretty` optimizes paragraphs to avoid single-word last lines. Modern browsers ship this.
-**Source**: web.dev css-text-wrap-balance — https://developer.mozilla.org/en-US/docs/Web/CSS/text-wrap
+**Rationale**: Default line-breaking produces orphans (last line is one word). `text-wrap: balance` (CSS Text Level 4) balances line lengths for headings; `text-wrap: pretty` optimizes paragraphs to avoid single-word last lines. A browser without support wraps the text as usual.
+**Source**: MDN text-wrap — https://developer.mozilla.org/en-US/docs/Web/CSS/text-wrap
 
 **The rule**: headings 2+ lines use `text-wrap: balance`; long-form paragraphs use `text-wrap: pretty`. Use feature detection / progressive enhancement for older browsers.
 
@@ -168,7 +164,7 @@ Part of [.aivv/standards/visual-design/](README.md).
 - Headings wrapped to multiple lines with no `text-wrap` declaration (orphan-prone)
 - Card titles in grids producing single-word last lines
 
-**Correct pattern**: `h1, h2, h3 { text-wrap: balance; } p { text-wrap: pretty; }`.
+**Correct pattern**: `h1, h2, h3 { text-wrap: balance; } article p { text-wrap: pretty; }`.
 
 **Quick-fix hint**: heading styles without `text-wrap`. Add a global rule at the typography reset layer.
 
@@ -215,16 +211,16 @@ Part of [.aivv/standards/visual-design/](README.md).
 ### VD-TYPE-12: Hyphenation control
 
 **Severity**: POLISH
-**Rationale**: Default browser hyphenation is too aggressive for English (breaks "the" off line ends), and absent for narrow languages (German compound words overflow). Manual control via `hyphens: manual | auto | none` aligns hyphenation with content type.
+**Rationale**: By default (`hyphens: manual`) browsers break a word only at a hyphen or `&shy;`. In narrow columns, long words then leave gaps or overflow (German compounds).
 **Source**: MDN hyphens — https://developer.mozilla.org/en-US/docs/Web/CSS/hyphens
 
-**The rule**: long-form text in justified or narrow-column layouts opts into `hyphens: auto`; UI labels and headings stay `hyphens: none` (never hyphenate a button label).
+**The rule**: long-form text in justified or narrow-column layouts opts into `hyphens: auto`; UI labels and headings keep the default, `manual`, so that a `&shy;` in a long word still works.
 
 **Code patterns to flag**:
 - `text-align: justify` without `hyphens: auto` (river-gaps in narrow columns)
 - Button text / labels with `hyphens: auto` (can hyphenate "Sub-mit")
-- No `lang` attribute on `<html>` (hyphens require lang for dictionary lookup — defer-to A11Y-001 in `accessibility/document-language.md` for compliance variant)
+- No `lang` attribute on `<html>` (the browser needs it to pick the dictionary; use and cite A11Y-001)
 
-**Correct pattern**: body / article: `hyphens: auto;` + `lang="en"` on root; UI labels: `hyphens: none;`.
+**Correct pattern**: body / article: `hyphens: auto;` + `lang="en"` on root; UI labels: no `hyphens` declaration, or `manual`.
 
 **Quick-fix hint**: any `text-align: justify` or narrow-column body needs `hyphens` + `lang`.

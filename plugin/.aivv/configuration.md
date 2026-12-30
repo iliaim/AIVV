@@ -1,333 +1,168 @@
-# AIVV Configuration Reference
+# Settings
 
-AIVV reads user preferences from two locations (highest precedence first):
+AIVV works without settings. To change a default, use a command. You do not need to edit a file:
 
-1. **CLI flags** (e.g., `/aivv --reviewers=3`) — always win
-2. **Project-level config:** `<target>/.aivv/config.json` — applies when AIVV runs in that project
-3. **User-level config:** `~/.aivv/config.json` — applies across all projects
-4. **Plugin defaults** — hardcoded fallback (per golden JSON Schema at `.aivv/schemas/config.schema.json`)
+| To | Run |
+|---|---|
+| Answer a few questions and let AIVV write your file | `/aivv --setup` |
+| Change one setting in this project | `/aivv --config-set default_reviewers=2` |
+| Change one setting for all your projects | `/aivv --config-set auto_chain_fix=always --user` |
+| See one setting and where it comes from | `/aivv --config-get severity_threshold` |
+| See all of them | `/aivv --config-show` |
+| Create an empty file for this project, or yours with `--user` | `/aivv --config-init` |
 
-## Resolution algorithm
+## Which Value Wins
 
-> **Shared contract:** referenced by both `/aivv` and `/aivv-fix`. Changes here propagate to both orchestrators; skill-specific deltas stay in the calling SKILL.md.
+The first of these that has one:
 
-This is the shared config/preferences resolution mechanism reused by both `/aivv` (Step 1.5) and `/aivv-fix`. It is the single source of truth for the precedence order and the golden-schema dispatch; skill-specific procedure (e.g. `/aivv` Step 1.5 auto-create, lens-value validation, the thoroughness dial, and `/aivv-fix` apply-policy bindings) layers on top of this core in the respective skill.
+1. an option in the request, such as `--reviewers=3`
+2. the project: `.aivv/config.json` in its folder
+3. you: `~/.aivv/config.json`, for all your projects
+4. the default
 
-**W9 golden-schema dispatch:** resolve with precedence CLI > project config > user config > schema defaults; validate readable user/project config objects against `.aivv/schemas/config.schema.json` regardless of `schema_version`; treat `schema_version` as compatibility/minimum-reader metadata; resolve absent additive keys from the golden schema defaults; allow unknown keys for forward compatibility while surfacing known-key typos through the validator. Do not route ordinary preference reads through legacy `config.vN.schema.json` files.
+A setting with several parts, such as `fix_apply_policy`, is taken from one file as a whole. A part that is missing there has its default.
 
-**L1-source forced-override:** `severity_threshold` is a rendering filter, not a suppression of legal/safety findings. Findings carrying L1-source citations (see the [Legal / safety override](#legal--safety-override-never-hidden) section below for the canonical citation set) are forced-shown regardless of the resolved `severity_threshold`. The user cannot accidentally suppress L1-source findings via preferences. The canonical detection regex lives in `skills/aivv-fix/references/polish-and-l1-source-policy.md` under "L1-source detection logic".
+The project's file can come from somebody else. Look at it before you use AIVV in a project that you do not trust: it can hide less severe problems or start fixes after a review. It cannot send anything to another provider or to GitHub without your yes.
 
-## Quick start
+If a file or a value is not valid, AIVV says so and uses the next one. It does not repair or move your file. To start again, delete the file. Only an unknown provider ID stops a review by other providers, because the next value could name a company that you did not choose.
 
-**Fastest path — interactive wizard (recommended for first-time setup):**
+The exact types and limits are in [config.schema.json](schemas/config.schema.json).
+
+## Reviews
+
+The first value is the default.
+
+| Setting | Values | What it does |
+|---|---|---|
+| `default_lenses` | `"general"`, another [lens](lenses/README.md#current-lenses), or a list such as `["code","sec"]` | What reviewers look for when you give no `--lens` |
+| `default_reviewers` | `1` to `9` | How many reviewers a review with one lens has |
+| `thoroughness` | `balanced`, `fast`, `thorough`, `exhaustive` | [How much effort](../skills/aivv/references/thoroughness-dial.md) goes into a review |
+| `default_lens_replicate` | not set, `1` to `5` | Reviewers for each lens with `--full` and similar options, which otherwise have [their own numbers](../skills/aivv/references/review-shape-resolution.md#count) |
+| `lens_detection_mode` | `ask`, `smart`, `off` | Whether AIVV suggests another lens that fits the work, adds it, or does neither. If you set `ask` yourself, it asks you whether to add it. |
+| `direction` | `true`, `false` | Whether reviewers also question the goal |
+| `scope_confirmation_mode` | `announce`, `ask` | Whether a review starts after AIVV has shown what it covers, or waits for your yes |
+| `workspace_drift_policy` | `investigate`, `warn`, `void` | What happens if files change during a review: keep it and name the reviewed files that changed (the first two), or discard it |
+| `default_target` | not set, a folder | The project to use when you give no `--target` |
+| `auto_chain_fix` | `ask`, `never`, `always` | `always` goes on with `/aivv-fix` when a review finds problems. The other two show them and stop. |
+
+### What You See
+
+| Setting | Values | What it does |
+|---|---|---|
+| `severity_threshold` | `MINOR`, `MAJOR`, `CRITICAL` | The lowest severity that is shown |
+| `polish_collapsed` | `false`, `true` | `true` shows improvements (`POLISH`) as one line with their number |
+| `post_review_html_viewer` | `true`, `false` | Whether AIVV writes an HTML report |
+| `post_review_html_open_mode` | `link`, `open` | Whether you get a link to the report, or it also opens in the browser |
+
+`severity_threshold` never hides a problem with a law or with a WCAG criterion of Level A or AA. The exact rule is under "L1-source detection logic" in [polish-and-l1-source-policy.md](../skills/aivv-fix/references/polish-and-l1-source-policy.md). It does not hide improvements either.
+
+### How Severe a Problem Is
+
+| Setting | Values | What it does |
+|---|---|---|
+| `project_context` | `{}`, or facts about the project | See below |
+| `severity_model` | `legacy_4pass`, `impact_likelihood` | Whether reviewers judge the harm, or look the severity up in a [table of impact and likelihood](methodology.md#impact--likelihood-cell-map). The second one is experimental. |
+| `severity_cell_map` | `{}`, or other values for some cells | Changes that table, for example `{"SEVERE": {"UNLIKELY": "MAJOR"}}` |
+
+Tell reviewers who uses the project and which laws apply, so that they do not have to guess:
 
 ```bash
-/aivv --setup
+/aivv --config-set project_context='{"deployment":"public","data_classes":["pii","payments"],"jurisdictions":["EU"],"compliance_targets":["wcag-aa"]}'
 ```
 
-The wizard asks 4-5 preference questions, records project-kind metadata from an existing value or cheap filesystem inference, resolves a preset bundle, asks how to show readable HTML reports, and writes your preferences. A fresh setup defaults to the `general` review lens regardless of project kind; an existing `default_lenses` selection is preserved. Run `--setup --project` to configure project-scope instead of user-scope.
+- `deployment`: `personal`, `internal` or `public`
+- `data_classes`: `none`, or any of `pii`, `payments`, `health`, `financial`, `credentials`, `confidential`, `children`
+- `jurisdictions` and `compliance_targets`: your own words, such as `US` or `gdpr`
 
-**Manual setup:**
+A law that you do not mention is not ruled out. Reviewers then say what they assumed.
 
-Initialize a default project config:
+## Fixes
+
+| Setting | Values | What it does |
+|---|---|---|
+| `fix_apply_policy` | see below | Which fixes `/aivv-fix` makes without asking |
+| `outer_loop_mode` | `off`, `until_clean` | `until_clean` reviews again after a fix, until no finding needs action. If you set nothing here, a review with `thorough` or `exhaustive` does this too when a fix follows it. |
+| `outer_loop_max_cycles` | `3`, from `2` to `5` | How many rounds of review and fix at most, the first one included |
+| `outer_loop_severity_floor` | `MAJOR`, `CRITICAL` | Which older findings keep it going, if they do not say what to do next |
+| `max_rework_retries` | `3` or another number from `1` | After how many new attempts `/aivv-fix` stops and reports, unless one more is clearly worth it |
+| `max_challenges_per_invocation` | `10`, from `1` to `50` | How often one run has a plan checked by a second agent before it makes the fix. A plan that comes back changed counts again. Findings that are left then are not fixed. |
+| `class_breadth_triage_cap` | `10`, from `1` to `50` | How many other places with the same defect are fixed along with a finding |
+| `ambiguous_escalation_cap` | `3`, from `0` to `10` | How many unclear ones of them are investigated separately |
+| `shared_interface_patterns` | `api/`, `auth/` and [others](schemas/config.schema.json) | Folders whose files count as shared, so that a fix there is not made without asking |
+| `enable_step_57_execution` | `false`, `true` | Whether new build and test scripts are run after a fix |
+
+`fix_apply_policy` has a value for each kind of finding:
+
+| Kind | Default |
+|---|---|
+| `code-bug`, `design-flaw`, `process-violation`, `documentation-gap` | `auto` |
+| `improvement`, `clarification-needed` | `ask` |
+
+- `auto`: make the fix if all [checks](../skills/aivv-fix/references/apply-policy-and-gates.md) pass, and ask otherwise. A large improvement is always asked about.
+- `ask`: ask first.
+- `skip`: leave it. A problem that is `CRITICAL` or `MAJOR`, that has to be fixed now or that concerns a law is asked about all the same.
+
+To be asked about every fix:
 
 ```bash
-/aivv --config-init
+/aivv --config-set fix_apply_policy='{"code-bug":"ask","design-flaw":"ask","process-violation":"ask","documentation-gap":"ask"}'
 ```
 
-Initialize a default user config:
+`--dangerously-auto-apply` cannot be a setting. It has to be given for each run.
+
+## Reviewers of Other Providers
+
+[multi-model-dispatch.md](../skills/aivv/references/multi-model-dispatch.md) says how such a review works. AIVV asks before it sends anything. The provider IDs are `anthropic`, `gemini` and `openai`.
+
+| Setting | Values | What it does |
+|---|---|---|
+| `multi_model_enabled` | `false`, `true` | `true` is `--multi-model` for every review |
+| `reviewer_provider_priority` | `[]`, or a list of provider IDs | Which providers to try, in this order. One that is missing is not used. Without a list: all, in the order of [model-catalog.json](../tools/model-catalog.json). |
+| `model_policy` | `aivv-recommended`, `pinned` | Whether to use the model from that file, or yours from `model_overrides` |
+| `model_overrides` | `{}`, or `{"<provider ID>": "<model>"}` | Your models. Only used with `"model_policy": "pinned"`. |
+| `provider_auth_modes` | `{}`, or `{"<provider ID>": "auto"}`, `"cli"` or `"api_key"` | Whether to sign in with the provider's own program, with a key, or with what works |
+| `auth_mode` | `auto`, `api_key` | The same for providers that are not in `provider_auth_modes` |
+| `multi_model_fallback_strategy` | `ask`, `subagents`, `none` | Who takes the place of a provider that gives no answer: you decide, a normal reviewer, or nobody |
+
+## GitHub Issues
+
+These matter only if you keep [records of incidents or problems](../skills/aivv-fix/references/lifecycle-route.md).
+
+| Setting | Values | What it does |
+|---|---|---|
+| `issue_sync_mode` | `confirm-github`, `auto-github`, `draft-local`, `off` | Whether AIVV writes GitHub issues after a yes, without asking, or not at all (the last two) |
+| `issue_sync_public_repo_policy` | `block-sensitive`, `confirm-sensitive`, `allow` | Whether a record with private evidence goes to a public repository: never, after a separate yes, or like any other |
+
+The project's file can make these two stricter than yours, but not looser. AIVV never overwrites an issue that somebody edited on GitHub. It always removes secrets, e-mail addresses and home folders.
+
+## The Same Settings on Several Computers
+
+Keep the file with your other dotfiles and link to it. `-f` replaces the file that your first review created:
 
 ```bash
-/aivv --config-init --user
-```
-
-Generated default config files may omit `fix_apply_policy`; omitted policy resolves from the golden schema default at runtime. Defect categories default to `auto`; `improvement` and `clarification-needed` default to `ask`. Set any category explicitly to change that posture, or to `skip` where safety floors permit skipping.
-
-Show the effective resolved config:
-
-```bash
-/aivv --config-show
-```
-
-Set a single key (project scope):
-
-```bash
-/aivv --config-set default_reviewers=2
-```
-
-Set a single key (user scope):
-
-```bash
-/aivv --config-set auto_chain_fix=always --user
-```
-
-Get a single key (with provenance):
-
-```bash
-/aivv --config-get severity_threshold
-```
-
-**Reset config:**
-
-```bash
-# Wipe user-level config (re-created silently on next /aivv invocation):
-rm ~/.aivv/config.json
-
-# Wipe project-level config:
-rm <target>/.aivv/config.json
-
-# Re-arm the setup-hint (will appear on next /aivv invocation):
-# Note: _setup_hint_shown_at lives in user-scope; use --user to target ~/.aivv/config.json
-/aivv --config-set _setup_hint_shown_at=null --user
-```
-
-## Configuration keys
-
-This table lists the stable user-facing preference keys (including `multi_model_enabled`, surfaced inline below where users routinely set it). The golden schema contains additional provider/model orchestration keys used by advanced dispatch paths; consult `.aivv/schemas/config.schema.json` for the exhaustive machine-readable property set.
-
-| Key | Type | Default | Description |
-|---|---|---|---|
-| `default_reviewers` | int (1–9) | 1 | When `--reviewers=N` not set, use this |
-| `default_lenses` | string \| array | `"general"` | When `--lens=` is not set, use this. An omitted or unknown configured lens warns and falls back to `general`; a valid explicit or configured lens selection is retained as written. |
-| `severity_threshold` | enum (`CRITICAL` \| `MAJOR` \| `MINOR`) | `"MINOR"` | Show defect findings AT OR ABOVE this severity. L1-source findings forced-shown regardless. POLISH always rendered separately (orthogonal value-add tier — NOT on the threshold axis). |
-| `auto_chain_fix` | enum (`always` \| `ask` \| `never`) | `"ask"` | Whether `/aivv` auto-chains into `/aivv-fix` when findings exist |
-| `apply_polish_mode` | enum (`always` \| `ask` \| `never`) | `"ask"` | Whether `/aivv-fix` batch-applies POLISH suggestions |
-| `fix_apply_policy` | object (`category` → `auto` \| `ask` \| `skip`) | defect categories `auto`; `improvement` and `clarification-needed` `ask` | Per-category `/aivv-fix` apply policy. Omitted policy resolves from the golden schema default. `auto` applies only when `fix_confidence == high` and all challenge/consequence/write gates clear; invasive improvements are never auto-eligible. |
-| `polish_collapsed` | bool | `false` | Render POLISH findings expanded by default; set `true` to collapse |
-| `post_review_html_viewer` | boolean | `true` | When true, `/aivv` writes a static HTML report after review-only flows and after completed auto-fix flows. First interactive setup asks before persisting the choice. |
-| `post_review_html_open_mode` | enum (`link` \| `open`) | `"link"` | Controls the post-report affordance when HTML reports are enabled. `link` shows an Open report link/path without stealing focus (recommended). `open` asks the active platform adapter to open the report when it provides that capability; otherwise, use the viewer’s OS opener. Open failures never fail the workflow. |
-| `default_M` (legacy) / `default_lens_replicate` | int (1–5) | 2 | Default reviewers-per-lens for `--full-*` modes (Wave 2+). New writes use `default_lens_replicate`; legacy configs that still carry `default_M` remain readable, and readers map `default_M` to `default_lens_replicate` when the modern key is absent. Plain-dispatch binding additionally requires `_provenance==wizard` to fire (preserves v1-baseline behavior for v1 users with default_M=2 + multi-lens dispatch). |
-| `runtime_driver_optin` | bool | `false` | Pre-consent to `--runtime` when MCP detected |
-| `default_target` | string \| null | `null` | Default `--target=` directory. Stale paths warn but do not error. |
-| `rule_id_back_fill` | bool | `false` | Back-fill `rule_id` on older calibration entries that lack it, via finding-text → rule-ID heuristic |
-| `project_kind` | enum (`"ui"` \| `"backend"` \| `"mixed"` \| `"library"` \| `null`) | `null` | Wizard-set project category metadata. It does not select or overwrite `default_lenses`; fresh setup keeps `general`, and an existing configured lens selection is preserved. Set by `/aivv --setup`; readable/settable via `--config-set`. Runtime reads `default_lenses` directly, not `project_kind`. |
-| `outer_loop_mode` | enum (`"off"` \| `"until_clean"`) | `"off"` | When `"until_clean"`, `/aivv-fix` Step 6.5 re-invokes `/aivv --fix` in a loop until all continuation-counting findings clear or a termination condition fires (cap, no-progress, user-interrupt). Continuation-counting subset: findings with `recommended_next_step` of `fix-now` or `investigate-first` AND NOT L1-source AND NOT POLISH. Legacy findings without `recommended_next_step` fall back to `severity ≥ outer_loop_severity_floor`. Default `"off"` preserves all existing behavior. Enable per-project or globally via `--config-set outer_loop_mode=until_clean`. |
-| `outer_loop_max_cycles` | int (2–5) | 3 | Maximum outer-loop iterations. Min=2 (cycles=1 is equivalent to `off`). On reaching the cap, /aivv-fix emits a cap-reached banner and halts. |
-| `outer_loop_severity_floor` | enum (`"CRITICAL"` \| `"MAJOR"`) | `"MAJOR"` | Legacy fallback minimum severity for outer-loop continuation when a finding lacks `recommended_next_step`. Current action gates prefer DISPOSITION (`fix-now` / `investigate-first`) over raw severity. |
-| `lens_detection_mode` | enum (`"ask"` \| `"smart"` \| `"off"`) | `"ask"` | Controls smart review-lens detection. Default/wizard `ask` reports optional candidates without adding them or blocking the requested review; manual-provenance `ask` requests a choice when interactive. `smart` adds relevant lenses within scope; `off` retains detect/report behavior. The mode contract lives in `skills/aivv/references/review-shape-resolution.md`. v1/v2/v3 configs predate the key and default to `ask`. |
-| `severity_model` | enum (`"legacy_4pass"` \| `"impact_likelihood"`) | `"legacy_4pass"` | Selects the severity-derivation model. `legacy_4pass`: the current four-pass blast-radius→tone→source-class→improvement inference (the shipped default — unchanged behavior). `impact_likelihood`: the forthcoming impact×likelihood model, under active rollout. v1/v2/v3/v4 configs predate the key and default to `legacy_4pass`. Advanced/experimental — set via `--config-set severity_model=impact_likelihood`; the wizard does not ask for it. |
-| `project_context` | object | `{}` | Optional environmental context for impact×likelihood and legal-applicability gating. `deployment` (`personal` \| `internal` \| `public`) feeds EXPOSURE. `data_classes`, `jurisdictions`, and `compliance_targets` tell reviewers whether hard-statute legal findings are applicable, inapplicable, or undeclared-context findings; declared targets can raise DISPOSITION from advisory to required. |
-| `severity_cell_map` | object | `{}` | Optional partial override for the impact×likelihood 4×4 defect table. Omitted cells use the shipped default table in `.aivv/methodology.md`. |
-| `thoroughness` | enum (`"fast"` \| `"balanced"` \| `"thorough"` \| `"exhaustive"`) | `"balanced"` | Sets the default review-effort dial when `--thoroughness=` is absent. `balanced` is the inert default; `fast` lowers effort, `thorough` raises replicate depth, and `exhaustive` adds the load-bearing-grounding obligations described in `skills/aivv/references/thoroughness-dial.md`. v1/v2/v3/v4/v5 configs predate the key and default to `balanced`. |
-| `direction` | boolean | `true` | Enables the graduated direction-challenge posture by default when `--direction` / `--no-direction` is absent. Use `--no-direction` for a single invocation or `--config-set direction=false` to persist the pre-feature behavior. Historical configs that predate the key resolve the missing value from the golden schema default. |
-| `scope_confirmation_mode` | enum (`"ask"` \| `"announce"`) | `"announce"` | Pre-dispatch scope resolution. Clear explicit read-only review requests announce the resolved scope/method and proceed. A manually configured ask value confirms scope/method each run; old wizard/default ask values resolve in-memory to announce. Ambiguity, missing authority, and material scope expansion always require clarification. `--auto-scope` announces and `--ask-scope` explicitly confirms. |
-| `issue_sync_mode` | enum (`"off"` \| `"draft-local"` \| `"confirm-github"` \| `"auto-github"`) | `"confirm-github"` | Controls GitHub issue sync for local issue mirrors. `confirm-github` plans remote operations but requires explicit confirmation; `auto-github` may apply eligible non-sensitive operations after safety checks. |
-| `issue_sync_public_repo_policy` | enum (`"block-sensitive"` \| `"confirm-sensitive"` \| `"allow"`) | `"block-sensitive"` | Controls publication of sensitive lifecycle issue content to public GitHub repositories. Sensitive records are blocked on public repos by default. |
-| `multi_model_enabled` | boolean | `false` | Master switch for cross-provider multi-model review (Case D). When `true`, `/aivv` dispatches provider-diverse reviewers from the registered and enabled adapters, capped by reviewer count, instead of same-provider cold subagents. Provider readiness is probed through each adapter. Per-run override: `--multi-model` / `--no-multi-model`. An empty `reviewer_provider_priority` uses registry order; a non-empty value selects its listed providers. `model_policy`, `model_overrides`, `provider_auth_modes`, and `multi_model_fallback_strategy` configure selection and failure behavior — see `.aivv/schemas/config.schema.json`. Provider request settings are built from the already resolved configuration by `tools/model-selection.mjs`; catalog model IDs remain marked `unverified-legacy` until provider-specific acceptance evidence is recorded. |
-
-### Metadata fields (advanced / debugging)
-
-These underscore-prefixed fields are written by AIVV automatically. Users can read them via `--config-show` or reset them via `--config-set`.
-
-| Key | Type | Default | Description |
-|---|---|---|---|
-| `_provenance` | enum (`"wizard"` \| `"manual"` \| `"default"`) | `"default"` | Tracks how the config was generated. `"wizard"` = set by `/aivv --setup`; `"manual"` = modified via `--config-set`; `"default"` = auto-created. Gates `default_lens_replicate` plain-dispatch binding (only fires when `_provenance == "wizard"`). |
-| `_setup_hint_shown_at` | ISO 8601 timestamp \| null | null | UTC timestamp when the setup invitation hint was first shown. `null` = hint not yet shown; non-null = hint suppressed on subsequent invocations. User-scope only. Reset via `--config-set _setup_hint_shown_at=null --user`. |
-| `_walkthrough_hints_shown` | object (string keys → timestamp) | `{}` | Per-feature discovery hints. Keys are walkthrough IDs (e.g., `first_findings_rendered`, `auto_apply_v1`); values are ISO 8601 timestamps (shown) or null (not yet shown). User-scope only. Reset via `--config-set _walkthrough_hints_shown='{}' --user`. |
-
-## Friction-reduction examples
-
-**"I always run 2 reviewers on UI work":**
-
-```bash
-/aivv --config-set default_reviewers=2
-```
-
-**"I want `/aivv --fix` to auto-chain by default across all projects":**
-
-```bash
-/aivv --config-set auto_chain_fix=always --user
-```
-
-**"I only care about CRITICAL/MAJOR findings, hide MINOR":**
-
-```bash
-/aivv --config-set severity_threshold=MAJOR
-```
-
-POLISH suggestions remain visible by default; L1 findings (legal/safety) still surface even when below threshold.
-
-**"I want to collapse POLISH by default":**
-
-```bash
-/aivv --config-set polish_collapsed=true
-```
-
-**"I never want POLISH applied without my review (skip the per-finding prompt entirely)":**
-
-```bash
-/aivv --config-set apply_polish_mode=never
-```
-
-POLISH findings remain in the review log for later manual inspection but are not surfaced in `/aivv-fix`'s apply queue.
-
-**"Ask before applying improvement-category fixes under the new policy map":**
-
-```bash
-/aivv --config-set fix_apply_policy='{"improvement":"ask"}'
-```
-
-**"Use a different lens by default for security-sensitive projects":**
-
-```bash
-# In the security-sensitive project:
-/aivv --config-set default_lenses=sec
-# OR for multi-lens dispatch (K=N==2):
-/aivv --config-set default_lenses='["code","sec"]'
-```
-
-**"I want AIVV to automatically re-review after fixing (outer-loop mode)":**
-
-```bash
-# Enable until-clean outer-loop on this project:
-/aivv --config-set outer_loop_mode=until_clean
-# Adjust iteration cap (default 3; range 2-5):
-/aivv --config-set outer_loop_max_cycles=5
-# Loop only while CRITICAL findings remain (default MAJOR):
-/aivv --config-set outer_loop_severity_floor=CRITICAL
-```
-
-With `outer_loop_mode=until_clean`, `/aivv-fix` will re-invoke `/aivv --fix` automatically after each inner fix cycle, until no findings with action-driving DISPOSITION remain or the cap is reached. `outer_loop_severity_floor` applies only to legacy findings that lack `recommended_next_step`.
-
-**"This is a personal/internal/public project; calibrate exposure accordingly":**
-
-```bash
-/aivv --config-set project_context='{"deployment":"personal"}'
-/aivv --config-set project_context='{"deployment":"internal"}'
-/aivv --config-set project_context='{"deployment":"public"}'
-```
-
-`deployment` affects likelihood/exposure under `severity_model=impact_likelihood`. It does not by itself establish legal/data-regulatory applicability; add `data_classes`, `jurisdictions`, and `compliance_targets` when legal applicability would change the finding.
-
-**"I want to sync preferences across machines (dotfiles pattern)":**
-
-```bash
-# Create the AIVV config directory:
 mkdir -p ~/.aivv
-
-# Symlink from your dotfiles repo to the AIVV config location.
-# Use -f (force) to overwrite the auto-created ~/.aivv/config.json if you've
-# already run /aivv once (preferences.md Step 0.5 creates it automatically):
 ln -sf ~/dotfiles/aivv/config.json ~/.aivv/config.json
-
-# After this, any machine with your dotfiles repo will share the same AIVV
-# preferences automatically. The symlink takes effect on the next /aivv
-# invocation — no restart needed (config is re-read fresh every invocation).
 ```
 
-**"I want to control whether AIVV opens the HTML report after reviews/fixes":**
+## Written by AIVV
 
-On first interactive use and in `/aivv --setup`, AIVV asks how to show HTML reports. The recommended/default answer is to generate the report and show an `Open report` link because the viewer shows all findings by default without stealing focus. Change the preference any time:
-
-```bash
-# Enable globally:
-/aivv --config-set post_review_html_viewer=true --user
-
-# Enable for this project only:
-/aivv --config-set post_review_html_viewer=true
-
-# Disable globally:
-/aivv --config-set post_review_html_viewer=false --user
-
-# Generate reports but only show an Open report link (recommended):
-/aivv --config-set post_review_html_open_mode=link --user
-
-# Generate reports and also auto-open them:
-/aivv --config-set post_review_html_open_mode=open --user
-```
-
-Legacy configurations may still contain either scope mode and older invocations
-may pass `--auto-scope`. `announce` is the golden default; manually configured
-`ask` and `--ask-scope` retain the user's request for confirmation. Old
-wizard/default `ask` values resolve in-memory to `announce`; a persisted default
-is not evidence that the user explicitly requested confirmation. Clear explicit
-read-only reviews otherwise announce the resolved scope/method and proceed.
-Ambiguity, missing authority, and material scope expansion still require
-clarification.
-
-**"I want to keep issue lifecycle state local only":**
-
-Run: `/aivv --config-set issue_sync_mode=draft-local`
-
-**"I want confirmed GitHub issue sync but never sensitive public publication":**
-
-Run:
-
-    /aivv --config-set issue_sync_mode=confirm-github
-    /aivv --config-set issue_sync_public_repo_policy=block-sensitive
-
-## Legal / safety override (NEVER hidden)
-
-`severity_threshold` does NOT hide findings citing:
-
-- WCAG SC IDs (e.g., `WCAG 2.4.11`)
-- FTC enforcement actions
-- GDPR
-- EU DSA Article 25 (matches `EU-DSA`, `EU DSA`, `EUDSA` compressed forms)
-- ADA, Section 508, ARIA APG patterns
-- Rules with `rule_id` matching `COMP-LEGAL-*`, `DP-LEGAL-*`, or `A11Y-*`
-
-These are forced-shown regardless of threshold setting, so preferences cannot accidentally suppress legal/safety findings. Forced-show is a rendering rule, not a legal-applicability conclusion. The canonical detection regex, forced-show semantics, and batch-apply refusal guard are in [polish-and-l1-source-policy.md](../skills/aivv-fix/references/polish-and-l1-source-policy.md).
-
-## POLISH tier (orthogonal value-add suggestions)
-
-POLISH is a separate severity tier — improvement opportunities and value-add suggestions, NOT defects. POLISH findings:
-
-- Are emitted only when they pass the Improvement-articulation and Proportional-remediation gates in [severity-confidence.md](../skills/methodology/references/severity-confidence.md); otherwise the finding is dropped entirely (not downgraded).
-- Render expanded by default below defect findings. Set `polish_collapsed: true` to collapse to a one-line summary; `--show-polish` expands for a single invocation.
-- Are NOT in the `severity_threshold` enum — they're orthogonal to defect severity. Setting `severity_threshold: CRITICAL` does NOT hide POLISH; `fix_apply_policy.improvement=skip` suppresses them in the apply queue unless safety floors require escalation. Legacy `apply_polish_mode: never` maps to that modern skip policy.
-- Are recorded in calibration with `severity: "POLISH"`; see [calibration/README.md](calibration/README.md) "Per-tier filter" to separate them in per-rule analytics.
-
-When explicit `fix_apply_policy.improvement` is present, it supersedes `apply_polish_mode` for improvement/POLISH apply decisions. If explicit modern improvement policy is absent but legacy `apply_polish_mode` is explicit, the legacy value maps to the modern policy (`always` → `auto`, `ask` → `ask`, `never` → `skip`). If neither is explicit, the schema default supplies `improvement=ask`.
-
-## `/aivv-fix` apply policy
-
-`fix_apply_policy` is a per-category object. Known keys are `code-bug`, `design-flaw`, `process-violation`, `documentation-gap`, `improvement`, and `clarification-needed`; values are:
-
-| Value | Meaning |
+| Setting | Meaning |
 |---|---|
-| `auto` | Eligible for automatic application only after every `/aivv-fix` safety gate clears. |
-| `ask` | Route to the aggregated `/aivv-fix` decision queue. The prompt names the concrete trade-off or blocker, not a generic yes/no. |
-| `skip` | Do not apply by default. CRITICAL/MAJOR defects, `fix-now`/`investigate-first` dispositions, active containment, and L1-source/manual-review floors still escalate; `skip` cannot suppress safety-relevant findings. |
+| `schema_version` | Version of the file format |
+| `_provenance` | `wizard`, `manual` or `default`: written by the setup, changed with `--config-set`, or created by AIVV |
+| `_setup_hint_shown_at` | When you saw the tip about `--setup`. Set it to `null` with `--user` to see it again. |
 
-Omitted `fix_apply_policy` resolves from the golden schema default: defect categories are `auto`; `improvement` and `clarification-needed` (not directly fixable) are `ask`. Which findings actually auto-apply, and which gates must clear first, is defined by the batched decision queue and pre-execution gates in [apply-policy-and-gates.md](../skills/aivv-fix/references/apply-policy-and-gates.md).
+## Older Files
 
-On the first `/aivv-fix` invocation where schema-default `auto` applies because no explicit policy was configured, AIVV emits a one-time notice keyed to `_walkthrough_hints_shown.auto_apply_v1`: `/aivv-fix now auto-applies only high-confidence low-consequence fixes after safety gates clear. Set fix_apply_policy categories to ask to return to prompting.` If persisting the marker fails, the notice may reappear; the workflow continues.
+Files of older versions keep working.
 
-`--dangerously-auto-apply` is a per-run `/aivv-fix` bypass, not a recognized config key. AIVV does not write it to user/project config and it has no golden-schema property. Its confirmation and non-interactive (`AIVV_DANGEROUSLY_AUTO_APPLY=1`) rules are in [fix-flags.md](../skills/aivv-fix/references/fix-flags.md).
-
-## Backward compatibility
-
-When neither `.aivv/config.json` nor `~/.aivv/config.json` exists, AIVV first asks the interactive HTML-report behavior prompt when the host supports prompts, then creates `~/.aivv/config.json`. Adding a config does NOT change defaults for keys not present in the file — the schema's `default` field is the source of truth for omitted keys, including `fix_apply_policy`.
-
-Generated configs do not need to materialize schema-default `fix_apply_policy`. To override the default, set the key directly with `/aivv --config-set fix_apply_policy='{"improvement":"skip"}'` or another valid policy object.
-
-## Schema validation
-
-Config files are validated against the golden additive schema at `.aivv/schemas/config.schema.json`. The `schema_version` field remains accepted as compatibility/minimum-reader metadata; the current writer stamps `schema_version: 6`, and additive key additions do not create new `config.v<N>.schema.json` files.
-
-Historical configs remain readable. Configs that predate `default_lenses` or other additive preferences resolve omitted values from golden schema defaults, including `general` for `default_lenses` and `announce` for `scope_confirmation_mode`. `announce` is honored; `ask` is honored with manual provenance and otherwise resolves to `announce` so the old wizard/schema default is not mistaken for an explicit choice. Explicit `polish_collapsed: true` continues to collapse POLISH output. Legacy `default_M` maps to `default_lens_replicate` when the modern key is absent.
-
-On validation error:
-
-- **Malformed JSON:** preserve the file at its original location, warn without printing contents, and fall through to defaults. An optional diagnostic copy may go to private external quarantine after authorized initialization.
-- **Known key with invalid value:** preserve the original, warn, and fall through to defaults. Never move or rewrite optional configuration during preference reads.
-- **Unknown keys:** allowed by the golden schema for additive compatibility, surfaced by validate-time lint, and ignored by the current reader unless a future AIVV version defines them.
-
-The validation strategy is: one additive golden schema for readable config shape, plus a separate unknown-key lint so typos remain visible without making future additive keys unreadable.
-
-## File locations
-
-| Path | Purpose |
+| Old | Now |
 |---|---|
-| `~/.aivv/config.json` | User-level preferences (cross-project) |
-| `<target>/.aivv/config.json` | Project-level preferences (overrides user) |
-| `<state_dir>/quarantine/config-<scope>-<ts>.json` | Optional private diagnostic copy; original config stays in place |
-| `.aivv/schemas/config.schema.json` | Golden JSON Schema definition in the AIVV plugin |
+| `default_M` | `default_lens_replicate` |
+| `apply_polish_mode`: `always`, `ask`, `never` | `improvement` in `fix_apply_policy`: `auto`, `ask`, `skip`. If both are set, the new one counts. |
+| `reviewer_primary`, `reviewer_secondary`, `reviewer_fast` | `model_overrides` |
+| `auth_mode_<provider ID>` | `provider_auth_modes` |
+| `model_policy`: `family-latest` | `aivv-recommended` |
+| `runtime_driver_optin`, `rule_id_back_fill`, `project_kind`, `dispatch_strategy`, `synthesis_enabled`, `parallel_quorum`, `reviewer_timeout_seconds`, `routing_rules`, `multi_model_disclosure_shown`, `verification_command_map`, `step_57_timeout_seconds`, `_walkthrough_hints_shown` | Gone. They had no effect, or are not needed any more. |
 
-## See also
-
-- `.aivv/schemas/config.schema.json` — golden schema definition
-- `skills/aivv/SKILL.md` Step 1.5 — load-time merge precedence + validation branch
-- `skills/aivv-fix/references/polish-and-l1-source-policy.md` "L1-source detection logic" — L1-source forced-override regex
-- `.aivv/calibration/README.md` — calibration corpus per-rule FP/TP aggregator
+Older versions saved the value `ask` of `scope_confirmation_mode` without asking you. AIVV therefore ignores it in a file with `"_provenance": "wizard"` or `"default"`. If you want it, set it with `/aivv --config-set`.

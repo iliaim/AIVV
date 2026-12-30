@@ -61,7 +61,7 @@ test('Anthropic probe and dispatch honor the selected transport', { skip: proces
 
     const missing = run('cli', { probe, state: 'unavailable', key: 'fixture-key' });
     assert.equal(missing.status, 3, missing.stderr);
-    assert.match(missing.stderr, /Claude CLI is unavailable/i);
+    assert.match(missing.stderr, /No program to reach Anthropic was found/);
     assert.deepEqual(missing.transport, ['version']);
 
     const automatic = run('auto', { probe, state: 'unavailable', key: 'fixture-key' });
@@ -74,7 +74,7 @@ test('Anthropic probe and dispatch honor the selected transport', { skip: proces
 
     const native = run('auto', { probe, native: true });
     assert.equal(native.status, probe ? 0 : 4, native.stderr);
-    assert.match(native.stderr, /agent.tool/i);
+    assert.match(native.stdout + native.stderr, /Agent tool/);
     assert.deepEqual(native.transport, []);
 
     const nested = run('cli', { probe, key: 'fixture-key', native: true });
@@ -83,7 +83,7 @@ test('Anthropic probe and dispatch honor the selected transport', { skip: proces
     assert.deepEqual(nested.transport, []);
   });
 
-  await t.test('Case D readiness probes the same configured mode as dispatch', () => {
+  await t.test('the check before a dispatch uses the same sign-in as the dispatch', () => {
     const doc = readFileSync(path.join(runtime, 'skills/aivv/references/multi-model-dispatch.md'), 'utf8');
     assert.match(doc, /dispatch\.mjs" --probe --provider "\$provider" --auth-mode "\$provider_auth_mode"/);
     const mode = buildRequestSettings({
@@ -114,11 +114,11 @@ test('Anthropic probe and dispatch honor the selected transport', { skip: proces
     state: 'refused-early', key: 'fixture-key', input: 'Synthetic fixture text. '.repeat(50000),
   });
   assert.equal(earlyRefusal.status, 3, earlyRefusal.stderr);
-  assert.match(earlyRefusal.stderr, /Claude CLI dispatch failed/i);
+  assert.match(earlyRefusal.stderr, /`claude` failed/);
   assert.deepEqual(earlyRefusal.transport, ['version', 'cli']);
   const refused = run('cli', { state: 'refused', key: 'fixture-key' });
   assert.equal(refused.status, 3, refused.stderr);
-  assert.match(refused.stderr, /Claude CLI dispatch failed/i);
+  assert.match(refused.stderr, /`claude` failed/);
   assert.deepEqual(refused.transport, ['version', 'cli']);
   const fallback = run('auto', { state: 'refused', key: 'fixture-key' });
   assert.equal(fallback.status, 0, fallback.stderr);

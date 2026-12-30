@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://aivv.local/schemas/decisions/v1.json",
   "title": "AIVV Review Decisions",
-  "description": "User-authored decisions copied from a static aivv-view HTML report and consumed by /aivv-fix. The viewer may read these files but never writes them.",
+  "description": "What the user decided on the findings of one review. The user copies it from the HTML report and pastes it to /aivv-fix, which saves and uses it. The viewer only reads it.",
   "type": "object",
   "required": ["schema_version", "review_id", "updated_at", "decisions"],
   "additionalProperties": false,
@@ -51,28 +51,6 @@
         },
         "decided_at": {
           "type": ["string", "null"]
-        },
-        "architecture_decision_route": {
-          "type": ["object", "null"],
-          "additionalProperties": false,
-          "required": ["route", "selected_option_id", "residual_class_risk", "user_approved_architecture_route"],
-          "properties": {
-            "route": {
-              "type": "string",
-              "enum": ["ordinary_route", "tactical_apply_now", "architectural_apply_now", "architectural_separate_effort", "decision_queue"]
-            },
-            "selected_option_id": {
-              "type": "string",
-              "minLength": 1
-            },
-            "residual_class_risk": {
-              "type": "string",
-              "minLength": 1
-            },
-            "user_approved_architecture_route": {
-              "type": "boolean"
-            }
-          }
         }
       }
     }

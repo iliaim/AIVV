@@ -27,66 +27,49 @@ Part of [.aivv/standards/ui-ux/](README.md) (UX-027..029).
 
 ---
 
-### UX-028: Error message copy must use forward-looking framing
+### UX-028: Error wording: plain and short
 
-**Severity**: MAJOR
-**Rationale**: Backward-looking framing ("Could not...", "Failed to...") front-loads failure and increases user anxiety. Forward-looking framing ("{Action} didn't go through — try again") leads with context and points toward recovery, reducing abandonment. Modern UX writing guidelines (Shopify Polaris, GOV.UK, Material Design) consistently recommend this pattern.
-**Source**: https://polaris.shopify.com/content/error-messages
-**See also**: [`forms.md` UX-005](forms.md) (specific/plain-language requirement), [`ux-microcopy.md` UX-021](ux-microcopy.md) (plain-language vs codes/hostile wording).
+**Severity**: POLISH
+**Rationale**: Any wording works that says what happened and what to do next.
+**Source**: https://design-system.service.gov.uk/components/error-message/, https://www.nngroup.com/articles/error-message-guidelines/
+**See also**: UX-005 (`forms.md`, what the message must contain)
 
-**The rule**: Error messages displayed to users must use forward-looking framing. The sentence should lead with what the user was doing (context), state what happened briefly, and end with what to do next. Avoid starting with "Could not", "Failed to", "Unable to", or "Cannot". Drop "please" from action instructions (filler — GOV.UK Content Design). Drop "contact support" from toast messages (dead-end for transient errors; acceptable only in inline blocking errors for account/payment issues).
+**The rule**: "We couldn't save your changes. Try again." and "Your changes didn't save. Try again." are both fine; do not report an opening such as "Could not" or "Failed to". Leave out "please": GOV.UK says it implies a choice. Do not write in capitals. For wording that blames the user cite MC-004 (`microcopy/voice-tone.md`).
 
 **Code patterns to flag**:
-- Error messages starting with `"Could not"`, `"Failed to"`, `"Unable to"`, `"Cannot"`
-- `"Please try again"`, `"Please check"` — drop "please" from action prompts
-- `"contact support"` in toast notification descriptions (acceptable in inline error components for blocking errors)
-- Messages that describe only the failure without any recovery action
+- "Please try again", "Please check"
+- Error text in all capitals
 
-**Correct pattern**:
-```
-// Forward-looking: context → outcome → action
-"Your resume didn't save — try again."
-"Cover letter generation hit a snag — try again in a few seconds."
-"Too many requests — wait a moment, then retry."
-
-// NOT:
-"Could not save your resume. Please try again."
-"Failed to generate cover letter. Please try again, or contact support."
-```
-
-**Quick-fix hint**: Restructure to `"{Context} didn't {verb} — {action}."` Drop "Could not" / "Failed to" / "please" / "contact support" from toast messages.
+**Quick-fix hint**: Read the message as someone who is already annoyed.
 
 ---
 
-### UX-029: Transient errors should attempt silent auto-retry before surfacing to the user
+### UX-029: Retry failed reads; retry a write only when repeating it is safe
 
 **Severity**: MAJOR
-**Rationale**: Top SaaS products (Linear, Figma, Slack) silently auto-retry transient failures (network errors, 5xx, timeouts) before showing any error to the user. Showing an error on first failure for a transient issue wastes the user's attention on problems that resolve themselves. Users should only see an error when recovery genuinely requires their action.
-**Source**: Industry pattern observed in Linear, Figma, Slack, Notion (2024-2026)
+**Rationale**: A failed read can be repeated without harm, and a second attempt often succeeds before the user notices. A failed write may still have reached the server: sending it again can create a second order or payment.
+**Source**: https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2 ("A client SHOULD NOT automatically retry a request with a non-idempotent method unless it has some means to know that the request semantics are actually idempotent, regardless of the method, or some means to detect that the original request was never applied."); https://tanstack.com/query/latest/docs/framework/react/guides/mutations ("By default, TanStack Query will not retry a mutation on error")
 
-**The rule**: API calls that encounter transient failures (5xx status codes, network `TypeError: Failed to fetch`, timeout/`AbortError`) should attempt at least one silent retry with brief exponential backoff before surfacing an error to the user. This applies to both queries (TanStack Query built-in retry) and mutations (wrapper/helper retry). Non-transient errors (4xx validation, auth, payment) must NOT be retried — the same input will produce the same failure.
+**The rule**: Retry reads (GET, HEAD) once or twice with exponential backoff and jitter when the failure is transient: a network error, a timeout, 408, 429 or 5xx. Honor `Retry-After`. Do not retry a write automatically unless repeating it is known to be safe: the endpoint is idempotent, or every attempt carries the same idempotency key. Otherwise keep the user's input, say that the result is unknown, and let the user check or retry. An `AbortError` from a deliberate cancel is not a failure: do not retry it or show it.
 
 **Code patterns to flag**:
-- `fetch()` or API call with immediate error toast/display on first failure, without any retry logic, for operations that could encounter transient server errors
-- TanStack Query config with `retry: false` globally (suppresses built-in query retry for transient errors)
-- Mutation `onError` that directly shows a toast without checking if the error is transient and retryable
+- An automatic retry around a POST, a PATCH or a payment call with no idempotency key
+- `AbortError` handled as a failure (MINOR)
+- A read that shows an error on the first transient failure, or `retry: false` for all queries with no reason given (POLISH)
 
 **Correct pattern**:
 ```typescript
-// Query: let TanStack Query retry transient errors silently
+// Reads: retry transient errors only
 retry: (failureCount, error) => failureCount < 2 && isTransientError(error)
 
-// Mutation: one silent retry before showing error
-async function mutateWithRetry(fn, onError) {
-  try { await fn(); }
-  catch (err) {
-    if (isTransientError(err)) {
-      try { await fn(); return; } // Silent retry succeeded
-      catch (retryErr) { err = retryErr; }
-    }
-    onError(err); // Show error only after retry exhausted
-  }
-}
+// Writes: one key per order, reused by every attempt and by the user's own "Try again"
+const [orderKey] = useState(() => crypto.randomUUID());
+const placeOrder = useMutation({
+  mutationFn: (order) =>
+    api.post("/orders", order, { headers: { "Idempotency-Key": orderKey } }),
+  retry: (failureCount, error) => failureCount < 2 && isTransientError(error),
+});
 ```
+The server must store the key and return the first result when it sees the key again. Do not create the key in the click handler. The next order needs a new key.
 
-**Quick-fix hint**: Wrap transient mutation errors in a single silent retry. Enable TanStack Query's built-in retry for queries. Only surface errors after retries are exhausted.
+**Quick-fix hint**: Retry reads. For a write, add an idempotency key first or do not retry.

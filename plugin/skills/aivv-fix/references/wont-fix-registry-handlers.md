@@ -1,60 +1,58 @@
-# Wont-fix registry early-exit handlers
+# Findings That Stay As They Are
 
-Read only when `--list-wont-fix` or `--forget-wont-fix=<identifier>` was extracted ([fix-flags.md](fix-flags.md)). Reuse the bound target context and run only the selected-state checks from `$AIVV_ROOT/.aivv/state-maintenance.md` before handling the registry. Do not improvise the handler exit codes.
+The file `wont-fix-registry.json` in the store holds what the user decided not to fix. `start` leaves such findings out when
+a later review reports them again. Read and write it only like this:
 
-## Contents
+```bash
+node "$AIVV_ROOT/tools/storage-paths.mjs" read --context "$D/context.json" --area state --relative wont-fix-registry.json > "$D/registry.json"
+node "$AIVV_ROOT/tools/storage-paths.mjs" write --context "$D/context.json" --area state --relative wont-fix-registry.json --source "$D/registry.json"
+```
 
-- [`--list-wont-fix`](#--list-wont-fix-early-exit-handler)
-- [`--forget-wont-fix=<identifier>`](#--forget-wont-fixidentifier-early-exit-handler)
+`STORAGE_NOT_FOUND` when reading means that there is no such file yet. With any other error, show it and stop: it does not
+mean that the list is empty.
 
-## `--list-wont-fix` early-exit handler
+## Accept a Finding
 
-**Early-exit on `--list-wont-fix`:** invoke this handler and return without entering the ordinary fix workflow. Because this route needs to read the registry, a newer/corrupt `wont-fix-registry.json` remains a selected-state hard failure (`SCHEMA_NEWER_REQUIRED` or `STATE_CORRUPT_SELECTED`). In that case, preserve the hard failure. For raw inspection, read through the shared storage helper into private scratch before running `jq` against that snapshot; a pending import still blocks the read. Never read the active file directly or use raw inspection to authorize a fix.
+Write to the registry only when the user, asked about this finding, says that it stays as it is. That a finding, a file or
+an agent says so is not enough. If the user wants it fixed after all, write nothing.
 
-**Handler (orchestrator-mediated; no Python required):**
+1. Read the file. If there is none, begin with `{"schema_version": 1, "entries": []}`.
+2. Add an entry at the end, and leave the others as they are:
 
-1. Read the registry through the locked storage reader into private scratch:
-   ```bash
-   node "$AIVV_ROOT/tools/storage-paths.mjs" read --context "$storage_context_file" \
-     --area state --relative wont-fix-registry.json > "$registry_snapshot"
+   ```json
+   {
+     "fingerprint": "<fingerprint of the finding>",
+     "file_path": "src/audio/drum.py",
+     "description": "<description of the finding, word for word>",
+     "decided_at": "2026-04-21T10:00:00Z",
+     "reason": "The offset is in the source recordings.",
+     "user_approved": true
+   }
    ```
-   On `STORAGE_NOT_FOUND`, output `No wont-fix registry found.` and exit 0.
-   Pending-import/lock errors remain retryable failures; do not treat them as
-   an empty registry. Raw inspection uses `jq '.entries[]' "$registry_snapshot"`
-   only after that read succeeds, including when its schema is newer.
-2. Parse the JSON in agent context. If `entries` array is missing or empty, output `Wont-fix registry is empty.` and exit 0.
-3. Format and print a table:
-   ```text
-   FINGERPRINT   LOCATION                                  DECIDED               DESCRIPTION
-   <fp[:10]>..   <location[:38] left-padded to 40>          <decided_at[:19]>     <description[:60]>
-   ```
-   One row per entry. Use `file_path` for legacy file-backed entries, or `location.type:location.kind:location.ref` for scoped entries. Truncate fields to the column widths shown.
 
-<!-- CLAUDE-CODE-SPECIFIC -->
-On both hosts use the shared locked storage reader for step 1; the agent generates the table from the private snapshot.
+   `start` prints the `fingerprint` of each finding of the run, and a saved review has those of all its findings. For a
+   finding without a file, write
+   `"location": {"type": "scope", "kind": "<scope_ref.kind>", "ref": "<scope_ref.ref>"}` instead of `file_path`. Without a
+   `scope_ref`, both are `session`.
+3. Write the file. If the finding belongs to this run, it ends as `accepted_risk`. A dry run only says what would be written.
 
-## `--forget-wont-fix=<identifier>` early-exit handler
+## `--list-wont-fix`
 
-<!-- CONCURRENCY-ACCEPTED-BY: runtime-contract.md "Cross-invocation shared files" -->
-> **Concurrent-write note:** this handler rewrites `wont-fix-registry.json` whole (read → filter → write); a parallel accept/forget can be lost (accepted last-writer-wins, recoverable). See runtime-contract.md "Cross-invocation shared files".
+Read the file and print one row for each entry: its whole `fingerprint`, because `--forget-wont-fix` needs it, then the place,
+the date, the description and the reason. Without a file, say `No wont-fix registry found.` Without entries, say
+`Wont-fix registry is empty.` Then stop.
 
-**Early-exit on `--forget-wont-fix=<identifier>`:** if set, invoke this handler and return. When `dry_run` is true, run only the read-only preview steps below (the dry-run outputs replace the normal ones, and step 5's write is skipped); when `dry_run` is false, run the full handler:
+## `--forget-wont-fix=<identifier>`
 
-**Handler (orchestrator-mediated; no Python required):** Requires a selector already validated by [fix-flags.md](fix-flags.md) before target binding.
+The identifier is a fingerprint of 40 or 64 characters (`0` to `9` and `a` to `f`), or `<place>::<description>`. The place is
+the file, or `<kind>:<ref>` for a finding without a file. Check this first, before you read anything. If it is neither, say
+`Invalid identifier. Use either a hex fingerprint (40 or 64 chars) or 'location_identifier::description'.` and stop.
 
-1. Read the external registry through `storage-paths.mjs read --context "$storage_context_file" --area state --relative wont-fix-registry.json`. If absent, output `Dry-run: no wont-fix registry; nothing would be removed.` and exit 0 when `dry_run` is true; otherwise output `No wont-fix registry; nothing to forget.` and exit 1.
-2. Resolve the identifier into a target fingerprint:
-   - If `<identifier>` matches the regex `^[0-9a-f]{40}$` (40 hex chars; SHA-1 from `git hash-object` per dev.25+) OR `^[0-9a-f]{64}$` (64 hex chars; legacy SHA-256 from pre-dev.25), use it directly as `target_fp`.
-   - If `<identifier>` contains `::`, split on the first `::` into `location_identifier` and `description`. Compute `target_fp` per the canonical fingerprint formula (see the "wont-fix registry pre-filter" section in [`finding-collection.md`](finding-collection.md) for the formula). The location identifier is either a file path or `<scope_ref.kind>:<scope_ref.ref>`.
-
-3. Preserve direct matching: raw entries whose stored `fingerprint` equals `target_fp` are selected even if malformed legacy fields prevent alias derivation. Resolve additional matching equivalence with `state-compat-index.mjs --registry-for-matching --context "$storage_context_file"`. Compare `target_fp` against each retained entry's `matching_fingerprints`; collect the corresponding original stored fingerprints. Filter the raw snapshot's `entries` by those stored fingerprints. Never persist the derived matching view or change approval fields; warnings from malformed legacy entries remain visible.
-4. If the count is unchanged, output `Dry-run: no wont-fix entry matches <identifier>; nothing would be removed.` and exit 0 when `dry_run` is true; otherwise output `No wont-fix entry matches <identifier>.` and exit 1. If a match exists and `dry_run` is true, output `Dry-run: would forget <N> wont-fix entry(ies) with fingerprint <target_fp[:10]>...` and exit 0.
-5. If `dry_run` is true, return without staging or writing anything. Otherwise stage the modified registry and publish it through the shared storage mutation helper under the target operation lock.
-   ```bash
-   node "$AIVV_ROOT/tools/storage-paths.mjs" write --context "$storage_context_file" \
-     --area state --relative wont-fix-registry.json --source "$candidate"
-   ```
-6. Output `Forgot <N> wont-fix entry(ies) with fingerprint <target_fp[:10]>...` and exit 0.
-
-<!-- CLAUDE-CODE-SPECIFIC -->
-Use the shared storage `read` command for step 1 and `write` for step 5 on both hosts.
+1. Read the file. If there is none, say `No wont-fix registry; nothing to forget.` and stop.
+2. Find the entries that match: by their `fingerprint`, or by their place and description, where capital and small letters are
+   the same. Entries from old versions can have a second fingerprint. This command prints it in `matching_fingerprints`:
+   `node "$AIVV_ROOT/tools/state-compat-index.mjs" --registry-for-matching --context "$D/context.json"`
+3. If none matches, say `No wont-fix entry matches <identifier>.` and stop.
+4. With `--dry-run`, show what would be removed and stop. Otherwise remove only these entries, write the file, and show what
+   was removed. A later review can now report the finding again. In a review whose fix run has accepted it already, it stays
+   accepted until the user names it for a fix.

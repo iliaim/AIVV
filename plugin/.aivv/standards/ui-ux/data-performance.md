@@ -4,16 +4,16 @@ Part of [.aivv/standards/ui-ux/](README.md) (UX-022..026).
 
 ### UX-022: Filter / sort / pagination state persists in the URL
 
-**Severity**: MAJOR
-**Rationale**: If state lives only in memory, users lose their view on reload, can't share it, and the back button skips over state changes.
+**Severity**: MINOR
+**Rationale**: If the state lives only in memory, users lose their view on reload, cannot share it, and the back button skips over their changes.
 **Source**: https://blog.logrocket.com/url-state-usesearchparams/
 
-**The rule**: For list pages with filters, sort, pagination, or tabs, the state is reflected in query params (or route segments) and drives rendering on load.
+**The rule**: On a page that people share, bookmark or come back to (search results, reports, main lists), filters, sort order, page and tabs are in query params or route segments, and the page reads them on load. A small filter inside a dialog or a widget does not need this.
 
 **Code patterns to flag**:
-- `const [filter, setFilter] = useState()` driving a list, with no URL sync
-- Tab UI that uses local state and resets on reload
-- A "Share this view" feature that can't reconstruct the view from the URL
+- `const [filter, setFilter] = useState()` driving such a list, with no URL sync
+- A list that opens a detail page and has lost its filter when the user comes back
+- A "Share this view" feature that can't reconstruct the view from the URL (MAJOR)
 
 **Correct pattern**:
 ```jsx
@@ -28,8 +28,8 @@ const status = params.get("status") ?? "all";
 ### UX-023: Never lazy-load the LCP / above-the-fold image
 
 **Severity**: MAJOR
-**Rationale**: `loading="lazy"` on the hero image delays LCP by hundreds of ms; Lighthouse flags it, users perceive a slower page.
-**Source**: https://web.dev/articles/fetch-priority
+**Rationale**: `loading="lazy"` on the first image delays LCP. In web.dev's test, loading the first images normally made LCP 14% to 18% faster on pages that start with images.
+**Source**: https://web.dev/articles/lcp-lazy-loading, https://web.dev/articles/fetch-priority
 
 **The rule**: Above-the-fold critical images use `loading="eager"` (or no `loading` attr) and, for the LCP candidate, `fetchpriority="high"`. Only below-the-fold images use `loading="lazy"`.
 
@@ -46,30 +46,13 @@ const status = params.get("status") ?? "all";
 
 **Quick-fix hint**: Reserve `loading="lazy"` for off-screen images; add `fetchpriority="high"` to the LCP image.
 
-**See also**: **VVT-051** (`visual-verification-triggers/assets.md`) — runtime-verification trigger for `loading="lazy"` / `loading="eager"` changes, including viewport-position, CLS, JS-disabled, and browser-threshold behavior. **VVT-052** (same file) — runtime-verification trigger for `decoding` / `fetchpriority` hints, including resource-waterfall and LCP attribution checks.
+**See also**: **VVT-051** (`visual-verification-triggers/assets.md`) — runtime-verification trigger for `loading="lazy"` / `loading="eager"` changes, including viewport position and CLS. **VVT-052** (same file) — runtime-verification trigger for `decoding` / `fetchpriority` hints, including resource-waterfall and LCP attribution checks.
 
 ---
 
-### UX-024: Images require meaningful `alt` text (or `alt=""` if decorative)
+### UX-024: Images require meaningful `alt` text, or `alt=""` if decorative (see A11Y-020)
 
-**Severity**: MAJOR
-**Rationale**: Missing alt causes screen readers to announce the filename; missing `alt=""` on decorative images pollutes the SR experience.
-**Source**: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/img#authoring_meaningful_alternate_descriptions
-
-**The rule**: Every `<img>` carries an `alt` attribute. Decorative images use `alt=""`. Content images describe the content / function.
-
-**Code patterns to flag**:
-- `<img src="logo.png">` with no `alt`
-- `<img alt="image">` / `alt="photo"` / `alt={filename}`
-- Icon-only buttons where the icon is `<img>` with no alt and no accessible button label
-
-**Correct pattern**:
-```jsx
-<img src="/team.jpg" alt="Four engineers reviewing a whiteboard diagram" />
-<img src="/divider.svg" alt="" />
-```
-
-**Quick-fix hint**: If the image conveys meaning, describe it; if not, `alt=""`.
+Same rule as [A11Y-020](../accessibility/images-media.md); use and cite that one.
 
 ---
 
@@ -98,15 +81,15 @@ const status = params.get("status") ?? "all";
 ### UX-026: Responsive tables use an overflow container, card layout, or priority columns — not silent clipping
 
 **Severity**: MAJOR
-**Rationale**: A raw `<table>` on mobile overflows the viewport; content is clipped or triggers horizontal page-scroll on the whole body.
+**Rationale**: On a phone a wide table is cut off or makes the whole page scroll sideways. A table with a few short columns fits and needs nothing.
 **Source**: https://css-tricks.com/under-engineered-responsive-tables/
 
-**The rule**: Tables ship with either (a) a wrapping overflow container (`overflow-x: auto`, focusable with role="region"), (b) a mobile card-view breakpoint, or (c) a priority-columns strategy.
+**The rule**: A table with many or wide columns has either (a) a wrapping overflow container (`overflow-x: auto`, focusable with role="region"), (b) a mobile card-view breakpoint, or (c) a priority-columns strategy.
 
 **Code patterns to flag**:
-- Bare `<table>` with no wrapping `div` and no mobile-specific styles
+- A `<table>` with many or wide columns, no wrapping `div` and no styles for small screens
 - `table { overflow-x: auto }` (wrong element; belongs on a wrapper)
-- Wrapping div has overflow but no `tabindex="0"` / `role="region"` / aria label
+- A wrapper that scrolls, without `tabindex="0"`: some browsers then give the keyboard no way to scroll it. MINOR when the table contains links or buttons, which scroll into view when they get the focus, and when only `role="region"` or the name is missing
 
 **Correct pattern**:
 ```html

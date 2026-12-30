@@ -75,9 +75,7 @@ const sharedWorkflowPaths = [
 ];
 const sharedPromptPaths = [...sharedRolePaths, ...sharedTemplatePaths, ...sharedWorkflowPaths];
 const catalog = readJson('plugin/tools/model-catalog.json');
-const catalogModelIds = Object.values(catalog.providers).flatMap(provider =>
-  [provider.models?.recommended, provider.models?.fallback].filter(Boolean)
-);
+const catalogModelIds = Object.values(catalog.providers).map(provider => provider.models.recommended);
 const catalogProviderModelTerms = [...new Set([
   ...Object.keys(catalog.providers),
   ...catalogModelIds,
@@ -93,7 +91,8 @@ const providerAssumptionPattern = new RegExp(
   'i'
 );
 const portableSourceAssumptionPattern = new RegExp(
-  '\\b(?:Claude|Codex|' + catalogProviderModelPattern + ')\\b|claude-opus-[0-9]',
+  // CLAUDE.md is the name of a file that projects have, as AGENTS.md is. It assumes no host.
+  '\\b(?:Claude(?!\\.md\\b)|Codex|' + catalogProviderModelPattern + ')\\b|claude-opus-[0-9]',
   'i'
 );
 for (const term of catalogProviderModelTerms) {
@@ -120,13 +119,18 @@ const providerRegressionPhrases = [
 for (const phrase of providerRegressionPhrases) {
   assert.match(phrase, providerAssumptionPattern, 'provider/model regression phrase must be rejected: ' + phrase);
 }
-for (const phrase of ['GPT model', 'gpt-5.5', 'gpt-5']) {
+for (const phrase of ['GPT model', 'gpt-5.5', 'gpt-5', 'You are Claude.']) {
   assert.match(
     phrase,
     portableSourceAssumptionPattern,
-    'GPT regression phrase must be rejected by the portable-source guard: ' + phrase
+    'regression phrase must be rejected by the portable-source guard: ' + phrase
   );
 }
+assert.doesNotMatch(
+  "the project's own instruction files (`CLAUDE.md`, `AGENTS.md`)",
+  portableSourceAssumptionPattern,
+  'a rule must be able to name the instruction files of a project'
+);
 assert.doesNotMatch(
   'Claude Code host compatibility note',
   providerAssumptionPattern,
@@ -143,6 +147,7 @@ for (const relativePath of sharedPromptPaths) {
 const portableSourcePaths = [
   'plugin/.aivv/prompts/README.md',
   'plugin/.aivv/prompts/reviewer-role.md',
+  'plugin/.aivv/prompts/reviewer-answer.md',
   'plugin/.aivv/prompts/investigator-role.md',
   'plugin/.aivv/prompts/_untrusted-content.md',
   'plugin/.aivv/runtime-contract.md',
@@ -169,7 +174,6 @@ for (const requiredPath of [
   'plugin/.aivv/configuration.md',
   'plugin/.aivv/schemas/config.schema.json',
   'plugin/skills/aivv/references/viewer-hook.md',
-  'plugin/skills/aivv-fix/references/viewer-hook.md',
   'plugin/skills/aivv-view/SKILL.md',
 ]) {
   assert.ok(reportOpeningSharedPaths.includes(requiredPath), requiredPath + ' must be covered by the shared report-opening scan');
@@ -207,7 +211,7 @@ for (const legacyKey of ['auth_mode_anthropic', 'auth_mode_openai', 'auth_mode_g
 assert.equal(catalog.schema_version, 2);
 assert.ok(Object.keys(catalog.providers).length > 0);
 assert.ok(Object.values(catalog.providers).every(provider =>
-  provider.adapter_source && provider.command_source && provider.models?.recommended
+  provider.adapter_source && provider.models?.recommended
 ));
 
 const registryUrl = pathToFileURL(path.join(repoRoot, 'plugin/tools/provider-registry.mjs'));
@@ -245,14 +249,13 @@ for (const providerId of registry.providerIds) {
     status: 'unverified-legacy',
     evidence: [],
   });
-  assert.deepEqual(provider.models.acceptance.fallback, {
-    status: 'unverified-legacy',
-    evidence: [],
-  });
   const selected = selector.resolveModelSelection({ provider: providerId });
   assert.equal(selected.model, provider.models.recommended);
   assert.equal(selected.model_source, 'model-catalog');
-  assert.ok(selected.warnings.some(message => message.includes('unverified legacy catalog value')));
+  // A warning on every default run has to name the model and the way to choose another.
+  assert.equal(selected.warnings.length, 1);
+  assert.ok(selected.warnings[0].includes(selected.model), selected.warnings[0]);
+  assert.match(selected.warnings[0], /model_overrides/);
   assert.equal(
     selector.resolveModelSelection({
       provider: providerId,
@@ -307,6 +310,10 @@ assert.deepEqual(resolvedSettings.model_selection, {
   provider_auth_modes: { anthropic: 'api_key', openai: 'api_key' },
 });
 assert.equal(resolvedSettings.auth_mode, null);
+// Under a wrong ID, such as the company's name, a setting would do nothing.
+for (const key of ['provider_auth_modes', 'model_overrides']) {
+  assert.throws(() => selector.buildRequestSettings({ [key]: { google: 'api_key' } }), /Unknown provider "google"/, key);
+}
 assert.equal(
   selector.buildRequestSettings({ auth_mode_anthropic: 'cli' }).model_selection.provider_auth_modes.anthropic,
   'cli'
@@ -320,8 +327,6 @@ assert.equal(settingsCli.status, 0, settingsCli.stderr);
 assert.deepEqual(JSON.parse(settingsCli.stdout).reviewer_provider_priority, ['gemini']);
 assert.deepEqual(JSON.parse(settingsCli.stdout).model_selection.provider_overrides, { gemini: 'cli-model' });
 
-const promptBundleSource = read('plugin/tools/aivv-prompt-bundle.mjs');
-assert.doesNotMatch(promptBundleSource, /PROVIDER_COMMAND_SOURCES|PROVIDER_ADAPTER_SOURCES/);
 const dispatch = spawnSync(
   process.execPath,
   [path.join(repoRoot, 'plugin/tools/dispatch.mjs'), '--assert-provider-registry'],
@@ -390,26 +395,26 @@ for (const item of [
 ]) {
   assert.ok(continuity.includes('`' + item + '`'), 'fixed progress item missing: ' + item);
 }
-for (const relativePath of [
-  'plugin/skills/aivv/references/orchestration-workflow.md',
-  'plugin/skills/aivv-fix/SKILL.md',
-]) {
-  const content = read(relativePath);
-  assertRule(content, ['MUST-READ', '.aivv/session-continuity.md', 'owns', 'progress items'],
-    relativePath + ' must require the shared session-continuity rule, which owns the progress items');
-  assertRule(content, ['session-continuity.md', 'in progress', 'phase begins'],
-    relativePath + ' must point to the in-progress marking rule');
-  assert.match(content, /Hand back section/, relativePath + ' must hand control back at its endings');
+const fixSkill = read('plugin/skills/aivv-fix/SKILL.md');
+assertRule(fixSkill, ['MUST-READ', '.aivv/session-continuity.md', 'owns', 'progress items'],
+  '/aivv-fix must require the shared session-continuity rule, which owns the progress items');
+assertRule(fixSkill, ['session-continuity.md', 'in progress', 'phase begins'], '/aivv-fix must point to the in-progress marking rule');
+assert.match(fixSkill, /Hand back section/, '/aivv-fix must hand control back at its endings');
+// A plain review needs one page, so that page carries these rules itself.
+const plainReview = read('plugin/skills/aivv/references/native-solo.md').replace(/\n(?=\S)/g, ' ');
+for (const item of ['AIVV review: prepare scope', 'AIVV review: run reviewers', 'AIVV review: present and record results']) {
+  assert.ok(plainReview.includes('`' + item + '`'), 'fixed progress item missing in the plain review: ' + item);
 }
+assertRule(plainReview, ['progress list', 'keep every item', 'cannot see the whole list, leave it alone'], 'a plain review must not overwrite the list of the user');
+assertRule(plainReview, ['hand back', 'only if the review was saved', 'CRITICAL', 'MAJOR'], 'a plain review goes on with other work only after a clean outcome');
 // Items move as phases run.
 assertRule(continuity, ['phase begins', 'in progress'], 'each AIVV item must be marked in progress as its phase begins');
 // A nested run returns control so the enclosing run reaches its own hand-back.
 assertRule(continuity, ['nested run', 'returns control', 'enclosing run', 'every ending'],
   'a nested run must return control to its enclosing run');
-const orchestration = read('plugin/skills/aivv/references/orchestration-workflow.md');
-assertRule(section(orchestration, '## Step 8: Auto-Chain'), ['/aivv-fix', 'continue', 'Ending'],
-  '/aivv --fix must resume at its Ending after the nested fix run');
-assertRule(section(orchestration, '## Ending'), ['nested', 'return control', 'enclosing run'],
+assertRule(read('plugin/skills/aivv/references/auto-chain-handoff.md'), ['/aivv-fix', 'ends', 'does not hand back', 'go on'],
+  '/aivv --fix must hand back itself after the nested fix run');
+assertRule(section(read('plugin/.aivv/outer-loop.md'), '## The Review of a Later Round'), ['does not hand back', '/aivv-fix', 'goes on'],
   'a nested /aivv run (outer loop) must return control instead of handing back');
 assertRule(handBackRules, ['nested run', 'enclosing run'], 'the Hand back section must send nested runs back to their enclosing run');
 assertRule(continuity, ['nested', 'decide', 'started', 'not from'],
@@ -418,21 +423,6 @@ assertRule(read('plugin/.aivv/outer-loop.md'), ['nested', '/aivv-fix', /\b(conti
   'the outer loop must say where a cycle resumes after the reverse chain');
 assertRule(read('plugin/skills/aivv-fix/SKILL.md'), ['**Hand back**', 'nested', 'return control', 'enclosing run'],
   '/aivv-fix must return control to an enclosing /aivv run');
-// Outline entries name the step headings they cover, so numbers cannot collide.
-const outline = orchestration.slice(orchestration.indexOf('Workflow outline'),
-  orchestration.indexOf('## Step 1: Parse Arguments'));
-assert.doesNotMatch(outline, /^\d+\. /m, 'outline must not use list numbers that collide with step numbers');
-const headings = new Set([...orchestration.matchAll(/^## Step ([\d./]+):/gm)].map((m) => m[1]));
-const outlineSteps = [...outline.matchAll(/Steps? ([\d./]+(?: \([^)]*\))?(?:,? (?:and )?[\d./]+(?: \([^)]*\))?)*)/g)]
-  .flatMap((m) => m[1].replace(/ \([^)]*\)/g, '').split(/,? (?:and )?/));
-const phaseLines = outline.split('\n').filter((line) => line.startsWith('- '));
-assert.equal(phaseLines.length, 13, 'outline must keep all thirteen phases');
-for (const line of phaseLines) {
-  assert.match(line, /: Steps? \d/, 'outline phase must name its step heading: ' + line);
-}
-for (const step of outlineSteps) {
-  assert.ok(headings.has(step), 'outline names Step ' + step + ' but no such heading exists');
-}
 const preflightSource = read('plugin/.aivv/runtime-root.mjs');
 for (const [profile, key] of [['aivv', '\n  aivv: ['], ['aivv-fix', '\n  "aivv-fix": [']]) {
   const start = preflightSource.indexOf(key);

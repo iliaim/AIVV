@@ -3,10 +3,18 @@
 // exported JavaScript entrypoint, never through public CLI/environment flags.
 import fs from 'node:fs';
 import path from 'node:path';
-import os from 'node:os';
-import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+const objects = (value) => Array.isArray(value) ? value.filter(isObject) : [];
+const texts = (value) => Array.isArray(value) ? value.filter((item) => typeof item === 'string') : [];
+// A finding ID, or an object with the ID and the reason.
+const references = (value) => objects(Array.isArray(value) ? value.map((item) => typeof item === 'string' ? { finding_id: item } : item) : []);
+const compareText = (a, b) => a < b ? -1 : Number(a > b);
+// When a run started, as sortable text: its own time, else the time in its ID.
+const startedAt = (record, id) =>
+  /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?)Z$/.exec(record?.invoked_at)?.[1] ??
+  /^(\d{4}-\d\d-\d\dT\d\d)-(\d\d)-(\d\d)-/.exec(id)?.slice(1).join(':') ?? '';
 
 export async function main(argv, options = {}) {
   const [runtimeRoot, command, ...args] = argv;
@@ -15,7 +23,7 @@ export async function main(argv, options = {}) {
     // Shell path handling is line-based. Check the physical path before any
     // shell substitution can strip a newline from the review or its store.
     if (file.includes('\n')) {
-      process.stderr.write('aivv view: --review-file resolves to a path containing a newline. Copy the review and its companion records to a path without newlines and retry.\n');
+      process.stderr.write('aivv-view: --review-file resolves to a path containing a newline. Copy the review and the records next to it to a path without newlines and retry.\n');
       process.exitCode = 64;
       return;
     }
@@ -80,150 +88,228 @@ export async function main(argv, options = {}) {
     process.stdout.write(`${shellPath(file)}\n${shellPath(store)}\n`);
     return;
   }
-  const { resolveStorage, ensureReportCache, readStorageContext, withExistingStorageReadLock, validateContainedPath } = await import(pathToFileURL(path.join(runtimeRoot, 'tools/storage-paths.mjs')));
-  const { isImportPathVisible } = await import(pathToFileURL(path.join(runtimeRoot, 'tools/state-import.mjs')));
-  function visible(file) {
-    let directory = path.dirname(path.resolve(file));
+  const tool = (name) => import(pathToFileURL(path.join(runtimeRoot, 'tools', name)));
+  const { resolveStorage, ensureReportCache, otherStores, readStorageContext, requireWritable, withExistingStorageReadLock, validateContainedPath } = await tool('storage-paths.mjs');
+  const { pendingImports } = await tool('state-import.mjs');
+  const contextIndex = args.indexOf('--storage-context');
+  const contextFile = contextIndex >= 0 ? args.splice(contextIndex, 2)[1] : null;
+  const storageContext = () => contextFile ? readStorageContext(contextFile) : resolveStorage(options);
+
+  function externalStore(file) {
+    let directory = path.resolve(file);
+    if (!fs.statSync(directory, { throwIfNoEntry: false })?.isDirectory()) directory = path.dirname(directory);
     while (directory !== path.dirname(directory)) {
-      if (path.basename(directory) === 'state') return isImportPathVisible({ state_dir: directory, target_dir: path.dirname(directory) }, file);
-      directory = path.dirname(directory);
-    }
-    return true;
-  }
-  function externalContext(file) {
-    let directory=path.resolve(file);
-    try { if (!fs.statSync(directory).isDirectory()) directory=path.dirname(directory); } catch {directory=path.dirname(directory);}
-    while(directory!==path.dirname(directory)) {
-      if(path.basename(directory)==='state' && fs.existsSync(path.join(path.dirname(directory),'target.json'))) {
-        const target_dir=path.dirname(directory);
-        return {state_dir:directory,target_dir,root:path.dirname(path.dirname(target_dir))};
+      const target_dir = path.dirname(directory);
+      if (path.basename(directory) === 'state' && fs.existsSync(path.join(target_dir, 'target.json'))) {
+        return { state_dir: directory, target_dir, root: path.dirname(path.dirname(target_dir)) };
       }
-      directory=path.dirname(directory);
+      directory = target_dir;
     }
     return null;
   }
   function withRead(file, work) {
-    const context=externalContext(file);
-    return context ? withExistingStorageReadLock(context,work) : work();
+    const store = externalStore(file);
+    return store ? withExistingStorageReadLock(store, work) : work();
   }
-  if (command==='load') {
-    const {registryForMatching}=await import(pathToFileURL(path.join(runtimeRoot,'tools/state-compat-index.mjs')));
-    const registryArgument=args.indexOf('--wont-fix');
-    const requestedRegistry=registryArgument>=0 ? path.resolve(args[registryArgument+1]) : null;
-    const directories=new Map();
-    const scratch=fs.mkdtempSync(path.join(os.tmpdir(),'aivv-view-read-'));
-    try {
-      const childArgs=[...args];
-      for(let i=0;i<childArgs.length;i++) {
-        if(!['--file','--fix-dir','--wont-fix'].includes(childArgs[i]) || !childArgs[i+1]) continue;
-        const original=childArgs[i+1];
-        const context=externalContext(original);
-        if(!context) {i++;continue;}
-        if(!directories.has(context.state_dir)) {
-          const destination=path.join(scratch,String(directories.size),'state');
-          fs.mkdirSync(destination,{recursive:true,mode:0o700});
-          withRead(context.state_dir,()=>{
-            function copy(directory,relative='') {
-              if(!fs.existsSync(directory)) return;
-              for(const entry of fs.readdirSync(directory, { withFileTypes: true })) {
-                const name = entry.name;
-                const source=path.join(directory,name);
-                validateContainedPath(source,context.state_dir);
-                if(entry.isDirectory()) {
-                  if(relative.split(path.sep)[0] === 'archive' || ['archive','incidents','problems','issues'].includes(name)) copy(source,path.join(relative,name));
-                } else if(fs.statSync(source).isFile() && name.endsWith('.json') && visible(source)) {
-                  const output=path.join(destination,relative,name);
-                  fs.mkdirSync(path.dirname(output),{recursive:true,mode:0o700});
-                  fs.copyFileSync(source,output);fs.chmodSync(output,0o600);
-                }
-              }
-            }
-            copy(context.state_dir);
-            const registryRelative=requestedRegistry && path.relative(context.state_dir,requestedRegistry);
-            const registryFile=registryRelative && registryRelative!=='..' && !registryRelative.startsWith(`..${path.sep}`) && !path.isAbsolute(registryRelative) ? path.join(destination,registryRelative) : null;
-            if(registryFile && fs.existsSync(registryFile)) {
-              const target=JSON.parse(fs.readFileSync(path.join(context.target_dir,'target.json'),'utf8')).identity.target;
-              const matching=registryForMatching(JSON.parse(fs.readFileSync(registryFile,'utf8')),target);
-              fs.writeFileSync(registryFile,JSON.stringify(matching),{mode:0o600});
-              for(const warning of matching.warnings ?? []) process.stderr.write(`aivv view: ${warning.code}: registry entry ${warning.entry_index} skipped for compatibility matching.\n`);
-            }
-          });
-          directories.set(context.state_dir,destination);
-        }
-        childArgs[i+1]=path.join(directories.get(context.state_dir),path.relative(context.state_dir,path.resolve(original)));
-        i++;
-      }
-      const result=spawnSync('bash',[path.join(path.dirname(fileURLToPath(import.meta.url)),'loader-content.sh'),...childArgs],{encoding:'utf8',maxBuffer:64*1024*1024});
-      if(result.error) throw result.error;
-      function restoreSourcePaths(value) {
-        if(typeof value==='string') {
-          for(const [source,snapshot] of directories) if(value===snapshot || value.startsWith(`${snapshot}${path.sep}`)) return `${source}${value.slice(snapshot.length)}`;
-          return value;
-        }
-        if(Array.isArray(value)) return value.map(restoreSourcePaths);
-        if(value && typeof value==='object') return Object.fromEntries(Object.entries(value).map(([key,item])=>[key,restoreSourcePaths(item)]));
-        return value;
-      }
-      let stdout=result.stdout ?? '';
-      if(result.status===0 && stdout.trim()) stdout=`${JSON.stringify(restoreSourcePaths(JSON.parse(stdout)))}\n`;
-      let stderr=result.stderr ?? '';
-      for(const [source,snapshot] of directories) stderr=stderr.split(snapshot).join(source);
-      process.stdout.write(stdout);process.stderr.write(stderr);
-      process.exitCode=result.status ?? 70;
-    } finally {fs.rmSync(scratch,{recursive:true,force:true});}
-    return;
+  // What an unfinished import has written so far stays hidden until it completes.
+  const hidden = new Map();
+  function visible(file) {
+    let directory = path.dirname(path.resolve(file));
+    while (path.basename(directory) !== 'state') {
+      if (directory === path.dirname(directory)) return true;
+      directory = path.dirname(directory);
+    }
+    if (!hidden.has(directory)) {
+      const pending = pendingImports({ state_dir: directory, target_dir: path.dirname(directory) });
+      hidden.set(directory, new Set(pending.flatMap(({ writes }) => writes.map(({ destination }) => path.resolve(destination)))));
+    }
+    return !hidden.get(directory).has(path.resolve(file));
   }
-  if (command === 'timestamp') {
-    withRead(args[0],()=>{
-      if(!visible(args[0])) return;
-      try {process.stdout.write(`${JSON.parse(fs.readFileSync(args[0],'utf8')).invoked_at ?? ''}\n`);} catch {}
+  function recordFiles(directory, prefix, nested = false) {
+    if (!fs.existsSync(directory)) return [];
+    // AIVV never puts a control character into a name. A project from somebody else could, to act on the terminal.
+    return fs.readdirSync(directory, { withFileTypes: true }).filter(({ name }) => !/\p{Cc}/u.test(name)).sort((a, b) => compareText(a.name, b.name)).flatMap((entry) => {
+      const file = path.join(directory, entry.name);
+      if (entry.isDirectory()) return nested ? recordFiles(file, prefix, true) : [];
+      const isRecord = entry.name.startsWith(prefix) && entry.name.endsWith('.json') && fs.statSync(file, { throwIfNoEntry: false })?.isFile();
+      return isRecord && visible(file) ? [file] : [];
     });
-    return;
   }
-  if (command === 'visible') {
-    process.exitCode = visible(args[0]) ? 0 : 65;
-    return;
+  // One file name is one review: the active copy wins over the archived and the historical one.
+  const seen = new Set();
+  function reviewFiles(directory) {
+    return [directory, path.join(directory, 'archive')].flatMap((folder) => recordFiles(folder, 'review-')).filter((file) => {
+      const name = path.basename(file);
+      if (seen.has(name)) process.stderr.write(`aivv-view: duplicate review log '${name}' in state/archive/history; using first copy.\n`);
+      return !seen.has(name) && seen.add(name);
+    });
   }
-  const contextIndex = args.indexOf("--storage-context");
-  const contextFile = contextIndex >= 0 ? args.splice(contextIndex, 2)[1] : null;
-  const context = contextFile ? readStorageContext(contextFile) : resolveStorage(options);
-  if (command === 'context') process.stdout.write(`${JSON.stringify(context)}\n`);
-  else if (command === 'cache') { ensureReportCache(context); process.stdout.write(`${context.reports_dir}\n`); }
-  else if (command === 'reviews' || command==='list') {
-    const rows=[];
-    const directories = args[1] === 'history' ? [args[0], ...context.legacy_state_dirs] : [args[0]];
-    const seen = new Set();
-    for (const directory of [...new Set(directories)]) {
-      for (const candidateDir of [directory, path.join(directory, 'archive')]) {
-        if (!fs.existsSync(candidateDir)) continue;
-        withRead(candidateDir,()=>{
-        for (const name of fs.readdirSync(candidateDir).sort()) {
-          if (!/^review-.*\.json$/.test(name)) continue;
-          const file = path.join(candidateDir, name);
-          if (!fs.statSync(file).isFile() || !visible(file)) continue;
-          if (seen.has(name)) {
-            process.stderr.write(`aivv view: duplicate review log '${name}' in state/archive/history; using first copy.\n`);
-            continue;
-          }
-          seen.add(name);
-          if(command==='reviews') process.stdout.write(`${file}\n`);
-          else {
-            try {
-              const review=JSON.parse(fs.readFileSync(file,'utf8'));
-              const findings=review.findings;
-              const finding_count=Array.isArray(findings)||typeof findings==='string' ? findings.length : findings && typeof findings==='object' ? Object.keys(findings).length : 0;
-              rows.push({review_id:review.id??review.review_id??null,finding_count,lens:review.lens??null,reviewers:review.reviewers??null,review_mode:review.review_mode??null,status:review.status??null,invoked_at:review.invoked_at??null});
-            } catch {
-              rows.push({review_id:name.slice(7,-5),finding_count:0,lens:null,reviewers:null,review_mode:null,status:'list-error',invoked_at:null,warning:'list_parse_error'});
-            }
-          }
+  // Errors name the problem but never quote the file: a damaged record can still hold a secret.
+  function readRecord(file, accepts = isObject) {
+    let text;
+    try {
+      const store = externalStore(file);
+      if (store) validateContainedPath(file, store.state_dir);
+      text = fs.readFileSync(file, 'utf8');
+    } catch (error) { throw new Error(`cannot be read (${error.code})`); }
+    let record;
+    try { record = JSON.parse(text); } catch { throw Object.assign(new Error('is not valid JSON'), { text }); }
+    if (!accepts(record)) throw new Error('does not have the shape of an AIVV record');
+    return record;
+  }
+  function readReview(file) {
+    if (!visible(file)) throw new Error('belongs to an import that has not finished; retry when it has');
+    const review = readRecord(file);
+    const listed = Array.isArray(review.findings) || isObject(review.findings);
+    if (!listed && (review.findings != null || review.status === 'completed')) throw new Error('has no list of findings');
+    return review;
+  }
+
+  if (command === 'load') {
+    const { effectiveSourceReviewId, registryForMatching } = await tool('state-compat-index.mjs');
+    const { validateIncidentRecord, validateProblemRecord, validateLocalIssueRecord } = await tool('incident-state.mjs');
+
+    // One store: its reviews and every record that can belong to them.
+    function readStore(directory, registry, files) {
+      // A damaged companion is reported next to the review; it never stops the review from opening.
+      const damaged = [];
+      const attempt = (file, kind, read, reviewOf = () => null) => {
+        try { return read(); } catch (error) {
+          damaged.push({ file, kind, detail: error.message, review: reviewOf(error) });
+          return null;
         }
-        });
+      };
+      const claimedReview = ({ text }) => /"source_review_id"\s*:\s*"(?:review-)?([^"]+)"/.exec(text)?.[1] ?? null;
+
+      // Oldest first, and every archived log before the active ones.
+      const fixesIn = (folder, nested) => recordFiles(folder, 'fix-', nested).flatMap((file) => {
+        const fix = attempt(file, 'fix_log_malformed', () => readRecord(file), claimedReview);
+        if (!fix) return [];
+        const invocation_id = fix.invocation_id ?? fix.id ?? null;
+        return [{
+          review: effectiveSourceReviewId(fix),
+          started: startedAt(fix, invocation_id),
+          log: {
+            invocation_id,
+            status: fix.status ?? null,
+            ended_at: fix.completed_at ?? fix.invoked_at ?? null,
+            // null means that the log does not say which files the run changed.
+            changed_files: fix.files_modified == null && fix.files_created == null ? null : [...texts(fix.files_modified), ...texts(fix.files_created)],
+            findings_addressed: texts(fix.findings_addressed),
+            findings_deferred: references(fix.findings_deferred),
+            findings_wont_fix: references(fix.findings_wont_fix),
+            fix_plans: objects(fix.fix_plans),
+            changes_summary: objects(fix.changes_summary),
+            verification_cycles: objects(fix.verification_cycles),
+            final_dispositions: objects(fix.final_dispositions),
+            objective_evidence: objects(fix.objective_evidence),
+          },
+        }];
+      }).sort((a, b) => compareText(a.started, b.started) || compareText(String(a.log.invocation_id), String(b.log.invocation_id)));
+      const fixes = [...fixesIn(path.join(directory, 'archive'), true), ...fixesIn(directory)];
+
+      const hasRegistry = fs.existsSync(registry) && visible(registry);
+      const dismissed = hasRegistry && attempt(registry, 'wont_fix_registry_malformed', () => {
+        const saved = readRecord(registry, (value) => Array.isArray(value) || Array.isArray(value?.entries));
+        const store = externalStore(registry);
+        if (!store) return objects(Array.isArray(saved) ? saved : saved.entries);
+        const matching = registryForMatching(saved, readRecord(path.join(store.target_dir, 'target.json')).identity.target);
+        for (const { code, entry_index } of matching.warnings) process.stderr.write(`aivv-view: ${code}: registry entry ${entry_index} skipped for compatibility matching.\n`);
+        return matching.entries;
+      });
+
+      const lifecycle = (folder, prefix, validate) => recordFiles(path.join(directory, folder), prefix).flatMap((file) => attempt(file, 'lifecycle_record_malformed', () => {
+        const record = readRecord(file);
+        if (validate(record, { file, stateDir: directory }).status !== 'valid') throw new Error('does not have the shape of an AIVV record');
+        return [record];
+      }) ?? []);
+      const incidents = lifecycle('incidents', 'incident-', validateIncidentRecord);
+      const problems = lifecycle('problems', 'problem-', validateProblemRecord);
+      const issues = lifecycle('issues', 'issue-', validateLocalIssueRecord);
+
+      const reviews = files().map((file) => {
+        try {
+          const review = readReview(file);
+          const id = String(review.id ?? review.review_id ?? '');
+          const saved = path.join(directory, `decisions-${id}.json`);
+          const hasDecisions = id && !/[\\/]/.test(id) && fs.existsSync(saved) && visible(saved);
+          return {
+            file,
+            review,
+            fixes: fixes.filter((fix) => id && fix.review === id).map(({ log }) => log),
+            decisions: hasDecisions ? { file: saved, record: attempt(saved, 'decisions_record_malformed', () => readRecord(saved), () => id) } : null,
+          };
+        } catch (error) { return { file, error: error.message }; }
+      });
+      return { dismissed: dismissed || [], incidents, problems, issues, damaged, reviews };
+    }
+
+    const option = (name) => args.includes(name) ? path.resolve(args[args.indexOf(name) + 1]) : null;
+    const file = option('--file');
+    if (file) {
+      const folder = path.dirname(file);
+      const directory = option('--fix-dir') ?? (path.basename(folder) === 'archive' ? path.dirname(folder) : folder);
+      const registry = option('--wont-fix') ?? path.join(directory, 'wont-fix-registry.json');
+      const store = withRead(directory, () => readStore(directory, registry, () => [file]));
+      if (store.reviews[0].error) throw new Error(`the review '${file}' ${store.reviews[0].error}. To open another one, --list shows them all.`);
+      process.stdout.write(`${JSON.stringify({ named: true, ...store })}\n`);
+    } else {
+      const history = args.includes('--history') ? storageContext().legacy_state_dirs : [];
+      for (const directory of new Set([option('--state-dir'), ...history])) {
+        const store = withRead(directory, () => readStore(directory, path.join(directory, 'wont-fix-registry.json'), () => reviewFiles(directory)));
+        process.stdout.write(`${JSON.stringify(store)}\n`);
       }
     }
-    if(command==='list') process.stdout.write(`${JSON.stringify(rows.sort((a,b)=>String(b.invoked_at??'').localeCompare(String(a.invoked_at??''))))}\n`);
+    return;
+  }
+  if (command === 'context') {
+    const context = storageContext();
+    requireWritable(context.target_dir, context.root);
+    process.stdout.write(`${JSON.stringify(context)}\n`);
+  } else if (command === 'cache') {
+    const context = storageContext();
+    ensureReportCache(context);
+    process.stdout.write(`${context.reports_dir}\n`);
+  } else if (command === 'elsewhere') {
+    const context = storageContext();
+    const say = (which) => process.stdout.write(` Reviews of ${which}. To see them here, ask your agent to import them.`);
+    let older = 0;
+    for (const { store, identity, same, here } of otherStores(context, 'state', { earlier: args[0] === 'earlier' })) {
+      const directory = path.join(store, 'state');
+      if (!reviewFiles(directory).length) continue;
+      if (same && here) older += 1;
+      else say(`${same ? `this folder from ${identity.target}` : 'an earlier folder at this path'} are in ${directory}`);
+    }
+    if (older) say(`this folder are also in ${older === 1 ? 'an older data folder' : `${older} older data folders`}`);
+  } else if (['reviews', 'latest', 'list'].includes(command)) {
+    const [stateDir, scope, prefix = ''] = args;
+    const directories = new Set([stateDir, ...(scope === 'history' ? storageContext().legacy_state_dirs : [])]);
+    const found = [...directories].flatMap((directory) => withRead(directory, () => reviewFiles(directory).map((file) => {
+      const name = path.basename(file, '.json').slice('review-'.length);
+      if (command === 'reviews') return { file, name };
+      try {
+        const review = readReview(file);
+        return { file, started: startedAt(review, name), row: {
+          review_id: review.id ?? review.review_id ?? null, finding_count: Object.keys(review.findings ?? {}).length,
+          lens: review.lens ?? null, reviewers: review.reviewers ?? null, review_mode: review.review_mode ?? null,
+          status: review.status ?? null, invoked_at: review.invoked_at ?? null, source_file: file,
+        } };
+      } catch {
+        return { file, started: startedAt(null, name), row: {
+          review_id: name, finding_count: null, lens: null, reviewers: null, review_mode: null,
+          status: 'list-error', invoked_at: null, source_file: file, warning: 'list_parse_error',
+        } };
+      }
+    })));
+    if (command === 'reviews') process.stdout.write(found.filter(({ name }) => name.startsWith(prefix)).map(({ file }) => `${file}\n`).join(''));
+    else {
+      found.sort((a, b) => compareText(b.started, a.started));
+      process.stdout.write(command === 'list' ? `${JSON.stringify(found.map(({ row }) => row))}\n` : found.slice(0, 1).map(({ file }) => `${file}\n`).join(''));
+    }
   } else throw new Error(`unknown viewer storage operation ${command}`);
 }
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url))) {
-  main(process.argv.slice(2)).catch(error => { process.stderr.write(`aivv view: ${error.message}\n`); process.exitCode = 65; });
+  // jq stops reading when it finds an error, and says why itself.
+  process.stdout.on('error', () => process.exit(1));
+  main(process.argv.slice(2)).catch(error => { process.stderr.write(`aivv-view: ${error.message}\n`); process.exitCode = 65; });
 }

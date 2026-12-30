@@ -5,15 +5,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { skipWithout } from './support/skip-without.mjs';
 
 const runtime = fileURLToPath(new URL('../plugin', import.meta.url));
 const viewer = path.join(runtime, 'skills/aivv-view/scripts/view.sh');
-const findShellTools = spawnSync('bash', ['-c', 'command -v jq >/dev/null'], {
-  env: { PATH: process.env.PATH }, stdio: 'ignore',
-});
 
 test('viewer CLI binds an explicit review to its source store', {
-  skip: process.platform === 'win32' || findShellTools.status !== 0 ? 'requires POSIX Bash and jq' : false,
+  skip: process.platform === 'win32' ? 'requires POSIX Bash' : skipWithout('bash', 'jq'),
 }, async (t) => {
   const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'aivv-view-source-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -155,11 +153,8 @@ test('viewer CLI binds an explicit review to its source store', {
   });
 
   await t.test('rejects incompatible selectors and multi-review modes', () => {
-    // Sentinel instead of the real Inbox helper: never start a server, even on RED.
-    const inboxSentinel = path.join(root, 'no-inbox.mjs');
-    writeFileSync(inboxSentinel, 'throw new Error("Inbox helper must not run");\n');
     for (const args of [[id, '--json'], ['--review-id', id, '--json'], ['--list'], ['--browser'], ['--inbox']]) {
-      const result = run(['--review-file', archivedReview, ...args], { AIVV_ACTION_INBOX_SCRIPT: inboxSentinel });
+      const result = run(['--review-file', archivedReview, ...args]);
       assert.equal(result.status, 64, args.join(' ') + '\n' + result.stderr);
       assert.equal(result.stdout, '');
       assert.match(result.stderr, /--review-file/);

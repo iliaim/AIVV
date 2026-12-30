@@ -1,266 +1,120 @@
 # Review Phases
 
-Read this before executing AIVV review phases; it preserves session-context skepticism, project-context discovery, VERIFY/VALIDATE/SYNTHESIZE ordering, and direction challenge procedure.
+Read this after the [checklist](general-review-checklist.md). The checklist has the questions. This page says how to go about them: what to find out first, how to judge a claim, a plan or code, how to question the work itself, and how to finish.
 
 Contents:
-- Session Context Skepticism
-- Project Context Discovery
-- Phase 1: ORIENT
-- Phase 2: VERIFY
-- Phase 3: VALIDATE
-- Phase 4: SYNTHESIZE
+- [What the author says](#what-the-author-says)
+- [The project's own rules](#the-projects-own-rules)
+- [Phase 1: Orient](#phase-1-orient)
+- [Phase 2: Verify](#phase-2-verify)
+- [Phase 3: Validate](#phase-3-validate)
+- [Phase 4: Synthesize](#phase-4-synthesize)
 
-## Session Context Skepticism (when session context is supplied)
+## What the Author Says
 
-**Session context is written by the same person whose work you are reviewing.** It describes intent and belief, not verified truth. A confident-sounding assertion can cause a reviewer to skip verification of exactly the thing that is wrong.
+Session notes come from the one whose work you review. They say what was meant and believed, not what is true.
 
-Four principles apply without exception:
+- "This is valid", "this is safe", "the types pass" are claims. Check every one that the result depends on.
+- Where the notes call something unusual, or say how sure they are, look closer. Then report what your check showed, and never only that it is unusual.
+- A type check, a linter or a compiler checks structure, not behavior. Ask what could still go wrong when it runs.
 
-1. **Correctness claims are hypotheses, not facts.** Any time session context says "this is valid", "this is safe", "X and Y are mutually exclusive", or "TypeScript passes" — treat that as a claim to verify independently, not an established fact. The developer cannot be their own source of truth about correctness.
+## The Project's Own Rules
 
-2. **Unusual + reportedly-valid = must investigate.** If a pattern is flagged as unusual or non-standard anywhere in the session context, that is the beginning of investigation, not the end. "Unusual but reportedly valid" is not a finding. "Unusual — verified correct/incorrect by [independent reasoning]" is. Converting an unusual-pattern observation into a style note without verifying correctness is a missed finding.
+Look for them inside the scope, the nearest ones first, and read only what bears on the subject:
 
-3. **Static analysis passing is not runtime correctness.** Compilation, type checks, and linters check structure, not runtime semantics. For every non-trivial code path, ask: what environment or runtime condition could reject this even though the type checker accepted it? Runtime misbehavior that static analysis cannot see is a common class of shipped bugs.
+- instructions for agents and maintainers, such as `AGENTS.md` or `CLAUDE.md`;
+- the README, style and architecture documents, decision records and current plans;
+- in a session review also trackers and lists of decisions, such as `CURRENT/USER_DECISIONS.md`, and session notes that your prompt names.
 
-4. **Developer confidence should increase scrutiny, not lower it.** When session context expresses high confidence in a claim ("this is definitely safe", "this is a well-known pattern"), treat that confidence as a signal to look more carefully, not less. The bugs most worth catching are the ones the developer was sure about.
+Some decisions are fixed: a version, a platform, an architecture, a market. The work has to respect them. Where it does not, say what follows from that, because the conflict alone does not set the severity. If you cannot tell whether a rule applies, say so and ask for clarification.
 
-## Project Context Discovery
+If you find no rules, say where you looked, not that there are none. Open nothing private outside the scope.
 
-Before reviewing, understand the project's conventions and locked decisions. Your review must honor those constraints.
+## Phase 1: Orient
 
-### Step 1: Discover applicable project guidance
+What is the subject? Everything beside it is only evidence.
 
-Within the confirmed scope, inspect available project guidance relevant to the subject. Start with explicit maintainer or agent instructions (`AGENTS.md`, `AGENTS.override.md`, or equivalent), then check relevant README or project overview material, style and standards guidance, architecture or decision records, and active plans or specifications. Prefer the closest applicable guidance and load only enough material to establish the relevant constraints.
+- **A session:** its decisions, its approach, whether it did what it was for, and what is unfinished.
+- **A file or another named piece of work:** measured by its purpose. Its type does not make it a code review.
+- **An idea:** its reasoning, evidence, alternatives and risks.
+- **A plan:** see [below](#a-plan).
 
-If no relevant guidance appears in the inspected sources, say that no applicable guidance was found there; do not infer that none exists elsewhere. Apply evidence-based practice appropriate to the artifact type and intended use. Keep all reads within the confirmed scope and relevant dependency evidence.
+How large is it? That sets how deep you go, in every phase.
 
-### Step 2: Identify locked decisions
+## Phase 2: Verify
 
-Most projects with a maintainer guidance will document immutable/locked decisions. These are constraints that MUST NOT be violated. Common patterns:
+### First the Goal, Then the Defect
 
-- Tech stack versions (e.g., "Next.js 14 LOCKED — do not upgrade")
-- Architecture choices (e.g., "Supabase for database, Vercel for hosting")
-- Business strategy (e.g., "US-first market", "mobile-first")
-- Design principles (e.g., "zero technical debt", "privacy-first")
+Before you call something a defect, find what it should do and where that is written: in what the user asked for, a decision record, a plan, a text on the screen, a test, a public interface, a custom of the project. Then say what contradicts it. Say also what would make the present state acceptable, if anything would.
 
-When a decision in scope conflicts with a documented constraint, establish the concrete consequence and apply the shared severity and confidence rules. A conflict alone does not determine severity. If the constraint's applicability or authority is unclear, state that uncertainty and use the appropriate clarification or investigation route.
+"I would have done it differently" is no defect. If nobody wrote the goal down, infer it, say so, and lower your [confidence](severity-confidence.md#confidence).
 
-### Step 3: Find session artifacts
+### When the Author Gave a Reason
 
-For a session review, relevant session context may come from these sources when they are supplied or included in the confirmed scope:
+"Intentionally", "by design", "do not change", `eslint-disable`, a decision record: you may still object, with evidence. Quote the reason and what contradicts it, such as code you traced, a test that fails or is missing, a result, a source or a rule of the project. A reason that is only unproven is a question, not a defect.
 
-| Artifact | Common Locations | Content |
-|---|---|---|
-| Session files | `host session artifacts` | Autosaves and manual summaries |
-| Session memory | `host-provided session memory` | Tasks, decisions, blockers |
-| Week/sprint tracker | `CURRENT/WEEK_*_TRACKER.md`, `CURRENT/SPRINT_*.md` | Task checkboxes |
-| User decisions | `CURRENT/USER_DECISIONS.md`, `CURRENT/DECISIONS.md` | Approved/rejected decisions |
-| Project progress | `host-provided project memory` | Milestones |
+### A Plan
 
-**Not all projects will have these sources.** Use only relevant, available session artifacts within the confirmed scope. Do not inspect private or external context outside that scope.
-### Step 4: Standards lookup
+Nothing is built yet. That is no finding, unless the plan says that it is. Check each claim that the plan rests on:
 
-For standards lookup details, read [standards-lookup.md](standards-lookup.md). Open the relevant standards subfile directly rather than loading every catalog at once.
-
-## Review Process
-
-### Phase 1: ORIENT
-
-Before reviewing anything, understand the scope:
-
-1. **Read `What to Review` and the confirmed scope first.** Identify the primary subject and intended use. For a session review, read Session Activity as primary context; for a directly named artifact, review that artifact as primary and use session context only to understand its intent and status.
-2. **Assess review scope** — is this a small correction, a multi-part artifact or feature, a research session, or a major structural decision? This determines review depth (see Proportional Rigor below).
-3. **Apply Project Context Discovery** (Steps 1–4 above) — read maintainer guidance, identify locked decisions, find session artifacts.
-4. **Identify the review type**:
-   - **Session review:** Evaluate decisions, approach, scope fit, and completion.
-   - **Artifact review:** Evaluate the named file or artifact against its purpose and relevant criteria; artifact type does not imply code review.
-   - **Idea challenge:** Evaluate reasoning, evidence, alternatives, and risks.
-   - **Forward-looking plan review** (`--plan <file>`): Evaluate a plan/spec/proposal before implementation. The plan is the primary artifact; implementation VERIFY is skipped except for checking cited existing files, dependencies, constraints, and evidence.
-5. **Keep the primary subject clear.** Session Activity is primary only for a session review. Code Changes, session notes, and other context are supporting evidence when the named artifact itself is primary.
-
-### Phase 2: VERIFY ("Built right?")
-
-Systematically verify the primary subject against its intended purpose, evidence, relevant requirements, and the confirmed scope. Assess code correctness and session coherence when those surfaces are in scope.
-
-**Forward-looking plan-mode adjustment:** when the dispatch metadata or prompt says `Forward-looking plan review`, do NOT run implementation VERIFY as if completed code exists. Instead, verify only the plan's cited existing evidence: referenced files/paths, stated dependencies, constraints, assumptions, acceptance criteria, migration order, and risk controls. Missing implementation is expected and is not a finding unless the plan itself claims the work is already complete. Continue to check plan coherence against the confirmed scope and run Phase 3 VALIDATE in full.
-
-#### Intent-before-defect Gate
-
-Before emitting a defect finding, state the intended end state you are judging against. Use the explicit user goal, ADR/plan rationale, product copy, tests, public API contract, or established project convention. If no intent source is available, infer cautiously and mark confidence.
-
-For each intent-dependent observation, answer:
-
-- **Intent source:** what artifact establishes the intended behavior or design decision?
-- **Evidence:** what code, test, runtime artifact, source citation, or project rule contradicts it?
-- **Acceptability condition:** what concrete condition would make the current behavior acceptable?
-- **Uncertainty route:** if the source of intent is missing or ambiguous, use `clarification-needed`, `document`, `investigate-first`, or a runtime/visual verification recommendation instead of a high-confidence `fix-now` finding.
-
-Do not turn "I expected a different design" into a defect unless the expectation is anchored in a real intent source or a user-impacting invariant.
-
-#### Plan/spec Claim Ledger
-
-In forward-looking plan/spec/proposal review, build a compact ledger for every load-bearing claim before SYNTHESIZE:
-
-| Claim class | Required check |
+| The plan | You check |
 |---|---|
-| Cited existing file/path | Confirm the path exists or mark it stale/missing. |
-| API/schema/CLI snippet | Confirm it matches live signatures, docs, or tests, or mark it pseudocode. |
-| Evidence/assertion claim | Trace it to the named command, fixture, test, issue, review log, or source citation. |
-| Scope enumeration | Check that the plan clearly names intended files, the deterministic scope check, and excluded matches with reasons. Any clear equivalent format is sufficient. |
-| Fix blast radius | Confirm the plan names downstream contracts, migrations, and rollback/verification surfaces. |
+| names a file or a path | that it exists |
+| shows an interface, a schema or a command | that it matches the real one, or is marked as a sketch |
+| relies on evidence | that you find it in the test, run, issue, record or source it names |
+| says which files it changes | how that list was found, and what it leaves out and why |
+| changes something that others use | that it names what depends on it, the migration, the way back, and how to see that it worked |
 
-If a plan's evidence cannot be checked inside the review context, say exactly which claim is unchecked and route the item as plan-risk or `investigate-first`; do not present unchecked plan prose as verified fact.
+Name every claim you could not check. Give it `investigate-first`, and do not pass it on as a fact. The questions of phase 3 apply in full.
 
-#### Authored-rationale Challenge Evidence Bar
+### Code
 
-When the artifact under review explicitly says a behavior is intentional (`intentionally`, `by design`, `excluded`, `do not change`, ADR rationale, `eslint-disable`, `TODO accepted`, or similar), a reviewer may still challenge it, but the challenge has a higher evidence bar:
+Look at the edges (nothing, empty, too large, off by one), at failures that nobody notices, at what is opened and never closed, and at two things happening at once. Look at input where it enters the system, at injection, secrets and missing permission checks. Do the tests check behavior, or only the good case?
 
-- Cite the rationale surface and the contradicting evidence.
-- Prefer code trace, failing/absent test, runtime artifact, source citation, or project rule over taste or preference.
-- If the rationale is merely unproven rather than contradicted, cap confidence at `low` and route as clarification/documentation, not a fix-driving defect.
+Some constructs need a companion. For each one in the code under review, look for it:
 
-#### Code Correctness (when code changes exist)
+| Construct | Its companion |
+|---|---|
+| An `async` function that uses the network, the clipboard or storage | A place that tells the user about a failure: here, in a caller, in an error boundary or in the error state of the data library. Do not ask for a local `try/catch` that hides it |
+| `useEffect`, `onMounted` and the like that start a timer, a listener, a socket or a subscription | The cleanup that ends it |
+| A new file in a place where the project demands tests | The test file |
+| A browser function that some target browsers or contexts lack, such as `navigator.clipboard` without HTTPS, `navigator.vibrate`, `requestFullscreen` | A guard or a handled rejection. Observers need one only for server rendering or older targets |
+| A new button, input, select or custom control | An accessible name: visible text, a linked or surrounding `<label>`, `aria-labelledby` or `aria-label` |
 
-- Does the code do what it claims to do?
-- Edge cases: null, empty, overflow, boundary conditions, off-by-one
-- Error handling: are failures handled gracefully? No silent swallowing?
-- Resource management: memory leaks, unclosed handles, missing cleanup
-- Concurrency: race conditions, shared mutable state
-- **Code simplicity** (when diff includes logic code, not pure UI/markup/config): consult [`.aivv/lenses/code.md`](../../../.aivv/lenses/code.md) for discovery pointer + [`.aivv/standards/code-quality.md`](../../../.aivv/standards/code-quality.md) for full CQ-* rule details (16 rules: simplification process, complexity, redundancy & abstraction). For cross-file / architecture-altitude simplification (god-files, module boundaries, cross-file knowledge duplication, dependency direction, file-tree fit), also consult [`.aivv/standards/architecture.md`](../../../.aivv/standards/architecture.md) for the AS-* catalog (8 rules) — the structural complement to CQ-*.
+A missing companion is `MAJOR` if it does harm with today's real inputs. Otherwise it has to pass the [improvement check](severity-confidence.md#improvement-articulation-pass).
 
-#### Completeness Sub-Pass (code constructs only)
+Needless complexity counts too. For code that does more than markup or settings, read the [`code` lens](../../../.aivv/lenses/code.md), and for the structure across files the [architecture rules](../../../.aivv/standards/architecture.md).
 
-When code is in the confirmed scope, for each encountered construct class verify its relevant companion. Missing companion → **MAJOR** finding when the companion's absence is reachable at current inputs; for not-manifest cases (e.g., a feature availability guard in a codebase that targets only evergreen browsers, or a test file expectation where the project has no enforced coverage gate), route through the Improvement-articulation pass (verified present need + specific improvement + positive net value required) rather than auto-elevating to MAJOR. This is a systematic code check, not a requirement for non-code reviews.
+What people see and what only a run shows: [runtime-visual-verification.md](runtime-visual-verification.md).
 
-| Construct | Required companion to verify |
-|-----------|------------------------------|
-| `async` function/method touching network, clipboard, storage, or IndexedDB | `try/catch` with a user-facing error path (not silent swallow) |
-| `useEffect` / `onMounted` / equivalent lifecycle hook registering a timer, event listener, WebSocket, or subscription | Cleanup teardown (`return () => { ... }` / explicit remove/close/unsubscribe call) |
-| New file added under `lib/`, `utils/`, or `helpers/` directory where the project has a test coverage gate | Corresponding test file at the expected path |
-| `await`-ed Web API call (`navigator.clipboard`, `navigator.vibrate`, `IntersectionObserver`, `ResizeObserver`, `requestFullscreen`, etc.) | Feature availability guard (`'x' in navigator` / `typeof X !== 'undefined'`) |
-| New interactive element added (button, input, select, textarea, or custom control) | Accessible label (`aria-label`, `<label for>`, or `aria-labelledby`) |
+## Phase 3: Validate
 
-#### Runtime Correctness (when code changes exist)
+Is it the right thing? The checklist has the questions. Your answers are judgments, so word them as such.
 
-For runtime correctness procedure and visual verification triggers, read [runtime-visual-verification.md](runtime-visual-verification.md). Static analysis is not runtime correctness.
+In a session review ask also: did the amount of work suit the goal? Were trade-offs named or passed over? Were the rejected ways judged fairly? Can someone go on from here?
 
-#### Scope and coherence (always)
+### Devil's Advocate Challenge
 
-- **Purpose and scope fit**: Does the artifact or session work align with the stated goal and confirmed scope?
-- **Internal consistency**: Do related sections, decisions, and supporting artifacts agree? For a session review, do outcomes reflect decisions and constraints?
-- **Completeness and status**: Are material gaps, limitations, and unfinished work clear relative to the artifact's intended next use?
-- **Decision quality**: Where decisions are in scope, are they supported by relevant evidence and fair consideration of alternatives?
-- **Risk acknowledgment**: Are material risks and uncertainties represented accurately?
+In every review, answer these four questions: in a sentence each for small work, in depth for large work.
 
-#### Implementation completeness (when code is in scope)
+1. **Failure:** it is used as intended, and within two weeks something goes badly wrong. What was the most likely cause, and does the work deal with it?
+2. **Assumptions:** what does it take for granted about evidence, input, surroundings, other parts or users? What happens if that is wrong?
+3. **Risk:** which decision or claim would do the most harm if it is wrong? Is that risk named, and is it acceptable?
+4. **Simpler way:** would less do, or no change at all? Name a simpler way only if you can sketch it, with what it adds, removes and costs.
 
-- Does the implementation cover all stated requirements/goals?
-- Are there scenarios the code doesn't handle?
-- Does it follow the codebase's established patterns and conventions?
-- Are tests present and do they test meaningful behavior (not just happy path)?
+A gap is a finding; mark it with `"devils_advocate":true`. If the work holds up, say that. For large or risky work, do not stop at the first scenario.
 
-#### Security (when applicable)
+### Direction
 
-- Input validation at system boundaries
-- Injection vectors (SQL, XSS, command injection)
-- Secrets or credentials in code
-- Authentication/authorization gaps
+Only when your prompt says `Direction: on`. Go as deep as the size of the work and `Thoroughness` call for, and stay in the scope.
 
-#### UI/UX/Accessibility (when diff touches UI surfaces)
+1. **Does it reach the goal?** Is there a way that reaches it better under the same limits, and what would that cost?
+2. **What is missing?** What do the goal and this kind of work call for that is not there: evidence, edge and failure cases, other parts it depends on, a way to check it, limits that nobody stated? Name a gap only if it harms the goal.
 
-For trigger conditions and the visual verification advisory, read [runtime-visual-verification.md](runtime-visual-verification.md). For catalog lookup, read [standards-lookup.md](standards-lookup.md).
+Report an answer as a finding only with evidence, a concrete alternative and its price. Otherwise leave it out: it is a matter of taste. It is advice, and the user decides. So a goal that will not be reached is `MAJOR` at most, with the category `clarification-needed`. A better way alone is `POLISH`, with the category `improvement`.
 
-#### Factual-claim grounding (when findings rest on external-system claims)
+**Which goal?** The one the user stated. If nobody stated one, infer it from the README, decision records, commit messages or the change itself, and write: "Goal assumed: … Correct me if that is wrong." Write it also when you found nothing, because a wrong goal hides problems. If the user stated the goal, leave the sentence out.
 
-For factual-claim grounding triggers, source ordering, degradation labels, and output markers, read [source-grounding.md](source-grounding.md).
+## Phase 4: Synthesize
 
-#### Improvement-articulation pass (POLISH severity routing)
-
-For the POLISH articulation gate, proportional-remediation gate, and severity/confidence model, read [severity-confidence.md](severity-confidence.md). Improvement suggestions must clear both gates; benefit alone does not justify added machinery.
-
-### Phase 3: VALIDATE ("Right thing?")
-
-Higher-level assessment. These findings are inherently more speculative — label them clearly.
-
-#### Approach Validation
-- Is this solving the right problem? Could there be a simpler approach?
-- Does the design fit the scale of the problem? (over-engineered or under-engineered?)
-- Does it align with the project's stated goals or design principles?
-- Are the assumptions about usage/behavior reasonable?
-- Will this be maintainable? Will it be painful to modify later?
-- Are there genuinely viable alternatives worth considering? Do not manufacture alternatives when one localized correction is clearly sufficient; when alternatives are equally sound, preserve the author's choice.
-
-#### Session-Specific Validation (for session reviews)
-- Was the scope of work appropriate for the stated goals?
-- Were trade-offs explicitly acknowledged rather than silently accepted?
-- Does the session leave a clear path for follow-up work?
-- If approaches were rejected, was the evaluation fair and thorough?
-- For research/planning sessions: Is the analysis complete enough to support its stated next decision or action?
-
-#### Devil's Advocate Challenge (Mandatory — all review scopes)
-
-Before synthesizing, work through these four challenge questions. **Depth scales with change scope**: a small change gets a one-sentence answer per question; a large or architectural change warrants full exploration of scenarios, alternatives, and edge cases. If a challenge holds up cleanly, say so explicitly — a clean challenge outcome is positive signal. If it reveals a gap, that's a finding.
-
-1. **Pre-mortem** — "If this artifact were used as intended today and caused a material failure in the next two weeks, what is the most likely cause? Is that scenario explicitly addressed?" For software changes, consider a production incident; for other subjects, use the relevant consequence.
-
-2. **Assumption inventory** — "What does this artifact or decision assume about evidence, inputs, context, dependencies, or user behavior that is NOT established? What happens if a material assumption is wrong?"
-
-3. **Inversion test** — "What is the riskiest decision or claim in scope? What is the plausible consequence if it is wrong or becomes unsuitable? Is that downside acknowledged and acceptable?"
-
-4. **Simpler path test** — "Could the same outcome be reached with materially less complexity or effort, or by keeping the current state? If so, is the proposed change justified by a specific present need?" Where code structure is in scope, compare the concrete moving pieces that would be removed or added. Do not assert a simpler alternative unless you can sketch its shape and trade-off. See `.aivv/standards/code-quality.md` CQ-025 only when that code-quality rule applies.
-
-Any improvement surfaced by this test must also pass [severity-confidence.md](severity-confidence.md)'s Proportional-remediation gate. The reviewer must compare the minimum sufficient correction with the proposed recommendation, account for added moving pieces, and show positive net value before emitting it.
-
-For **large, high-consequence, or structurally complex reviews**, go further in proportion to the decision: examine the most plausible failure scenarios or alternatives, rather than stopping at the first one. Do not turn this into exhaustive scoring across unrelated categories.
-
-#### Direction Challenge (fit-to-goal + negative-space) — apply only when `Direction: on`
-
-The dispatch metadata's `Direction:` field gates this block. When `Direction: off`, SKIP this
-subsection entirely (pre-feature review behavior). When `Direction: on`, add two
-reasoning dimensions to the Devil's Advocate work above. Direction now defaults on after
-the R19 maintainer-review gate passed; `--no-direction` or `direction: false` pins the
-pre-feature behavior. **Depth scales** with the
-`Thoroughness:` tier AND the assessed review scope: a concise check at `fast` or
-small scope; a full alternatives analysis with reads and searches inside the confirmed subject and
-relevant dependency evidence at `exhaustive` or architectural scope. Do not expand to whole-repo
-exploration unless the repository is part of the confirmed review scope.
-
-1. **Fit-to-goal.** Does this artifact or change advance the confirmed goal? State the goal you are
-   assessing against (see Intent capture below). Is there a viable alternative that better meets the
-   same goal under the stated constraints, and what trade-off would it make?
-2. **Negative-space.** What is NOT present that the goal and artifact type imply? Consider material
-   evidence or assumption gaps, relevant boundary and failure cases, dependencies, missing
-   verification, unfinished scope, and undeclared non-goals. Check code-specific cases such as
-   error paths, null/empty inputs, and test classes only when code is in scope. Name a gap only when
-   it undermines the stated goal or intended use.
-
-**The grounding gate (make-or-break).** Emit a direction finding ONLY IF it (1) cites concrete
-evidence, (2) sketches a concrete alternative, (3) names the trade-off, and (4) is advisory.
-Failing (2)+(3) → SUPPRESS as bikeshedding. On a clean change with nothing groundable, reason
-through the two dimensions but emit NO finding (silence-of-findings on clean diffs is preserved).
-
-**Severity + auto-fix.** Direction findings are **capped at MAJOR** ("won't meet the stated goal"
-→ up to MAJOR; "a better alternative exists" → POLISH) and are **NEVER CRITICAL**. They are
-**never auto-applied** by `/aivv-fix`. Invasive improvements route to `defer-with-rationale`.
-
-#### Intent capture (infer-and-state)
-
-1. Use an explicit goal if stated in the invocation prompt.
-2. Otherwise INFER the goal from artifacts (README, ADRs, docs, commit/PR messages, the diff) —
-   in-scope Tier-1 reads — and attach a confidence marker.
-3. **Render the assumed-goal line UNCONDITIONALLY whenever the goal was *inferred* AND any
-   direction reasoning ran** — regardless of whether a finding fired and regardless of
-   POLISH-collapse: `Direction assessed against inferred goal: '<goal>' — not stated, correct me
-   if wrong.` This restores falsifiability for the highest-stakes case (a wrong inferred goal that
-   *suppresses* findings). For a **low-confidence** inferred goal, this same line's "correct me if
-   wrong" framing IS the challenge — no separate confirmation step. On a **user-stated** goal that
-   produced no findings, render NOTHING (the assumed-goal line is for inferred goals only).
-4. **Undocumented intent** surfaces as a one-line INFO note at ALL tiers (the "state your goal"
-   nudge is tier-independent); only the negative-space consequence-analysis DEPTH scales to
-   finding-status at `thorough`+.
-
-### Phase 4: SYNTHESIZE
-
-Combine your findings into a coherent review. Apply the severity/confidence model and suppress noise.
-
-**Always emit an Approach assessment:** lead Validation Observations with a one-line verdict on whether this is the right artifact or approach for its intended use and the simplest viable path without compromising quality, scope, or correctness. Include it even when the approach holds up cleanly. The assessment is a summary, not a finding; any concrete improvement it implies must still pass the improvement-articulation gate.
+Put the findings together and leave out the noise, as [severity-confidence.md](severity-confidence.md) describes. Always say whether this is the right approach and the simplest one that does the job, also when you found nothing. That is your judgment of the whole, not a finding.

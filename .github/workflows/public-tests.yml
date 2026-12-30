@@ -10,23 +10,40 @@ permissions:
 
 jobs:
   # Job names are required status checks in branch protection; keep them stable.
+  # This one is older than its content: it runs every test.
   read-only-agent-guard:
     name: read-only-agent-guard
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Run the full test suite
-        run: node --test --test-concurrency=1
+        run: node --test
+
+  # macOS has Bash 3.2 and BSD versions of the tools that the viewer and the installer call.
+  macos:
+    name: Full suite (macos-latest)
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Run the full test suite
+        run: node --test
 
   codex-installer:
     name: Codex installer (${{ matrix.os }})
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -34,5 +51,12 @@ jobs:
           node-version: 22
       - name: Verify Codex installer preflight and upgrade backup
         run: node tests/codex-installer.test.mjs
+      - name: Verify the Codex installer in Windows PowerShell 5.1
+        if: runner.os == 'Windows'
+        # Started from PowerShell 7, Windows PowerShell inherits module paths that it cannot use.
+        shell: powershell
+        run: node tests/codex-installer.test.mjs powershell.exe
       - name: Verify external state persistence
-        run: node tests/storage-persistence.test.mjs
+        run: node --test tests/storage-persistence.test.mjs tests/path-spelling.test.mjs
+      - name: Verify the viewer
+        run: node --test tests/viewer-windows.test.mjs

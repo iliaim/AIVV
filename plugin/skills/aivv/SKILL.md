@@ -4,114 +4,60 @@ description: "Use for general AIVV advisory review of session work, documents, r
 argument-hint: "[<file>|<idea>|N] [--reviewers=N] [--lens=<list>] [--plan <file>] [--fix] [--dry-run] [--target=<dir>] [--help]"
 ---
 
-# AIVV Orchestration
+# AIVV Review
 
-Compact router for `/aivv`. Answer flag/mode questions from **Contract Snapshot**
-alone; open references only for an actual review or parser internals.
+`/aivv` gives work to one or more separate reviewers and reports the problems they
+find. It never changes the project. `/aivv-fix` fixes findings, and `/aivv-view`
+opens a saved review.
 
-## Contract Snapshot
-
-**Native solo (Case A) is a saved-review workflow, not dispatch alone.** For
-an actual review, after preflight read the workflow's Case A gate and the
-[tested intent, completion, and commands](references/review-log-schema.md#native-solo-review-case-a)
-before spawning: **prepare → announce its scope/method and append its suffix →
-dispatch → parse the owned raw message → stage → strict `publish-review` →
-clean up the owned handle**. On halt, clean up without claiming a save.
-
-**Core principle:** advisory IV&V of the confirmed subject. A named document,
-idea, plan, or other artifact is primary; session activity is primary for session
-reviews. Other material supplies relevant evidence and context.
-
-`review_mode` values:
-- `cold_single_review`: one isolated reviewer.
-- `cold_multi_review`: N isolated reviewers plus synthesis.
-- `cold_multi_model`: provider-diverse Case D dispatch.
-- `same_agent_review`: fallback only; no independent epistemic signal.
-- `evidence_only_review`: review from supplied evidence only.
-
-`same_agent_review` is never the default and must be surfaced to the user, not
-only stored in metadata.
-
-`--reviewers=N` and `--target=<dir>` semantics:
-- `--reviewers=N` controls reviewer count and influences `review_mode`.
-- `--target=<dir>` controls `state_target`, the project instance whose external
-  store receives review/fix logs and calibration, and the base for relative
-  file / plan positionals. The store is outside the consuming project.
-- For `--plan <file>`, relative paths resolve against `--target=<dir>` when
-  present, otherwise cwd.
-- `--target=<dir>` does not reconfigure a reviewer's working directory or turn
-  a session review into a project-wide sweep; review scope comes from the
-  positional argument or explicit in-session instruction.
-- Without `--target=`, state writes use the current target project. The flag
-  affects state writes and relative path resolution only.
-
-`--dry-run` semantics:
-- `/aivv --dry-run` still runs the review normally and still writes review logs/calibration.
-- `/aivv --fix --dry-run` runs the review, then chains into `/aivv-fix`; the
-  fix path stops after investigate + plan with no remediation/session/calibration/verifier writes.
-
-**Viewer decision safety net:** Viewer reports stay read-only. Route decision payloads to `/aivv-fix --resume <review-id>` or `/aivv-fix --resolve <review-id>`.
-
-Plan mode:
-- `--plan <file>` sets `plan_mode = true` and `review_subject_kind = "plan"`.
-- Prompt must surface `Implementation not verified in --plan mode`.
-- Review log includes `plan_review`.
-
-Config/shape anchors:
-- Config keys come from the golden schema at `.aivv/schemas/config.schema.json`.
-- Defaults start at `--reviewers=1 --lens=general`. Explicit and configured lens
-  choices remain unchanged; `general` is the fallback for an unset or unknown
-  configured lens.
-- `review-shape-resolution.md` owns the adaptive-confidence floor.
-
-## Usage
+For a plain review, follow [native-solo.md](references/native-solo.md) from its first
+step to its last. It is the only page you need for:
 
 ```text
-/aivv                         # current session, 1 reviewer
-/aivv 4                       # current session, 4 reviewers
-/aivv src/module.ts 3         # file review, 3 reviewers
-/aivv "Should we use Redis?"  # idea/approach challenge
-/aivv --plan docs/plan.md     # forward-looking plan review
-/aivv --reviewers=2 --fix     # review, then durable /aivv-fix handoff
-/aivv --fix --dry-run         # review normally, then plan fixes only
-/aivv --target=/path/project  # state + relative-path target
-/aivv --full                  # seven specialist lenses, N=14
-/aivv --maintenance           # quarantine, index rebuild, 90-day archive; no review
+/aivv                         # what was done and decided in this session
+/aivv src/module.ts           # a file
+/aivv "Should we use Redis?"  # an idea
+/aivv --plan docs/plan.md     # a plan that is not built yet
 ```
 
-Other routed flags include `--lens=...`, `--lens-replicate=M`, `--full-ui-ux`,
-`--thoroughness`: `fast` | `balanced` | `thorough` | `exhaustive`, `--direction`,
-`--no-direction`, `--auto-lens`, `--no-auto-lens`, `--auto-scope`,
-`--ask-scope`, `--predecessor-review-id`, `--setup`, `--help`, `--eval`,
-runtime-evidence flags, and multi-model provider overrides.
+It also covers one `--lens`, `--target`, `--direction`, `--no-direction`,
+`--thoroughness=fast` and a review of what `/aivv-fix` just changed. `--dry-run` changes
+nothing in a review; it only keeps a fix that follows from being applied.
 
-## Route Loading
+## Other Requests
 
-- Before an actual review reads state, extracts context, asks a scope question,
-  or dispatches a reviewer, set `SKILL_BASE_DIR` to the absolute directory of
-  this loaded `SKILL.md`. Resolve links before traversing parents. Read
-  `.aivv/runtime-root.md` there for a standalone install,
-  [the plugin contract](../../.aivv/runtime-root.md#helper-resolution) for a bundled
-  skill, or `../../aivv-runtime/.aivv/runtime-root.md` for legacy Codex without a local bootstrap.
-- Run that contract's **Helper resolution** bootstrap once with profile `aivv`
-  (`--preflight aivv`). Never set `AIVV_ROOT` to the skill or its `.aivv`
-  directory. Export only the successful result and reuse it for every helper
-  and procedure. On failure surface `AIVV_INSTALLATION_INCOMPLETE` once and
-  stop without retrying or switching installations.
-- Real reviews: read [orchestration-workflow.md](references/orchestration-workflow.md) first; it owns execution and routes to the other references.
-- Argument/config/setup/eval/maintenance: [argument-parsing.md](references/argument-parsing.md), [help-text.md](references/help-text.md), [preferences.md](references/preferences.md), [thoroughness-dial.md](references/thoroughness-dial.md), [setup-wizard.md](references/setup-wizard.md), [eval-harness.md](references/eval-harness.md), [state-maintenance.md](../../.aivv/state-maintenance.md).
-- Review shape/scope: [review-shape-resolution.md](references/review-shape-resolution.md), [lens-composition.md](references/lens-composition.md), [scope-confirmation.md](references/scope-confirmation.md).
-- Dispatch/prompt: [reviewer-prompt-template.md](references/reviewer-prompt-template.md), [review-dispatch-lifecycle.md](references/review-dispatch-lifecycle.md), [multi-model-dispatch.md](references/multi-model-dispatch.md).
-- Output/persistence: [result-rendering-policy.md](references/result-rendering-policy.md), [setup-hint.md](references/setup-hint.md), [consensus-output-templates.md](references/consensus-output-templates.md), [self-calibration.md](references/self-calibration.md), [review-log-schema.md](references/review-log-schema.md), [viewer-hook.md](references/viewer-hook.md), [auto-chain-handoff.md](references/auto-chain-handoff.md).
+| Request or setting | Read |
+|---|---|
+| `--help` | Print [help-text.md](references/help-text.md) and stop. Answer a question about an option from it too. |
+| `--setup` | [setup-wizard.md](references/setup-wizard.md). No review. |
+| `--config-…` | [argument-parsing.md](references/argument-parsing.md#config-commands). No review. |
+| `--maintenance` | [state-maintenance.md](../../.aivv/state-maintenance.md). No review. |
+| `--ingest-runtime-results` | [review-log-schema.md](references/review-log-schema.md#runtime-evidence). No review. |
+| `--eval` | [eval-harness.md](references/eval-harness.md), for maintainers of AIVV. No review. |
+| Decisions copied from a report | Hand them to `/aivv-fix --resolve <review-id>`. |
 
-<!-- CLAUDE-CODE-SPECIFIC --> Host notes: Claude Code uses its exposed progress tool (see the Claude Code adapter), `Read`/`Grep`/`Glob`, `Agent`, and
-`Skill`.
-<!-- Codex-SPECIFIC --> Codex uses `update_plan` when exposed, shell/`rg`,
-reviewer TOML, and same-agent continuation into `/aivv-fix --review-id=<id>`.
-<!-- ANTIGRAVITY-SPECIFIC --> Antigravity uses `update_steps`, `read_file`/`run_command`,
-`invoke_subagent` with `TypeName: "research"` for read-only cold reviewers (reactive wakeup, no polling),
-`manage_subagents` for cleanup, and in-session continuation into `/aivv-fix --review-id=<id>`; see
-[antigravity.md](../../.aivv/platform-adapters/antigravity.md).
+A review with one of these needs `native-solo.md` and the page named here:
+
+| Request or setting | Also read |
+|---|---|
+| More than one reviewer: a number such as `/aivv 3`, `--reviewers`, several lenses, `--lens-replicate`, `--full…`, `--thoroughness=thorough` or `exhaustive`, `default_reviewers` | [review-shape-resolution.md](references/review-shape-resolution.md), then [several reviewers](references/review-dispatch-lifecycle.md#case-b-n--2) |
+| `--auto-lens`, `lens_detection_mode: smart` | [review-shape-resolution.md](references/review-shape-resolution.md#choose-lenses-automatically) |
+| `--multi-model`, `multi_model_enabled: true` | [multi-model-dispatch.md](references/multi-model-dispatch.md) |
+| `--ask-scope`, `scope_confirmation_mode: ask`, or a subject that is not clear | [scope-confirmation.md](references/scope-confirmation.md) |
+| `--fix`, `auto_chain_fix: always` | [auto-chain-handoff.md](references/auto-chain-handoff.md) |
+| `--runtime`, `--emit-runtime-probes` | [review-log-schema.md](references/review-log-schema.md#runtime-evidence) |
+| `--outer-cycle`, `--root-review-id` | [outer-loop.md](../../.aivv/outer-loop.md#the-review-of-a-later-round) |
+| Anything else, or options that contradict each other | [argument-parsing.md](references/argument-parsing.md) |
+
+## Before Any of These
+
+Every request except `--help` starts by finding AIVV's own files once: the first block in
+`native-solo.md` does that. It is for a Unix shell; for PowerShell, see
+[runtime-root.md](../../.aivv/runtime-root.md#find-the-folder), which is also in the folder
+`.aivv` beside this file if AIVV was installed for Codex with the installer.
+
+<!-- ANTIGRAVITY-SPECIFIC --> In Antigravity, also read
+[antigravity.md](../../.aivv/platform-adapters/antigravity.md) for the tool names.
 
 <!-- HERMES-AGENT-SPECIFIC --> In Hermes Agent, first load the host adapter with
 `read_file` using the substituted absolute path

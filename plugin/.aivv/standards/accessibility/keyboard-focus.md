@@ -2,7 +2,7 @@
 
 Part of [.aivv/standards/accessibility/](README.md) (A11Y-030..031, A11Y-036..038).
 
-### A11Y-030: Never remove focus outline without providing a replacement
+### A11Y-030: Never remove the focus outline (focus ring) without a replacement
 
 **Severity**: MAJOR
 **WCAG**: 2.4.7 Level AA
@@ -14,6 +14,7 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-030..031, A11Y-036..03
 - Global `*:focus { outline: none; }` or `a:focus { outline: 0; }` with no replacement rule
 - Reset stylesheet that zeroes outline without restoring `:focus-visible`
 - `outline: none` on `<button>` / `<a>` / `<input>` inside component CSS with no paired focus style
+- `:focus { box-shadow: none }` where that shadow was the only focus style
 
 **Correct pattern**:
 ```css
@@ -24,9 +25,9 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-030..031, A11Y-036..03
 }
 ```
 
-**Quick-fix hint**: If you remove `outline`, always pair with a visible `:focus-visible` style (border/ring/box-shadow).
+**Quick-fix hint**: If you remove `outline`, always pair with a visible `:focus-visible` style (border/ring/box-shadow). Forced-colors mode removes `box-shadow`, so set `outline: 2px solid transparent` with it instead of `outline: none`.
 
-**See also**: **VVT-063** (`visual-verification-triggers/state-interaction.md`) — runtime-verification trigger when code adds or modifies `:focus-visible` rules; this rule defines the WCAG 2.4.7 compliance policy, VVT-063 flags when code changes warrant runtime check (UA heuristic behavior, mouse-click no-ring default, @supports fallback, JS-driven focus paths). **VVT-066** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger when code adds `appearance: none` on form controls; stripping UA chrome removes the native focus ring and triggers this rule's policy.
+**See also**: VVT-063 (`visual-verification-triggers/state-interaction.md`): what to check in the browser after a change to `:focus-visible`. VVT-066: `appearance: none` keeps the focus ring; the `outline: none` or `all: unset` that often comes with it removes it.
 
 ---
 
@@ -36,11 +37,11 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-030..031, A11Y-036..03
 **WCAG**: 2.4.3 Level A
 **Source**: https://www.a11yproject.com/checklist/
 
-**The rule**: An element hidden with `display: none` is already out of the tab order, but `visibility: hidden` content, off-screen menus kept visible-for-transition, and `.sr-only` wrappers that accidentally contain interactive children must not remain in the tab order.
+**The rule**: `display: none`, `visibility: hidden` and `hidden` take an element out of the tab order. Off-screen menus kept visible for a transition, and `.sr-only` wrappers that accidentally contain interactive children, stay in it and must not.
 
 **Code patterns to flag**:
 - Off-canvas / collapsed nav with focusable descendants and no `inert`, `tabindex="-1"`, or conditional rendering
-- Modal overlay that does not remove focus from underlying page content (no `inert` / no focus trap)
+- For a modal that lets the focus go to the page behind it cite A11Y-049
 - `.visually-hidden` utility used on containers with interactive children
 
 **Correct pattern**:
@@ -66,14 +67,13 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-030..031, A11Y-036..03
 
 **Code patterns to flag**:
 - `position: sticky` / `position: fixed` headers/footers on a scroll container with no `scroll-padding-top` / `scroll-padding-bottom` on the scrollable ancestor
-- Skip-link target lands under a sticky header (`scroll-margin-top` missing on anchor targets)
+- Skip-link target lands under a sticky header (neither `scroll-padding-top` on the page nor `scroll-margin-top` on the target)
 - Cookie banners / chat widgets pinned with `position: fixed` and high `z-index` over an input that can receive focus on scroll-into-view
 - Non-modal disclosure panels rendered as overlays that don't shift focus away from underlying focusable content
 
 **Correct pattern**:
 ```css
 html { scroll-padding-top: 4rem; /* matches sticky header height */ }
-:target, :focus-visible { scroll-margin-top: 4rem; }
 ```
 
 **Quick-fix hint**: When introducing or modifying sticky/fixed positioned elements, add `scroll-padding-*` on the scroll container matching the sticky element's size.
@@ -106,18 +106,18 @@ html { scroll-padding-top: 4rem; /* matches sticky header height */ }
 **WCAG**: 2.4.13 Level AAA (WCAG 2.2 NEW)
 **Source**: https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance.html
 
-**The rule**: Focus indicators (outline, ring, shadow) must occupy an area at least equivalent to a 2 CSS pixel perimeter around the focused element AND have a contrast ratio of at least 3:1 between the focused and unfocused states. The simpler reading "outline-width ≥ 2px" is the safe conservative interpretation, but thin-line-plus-offset-glow patterns (e.g., 1px outline + 2px outline-offset + 2px outer ring) can also satisfy the SC's area threshold.
+**The rule**: Focus indicators (outline, ring, shadow) must occupy an area at least equivalent to a 2 CSS pixel perimeter around the focused element AND have a contrast ratio of at least 3:1 between the focused and unfocused states. The simpler reading "outline-width ≥ 2px" is the safe conservative interpretation, but thin-line-plus-offset-glow patterns (e.g., 1px outline + 2px outline-offset + 2px outer ring) can also satisfy the SC's area threshold. The browser's own indicator passes if the author changes neither it nor the background behind it.
 
 **Code patterns to flag**:
 - `:focus-visible { outline: 1px solid ... }` (under 2px minimum thickness)
 - `box-shadow: 0 0 0 1px ...` used as focus ring (under 2px)
-- Focus ring using a near-background color (e.g., light-gray ring on white card) — the 3:1 state-change ratio likely fails
+- Focus ring using a near-background color (e.g., light-gray ring on white card) — the 3:1 state-change ratio likely fails. `currentColor` is one of them on a filled button: with white text the ring is white, and it is drawn on the page
 - `outline-style: dotted` with `outline-width: 1px` (visually fragile even when thickness reads as 1px)
 
 **Correct pattern**:
 ```css
 :focus-visible {
-  outline: 2px solid currentColor;
+  outline: 2px solid #2563eb; /* contrasts with the page around the control */
   outline-offset: 2px;
 }
 ```
@@ -126,4 +126,4 @@ html { scroll-padding-top: 4rem; /* matches sticky header height */ }
 
 **Runtime caveat**: actual contrast ratio depends on rendered colors against rendered backgrounds — code review can confirm thickness; visual verification confirms contrast.
 
-**See also**: **VVT-063** (`visual-verification-triggers/state-interaction.md`) — runtime-verification trigger for `:focus-visible` rules; pair these whenever code adds or modifies focus-indicator styling (VVT-063 flags the trigger; A11Y-038 specifies the WCAG 2.4.13 thickness + contrast policy). **VVT-066** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger when code adds `appearance: none` on form controls; the custom focus ring that replaces stripped UA chrome must meet this rule's thickness + contrast minimums.
+**See also**: **VVT-063** (`visual-verification-triggers/state-interaction.md`) — runtime-verification trigger for `:focus-visible` rules; pair these whenever code adds or modifies focus-indicator styling (VVT-063 flags the trigger; A11Y-038 specifies the WCAG 2.4.13 thickness + contrast policy). **VVT-066** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger when code adds `appearance: none` on form controls; a custom focus ring there must meet this rule's thickness + contrast minimums.

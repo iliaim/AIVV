@@ -1,36 +1,50 @@
-# Platform adapters
+# Hosts and Providers
 
-AIVV keeps common review behavior in the shared prompts, skills, schemas, and
-runtime. Adapters own only integration differences that cannot be expressed by
-the shared contract.
+A **host** runs AIVV: [Claude Code](claude-code.md), [Codex](codex.md),
+[Antigravity](antigravity.md) or [Hermes Agent](hermes-agent.md) (experimental). Its page says
+what is special there. [runtime-contract.md](../runtime-contract.md) says what every host must be
+able to do.
 
-## Host adapters
+A **provider** answers as a reviewer of another company, if the user asked for one:
+[Anthropic](anthropic.md), [OpenAI](openai.md) or [Google](gemini.md). The steps are in
+[multi-model-dispatch.md](../../skills/aivv/references/multi-model-dispatch.md).
 
-Host adapters describe agent dispatch, tool surfaces, permission enforcement,
-runtime discovery, installation, and lifecycle behavior. Host adapters do not
-own review methodology or provider transport details.
+## What Is the Same for Every Provider
 
-## Provider adapters
+`tools/dispatch.mjs` sends one prompt and returns the findings. To see whether a provider can be
+reached, run it with `--probe --provider <name> --provider-egress-consent`.
 
-Provider adapters describe authentication, CLI/API transport, model behavior,
-probe support, prompt command context, and structured response compatibility.
-The central registry in tools/model-catalog.json owns provider IDs,
-default/fallback model IDs and acceptance status, adapter documentation paths,
-prompt command source paths, and legacy configuration aliases. tools/provider-registry.mjs
-validates that metadata and tools/dispatch.mjs checks registration parity
-against the implemented transport map.
+**Sign-in.** [`provider_auth_modes`](../configuration.md#reviewers-of-other-providers) chooses it
+for each provider, and `--auth-mode` for one call:
 
-## Adding an integration
+- `auto`, the default, uses the provider's command-line program if it is installed, with the
+  account that is signed in there. Without the program, or if it fails, it uses the API key.
+- `cli` uses only the program, and never the API key.
+- `api_key` uses only the API key.
 
-1. Add shared behavior or provider-neutral prompt changes to the common files.
-2. Add a host adapter or provider adapter only for required compatibility behavior.
-3. Register provider IDs and metadata in tools/model-catalog.json.
-4. Implement provider transport/auth in the provider dispatcher and keep the
-   implementation map aligned with the registry.
-5. Keep model IDs marked `unverified-legacy` until each model has provider
-   adapter acceptance evidence; verified entries require non-empty evidence.
-6. Add adapter contract coverage and keep capability claims evidence-based.
-7. Run the public tests and package validation.
+If there is no way in, it ends with exit code 3 (1 with `api_key`) and names what is missing.
 
-A registry entry does not itself make an integration available: the adapter
-must implement and verify its declared capabilities.
+**The command-line programs** are agents. In the project they would follow its instruction files
+and start the servers that it names, and could run commands. A review needs only the text of the
+prompt, so each program starts in a new, empty folder with as few rights as it lets us set. A
+model is passed on only if the user chose one, except to `claude`. If the program uses its own
+model, the result says `"model": null, "model_source": "cli-default"`.
+
+**The answer** must be a JSON object of the form `{"findings": [...]}`. The prompt asks for it, and
+`dispatch.mjs` checks it. If there is text around the object, that is ignored. If the object breaks
+the rules, the provider is told what was wrong and asked once more. An answer without such
+an object, or one that was cut off, is a failure and never a clean review.
+
+**Errors of the API.** 429 and 5xx are tried again up to three times, with growing pauses. If the
+provider refuses the key, the exit code is 2, for everything else 9. The message holds what the
+provider itself said, with secrets removed.
+
+## Adding a Host or a Provider
+
+- A host gets a page here that says what is special about it, and nothing about how to review.
+  Claim only what you have tried.
+- A provider gets an entry in `tools/model-catalog.json`, a function in `tools/dispatch.mjs` and a page
+  here. Its default model stays `unverified-legacy` until `evidence` in that entry says how the
+  model was tried. `dispatch.mjs --assert-provider-registry` compares the entries with the functions.
+- `runtime-root.mjs` lists the files that must be installed. Add the page there, and a test for the
+  new code.

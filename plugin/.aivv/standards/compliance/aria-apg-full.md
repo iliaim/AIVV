@@ -1,51 +1,53 @@
-# Compliance — Full ARIA APG widget conformance
+# Compliance — ARIA APG widget patterns in full
 
-Part of [.aivv/standards/compliance/](README.md) (COMP-APG-NN). Each rule captures one ARIA Authoring Practices Guide widget pattern at **full conformance** — meaning all REQUIRED roles, all REQUIRED ARIA properties, and the full canonical keyboard interaction model. The existing [`accessibility/aria/apg-widgets.md`](../accessibility/aria/apg-widgets.md) catalog (A11Y-045..060) covers a baseline subset of APG widgets at minimum-conformance level (the most common defects); this file extends to (a) widgets not in the baseline (Carousel, Date Picker, Feed, Grid, Meter, Multi-thumb Slider, Spinbutton, Treegrid, Window Splitter, interactive Table) AND (b) full-conformance enhancements on existing baseline widgets (full keyboard model, SHOULD-class ARIA properties, all required descendant relationships) where the baseline only covers the minimum.
+Part of [.aivv/standards/compliance/](README.md) (COMP-APG-NN). Each rule describes one widget pattern of the ARIA Authoring Practices Guide (APG): roles, ARIA properties and keyboard interaction. [`accessibility/aria/apg-widgets.md`](../accessibility/aria/apg-widgets.md) (A11Y-045..060) covers the most common defects. This file adds widgets that are missing there (Carousel, Date Picker, Feed, Grid, Meter, Multi-thumb Slider, Spinbutton, Treegrid, Window Splitter) and more detail on some that are there; the See also line then names the A11Y rule.
 
-**Source authority:** the W3C WAI ARIA Authoring Practices Guide at https://www.w3.org/WAI/ARIA/apg/patterns/ is the canonical specification for each pattern. Each rule cites the canonical APG pattern URL and quotes verbatim normative text.
+**Source authority:** the ARIA Authoring Practices Guide at https://www.w3.org/WAI/ARIA/apg/patterns/ is W3C's informative guide: [it is not a standard and has no conformance model](https://www.w3.org/WAI/ARIA/apg/about/introduction/). What is required comes from WCAG, WAI-ARIA 1.2 and ARIA in HTML. A key or property that the pattern page calls optional or recommended is not a defect when it is missing.
 
-**Severity convention:** APG widget rules default to **MAJOR** severity (matching the baseline A11Y APG widget severity per `accessibility/aria/apg-widgets.md`) — widget pattern violations break assistive-tech interaction substantively. Compare to `wcag-aaa.md` which defaults to MINOR (AAA conformance is opt-in beyond AA-baseline). APG conformance is part of WCAG 4.1.2 Name, Role, Value (Level A) when ARIA roles are used — widget pattern compliance is therefore an A-level requirement, not an AAA enhancement.
-
-**Out-of-scope for this file:** APG widgets already at full coverage in [`accessibility/aria/apg-widgets.md`](../accessibility/aria/apg-widgets.md) (A11Y-045 Accordion, A11Y-046 Alert, A11Y-047 Alertdialog, A11Y-049 Dialog, A11Y-050 Disclosure, A11Y-051 Listbox baseline, A11Y-052 Menu/Menubar baseline, A11Y-053 Menu Button, A11Y-054 Radio Group, A11Y-055 Slider baseline, A11Y-056 Switch, A11Y-057 Tabs baseline, A11Y-058 Toolbar, A11Y-059 Tooltip, A11Y-060 Tree View baseline) are NOT re-stated here at minimum-conformance level. Where COMP-APG-* rules cover the same widget at enhanced conformance, the See-also block cites the baseline A11Y-* rule.
+**Severity convention:** these rules default to **MINOR**. Raise to MAJOR only when the deviation also fails a WCAG Level A or AA criterion (usually 2.1.1 or 4.1.2) or a MUST in WAI-ARIA 1.2 or ARIA in HTML, and cite that requirement.
 
 ---
 
 ### COMP-APG-01: Carousel — `aria-roledescription="carousel"` + rotation control + per-slide naming
 
-**Severity**: MAJOR
+**Severity**: MINOR
 **APG**: https://www.w3.org/WAI/ARIA/apg/patterns/carousel/
-**Source**: https://www.w3.org/WAI/ARIA/apg/patterns/carousel/ — verbatim keyboard requirement: "Tab and Shift + Tab: Move focus through the interactive elements of the carousel as specified by the page tab sequence." Auto-rotation must stop when keyboard focus enters the carousel.
+**Source**: https://www.w3.org/WAI/ARIA/apg/patterns/carousel/ — "If the carousel has an auto-rotate feature, automatic slide rotation stops when any element in the carousel receives keyboard focus. It does not resume unless the user activates the rotation control."
 
 **The rule**: Carousels (rotating image/content sliders) must wrap the carousel container in a `<section>` or `<div>` with `role="region"` (or `role="group"`) + `aria-roledescription="carousel"` + accessible name (`aria-labelledby` or `aria-label`). Each slide is a `<div role="group" aria-roledescription="slide">` with its own accessible name. Auto-rotating carousels must expose a rotation-control button (pause/play) as the first focusable element, and auto-rotation must pause on (a) keyboard focus entering the carousel AND (b) hover. Slide-picker controls (dots, thumbnails) implement either the Tabs pattern (per A11Y-057) or a grouped buttons pattern with `aria-disabled="true"` on the current-slide button.
 
 **Code patterns to flag**:
 - Carousel container is a `<div>` with no `aria-roledescription="carousel"` and no accessible name
 - Slides are `<div>` blocks with no `role="group"` + `aria-roledescription="slide"` and no per-slide accessible name
-- Auto-rotating carousel with no pause control OR a pause control that does not stop auto-rotation on keyboard focus entering the carousel
-- Slide-picker dots that are `<span>` / `<div>` with `onClick` handlers rather than `<button>` elements
-- React libraries used out-of-the-box (e.g., `react-slick`, `swiper` with default settings) without APG-conformant configuration
+- For an auto-rotating carousel with no pause control cite VD-MOTION-12 (MAJOR)
+- Auto-rotation that does not stop when keyboard focus enters the carousel
+- For slide-picker dots that are `<span>` or `<div>` with `onClick` cite A11Y-017
 
 **Correct pattern**:
 ```html
-<section role="region" aria-roledescription="carousel" aria-label="Featured products">
-  <button id="rotation-toggle" aria-pressed="false">Pause auto-rotation</button>
+<section aria-roledescription="carousel" aria-label="Featured products">
+  <!-- the label switches to "Start slide rotation"; no aria-pressed, because the label already gives the state -->
+  <button type="button" id="rotation-toggle">Stop slide rotation</button>
 
-  <div role="group" aria-roledescription="slide" aria-label="1 of 3: Summer collection">
-    <h3>Summer collection</h3>
-    <p>…</p>
+  <!-- aria-live is "off" while the slides rotate and "polite" when they are stopped -->
+  <div aria-live="off">
+    <div role="group" aria-roledescription="slide" aria-label="1 of 3: Summer collection">
+      <h3>Summer collection</h3>
+      <p>…</p>
+    </div>
+    <div role="group" aria-roledescription="slide" aria-label="2 of 3: Fall preview" hidden>…</div>
+    <div role="group" aria-roledescription="slide" aria-label="3 of 3: Winter gear" hidden>…</div>
   </div>
-  <div role="group" aria-roledescription="slide" aria-label="2 of 3: Fall preview">…</div>
-  <div role="group" aria-roledescription="slide" aria-label="3 of 3: Winter gear">…</div>
 
   <div role="group" aria-label="Slide controls">
-    <button aria-disabled="true">Slide 1</button>
-    <button>Slide 2</button>
-    <button>Slide 3</button>
+    <button type="button" aria-disabled="true">Slide 1</button>
+    <button type="button">Slide 2</button>
+    <button type="button">Slide 3</button>
   </div>
 </section>
 ```
 
-**Quick-fix hint**: Replace generic `<div>` carousel containers with `<section role="region" aria-roledescription="carousel">`; add accessible name; wrap each slide in `<div role="group" aria-roledescription="slide">` with per-slide name; expose pause/play as a `<button>` first in tab order; pause auto-rotation on `focusin` AND `mouseenter`.
+**Quick-fix hint**: Replace generic `<div>` carousel containers with `<section aria-roledescription="carousel">`; add accessible name; wrap each slide in `<div role="group" aria-roledescription="slide">` with per-slide name; expose pause/play as a `<button>` first in tab order; pause auto-rotation on `focusin` AND `mouseenter`.
 
 **See also**: **A11Y-057** (`accessibility/aria/apg-widgets.md`, "Tabs — `role='tablist'` + `role='tab'` + `role='tabpanel'` + roving tabindex") — when the carousel's slide-picker uses the tabbed-carousel variant, the Tabs pattern requirements apply directly; COMP-APG-01 references the Tabs pattern by composition. **A11Y-018** (`accessibility/interactive-elements.md`, "Do not use positive `tabindex` values") — the carousel's tab order should follow DOM order; positive tabindex on slide-picker controls violates A11Y-018 and breaks the APG-recommended sequence.
 
@@ -53,117 +55,114 @@ Part of [.aivv/standards/compliance/](README.md) (COMP-APG-NN). Each rule captur
 
 ### COMP-APG-02: Checkbox (tri-state / mixed) — `role="checkbox"` + `aria-checked="mixed"` cycle
 
-**Severity**: MAJOR
+**Severity**: MINOR
 **APG**: https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/
-**Source**: https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/ — verbatim keyboard requirement: "Pressing the Space key changes the state of the checkbox." Verbatim semantic: "Checking the overall checkbox checks all options in the group. Unchecking the overall checkbox will uncheck all options in the group."
+**Source**: https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/ — "Checking the overall checkbox checks all options in the group. Unchecking the overall checkbox will uncheck all options in the group." https://www.w3.org/TR/html-aria/ — "Authors MUST NOT use the aria-checked attribute on input type=checkbox elements."
 
-**The rule**: Tri-state checkboxes (parent controls a group of child checkboxes) must use `role="checkbox"` + `aria-checked="true"`, `"false"`, OR `"mixed"` reflecting the actual group state. The parent must derive its `aria-checked` value from the child states: all children checked → `"true"`, no children checked → `"false"`, partial → `"mixed"`. Space toggles the parent which cascades to all children (all → checked OR all → unchecked; the third Space-press may restore prior partial state per APG note). Native HTML `<input type="checkbox" indeterminate>` provides the visual "—" but does NOT set `aria-checked="mixed"` — JS must explicitly set the ARIA state for AT.
+**The rule**: A checkbox that controls a group shows three states, taken from its children: all checked, none checked, or mixed. Prefer a native checkbox: set the `indeterminate` DOM property and the browser exposes "mixed". Never add `aria-checked` to it. Only a custom `role="checkbox"` uses `aria-checked` with `"true"`, `"false"` or `"mixed"`. Space changes the state and with it all children; a third press may bring back the earlier mix. A "select all" box that has no mixed state at all is UX-044.
 
 **Code patterns to flag**:
-- "Select all" checkbox implemented as `<input type="checkbox" indeterminate>` with no `aria-checked="mixed"` state — visual indeterminate ≠ AT-announced mixed
-- Tri-state checkbox built from `<div role="checkbox">` with `aria-checked` toggled only between `"true"` and `"false"` (no `"mixed"` state)
-- Parent checkbox whose `aria-checked` doesn't update when child checkboxes change (state-derivation bug)
-- Space-key handler that only flips between two states ignoring the partial state semantics
+- `indeterminate` written as an HTML attribute, or as a prop in React (no effect: set the DOM property). In Preact the prop works
+- `aria-checked` on `<input type="checkbox">` (forbidden by ARIA in HTML, and browsers ignore it)
+- Custom tri-state checkbox whose `aria-checked` is never `"mixed"`
+- Parent checkbox whose state does not update when child checkboxes change
 
 **Correct pattern**:
 ```jsx
-function SelectAllCheckbox({ children, allChecked, someChecked, onToggleAll }) {
-  const ariaChecked = allChecked ? "true" : someChecked ? "mixed" : "false";
+function SelectAllCheckbox({ allChecked, someChecked, onToggleAll }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    ref.current.indeterminate = someChecked && !allChecked;
+  }, [allChecked, someChecked]);
   return (
-    <div
-      role="checkbox"
-      aria-checked={ariaChecked}
-      tabIndex={0}
-      onClick={onToggleAll}
-      onKeyDown={(e) => { if (e.code === "Space") { e.preventDefault(); onToggleAll(); } }}
-    >
-      <span aria-hidden="true">{allChecked ? "☑" : someChecked ? "▣" : "☐"}</span>
-      {children}
-    </div>
+    <label>
+      <input ref={ref} type="checkbox" checked={allChecked} onChange={onToggleAll} /> Select all
+    </label>
   );
 }
 ```
 
-**Quick-fix hint**: For "select all" / tri-state checkboxes, compute `aria-checked` from the child state (`"true"` / `"false"` / `"mixed"`) and update reactively. If using native `<input>`, set `aria-checked="mixed"` explicitly in addition to the `indeterminate` DOM property. Space must toggle; Enter must NOT (per APG).
+**Quick-fix hint**: Compute the state from the children and update it when they change. Native `<input>`: set the `indeterminate` DOM property and no ARIA. Custom checkbox: set `aria-checked` and handle Space.
 
-**See also**: **A11Y-054** (`accessibility/aria/apg-widgets.md`, "Radio Group — `<fieldset><legend>` or `role='radiogroup'` with name") — analogous group-control pattern; COMP-APG-02 covers the checkbox-group case (independent multi-select) where Radio Group is the mutually-exclusive case. **A11Y-029** (`accessibility/aria/fundamentals.md`, "Use `disabled` on native controls; `aria-disabled` only when needed") — when individual child checkboxes are conditionally disabled, use the native `disabled` attribute per A11Y-029; the parent's `aria-checked` derivation must ignore disabled children or include them per the group's documented semantics.
+**See also**: A11Y-054 (`accessibility/aria/apg-widgets.md`): groups in which only one can be chosen. A11Y-029 (`accessibility/aria/fundamentals.md`): how to disable a checkbox. Decide whether the parent counts disabled boxes, and say so.
 
 ---
 
 ### COMP-APG-03: Combobox — `role="combobox"` + `aria-expanded` + `aria-activedescendant` + popup `role="listbox"`
 
-**Severity**: MAJOR
+**Severity**: MINOR
 **APG**: https://www.w3.org/WAI/ARIA/apg/patterns/combobox/
-**Source**: https://www.w3.org/WAI/ARIA/apg/patterns/combobox/ — verbatim keyboard requirement (Down Arrow): "If the popup is available, moves focus into the popup." Verbatim keyboard requirement (Escape): "Dismisses the popup if it is visible."
+**Source**: https://www.w3.org/WAI/ARIA/apg/patterns/combobox/ — Down Arrow: "If the popup is available, moves focus into the popup." Escape: "Dismisses the popup if it is visible."
 
-**The rule**: Comboboxes (typeahead inputs with a filtered popup) must implement the full APG pattern: the input element carries `role="combobox"` + `aria-controls="<popup-id>"` + `aria-expanded` (boolean reflecting popup-visible state) + `aria-autocomplete` (one of `"none"` / `"list"` / `"both"`) + `aria-activedescendant` (id of the currently-focused popup option). The popup is `role="listbox"` (or `role="grid"` / `role="tree"` / `role="dialog"` for complex variants) with each item `role="option"` and `aria-selected="true"` on the focused/selected item. Required keyboard: ArrowDown moves focus into popup; ArrowUp/Down navigate options; Enter selects + closes; Escape closes without selecting; printable chars filter (when editable); Home/End jump to first/last option. The four `aria-autocomplete` variants (`"none"` / `"list"` / `"both"`) each require distinct visual + behavior treatment per APG.
+**The rule**: Comboboxes (typeahead inputs with a filtered popup) follow the whole pattern: the input element carries `role="combobox"` + `aria-controls="<popup-id>"` + `aria-expanded` (boolean reflecting popup-visible state) + `aria-autocomplete` (`"none"`, `"list"`, `"both"` or `"inline"`; the default is `"none"`) + `aria-activedescendant` (id of the currently-focused popup option). The popup is `role="listbox"`, or `role="grid"` / `role="tree"` / `role="dialog"` for complex variants, which `aria-haspopup` must then name. Each listbox item is a `role="option"` with `aria-selected="true"` on the focused item. DOM focus stays on the input, except with a dialog popup. Keyboard: ArrowDown moves into the popup; ArrowUp/Down move between options; Enter selects + closes; Escape closes without selecting; printable chars filter (when editable). Home/End are optional and may move the text cursor instead.
 
 **Code patterns to flag**:
-- Search input + dropdown built as `<input>` + `<ul>` with no `role="combobox"` on input and no `aria-controls` / `aria-expanded`
 - Combobox popup items as `<li>` or `<div>` with no `role="option"` and no `aria-selected` state-tracking
-- React-Select / Downshift / Headless UI components configured without `aria-autocomplete` value (defaults often `"list"` but should be explicit)
-- Combobox with `aria-haspopup="listbox"` (deprecated combination — `aria-expanded` is the correct mechanism per APG)
+- Typing filters the list, but `aria-autocomplete` is missing
+- Grid, tree or dialog popup without the matching `aria-haspopup` value (`aria-haspopup="listbox"` is the default: redundant, not wrong)
 - Missing `aria-activedescendant` — popup item appears visually highlighted but AT cannot determine the focused option
 
 **Correct pattern**:
 ```jsx
-<div>
-  <label htmlFor="city-input" id="city-label">City</label>
-  <input
-    id="city-input"
-    role="combobox"
-    aria-controls="city-popup"
-    aria-expanded={popupOpen}
-    aria-autocomplete="list"
-    aria-activedescendant={popupOpen ? `city-opt-${activeIdx}` : undefined}
-    value={query}
-    onChange={(e) => { setQuery(e.target.value); openPopup(); }}
-    onKeyDown={handleKey} /* Down/Up/Enter/Esc */
-  />
+const open = popupOpen && filtered.length > 0; // nothing matches: no popup, and the status says so
+return (
+  <div>
+    <label htmlFor="city-input" id="city-label">City</label>
+    <input
+      id="city-input"
+      role="combobox"
+      aria-controls="city-popup"
+      aria-expanded={open}
+      aria-autocomplete="list"
+      aria-activedescendant={open ? `city-opt-${activeIdx}` : undefined}
+      value={query}
+      onChange={(e) => { setQuery(e.target.value); setActiveIdx(0); openPopup(); }}
+      onKeyDown={handleKey} /* Down/Up/Enter/Esc */
+    />
+    <p role="status">{popupOpen && filtered.length === 0 ? "No results" : ""}</p>
 
-  {popupOpen && (
-    <ul id="city-popup" role="listbox" aria-labelledby="city-label">
-      {filtered.map((city, i) => (
-        <li
-          key={city.id}
-          id={`city-opt-${i}`}
-          role="option"
-          aria-selected={i === activeIdx}
-          onClick={() => commitSelection(city)}
-        >
-          {city.name}
-        </li>
-      ))}
-    </ul>
-  )}
-</div>
+    {open && (
+      <ul id="city-popup" role="listbox" aria-labelledby="city-label">
+        {filtered.map((city, i) => (
+          <li
+            key={city.id}
+            id={`city-opt-${i}`}
+            role="option"
+            aria-selected={i === activeIdx}
+            onClick={() => commitSelection(city)}
+          >
+            {city.name}
+          </li>
+        ))}
+      </ul>
+    )}
+  </div>
+);
 ```
 
-**Quick-fix hint**: For typeahead inputs, ensure the input is `role="combobox"` (HTML `<input>` does not get the role by default); add `aria-controls` pointing at the popup; toggle `aria-expanded`; explicitly set `aria-autocomplete`; track focused option via `aria-activedescendant` rather than moving DOM focus. Popup items must be `role="option"` with `aria-selected` reflecting the current focus.
+**Quick-fix hint**: For typeahead inputs, ensure the input is `role="combobox"` (HTML `<input>` does not get the role by default); add `aria-controls` pointing at the popup; toggle `aria-expanded`; set `aria-autocomplete` when typing filters the list; track the focused option via `aria-activedescendant` rather than moving DOM focus. Popup items must be `role="option"` with `aria-selected` reflecting the current focus.
 
-**See also**: **A11Y-048** (`accessibility/aria/apg-widgets.md`, "Combobox — input + popup with full ARIA pattern") — baseline-conformance rule covering the same widget at minimum-required-properties level; COMP-APG-03 extends to full conformance including the four `aria-autocomplete` variants + complete keyboard model + `aria-activedescendant` tracking. A11Y-048 flags the most common combobox defects (missing role, missing aria-expanded); COMP-APG-03 flags partial-implementation gaps when the basics are present but full APG conformance is the project target. **A11Y-051** (same file, "Listbox — `role='listbox'` + `role='option'` + `aria-selected`") — the combobox popup IS a listbox; A11Y-051's rules apply to the popup composition.
+**See also**: **A11Y-048** (`accessibility/aria/apg-widgets.md`, "Combobox — input + popup with full ARIA pattern") — the most common combobox defects (missing role, missing `aria-expanded`); COMP-APG-03 adds what is left when those basics are present. **A11Y-051** (same file, "Listbox — `role='listbox'` + `role='option'` + `aria-selected`") — a listbox popup follows A11Y-051.
 
 ---
 
 ### COMP-APG-04: Feed — `role="feed"` + `aria-busy` + per-article `aria-posinset` / `aria-setsize`
 
-**Severity**: MAJOR
+**Severity**: MINOR
 **APG**: https://www.w3.org/WAI/ARIA/apg/patterns/feed/
-**Source**: https://www.w3.org/WAI/ARIA/apg/patterns/feed/ — verbatim keyboard requirement: "Page Down: Move focus to next article. Page Up: Move focus to previous article. Control + End: Move focus to first focusable element after the feed. Control + Home: Move focus to first focusable element before the feed."
+**Source**: https://www.w3.org/WAI/ARIA/apg/patterns/feed/ — "it is extremely important that aria-busy is set to false when the operation is complete or the changes may not become visible to some assistive technology users."
 
-**The rule**: Infinite-scroll lists / lazy-loaded article feeds must declare `role="feed"` on the container with `aria-labelledby` or `aria-label`. Each article is `role="article"` with its own accessible name (`aria-labelledby`), `aria-posinset` (1-indexed position), and `aria-setsize` (total article count, or `-1` when count is unknown). During DOM updates (loading more articles), the feed sets `aria-busy="true"` and must reset to `false` once the DOM mutation completes. The full APG keyboard model is required: Page Down/Up to navigate between articles, Ctrl+End/Home to exit the feed in either direction. Articles SHOULD use `aria-describedby` to point at primary content for AT preview.
+**The rule**: Infinite-scroll lists / lazy-loaded article feeds must declare `role="feed"` on the container with `aria-labelledby` or `aria-label`. Each article is `role="article"` with its own accessible name (`aria-labelledby`), `aria-posinset` (1-indexed position), and `aria-setsize` (total article count, or `-1` when count is unknown). When one update takes several DOM operations, the feed sets `aria-busy="true"` and must reset to `false` once they are done. The APG recommends these keys "or a similar interface": Page Down/Up to navigate between articles, Ctrl+End/Home to exit the feed in either direction. Articles SHOULD use `aria-describedby` to point at primary content for AT preview.
 
 **Code patterns to flag**:
 - Twitter/Mastodon-style infinite-scroll feed implemented as `<ul>` / `<div>` with no `role="feed"` and no per-article structure
-- Lazy-loading list that never sets `aria-busy="true"` during fetch / `false` after completion
+- `aria-busy="true"` that is never set back to `false`
 - Articles without `aria-posinset` / `aria-setsize` (AT cannot announce "Article 5 of 200")
-- Custom keyboard handling that responds only to ArrowDown/ArrowUp without Page Down / Page Up / Ctrl+End / Ctrl+Home (APG requires the full set)
-- React libraries (`react-window`, `react-virtualized`) configured without ARIA Feed pattern (virtualization is orthogonal to feed semantics)
 
 **Correct pattern**:
 ```jsx
+<h2 id="feed-title">Recent posts</h2>
 <section role="feed" aria-labelledby="feed-title" aria-busy={loading}>
-  <h2 id="feed-title">Recent posts</h2>
   {articles.map((article, i) => (
     <article
       key={article.id}
@@ -181,26 +180,23 @@ function SelectAllCheckbox({ children, allChecked, someChecked, onToggleAll }) {
 </section>
 ```
 
-**Quick-fix hint**: For infinite-scroll lists, declare `role="feed"` on the container with an accessible name; wrap each item in `<article aria-posinset aria-setsize aria-labelledby>`; toggle `aria-busy` around fetch operations; wire the full Page Down / Page Up / Ctrl+End / Ctrl+Home keyboard model. Use `aria-setsize="-1"` when total count is unknown (e.g., open-ended infinite feed).
+**Quick-fix hint**: For infinite-scroll lists, declare `role="feed"` on the container with an accessible name; wrap each item in `<article aria-posinset aria-setsize aria-labelledby>`; set `aria-busy` back to `false` after each update; consider the Page Down / Page Up / Ctrl+End / Ctrl+Home keys. Use `aria-setsize="-1"` when total count is unknown (e.g., open-ended infinite feed).
 
-**See also**: **A11Y-007** (`accessibility/semantic-structure.md`, "Use list elements for list content") — when a feed is a *finite* enumerable list (not infinite-scroll), A11Y-007's `<ul>` / `<ol>` patterns apply instead; COMP-APG-04 governs the infinite-scroll / progressive-load case where list semantics don't fit. **A11Y-028** (`accessibility/aria/fundamentals.md`, "`role='alert'` / `role='status'` / `aria-live` must be present before content changes") — the feed pattern's `aria-busy` toggle is the in-pattern mechanism for announcing the loading state; live-region announcements per A11Y-028 are not required when `aria-busy` is correctly toggled.
+**See also**: **A11Y-007** (`accessibility/semantic-structure.md`, "Use list elements for list content") — when a feed is a *finite* enumerable list (not infinite-scroll), A11Y-007's `<ul>` / `<ol>` patterns apply instead; COMP-APG-04 governs the infinite-scroll / progressive-load case where list semantics don't fit. **A11Y-028** (`accessibility/aria/fundamentals.md`, "`role='alert'` / `role='status'` / `aria-live` must be present before content changes") — `aria-busy` announces nothing. If people need to hear that articles are loading, use a status message.
 
 ---
 
 ### COMP-APG-05: Grid — `role="grid"` + cell navigation keyboard model + `aria-rowindex` / `aria-colindex` for virtual grids
 
-**Severity**: MAJOR
+**Severity**: MINOR
 **APG**: https://www.w3.org/WAI/ARIA/apg/patterns/grid/
-**Source**: https://www.w3.org/WAI/ARIA/apg/patterns/grid/ — verbatim keyboard requirement (cell editing mode): "Enter or F2: Enter edit mode, disable grid navigation. Escape: restores grid navigation." Verbatim arrow navigation: "Right Arrow: Moves focus one cell to the right."
+**Source**: https://www.w3.org/WAI/ARIA/apg/patterns/grid/ — F2: "If the cell contains editable content, places focus in an input field, such as a textbox. A subsequent press of F2 restores grid navigation functions."
 
-**The rule**: Interactive data grids (spreadsheets, sortable/editable tables with arrow-key cell navigation) must use `role="grid"` on the container with `role="row"` for each row and `role="gridcell"` / `role="columnheader"` / `role="rowheader"` for cells. Required keyboard: arrow keys move focus cell-to-cell (NOT the surrounding page); Tab moves focus OUT of the grid as a single stop (Tab does not iterate cells); Home/End within row; Ctrl+Home/End to grid boundaries; Page Up/Down for multi-row scroll; Enter or F2 enters cell-edit mode (suspending grid navigation); Escape restores grid navigation from edit mode. When the grid is virtualized (rows/columns lazily loaded), `aria-rowcount` / `aria-colcount` on the grid + `aria-rowindex` / `aria-colindex` on each cell must reflect the conceptual position, not the DOM position.
+**The rule**: UX-038 (`ui-ux/tables-pagination.md`) says when a table has to be a grid, and UX-039 (same file) gives its keyboard model; use and cite those for that. This rule adds two things. **Cell editing**: Enter or F2 starts editing a cell and suspends grid navigation; Escape goes back to it. **Rows or columns that are not all in the DOM** (virtualized or loaded while scrolling): `aria-rowcount` / `aria-colcount` give the full size, and `aria-rowindex` / `aria-colindex` give the position in the full data set, not in the DOM. These four attributes work on a `<table>` too, so virtualization alone is no reason for a grid.
 
 **Code patterns to flag**:
-- Editable / sortable / filterable `<table>` with no `role="grid"` and no arrow-key cell navigation
-- Spreadsheet-style UI built on `<div>` / `<span>` without any ARIA grid roles
-- Virtualized grid (`react-window`, `ag-grid`, `tanstack-table` in headless mode) that renders only visible rows without `aria-rowcount` / `aria-rowindex` reflecting the full dataset position
-- Tab iterating through every cell in the grid (Tab should be a single stop entering/exiting the grid; arrows navigate cells)
-- Cell-edit mode entered without `Enter` or `F2` or with no way to exit edit mode back to grid navigation via `Escape`
+- Virtualized grid or table (`react-window`, `ag-grid`, `tanstack-table` in headless mode) that renders only visible rows without `aria-rowcount` / `aria-rowindex` reflecting the full dataset position
+- Cell-edit mode that `Enter` and `F2` do not start, or that `Escape` does not leave
 
 **Correct pattern**:
 ```jsx
@@ -230,26 +226,25 @@ function SelectAllCheckbox({ children, allChecked, someChecked, onToggleAll }) {
 </div>
 ```
 
-**Quick-fix hint**: For interactive grids (editable cells, arrow-key navigation, virtualized data), use `role="grid"` + the full keyboard model. For *read-only* tabular data, prefer native `<table>` per A11Y-008 — grid role overhead is not justified when no cell interaction exists. For virtualization, ensure `aria-rowindex` / `aria-colindex` reflect the *conceptual* dataset position, not the rendered DOM position.
+**Quick-fix hint**: Set `aria-rowindex` / `aria-colindex` from the position in the full data set, and `aria-rowcount` / `aria-colcount` from its size. Wire Enter / F2 and Escape around cell editing.
 
-**See also**: **A11Y-008** (`accessibility/semantic-structure.md`, "Tabular data must use `<table>` with header cells") — A11Y-008 governs the read-only tabular-data case (native `<table>` + `<th>` headers); COMP-APG-05 covers the interactive-grid case where arrow-key navigation + cell editing + virtualization compose. The two rules are mutually exclusive: a UI is *either* a read-only table (A11Y-008) *or* an interactive grid (COMP-APG-05), not both. **A11Y-018** (`accessibility/interactive-elements.md`, "Do not use positive `tabindex` values") — grid implementation uses roving-tabindex (one cell `tabIndex={0}`, rest `tabIndex={-1}`); positive tabindex breaks the grid's tab-as-single-stop semantics and violates A11Y-018.
+**See also**: **A11Y-008** (`accessibility/semantic-structure.md`, "Tabular data must use `<table>` with header cells") — for tables whose cells do not take focus, sort and row buttons included. **A11Y-018** (`accessibility/interactive-elements.md`, "Do not use positive `tabindex` values") — grid implementation uses roving-tabindex (one cell `tabIndex={0}`, rest `tabIndex={-1}`); positive tabindex breaks the grid's tab-as-single-stop semantics and violates A11Y-018.
 
 ---
 
 ### COMP-APG-06: Spinbutton — `role="spinbutton"` + `aria-valuemin/max/now` + arrow-key step
 
-**Severity**: MAJOR
+**Severity**: MINOR
 **APG**: https://www.w3.org/WAI/ARIA/apg/patterns/spinbutton/
-**Source**: https://www.w3.org/WAI/ARIA/apg/patterns/spinbutton/ — verbatim ARIA-property requirement (aria-valuenow): "set to a decimal value representing the current value." Verbatim keyboard requirement: "Up Arrow: Increases value. Down Arrow: Decreases value. Home: Sets to minimum (if defined). End: Sets to maximum (if defined)."
+**Source**: https://www.w3.org/WAI/ARIA/apg/patterns/spinbutton/ — "The spinbutton element has the aria-valuenow property set to a decimal value representing the current value of the spinbutton." "Home: If the spinbutton has a minimum value, sets the value to its minimum."
 
 **The rule**: Custom numeric input widgets that step a value via arrow keys (NOT `<input type="number">` which gets `spinbutton` role automatically from the UA) must declare `role="spinbutton"` on the focusable element, with `aria-valuenow` (decimal current value), `aria-valuemin` / `aria-valuemax` (bounds when defined), and optionally `aria-valuetext` when the numeric value needs friendly translation (e.g., `aria-valuenow="2" aria-valuetext="Tuesday"`). Required keyboard: Up/Down arrows step by 1; Page Up/Page Down step by larger increments (optional but conventional); Home/End jump to bounds (when defined). `aria-invalid="true"` when the entered value falls outside the bounds.
 
 **Code patterns to flag**:
-- Custom date / time / quantity / rating widget built from `<input>` + `<button>` increment/decrement controls without `role="spinbutton"` and `aria-valuenow`
+- Custom date / time / quantity / rating stepper whose value sits neither in a native `<input>` nor in an element with `role="spinbutton"` and `aria-valuenow`
 - Spinbutton missing `aria-valuemin` / `aria-valuemax` when the widget has documented bounds (AT cannot announce "minimum reached")
 - Day-of-week / month-name spinbutton with `aria-valuenow="2"` but no `aria-valuetext="Tuesday"` (AT announces "2" not "Tuesday")
 - Custom spinbutton that does NOT respond to Up/Down arrow keys (must do so per APG)
-- React quantity-stepper / number-input components configured without role="spinbutton" or with `<button>` increment/decrement composed as siblings instead of integrated
 
 **Correct pattern**:
 ```jsx
@@ -265,10 +260,14 @@ function DayOfWeekSpinner({ value, onChange, min = 0, max = 6 }) {
       aria-valuetext={days[value]}
       aria-label="Day of week"
       onKeyDown={(e) => {
-        if (e.key === "ArrowUp") onChange(Math.min(max, value + 1));
-        else if (e.key === "ArrowDown") onChange(Math.max(min, value - 1));
-        else if (e.key === "Home") onChange(min);
-        else if (e.key === "End") onChange(max);
+        let next;
+        if (e.key === "ArrowUp") next = Math.min(max, value + 1);
+        else if (e.key === "ArrowDown") next = Math.max(min, value - 1);
+        else if (e.key === "Home") next = min;
+        else if (e.key === "End") next = max;
+        else return;
+        e.preventDefault(); // or the page scrolls too
+        onChange(next);
       }}
     >
       {days[value]}
@@ -285,32 +284,33 @@ function DayOfWeekSpinner({ value, onChange, min = 0, max = 6 }) {
 
 ### COMP-APG-07: Date Picker Dialog — text input + button trigger + dialog with `role="grid"` calendar + full keyboard model
 
-**Severity**: MAJOR
+**Severity**: MINOR
 **APG**: https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/
-**Source**: https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/ — verbatim keyboard requirement (Page Down): "Navigate to next month, focus same day number." Verbatim keyboard requirement (Shift + Page Down): "Navigate to next year, focus same day number." Verbatim selection-state property: "`aria-selected='true'`" applied only to the cell containing the currently selected date.
+**Source**: https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/ — `aria-selected`: "Only set on the cell containing the currently selected date; no other cells have aria-selected specified."
 
-**The rule**: Date pickers composed as text input + "Choose date" button + popup calendar dialog must implement the full APG pattern. The trigger button opens a `role="dialog"` with `aria-modal="true"` + accessible name. Inside the dialog, the calendar is a `role="grid"` on a `<table>` (so cells inherit implicit `gridcell` from `<td>`) with `aria-labelledby` pointing at a month/year heading. Selected date carries `aria-selected="true"` (only one cell). Today may carry `aria-current="date"` for visual + AT distinguishability. Required keyboard: arrow keys step by day (Up/Down by week, Left/Right by day); Page Up/Page Down step by month preserving same day-of-month; Shift+Page Up/Page Down step by year; Home/End jump to start/end of current week; Enter/Space select + close + update input; Esc closes without selection. Roving tabindex applies (one cell `tabindex="0"`, rest `tabindex="-1"`). On dialog close, focus returns to the trigger button (per A11Y-049 dialog requirement).
+**The rule**: Date pickers composed as text input + "Choose date" button + popup calendar dialog follow the APG example. The trigger button opens a modal dialog with an accessible name (A11Y-049). Inside the dialog, the calendar is a `role="grid"` on a `<table>` (so cells inherit implicit `gridcell` from `<td>`) with `aria-labelledby` pointing at a month/year heading. Selected date carries `aria-selected="true"` (only one cell). Today may carry `aria-current="date"` for visual + AT distinguishability. Keyboard: arrow keys step by day (Up/Down by week, Left/Right by day); Page Up/Page Down step by month preserving same day-of-month; Shift+Page Up/Page Down step by year; Home/End jump to start/end of current week; Enter/Space select + close + update input; Esc closes without selection. Roving tabindex applies (one cell `tabindex="0"`, rest `tabindex="-1"`). On dialog close, focus returns to the trigger button (per A11Y-049 dialog requirement).
 
 **Code patterns to flag**:
-- React date picker (`react-datepicker`, `@mui/x-date-pickers`, custom) using `<div>` cells without `role="grid"` and without arrow-key cell navigation
-- Dialog without `role="dialog"` / `aria-modal="true"` / accessible name
+- Calendar with `<div>` cells, no `role="grid"` and no arrow-key cell navigation
+- Dialog that is not modal, has no accessible name or does not return focus to the trigger: report under A11Y-049
 - Calendar grid without `aria-labelledby` pointing at the month/year title
 - Only the input is focusable; selecting a date requires mouse (no keyboard path to navigate or select)
 - Selected date communicated only via CSS class (`.selected`) with no `aria-selected="true"`
-- Missing focus-return to trigger on dialog close (violates A11Y-049 baseline + breaks the APG date picker pattern)
 
 **Correct pattern**:
 ```html
-<label for="dob-input">Birth date</label>
-<input id="dob-input" type="text" placeholder="YYYY-MM-DD" aria-describedby="dob-format">
-<button id="dob-trigger" aria-haspopup="dialog" aria-expanded="false">Choose date</button>
+<label for="departure">Departure date</label>
+<input id="departure" type="text" aria-describedby="departure-format">
+<span id="departure-format">Year-month-day, for example 2026-04-24</span>
+<button type="button" id="departure-trigger" aria-haspopup="dialog">Choose date</button>
 
-<div role="dialog" aria-modal="true" aria-labelledby="dlg-title" hidden id="dob-dialog">
-  <h2 id="dlg-title">Choose birth date</h2>
+<!-- opened with showModal(): focus trap, Esc and focus return come from the browser -->
+<dialog id="departure-dialog" aria-labelledby="dlg-title">
+  <h2 id="dlg-title">Choose departure date</h2>
   <div>
-    <button aria-label="Previous month">‹</button>
+    <button type="button" aria-label="Previous month">‹</button>
     <span id="month-year-title">April 2026</span>
-    <button aria-label="Next month">›</button>
+    <button type="button" aria-label="Next month">›</button>
   </div>
   <table role="grid" aria-labelledby="month-year-title">
     <thead>
@@ -328,20 +328,20 @@ function DayOfWeekSpinner({ value, onChange, min = 0, max = 6 }) {
       </tr>
     </tbody>
   </table>
-</div>
+</dialog>
 ```
 
-**Quick-fix hint**: For date-picker dialogs, follow the canonical APG pattern: text input + button trigger + `role="dialog"` (full focus-trap per A11Y-049) + `<table role="grid">` with the full APG date-grid keyboard model. Prefer mature libraries (react-aria, Headless UI, @mui/x-date-pickers) that implement the pattern correctly out-of-the-box. For simple date entry, native `<input type="date">` may be sufficient — the UA's built-in date picker is APG-conformant.
+**Quick-fix hint**: For simple date entry, native `<input type="date">` may be enough. Otherwise follow the APG example: text input + button trigger + modal dialog (A11Y-049) + `<table role="grid">` with the date-grid keys. Prefer mature libraries (react-aria, @mui/x-date-pickers) over hand-rolling.
 
-**See also**: **A11Y-049** (`accessibility/aria/apg-widgets.md`, "Dialog (Modal) — focus trap + initial focus + Esc + return focus") — the date-picker dialog composes the Dialog pattern; A11Y-049's focus-trap + initial-focus + Esc + return-focus requirements apply directly. **COMP-APG-05** (this file, "Grid — `role='grid'` + cell navigation keyboard model + `aria-rowindex` / `aria-colindex` for virtual grids") — the calendar inside the date-picker dialog IS a grid; COMP-APG-05's arrow-key cell-navigation requirements apply (date-picker extends with month-step / year-step via Page Up/Down + Shift+Page Up/Down).
+**See also**: A11Y-049 (`accessibility/aria/apg-widgets.md`): focus and Esc of the dialog. UX-039 (`ui-ux/tables-pagination.md`): arrow keys in the calendar; a date picker adds Page Up and Page Down for months, with Shift for years.
 
 ---
 
 ### COMP-APG-08: Slider (Multi-thumb) — each thumb is `role="slider"` with independent valuenow + mutually-constrained min/max
 
-**Severity**: MAJOR
+**Severity**: MINOR
 **APG**: https://www.w3.org/WAI/ARIA/apg/patterns/slider-multithumb/
-**Source**: https://www.w3.org/WAI/ARIA/apg/patterns/slider-multithumb/ — verbatim mutual-constraint requirement: "When the range (e.g. minimum and/or maximum value) of another slider is dependent on the current value of a slider, the values of aria-valuemin or aria-valuemax of the dependent sliders are updated when the value changes." Verbatim tab-order requirement: "The tab order remains constant regardless of thumb value and visual position within the slider."
+**Source**: https://www.w3.org/WAI/ARIA/apg/patterns/slider-multithumb/ — "When the range (e.g. minimum and/or maximum value) of another slider is dependent on the current value of a slider, the values of aria-valuemin or aria-valuemax of the dependent sliders are updated when the value changes." "The tab order remains constant regardless of thumb value and visual position within the slider."
 
 **The rule**: Multi-thumb sliders (price-range, time-range, salary-range filters) place each thumb in the page tab sequence with its own `role="slider"` + `aria-valuenow` + `aria-valuemin` + `aria-valuemax` + `aria-label` (e.g., "Minimum price" / "Maximum price"). When thumbs constrain each other (the min-thumb cannot exceed the max-thumb's value), the dependent thumb's `aria-valuemin` / `aria-valuemax` must update reactively. The keyboard model per thumb matches the single-thumb Slider pattern (A11Y-055). Critically: the **tab order remains constant regardless of thumb value and visual position** — if the min-thumb is dragged past the max-thumb, the DOM/tab order does NOT swap (only the value semantics do).
 
@@ -384,23 +384,23 @@ function PriceRangeSlider({ min, max, value, onChange }) {
 
 **Quick-fix hint**: For range sliders, render two separate focusable elements (one per thumb), each with `role="slider"` + per-thumb `aria-valuenow` + `aria-label` distinguishing them ("Minimum price" / "Maximum price"). When thumbs constrain each other, update `aria-valuemin` / `aria-valuemax` on the dependent thumb reactively. Keep DOM/tab order constant — when thumbs cross visually, the values invert but the DOM does not reorder.
 
-**See also**: **A11Y-055** (`accessibility/aria/apg-widgets.md`, "Slider — `role='slider'` + `aria-valuemin/max/now` + `aria-valuetext` where needed") — A11Y-055 covers the single-thumb baseline; COMP-APG-08 extends to the multi-thumb compositional case with mutual min/max constraints + constant-tab-order requirement. **COMP-APG-06** (this file, "Spinbutton — `role='spinbutton'` + `aria-valuemin/max/now` + arrow-key step") — Spinbutton is the discrete-step variant; multi-thumb sliders are continuous-range (typically with draggable thumbs). When two discrete-step values constrain each other, COMP-APG-06 + reactive valuemin/valuemax may compose instead of multi-thumb slider.
+**See also**: A11Y-055 (`accessibility/aria/apg-widgets.md`): one thumb. COMP-APG-06: numbers that go up and down in steps; two of them can limit each other in the same way.
 
 ---
 
 ### COMP-APG-09: Treegrid — `role="treegrid"` + `aria-expanded` on parent rows + `aria-level` + cell navigation with expand/collapse
 
-**Severity**: MAJOR
+**Severity**: MINOR
 **APG**: https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/
-**Source**: https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/ — verbatim role classification: "Each cell is either a DOM descendant of or owned by a `row` element and has one of the following roles: `columnheader` if the cell contains a title or header information for the column, `rowheader` if the cell contains title or header information for the row, `gridcell` if the cell does not contain column or row header information." Verbatim focusability requirement: "Every row and cell contains a focusable element or is itself focusable, regardless of whether individual cell content is editable or interactive."
+**Source**: https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/ — Right Arrow: "If focus is on a collapsed row, expands the row." Left Arrow: "If focus is on an expanded row, collapses the row. If focus is on a collapsed row or on a row that does not have child rows, focus does not move."
 
-**The rule**: Treegrids (hierarchical tabular data — file managers, employee org charts, threaded conversations with sub-rows) compose Grid (COMP-APG-05) with Tree expand/collapse semantics. Container is `role="treegrid"`; each row is `role="row"` with `aria-level` reflecting depth (1-indexed), `aria-posinset` (position among siblings at the same level), and `aria-setsize` (total siblings at the same level). Parent rows (rows with children) carry `aria-expanded="true"` / `"false"` reflecting the expanded state. Cells are `role="gridcell"` / `"columnheader"` / `"rowheader"`. Required keyboard: arrow keys navigate cells; Right Arrow on a collapsed parent expands it; Left Arrow on an expanded parent collapses it (Left Arrow on a non-expandable row moves focus to the parent row); Down/Up navigate visible rows (skipping hidden descendants of collapsed parents); Enter activates the row's default action (or expand/collapse depending on focus mode). Single-select treegrids use `aria-selected` on the selected row; multi-select adds `aria-multiselectable="true"` on the container.
+**The rule**: Treegrids (hierarchical tabular data — file managers, employee org charts, threaded conversations with sub-rows) compose Grid (UX-039, COMP-APG-05) with Tree expand/collapse semantics. Container is `role="treegrid"`; each row is `role="row"` with `aria-level` reflecting depth (1-indexed), `aria-posinset` (position among siblings at the same level), and `aria-setsize` (total siblings at the same level). Parent rows (rows with children) carry `aria-expanded="true"` / `"false"` (on the row or on a cell in it) reflecting the expanded state. Cells are `role="gridcell"` / `"columnheader"` / `"rowheader"`; every row and cell can take focus or contains something that can. Keyboard when rows take focus: Right Arrow expands a collapsed row, Left Arrow collapses an expanded one. When only cells take focus: Enter on the first cell expands or collapses its row. Down/Up move between visible rows. Single-select treegrids use `aria-selected` on the selected row; multi-select adds `aria-multiselectable="true"` on the container.
 
 **Code patterns to flag**:
 - File-manager / org-chart / threaded-comment UI built as nested `<ul>` / `<li>` (this is a Tree, not Treegrid — use only when no tabular columns)
-- Hierarchical `<table>` rendering parent + child rows without `role="treegrid"` and without `aria-expanded` on parent rows
-- Tree-grid where Right Arrow does NOT expand collapsed rows (only moves focus right) — must do both depending on row state
-- Missing `aria-level` (AT cannot announce "level 3 of 5")
+- Hierarchical `<table>` rendering parent + child rows without `role="treegrid"` and without `aria-expanded` on the parent row or a cell in it
+- No key that expands and collapses a row (Right / Left Arrow when rows take focus, Enter on the first cell when only cells do)
+- Missing `aria-level` (AT cannot announce the depth)
 - Row-selection state communicated only via CSS class without `aria-selected`
 
 **Correct pattern**:
@@ -414,13 +414,13 @@ function PriceRangeSlider({ min, max, value, onChange }) {
     </tr>
   </thead>
   <tbody>
-    <tr role="row" aria-level="1" aria-posinset="1" aria-setsize="2" aria-expanded="true" aria-selected="false">
-      <td role="rowheader">📁 src/</td>
+    <tr role="row" tabindex="0" aria-level="1" aria-posinset="1" aria-setsize="2" aria-expanded="true" aria-selected="false">
+      <th scope="row">📁 src/</th>
       <td role="gridcell">—</td>
       <td role="gridcell">2026-05-13</td>
     </tr>
-    <tr role="row" aria-level="2" aria-posinset="1" aria-setsize="3" aria-selected="false">
-      <td role="rowheader">  📄 index.ts</td>
+    <tr role="row" tabindex="-1" aria-level="2" aria-posinset="1" aria-setsize="3" aria-selected="false">
+      <th scope="row">📄 index.ts</th>
       <td role="gridcell">2.4 KB</td>
       <td role="gridcell">2026-05-13</td>
     </tr>
@@ -429,26 +429,25 @@ function PriceRangeSlider({ min, max, value, onChange }) {
 </table>
 ```
 
-**Quick-fix hint**: For hierarchical tabular data, use `role="treegrid"` (NOT plain `role="grid"` + ad-hoc nesting). Every parent row needs `aria-expanded`; every row needs `aria-level` + `aria-posinset` + `aria-setsize`. Wire Right Arrow to expand-OR-move-right + Left Arrow to collapse-OR-move-to-parent depending on row state. Prefer libraries with treegrid support (ag-grid, react-aria) over hand-rolled implementations.
+**Quick-fix hint**: For hierarchical tabular data, use `role="treegrid"` (NOT plain `role="grid"` + ad-hoc nesting). Every parent row needs `aria-expanded`; every row needs `aria-level` + `aria-posinset` + `aria-setsize`. Wire Right Arrow to expand, then move into the cells, and Left Arrow to collapse. Prefer libraries with treegrid support (ag-grid, react-aria) over hand-rolled implementations.
 
-**See also**: **COMP-APG-05** (this file, "Grid — `role='grid'` + cell navigation keyboard model + `aria-rowindex` / `aria-colindex` for virtual grids") — Treegrid composes Grid + Tree semantics; COMP-APG-05's cell-navigation requirements apply, and COMP-APG-09 extends with expand/collapse via Right/Left Arrow + hierarchical `aria-level`. **A11Y-060** (`accessibility/aria/apg-widgets.md`, "Tree View — `role='tree'` + `role='treeitem'` + `aria-expanded` / `aria-level`") — Tree is the non-tabular hierarchical pattern (single column of items with expand/collapse); Treegrid extends Tree with multi-column tabular cells. When a hierarchy has no tabular columns, use Tree (A11Y-060); when it has tabular cells, use Treegrid (COMP-APG-09).
+**See also**: A11Y-060 (`accessibility/aria/apg-widgets.md`): a hierarchy without columns is a tree. UX-039 (`ui-ux/tables-pagination.md`): arrow keys between cells.
 
 ---
 
 ### COMP-APG-10: Meter — `role="meter"` + `aria-valuenow/min/max` for static measurement (NOT progress)
 
-**Severity**: MAJOR
+**Severity**: MINOR
 **APG**: https://www.w3.org/WAI/ARIA/apg/patterns/meter/
-**Source**: https://www.w3.org/WAI/ARIA/apg/patterns/meter/ — verbatim scope-boundary requirement: "The meter should not be used to indicate progress, such as loading or percent completion of a task. To communicate progress, use the progressbar role instead." Verbatim aria-valuenow requirement: "set to a decimal value between `aria-valuemin` and `aria-valuemax` representing the current value."
+**Source**: https://www.w3.org/WAI/ARIA/apg/patterns/meter/ — "The meter should not be used to indicate progress, such as loading or percent completion of a task. To communicate progress, use the progressbar role instead."
 
 **The rule**: Meters (static measurements within a bounded range — battery level, disk usage, score, rating-out-of-5) must use `role="meter"` (or the native HTML `<meter>` element which the UA maps to the role) with `aria-valuenow` between `aria-valuemin` and `aria-valuemax`, plus accessible name (`aria-labelledby` or `aria-label`). Optional `aria-valuetext` provides a friendly translation when the numeric value alone is insufficient (e.g., `aria-valuenow="0.5" aria-valuetext="50% (6 hours) remaining"`). Critically: meter is for **static** measurements only — operation-in-progress indicators (loading bars, upload progress) must use `role="progressbar"` instead. Meters also require meaningful bounds; values without a maximum (e.g., world population, cumulative views) should not use meter role.
 
 **Code patterns to flag**:
 - Loading spinner / upload progress bar with `role="meter"` (wrong role — should be `progressbar`)
-- Battery / disk-usage / rating gauge as a `<div>` with no `role="meter"` and no aria-value properties
-- Custom rating widget (5 stars filled out of 7) with no `role="meter"` + `aria-valuenow="5"` + `aria-valuemin="0"` + `aria-valuemax="7"`
-- Unbounded counter (e.g., "1,234,567 views") rendered as meter — meter requires meaningful bounds; for unbounded counts, use plain text with `aria-live`
-- Meter with `aria-valuenow="50"` `aria-valuemin="0"` `aria-valuemax="100"` rendering "50%" but missing `aria-label` (AT announces "50, slider" or worse — no name to anchor the measurement)
+- Battery, disk-usage or star-rating graphic with neither the value as text ("5 out of 7") nor `role="meter"` with its `aria-value*` properties
+- Unbounded counter (e.g., "1,234,567 views") rendered as meter — meter requires meaningful bounds; use plain text
+- Meter without an accessible name (nothing says what is measured)
 
 **Correct pattern**:
 ```html
@@ -463,113 +462,113 @@ function PriceRangeSlider({ min, max, value, onChange }) {
      aria-valuemin="0"
      aria-valuemax="1"
      aria-valuetext="18% — 42 minutes remaining">
-  <div class="bar" style={{ width: "18%" }} />
+  <div class="bar" style="width: 18%"></div>
 </div>
 ```
 
 **Quick-fix hint**: For static measurements, use native `<meter>` (UA renders + applies `role="meter"` automatically) — gives accessible defaults. For operation-in-progress, use `role="progressbar"` (different pattern). Always provide an accessible name + bounded min/max. Add `aria-valuetext` when the percentage alone is not user-friendly (battery level, score-out-of-N).
 
-**See also**: **A11Y-028** (`accessibility/aria/fundamentals.md`, "`role='alert'` / `role='status'` / `aria-live` must be present before content changes") — for unbounded dynamic values (view counts, real-time scores) that don't fit the meter pattern's "meaningful maximum" requirement, prefer plain text in an `aria-live` region per A11Y-028.
+**See also**: **A11Y-028** (`accessibility/aria/fundamentals.md`, "`role='alert'` / `role='status'` / `aria-live` must be present before content changes") — for unbounded dynamic values (view counts, real-time scores) that don't fit the meter pattern's "meaningful maximum" requirement, use plain text; add a live region per A11Y-028 only when people need to hear every change.
 
 ---
 
 ### COMP-APG-11: Window Splitter — `role="separator"` + `aria-controls` + arrow-key resize + Enter to collapse/restore
 
-**Severity**: MAJOR
+**Severity**: MINOR
 **APG**: https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/
-**Source**: https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/ — verbatim keyboard requirement (Left Arrow): "Moves a vertical splitter to the left." Verbatim keyboard requirement (Enter): "If the primary pane is not collapsed, collapses the pane. If the pane is collapsed, restores the splitter to its previous position."
+**Source**: https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/ — Enter: "If the primary pane is not collapsed, collapses the pane. If the pane is collapsed, restores the splitter to its previous position."
 
-**The rule**: Resizable-pane dividers (IDE sidebars, two-column resizable layouts, code-editor split views) must use `role="separator"` on the focusable divider element with `aria-valuenow` (current position as decimal), `aria-valuemin` (position giving primary pane its min size), `aria-valuemax` (position giving primary pane its max size), `aria-controls` referencing the primary pane's id, and `aria-label`. Required keyboard: Left/Right arrows resize a vertical splitter; Up/Down arrows resize a horizontal splitter; Home/End (optional) jump to bounds; **Enter toggles** — if pane is expanded, Enter collapses; if pane is collapsed, Enter restores to the previous position. The Enter-toggle is the canonical APG mechanism for pane collapse/restore — distinct from a separate "collapse" button.
+**The rule**: Resizable-pane dividers (IDE sidebars, two-column resizable layouts, code-editor split views) must use `role="separator"` on the focusable divider element with `aria-valuenow` (current position as decimal), `aria-valuemin` (position giving primary pane its min size), `aria-valuemax` (position giving primary pane its max size), `aria-controls` referencing the primary pane's id, and a name that matches the primary pane's. A vertical splitter also needs `aria-orientation="vertical"`, because `separator` is horizontal by default. Keyboard: Left/Right arrows resize a vertical splitter; Up/Down arrows resize a horizontal splitter; Home/End (optional) jump to bounds; **Enter toggles** — if pane is expanded, Enter collapses; if pane is collapsed, Enter restores to the previous position. A separate "Hide sidebar" button does the same job.
 
 **Code patterns to flag**:
 - VS Code-style resizable sidebar built as `<div onMouseDown>` with no `role="separator"` and no keyboard support
 - Splitter without `aria-controls` referencing the resized pane (AT cannot identify what the splitter controls)
 - Splitter that resizes via drag-only with no arrow-key handler
-- Pane-collapse implemented as a separate "Hide sidebar" button without the canonical Enter-toggle behavior on the splitter itself (acceptable as augmentation; flag when ONLY the button exists with no Enter-toggle path)
-- Multiple splitters on a page sharing the same `aria-label` (no distinguishing context — "Sidebar splitter" vs "Outline splitter")
+- Vertical splitter without `aria-orientation="vertical"`
+- Multiple splitters on a page sharing the same `aria-label` (no distinguishing context — "Sidebar" vs "Outline")
 
 **Correct pattern**:
-```html
-<div class="layout">
-  <div id="left-pane" class="pane">…</div>
+```jsx
+<div className="layout">
+  <div id="sidebar" className="pane">…</div>
 
   <div
     role="separator"
-    tabindex="0"
-    aria-controls="left-pane"
-    aria-label="Resize sidebar"
-    aria-valuenow={currentPercent}
-    aria-valuemin={20}
+    tabIndex={0}
+    aria-orientation="vertical"
+    aria-controls="sidebar"
+    aria-label="Sidebar"
+    aria-valuenow={percent}
+    aria-valuemin={0} /* 0 = collapsed */
     aria-valuemax={80}
     onKeyDown={(e) => {
-      if (e.key === "ArrowLeft") setPercent(Math.max(20, currentPercent - 1));
-      else if (e.key === "ArrowRight") setPercent(Math.min(80, currentPercent + 1));
-      else if (e.key === "Home") setPercent(20);
+      if (e.key === "ArrowLeft") setPercent(Math.max(0, percent - 1));
+      else if (e.key === "ArrowRight") setPercent(Math.min(80, percent + 1));
+      else if (e.key === "Home") setPercent(0);
       else if (e.key === "End") setPercent(80);
-      else if (e.key === "Enter") collapsed ? restore() : collapse();
+      else if (e.key === "Enter") percent > 0 ? collapse() : restore();
+      else return;
+      e.preventDefault(); // or the page scrolls too
     }}
   />
 
-  <div id="right-pane" class="pane">…</div>
+  <div id="content" className="pane">…</div>
 </div>
 ```
 
-**Quick-fix hint**: For draggable pane separators, add `role="separator"` + `tabindex="0"` + `aria-controls` pointing at the primary pane + `aria-valuemin/max/now` + arrow-key handlers + Enter-toggle for collapse/restore. Mature libraries like `react-resizable-panels` implement the pattern correctly.
+**Quick-fix hint**: For draggable pane separators, add `role="separator"` + `tabindex="0"` + `aria-orientation` + `aria-controls` pointing at the primary pane + `aria-valuemin/max/now` + arrow-key handlers + Enter-toggle for collapse/restore. Mature libraries like `react-resizable-panels` implement the pattern correctly.
 
-**See also**: **A11Y-018** (`accessibility/interactive-elements.md`, "Do not use positive `tabindex` values") — the splitter element gets `tabindex="0"` to enter the tab sequence; nested controls inside the resized panes follow DOM order without positive tabindex. **A11Y-029** (`accessibility/aria/fundamentals.md`, "Use `disabled` on native controls; `aria-disabled` only when needed") — when a pane is collapsed, the splitter remains focusable (so Enter can restore it); do NOT set `aria-disabled="true"` on the splitter in collapsed state, only update `aria-valuenow` to reflect the collapsed position.
+**See also**: A11Y-029 (`accessibility/aria/fundamentals.md`): when a pane is collapsed, the splitter stays usable, so set `aria-valuenow` and not `aria-disabled`.
 
 ---
 
 ### COMP-APG-12: Tabs (full keyboard model) — automatic-vs-manual activation choice + full keyboard set
 
-**Severity**: MAJOR
+**Severity**: MINOR
 **APG**: https://www.w3.org/WAI/ARIA/apg/patterns/tabs/
-**Source**: https://www.w3.org/WAI/ARIA/apg/patterns/tabs/ — verbatim activation-choice guidance: "It is recommended that tabs activate automatically when they receive focus as long as their associated tab panels are displayed without noticeable latency. This typically requires tab panel content to be preloaded. Otherwise, automatic activation slows focus movement, which significantly hampers users' ability to navigate efficiently across the tab list."
+**Source**: https://www.w3.org/WAI/ARIA/apg/patterns/tabs/ — "It is recommended that tabs activate automatically when they receive focus as long as their associated tab panels are displayed without noticeable latency."
 
-**The rule**: Tabs must explicitly choose between **automatic activation** (Left/Right arrow keys move focus AND activate the focused tab — recommended when panel content is preloaded with no perceptible latency) OR **manual activation** (arrow keys move focus only; Enter/Space activates — required when panel content loads asynchronously and automatic activation would cause perceptible loading flicker on each arrow press). Required keyboard set: Left/Right (horizontal tabs) or Up/Down (vertical tabs) move focus among tabs with wrap-around at ends; Home jumps to first tab; End jumps to last tab; Enter/Space activates focused tab (in manual mode) — in automatic mode, activation happens automatically. Required ARIA: `aria-selected="true"` on the active tab (`"false"` on others); `aria-controls` on each tab referencing its panel's id; `aria-labelledby` on each panel referencing its tab's id. Extends A11Y-057 baseline by formalizing the automatic-vs-manual choice + Home/End + wrap-around behavior.
+**The rule**: Tabs use either **automatic activation** (arrow keys move focus AND activate the focused tab — recommended when panel content is already loaded) or **manual activation** (arrow keys move focus only; Enter/Space activates — for panels that load on demand, where every arrow press would otherwise start a load). Keyboard: Left/Right (horizontal tabs) or Up/Down (vertical tabs, `aria-orientation="vertical"`) move focus among tabs with wrap-around at ends; Home / End are optional. ARIA: `aria-selected="true"` on the active tab (`"false"` on others); `aria-controls` on each tab referencing its panel's id; `aria-labelledby` on each panel referencing its tab's id. A panel that does not start with something focusable gets `tabindex="0"`.
 
 **Code patterns to flag**:
-- Tabs implementation with no documented activation-mode choice — code reviewer cannot tell whether arrow-key behavior is correct
+- Arrow keys that change the active tab but do not move focus to it
 - Async-loaded tab panels paired with automatic activation (every arrow press triggers a fetch + flicker — should be manual)
-- Preloaded tab panels paired with manual activation (extra keystrokes per tab; should be automatic per APG recommendation)
-- Missing Home / End keyboard support
-- Arrow keys that do NOT wrap at the ends of the tablist (Right at last tab should focus the first; APG specifies wrap-around)
+- Preloaded tab panels paired with manual activation (extra keystrokes per tab; the APG recommends automatic) — POLISH
+- Arrow keys that do NOT wrap at the ends of the tablist (Right at last tab should focus the first)
 - `aria-selected` not updating on tab activation (automatic) or on Enter/Space (manual)
 
 **Correct pattern**:
 ```jsx
-function Tabs({ tabs, mode = "auto" }) {
+function Tabs({ tabs, label, mode = "auto" }) {
   const [active, setActive] = useState(0);
-  const [focused, setFocused] = useState(0);
+  const tabRefs = useRef([]);
 
   function handleKey(e) {
-    let nextFocus = focused;
-    if (e.key === "ArrowRight") nextFocus = (focused + 1) % tabs.length;
-    else if (e.key === "ArrowLeft") nextFocus = (focused - 1 + tabs.length) % tabs.length;
-    else if (e.key === "Home") nextFocus = 0;
-    else if (e.key === "End") nextFocus = tabs.length - 1;
-    else if ((e.key === "Enter" || e.key === " ") && mode === "manual") {
-      setActive(focused);
-      return;
-    } else { return; }
-
+    const current = tabRefs.current.indexOf(e.target);
+    let next;
+    if (e.key === "ArrowRight") next = (current + 1) % tabs.length;
+    else if (e.key === "ArrowLeft") next = (current - 1 + tabs.length) % tabs.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = tabs.length - 1;
+    else return; // Enter and Space already click the focused <button>
     e.preventDefault();
-    setFocused(nextFocus);
-    if (mode === "auto") setActive(nextFocus);
+    tabRefs.current[next].focus();
+    if (mode === "auto") setActive(next);
   }
 
   return (
     <>
-      <div role="tablist" onKeyDown={handleKey}>
+      <div role="tablist" aria-label={label} onKeyDown={handleKey}>
         {tabs.map((t, i) => (
           <button
             key={t.id}
+            ref={(el) => { tabRefs.current[i] = el; }}
+            type="button"
             role="tab"
             id={`tab-${t.id}`}
             aria-selected={i === active}
             aria-controls={`panel-${t.id}`}
-            tabIndex={i === focused ? 0 : -1}
-            onFocus={() => setFocused(i)}
+            tabIndex={i === active ? 0 : -1}
             onClick={() => setActive(i)}
           >
             {t.label}
@@ -582,6 +581,7 @@ function Tabs({ tabs, mode = "auto" }) {
           role="tabpanel"
           id={`panel-${t.id}`}
           aria-labelledby={`tab-${t.id}`}
+          tabIndex={0}
           hidden={i !== active}
         >
           {t.content}
@@ -592,43 +592,45 @@ function Tabs({ tabs, mode = "auto" }) {
 }
 ```
 
-**Quick-fix hint**: Choose automatic activation when panel content is preloaded (default per APG recommendation); choose manual when async loading would cause perceptible flicker on each arrow press. Always wire the full keyboard set: arrows + Home/End + wrap-around at ends + Enter/Space in manual mode. `aria-selected` must reflect the active tab (not just the focused tab in manual mode).
+**Quick-fix hint**: Choose automatic activation when panel content is already loaded; choose manual when activating a tab starts a load. Call `focus()` on the new tab at each arrow press. `aria-selected` must reflect the active tab (not just the focused tab in manual mode).
 
-**See also**: **A11Y-057** (`accessibility/aria/apg-widgets.md`, "Tabs — `role='tablist'` + `role='tab'` + `role='tabpanel'` + roving tabindex") — A11Y-057 covers the baseline Tabs requirements (roles, roving tabindex, basic arrow nav); COMP-APG-12 extends to formalize the automatic-vs-manual activation choice + Home/End + wrap-around at ends. A11Y-057 flags the most common Tabs defects (missing roles); COMP-APG-12 flags partial-implementation gaps when basics are correct but full APG conformance is the target.
+**See also**: **A11Y-057** (`accessibility/aria/apg-widgets.md`, "Tabs — `role='tablist'` + `role='tab'` + `role='tabpanel'` + roving tabindex") — A11Y-057 covers missing roles, roving tabindex and arrow keys; COMP-APG-12 adds the choice between automatic and manual activation and wrap-around at the ends.
 
 ---
 
 ### COMP-APG-13: Listbox (multi-select with virtual focus) — `aria-multiselectable` + `aria-activedescendant` + range-extending keyboard model
 
-**Severity**: MAJOR
+**Severity**: MINOR
 **APG**: https://www.w3.org/WAI/ARIA/apg/patterns/listbox/
-**Source**: https://www.w3.org/WAI/ARIA/apg/patterns/listbox/ — verbatim focus-management property: "The `listbox` role supports the aria-activedescendant property, which provides an alternative to moving DOM focus among `option` elements when implementing keyboard navigation." Verbatim focus-vs-selection distinction: "DOM focus (the active element) is functionally distinct from the selected state."
+**Source**: https://www.w3.org/WAI/ARIA/apg/patterns/listbox/ — "The `listbox` role supports the aria-activedescendant property, which provides an alternative to moving DOM focus among `option` elements when implementing keyboard navigation."
 
-**The rule**: Multi-select listboxes implementing virtual focus must declare `aria-multiselectable="true"` on the listbox container, retain DOM focus on the listbox itself (NOT moving DOM focus to options as the user navigates), and track the virtually-focused option via `aria-activedescendant` pointing at that option's id. Each option carries `aria-selected="true"|"false"` reflecting its selection state. Required keyboard set: Up/Down arrows move virtual focus; **Space toggles** the focused option's selection; Shift+Up/Down moves focus AND toggles selection of the new option (range-extending); Ctrl+Space toggles selection of the focused option without moving focus; Shift+Space selects the contiguous range from last-selected to focused option; Ctrl+A optionally selects all (or toggles between select-all / clear-all). This extends A11Y-051 baseline by formalizing the virtual-focus mechanism (vs. moving DOM focus into options) AND the full multi-select keyboard model.
+**The rule**: A multi-select listbox shows two things: which option has focus and which options are selected. For focus, either move DOM focus to the option (roving tabindex), or keep DOM focus on the listbox and point `aria-activedescendant` at the option's id (virtual focus). Both are allowed; pick one. For selection, set `aria-multiselectable="true"` on the listbox and `aria-selected="true"|"false"` on each option. Keyboard: Up/Down move the focus and **Space toggles** the focused option. Shift+Up/Down (move and toggle), Shift+Space (select a range) and Ctrl+A are optional. In the APG's alternative model, where plain arrow keys reset the selection, Ctrl+Space toggles instead.
 
 **Code patterns to flag**:
-- Multi-select listbox where arrow keys move DOM focus into `<li role="option">` elements (works but is the LESS-recommended alternative; APG explicitly recommends virtual focus via aria-activedescendant)
-- Multi-select listbox missing `aria-multiselectable="true"` (AT cannot announce multi-select capability)
-- Custom multi-select missing Shift+Arrow range-extension keyboard support
-- Multi-select that supports Ctrl+Space but not the simpler Space-toggle on focused item
-- Library-implemented listbox (react-select multi-mode) configured without `aria-activedescendant` tracking — common when wiring multi-select onto a single-select primitive
+- Arrow keys that only move a highlight: no DOM focus on the option and no `aria-activedescendant`
+- No key that toggles the focused option (Space, or Ctrl+Space in the alternative model)
 
 **Correct pattern**:
 ```jsx
 function MultiSelectListbox({ options, selectedIds, onChange, label }) {
   const [activeIdx, setActiveIdx] = useState(0);
-  const listboxRef = useRef(null);
+
+  function toggle(id) {
+    onChange(selectedIds.includes(id) ? selectedIds.filter((x) => x !== id) : [...selectedIds, id]);
+  }
 
   function handleKey(e) {
-    let nextIdx = activeIdx;
-    if (e.key === "ArrowDown") nextIdx = Math.min(options.length - 1, activeIdx + 1);
-    else if (e.key === "ArrowUp") nextIdx = Math.max(0, activeIdx - 1);
-    else if (e.key === " " && !e.ctrlKey) { toggleSelection(options[activeIdx].id); e.preventDefault(); return; }
-    else if (e.key === "ArrowDown" && e.shiftKey) { nextIdx = activeIdx + 1; toggleSelection(options[nextIdx].id); }
-    else if (e.ctrlKey && (e.key === "a" || e.key === "A")) { toggleSelectAll(); e.preventDefault(); return; }
-    else return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      const step = e.key === "ArrowDown" ? 1 : -1;
+      const next = Math.max(0, Math.min(options.length - 1, activeIdx + step));
+      if (e.shiftKey && next !== activeIdx) toggle(options[next].id); // optional
+      setActiveIdx(next);
+    } else if (e.key === " ") {
+      toggle(options[activeIdx].id);
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") { // optional
+      onChange(selectedIds.length === options.length ? [] : options.map((o) => o.id));
+    } else return;
     e.preventDefault();
-    setActiveIdx(nextIdx);
   }
 
   return (
@@ -638,15 +640,16 @@ function MultiSelectListbox({ options, selectedIds, onChange, label }) {
       aria-label={label}
       aria-activedescendant={`opt-${options[activeIdx].id}`}
       tabIndex={0}
-      ref={listboxRef}
       onKeyDown={handleKey}
     >
-      {options.map(opt => (
+      {options.map((opt, i) => (
         <div
           key={opt.id}
           id={`opt-${opt.id}`}
           role="option"
           aria-selected={selectedIds.includes(opt.id)}
+          className={i === activeIdx ? "focused" : undefined} /* the browser draws no focus ring here */
+          onClick={() => { setActiveIdx(i); toggle(opt.id); }}
         >
           {opt.label}
         </div>
@@ -656,49 +659,67 @@ function MultiSelectListbox({ options, selectedIds, onChange, label }) {
 }
 ```
 
-**Quick-fix hint**: For multi-select listboxes, prefer **virtual focus** via `aria-activedescendant` over moving DOM focus into options — the APG explicitly recommends this. Keep DOM focus on the listbox container; update `aria-activedescendant` to point at the focused option's id; wire the full multi-select keyboard set (Space, Shift+arrows, Ctrl+Space, optional Ctrl+A).
+**Quick-fix hint**: With virtual focus, keep DOM focus on the listbox, update `aria-activedescendant` to the focused option's id and draw the focus style yourself. Wire Up/Down and Space; add the Shift and Ctrl+A keys if you want them.
 
-**See also**: **A11Y-051** (`accessibility/aria/apg-widgets.md`, "Listbox — `role='listbox'` + `role='option'` + `aria-selected`") — A11Y-051 covers the baseline listbox semantics (roles, single-select via aria-selected). COMP-APG-13 extends to multi-select with virtual focus + range-extending keyboard. **A11Y-018** (`accessibility/interactive-elements.md`, "Do not use positive `tabindex` values") — virtual-focus listbox keeps `tabIndex={0}` on the listbox container; options have NO tabindex (they are not in the DOM tab sequence at all — they are addressed only via aria-activedescendant). Positive tabindex on options breaks the virtual-focus pattern.
+**See also**: A11Y-051 (`accessibility/aria/apg-widgets.md`): roles, `aria-selected` and `aria-multiselectable`. The container has `tabIndex={0}`, the options have no `tabindex`.
 
 ---
 
 ### COMP-APG-14: Dialog (Modal) — initial-focus selection rule + return-focus exceptions
 
-**Severity**: MAJOR
+**Severity**: MINOR
 **APG**: https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/
-**Source**: https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/ — verbatim initial-focus normative: "When a dialog opens, focus moves to an element inside the dialog." Verbatim return-focus rule: "When a dialog closes, focus returns to the element that invoked the dialog unless either: The invoking element no longer exists... [or] workflow design includes [specific conditions]."
+**Source**: https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/ — "When a dialog opens, focus moves to an element inside the dialog." "When a dialog closes, focus returns to the element that invoked the dialog unless either: The invoking element no longer exists." or another element is a more logical next step in the workflow.
 
-**The rule**: Extends A11Y-049 baseline (dialog focus-trap + Esc + return-focus) by formalizing the **initial-focus selection** decision tree per APG guidance: (a) **Complex content** (lists, tables, multi-paragraph content) — set `tabindex="-1"` on a static element at content start (typically the dialog title) and focus IT, enabling AT users to read structure before encountering action buttons; (b) **Large content** that scrolls — focus a static element near the top (title or first paragraph with `tabindex="-1"`) to prevent scrolling the beginning out of view; (c) **Destructive actions** — focus the LEAST destructive option (typically Cancel) rather than the most likely action — protects users from accidental Enter-key activation; (d) **Information-only dialogs** — focus the most frequently used element (OK / Close button). Return-focus exception: focus may shift forward to a logically subsequent workflow step IF the dialog's task directly transitions to that step (e.g., "Sign in" dialog completing → focus moves to the now-revealed account dashboard's main content, not back to the "Sign in" link that's no longer visible).
+**The rule**: Extends A11Y-049 (focus trap, Esc, focus return) with the APG's advice on **where focus starts**: (a) **Complex content** (lists, tables, multi-paragraph content) — set `tabindex="-1"` on a static element at content start (typically the dialog title) and focus IT, enabling AT users to read structure before encountering action buttons; (b) **Large content** that scrolls — focus a static element near the top (title or first paragraph with `tabindex="-1"`) to prevent scrolling the beginning out of view; (c) **Destructive actions** — focus the LEAST destructive option (typically Cancel) rather than the most likely action — protects users from accidental Enter-key activation; (d) **Information-only dialogs** — focus the most frequently used element (OK / Close button). Return-focus exception: focus may shift forward to a logically subsequent workflow step IF the dialog's task directly transitions to that step (e.g., "Sign in" dialog completing → focus moves to the now-revealed account dashboard's main content, not back to the "Sign in" link that's no longer visible).
 
 **Code patterns to flag**:
-- Confirmation dialog ("Delete account?") with autofocus on the destructive "Delete" button — violates the destructive-action rule (should focus Cancel instead)
+- Confirmation dialog ("Delete account?") with autofocus on the destructive "Delete" button (focus Cancel instead)
 - Multi-paragraph informational dialog with autofocus on the OK button at the bottom — sighted users can scan; AT/screen-reader users skip the content entirely (focus the dialog title with `tabindex="-1"` instead so screen reader announces title first)
 - Large scrollable dialog with autofocus on the last/bottom action — visual focus jumps to bottom, scrolling content past the top before user can read
-- Dialog close without focus-return (regression of A11Y-049 baseline)
 - Form dialog where return-focus brings user back to a stale invoking element that was removed by the form submit — focus is "lost" to document body; need to advance focus to the logical-next workflow step instead
 
 **Correct pattern**:
 ```jsx
+// showModal() gives the focus trap, the inert page, Esc and focus return; <dialog open> gives none of them
+function useModal(open) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (open && !ref.current.open) ref.current.showModal();
+    if (!open && ref.current.open) ref.current.close();
+  }, [open]);
+  return ref;
+}
+
 function ConfirmDeleteDialog({ open, onCancel, onConfirm }) {
-  const cancelRef = useRef(null);
-  // Focus the LEAST destructive option (Cancel) on open per COMP-APG-14
+  const ref = useModal(open);
   return (
-    <dialog open={open} aria-labelledby="dlg-title" aria-describedby="dlg-desc">
-      <h2 id="dlg-title" tabIndex={-1}>Delete account?</h2>
-      <p id="dlg-desc">This action cannot be undone.</p>
-      <button ref={cancelRef} autoFocus onClick={onCancel}>Cancel</button>
-      <button onClick={onConfirm}>Delete forever</button>
+    <dialog
+      ref={ref}
+      role="alertdialog"
+      aria-labelledby="confirm-title"
+      aria-describedby="confirm-desc"
+      onCancel={(e) => { e.preventDefault(); onCancel(); }}
+    >
+      <h2 id="confirm-title">Delete account?</h2>
+      <p id="confirm-desc">This action cannot be undone.</p>
+      {/* the least destructive button comes first, so it gets focus */}
+      <button type="button" onClick={onCancel}>Cancel</button>
+      <button type="button" onClick={onConfirm}>Delete forever</button>
     </dialog>
   );
 }
 
 function InformationalDialog({ open, title, body, onClose }) {
-  // Complex content — focus the title (tabindex="-1") so AT announces structure first
+  const ref = useModal(open);
+  const titleRef = useRef(null);
+  // complex content: focus the title, so that reading starts at the top
+  useEffect(() => { if (open) titleRef.current.focus(); }, [open]);
   return (
-    <dialog open={open} aria-labelledby="dlg-title">
-      <h2 id="dlg-title" tabIndex={-1} autoFocus>{title}</h2>
+    <dialog ref={ref} aria-labelledby="info-title" onCancel={(e) => { e.preventDefault(); onClose(); }}>
+      <h2 id="info-title" ref={titleRef} tabIndex={-1}>{title}</h2>
       <div>{body}</div>
-      <button onClick={onClose}>Close</button>
+      <button type="button" onClick={onClose}>Close</button>
     </dialog>
   );
 }
@@ -706,49 +727,10 @@ function InformationalDialog({ open, title, body, onClose }) {
 
 **Quick-fix hint**: Choose initial focus by dialog purpose: (a) complex/large content → focus title with `tabindex="-1"`; (b) destructive action → focus Cancel; (c) info-only → focus the primary close/OK button. For return-focus, default to the invoking element; advance to the logical next-step ONLY when the invoking element no longer exists or the workflow's next step is now the page's primary content.
 
-**See also**: **A11Y-049** (`accessibility/aria/apg-widgets.md`, "Dialog (Modal) — focus trap + initial focus + Esc + return focus") — A11Y-049 covers the baseline dialog requirements (focus trap, Esc, return-focus). COMP-APG-14 extends to formalize the initial-focus decision tree (which element gets initial focus depends on dialog purpose) + the return-focus workflow-advance exception. A11Y-049 flags missing focus-management altogether; COMP-APG-14 flags incorrect initial-focus selection (e.g., autofocus on a destructive action button).
+**See also**: **A11Y-049** (`accessibility/aria/apg-widgets.md`, "Dialog (Modal) — focus trap + initial focus + Esc + return focus") — A11Y-049 flags missing focus management; COMP-APG-14 flags focus that starts in the wrong place (e.g., autofocus on a destructive action button).
 
 ---
 
-### COMP-APG-15: Table (interactive sorting) — `aria-sort` on `columnheader` + grid-role when interactivity dominates
+### COMP-APG-15: Table (interactive sorting) — `aria-sort` on `columnheader` + grid-role when interactivity dominates (see UX-037)
 
-**Severity**: MAJOR
-**APG**: https://www.w3.org/WAI/ARIA/apg/patterns/table/
-**Source**: https://www.w3.org/WAI/ARIA/apg/patterns/table/ — verbatim role-selection guidance: "The [grid pattern] is used to make an interactive widget that has a tabular structure." Verbatim aria-sort placement: "If the table contains sortable columns or rows, [aria-sort] is set to an appropriate value on the header cell element for the sorted column or row."
-
-**The rule**: Tables with interactive sortable columns must declare `aria-sort` on the active sort `<th>` (or `role="columnheader"` cell) with one of four values: `"ascending"`, `"descending"`, `"none"` (sortable but not currently sorted), or `"other"` (sorted in a non-standard direction — alphabetical-by-language-rules, custom comparator). Only ONE column at a time should carry an `aria-sort` value other than `"none"` (matching the single-sort-direction visual indicator). Choose role wisely per APG guidance: **`role="table"`** (or plain `<table>` with no explicit role) when the only interactivity is column-sort + row-selection; **`role="grid"`** (COMP-APG-05) when cell-level keyboard navigation, in-cell editing, or virtualization is required. The decision boundary: if Tab traverses each cell, it's a grid (problematic for long tables — Tab should be a single stop); if Tab skips over cells and only hits the sort buttons, it's a table.
-
-**Code patterns to flag**:
-- Sortable data table (`<table>` with click handlers on `<th>` for sort) lacking `aria-sort` on the active column header
-- Sort button rendered as `<th><button>Name ↑</button></th>` without `aria-sort` on the `<th>` (the sort button is the trigger; `aria-sort` is the state announcement)
-- Multiple columns simultaneously carrying `aria-sort="ascending"` or `"descending"` (only one column can be the active sort)
-- Table with cell-level arrow-key navigation but using `role="table"` (should be `role="grid"` per COMP-APG-05)
-- Table with Tab iterating through every cell (should not happen on `role="table"`; if cell-by-cell tab is intentional, use `role="grid"` instead)
-
-**Correct pattern**:
-```html
-<table>
-  <caption>Orders</caption>
-  <thead>
-    <tr>
-      <th scope="col" aria-sort="ascending">
-        <button onClick={() => sortBy("date")}>Date ↑</button>
-      </th>
-      <th scope="col" aria-sort="none">
-        <button onClick={() => sortBy("customer")}>Customer</button>
-      </th>
-      <th scope="col" aria-sort="none">
-        <button onClick={() => sortBy("total")}>Total</button>
-      </th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr><td>2026-04-21</td><td>Acme Corp</td><td>$1,234</td></tr>
-    <!-- … -->
-  </tbody>
-</table>
-```
-
-**Quick-fix hint**: For sortable tables, add `aria-sort` to the active column header with value reflecting direction (`"ascending"` / `"descending"`) — other sortable columns get `"none"`. Render the sort trigger as a `<button>` inside `<th>` (the button is the actionable element; `aria-sort` is the state on the `<th>`). For tables with cell-level keyboard navigation OR in-cell editing OR row-virtualization, use the Grid pattern (COMP-APG-05) instead — `aria-sort` semantics apply identically on `role="columnheader"` cells inside a grid.
-
-**See also**: **A11Y-008** (`accessibility/semantic-structure.md`, "Tabular data must use `<table>` with header cells") — A11Y-008 covers the read-only baseline (`<table>` + `<th>` + `scope` + `<caption>`); COMP-APG-15 extends to *interactive*-sort tables that retain the table semantics (vs. needing grid). When sort is the ONLY interactivity, COMP-APG-15 + A11Y-008 cover the case; when cell-level keyboard navigation also exists, switch to COMP-APG-05 Grid. **COMP-APG-05** (this file, "Grid — `role='grid'` + cell navigation keyboard model + `aria-rowindex` / `aria-colindex` for virtual grids") — sibling-pattern for the case where interactivity goes beyond column sort (cell navigation, editing, virtualization).
+Same rule as [UX-037](../ui-ux/tables-pagination.md); use and cite that one. UX-038 in the same file says when a table has to be a grid.

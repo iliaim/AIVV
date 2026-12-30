@@ -43,91 +43,91 @@
       "rule_id": "A11Y-048",
       "title": "Combobox — input + popup with full ARIA pattern",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 96,
+      "line": 103,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-049",
       "title": "Dialog (Modal) — focus trap + initial focus + Esc + return focus",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 134,
+      "line": 143,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-050",
       "title": "Disclosure — `<button aria-expanded>` toggling a region",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 167,
+      "line": 184,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-051",
       "title": "Listbox — `role=\"listbox\"` + `role=\"option\"` + `aria-selected`",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 198,
+      "line": 214,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-052",
       "title": "Menu / Menubar — `role=\"menu\"` + `role=\"menuitem\"` + roving-tabindex",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 220,
+      "line": 237,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-053",
       "title": "Menu Button — `<button aria-haspopup aria-expanded aria-controls>`",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 246,
+      "line": 262,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-054",
-      "title": "Radio Group — `<fieldset><legend>` or `role=\"radiogroup\"` with name",
+      "title": "Radio Group — a custom one needs `role=\"radiogroup\"`, a name and arrow keys",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 277,
+      "line": 293,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-055",
       "title": "Slider — `role=\"slider\"` + `aria-valuemin/max/now` + `aria-valuetext` where needed",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 305,
+      "line": 321,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-056",
       "title": "Switch — `role=\"switch\"` + `aria-checked`",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 336,
+      "line": 352,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-057",
       "title": "Tabs — `role=\"tablist\"` + `role=\"tab\"` + `role=\"tabpanel\"` + roving tabindex",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 361,
+      "line": 376,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-058",
       "title": "Toolbar — `role=\"toolbar\"` + arrow-key + roving tabindex",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 384,
+      "line": 399,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-059",
       "title": "Tooltip — `role=\"tooltip\"` + `aria-describedby` + hover + focus + Esc",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 410,
+      "line": 424,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-060",
       "title": "Tree View — `role=\"tree\"` + `role=\"treeitem\"` + `aria-expanded` / `aria-level`",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 439,
+      "line": 453,
       "family": "accessibility"
     },
     {
@@ -141,35 +141,35 @@
       "rule_id": "A11Y-025",
       "title": "Do not put `aria-hidden=\"true\"` on focusable elements or their ancestors",
       "file": ".aivv/standards/accessibility/aria/fundamentals.md",
-      "line": 31,
+      "line": 30,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-026",
       "title": "`aria-label` / `aria-labelledby` require a valid target element",
       "file": ".aivv/standards/accessibility/aria/fundamentals.md",
-      "line": 58,
+      "line": 55,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-027",
       "title": "Accessible name must include visible label text (Label in Name)",
       "file": ".aivv/standards/accessibility/aria/fundamentals.md",
-      "line": 87,
+      "line": 83,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-028",
       "title": "`role=\"alert\"` / `role=\"status\"` / `aria-live` must be present before content changes",
       "file": ".aivv/standards/accessibility/aria/fundamentals.md",
-      "line": 111,
+      "line": 106,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-029",
       "title": "Use `disabled` on native controls; `aria-disabled` only when needed",
       "file": ".aivv/standards/accessibility/aria/fundamentals.md",
-      "line": 140,
+      "line": 134,
       "family": "accessibility"
     },
     {
@@ -183,7 +183,7 @@
       "rule_id": "A11Y-074",
       "title": "Don't override implicit `aria-live` defaults on `alert`/`status`/`log` roles",
       "file": ".aivv/standards/accessibility/aria/sr-divergence.md",
-      "line": 30,
+      "line": 29,
       "family": "accessibility"
     },
     {
@@ -197,35 +197,35 @@
       "rule_id": "A11Y-033",
       "title": "Respect `prefers-reduced-motion`",
       "file": ".aivv/standards/accessibility/color-motion.md",
-      "line": 32,
+      "line": 33,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-034",
       "title": "Do not disable viewport zoom",
       "file": ".aivv/standards/accessibility/color-motion.md",
-      "line": 61,
+      "line": 70,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-035",
       "title": "Error notifications must not auto-dismiss",
       "file": ".aivv/standards/accessibility/color-motion.md",
-      "line": 83,
+      "line": 92,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-070",
-      "title": "Respect `prefers-reduced-motion` for animations",
+      "title": "Respect `prefers-reduced-motion` for animations (see A11Y-033)",
       "file": ".aivv/standards/accessibility/color-motion.md",
-      "line": 108,
+      "line": 116,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-071",
       "title": "Respect `prefers-color-scheme` for theme",
       "file": ".aivv/standards/accessibility/color-motion.md",
-      "line": 154,
+      "line": 122,
       "family": "accessibility"
     },
     {
@@ -251,14 +251,14 @@
     },
     {
       "rule_id": "A11Y-072",
-      "title": "Prefer BCP 47 region-qualified `lang` values for screen-reader pronunciation",
+      "title": "Keep `lang` values short; add a region or script only where it matters",
       "file": ".aivv/standards/accessibility/document-language.md",
       "line": 79,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-009",
-      "title": "Every form control must have a programmatic label",
+      "title": "Every form control, link and icon button must have a label or another accessible name",
       "file": ".aivv/standards/accessibility/forms.md",
       "line": 5,
       "family": "accessibility"
@@ -267,84 +267,84 @@
       "rule_id": "A11Y-010",
       "title": "Related controls must be grouped with `<fieldset>`/`<legend>`",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 32,
+      "line": 35,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-011",
-      "title": "Common inputs should declare `autocomplete`",
+      "title": "Common inputs should declare `autocomplete` (see A11Y-061)",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 59,
+      "line": 60,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-012",
       "title": "Required fields must be programmatically indicated",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 86,
+      "line": 66,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-013",
       "title": "Error messages must be associated with their inputs",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 109,
+      "line": 88,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-014",
-      "title": "Do not use `autofocus` on page load",
+      "title": "Do not use `autofocus` on page load (see IS-012)",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 136,
+      "line": 115,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-042",
       "title": "Do not require redundant entry of previously-provided information",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 156,
+      "line": 121,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-043",
       "title": "Authentication must not require cognitive function tests without alternative",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 191,
+      "line": 155,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-044",
       "title": "Authentication must not rely solely on object/media recognition",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 230,
+      "line": 185,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-061",
       "title": "Use HTML `autocomplete` attribute on personal-information fields",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 250,
+      "line": 204,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-062",
-      "title": "Pair HTML `required` with `aria-required` redundantly for assistive-tech coverage",
+      "title": "Expose required state: `required` on native inputs, `aria-required` on custom widgets",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 282,
+      "line": 237,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-063",
       "title": "Multi-step processes must indicate current step via `aria-current=\"step\"`",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 313,
+      "line": 264,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-064",
-      "title": "Destructive actions require confirmation OR undo",
+      "title": "Destructive actions require confirmation OR undo (see UX-012)",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 345,
+      "line": 296,
       "family": "accessibility"
     },
     {
@@ -358,21 +358,21 @@
       "rule_id": "A11Y-021",
       "title": "Inline SVG needs accessible naming or hiding",
       "file": ".aivv/standards/accessibility/images-media.md",
-      "line": 30,
+      "line": 29,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-022",
-      "title": "`<video>` and `<audio>` must not autoplay with sound",
+      "title": "`<video>` and `<audio>` must not autoplay with sound (see A11Y-068)",
       "file": ".aivv/standards/accessibility/images-media.md",
-      "line": 60,
+      "line": 59,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-023",
       "title": "Video needs a captions `<track>`",
       "file": ".aivv/standards/accessibility/images-media.md",
-      "line": 82,
+      "line": 65,
       "family": "accessibility"
     },
     {
@@ -400,14 +400,14 @@
       "rule_id": "A11Y-018",
       "title": "Do not use positive `tabindex` values",
       "file": ".aivv/standards/accessibility/interactive-elements.md",
-      "line": 81,
+      "line": 83,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-019",
       "title": "Links that open in a new tab/window must announce that",
       "file": ".aivv/standards/accessibility/interactive-elements.md",
-      "line": 106,
+      "line": 107,
       "family": "accessibility"
     },
     {
@@ -435,12 +435,12 @@
       "rule_id": "A11Y-069",
       "title": "Session timeout warning + extend mechanism BEFORE expiration",
       "file": ".aivv/standards/accessibility/interactive-elements.md",
-      "line": 230,
+      "line": 234,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-030",
-      "title": "Never remove focus outline without providing a replacement",
+      "title": "Never remove the focus outline (focus ring) without a replacement",
       "file": ".aivv/standards/accessibility/keyboard-focus.md",
       "line": 5,
       "family": "accessibility"
@@ -449,14 +449,14 @@
       "rule_id": "A11Y-031",
       "title": "Do not make hidden content focusable",
       "file": ".aivv/standards/accessibility/keyboard-focus.md",
-      "line": 33,
+      "line": 34,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-036",
       "title": "Sticky/fixed elements must not fully obscure focused content",
       "file": ".aivv/standards/accessibility/keyboard-focus.md",
-      "line": 59,
+      "line": 60,
       "family": "accessibility"
     },
     {
@@ -484,12 +484,12 @@
       "rule_id": "A11Y-005",
       "title": "Provide a skip link to bypass repeated navigation",
       "file": ".aivv/standards/accessibility/semantic-structure.md",
-      "line": 34,
+      "line": 33,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-006",
-      "title": "Heading hierarchy must be logical and not skip levels",
+      "title": "Headings must be real heading elements",
       "file": ".aivv/standards/accessibility/semantic-structure.md",
       "line": 60,
       "family": "accessibility"
@@ -498,266 +498,266 @@
       "rule_id": "A11Y-007",
       "title": "Use list elements for list content",
       "file": ".aivv/standards/accessibility/semantic-structure.md",
-      "line": 89,
+      "line": 87,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-008",
       "title": "Tabular data must use `<table>` with header cells",
       "file": ".aivv/standards/accessibility/semantic-structure.md",
-      "line": 115,
+      "line": 113,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-041",
       "title": "Help mechanism placement must be consistent across pages",
       "file": ".aivv/standards/accessibility/semantic-structure.md",
-      "line": 149,
+      "line": 147,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-065",
       "title": "Each page should have a clear, descriptive `<h1>` (typically one) near the top of main content",
       "file": ".aivv/standards/accessibility/semantic-structure.md",
-      "line": 173,
+      "line": 170,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-066",
       "title": "Heading levels in source order should not skip (best practice)",
       "file": ".aivv/standards/accessibility/semantic-structure.md",
-      "line": 205,
+      "line": 203,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-067",
       "title": "Breadcrumb navigation uses `<nav aria-label=\"breadcrumb\">` + `aria-current=\"page\"`",
       "file": ".aivv/standards/accessibility/semantic-structure.md",
-      "line": 234,
+      "line": 232,
       "family": "accessibility"
     },
     {
       "rule_id": "AS-001",
       "title": "Oversized module — god-file mixing separable responsibilities",
       "file": ".aivv/standards/architecture.md",
-      "line": 15,
+      "line": 11,
       "family": "architecture"
     },
     {
       "rule_id": "AS-002",
       "title": "Module-boundary fit — information leakage across files",
       "file": ".aivv/standards/architecture.md",
-      "line": 37,
-      "family": "architecture"
-    },
-    {
-      "rule_id": "AS-003",
-      "title": "Cross-file knowledge duplication — one fact in N files",
-      "file": ".aivv/standards/architecture.md",
-      "line": 57,
-      "family": "architecture"
-    },
-    {
-      "rule_id": "AS-004",
-      "title": "File-tree fights the domain",
-      "file": ".aivv/standards/architecture.md",
-      "line": 77,
-      "family": "architecture"
-    },
-    {
-      "rule_id": "AS-005",
-      "title": "Cyclic dependency between modules",
-      "file": ".aivv/standards/architecture.md",
-      "line": 95,
-      "family": "architecture"
-    },
-    {
-      "rule_id": "AS-006",
-      "title": "Dependency-direction / layering inversion",
-      "file": ".aivv/standards/architecture.md",
-      "line": 113,
+      "line": 29,
       "family": "architecture"
     },
     {
       "rule_id": "AS-007",
       "title": "Mixed-responsibility file — one file, multiple actors",
       "file": ".aivv/standards/architecture.md",
-      "line": 133,
+      "line": 46,
+      "family": "architecture"
+    },
+    {
+      "rule_id": "AS-003",
+      "title": "Cross-file knowledge duplication — one fact in N files",
+      "file": ".aivv/standards/architecture.md",
+      "line": 62,
+      "family": "architecture"
+    },
+    {
+      "rule_id": "AS-004",
+      "title": "File-tree fights the domain",
+      "file": ".aivv/standards/architecture.md",
+      "line": 81,
+      "family": "architecture"
+    },
+    {
+      "rule_id": "AS-005",
+      "title": "Cyclic dependency between modules",
+      "file": ".aivv/standards/architecture.md",
+      "line": 97,
+      "family": "architecture"
+    },
+    {
+      "rule_id": "AS-006",
+      "title": "Dependency-direction / layering inversion",
+      "file": ".aivv/standards/architecture.md",
+      "line": 114,
       "family": "architecture"
     },
     {
       "rule_id": "AS-008",
       "title": "Missing index/registry for a file collection",
       "file": ".aivv/standards/architecture.md",
-      "line": 151,
+      "line": 132,
       "family": "architecture"
     },
     {
       "rule_id": "CQ-001",
       "title": "Chesterton's Fence — understand before changing",
       "file": ".aivv/standards/code-quality.md",
-      "line": 15,
+      "line": 11,
       "family": "code-quality"
     },
     {
       "rule_id": "CQ-002",
       "title": "Behavior preservation — tests pass unmodified",
       "file": ".aivv/standards/code-quality.md",
-      "line": 32,
+      "line": 25,
       "family": "code-quality"
     },
     {
       "rule_id": "CQ-003",
       "title": "Scope to what changed — no drive-by refactors",
       "file": ".aivv/standards/code-quality.md",
-      "line": 50,
+      "line": 41,
       "family": "code-quality"
     },
     {
       "rule_id": "CQ-004",
       "title": "Incremental application — one simplification per commit",
       "file": ".aivv/standards/code-quality.md",
-      "line": 67,
+      "line": 57,
       "family": "code-quality"
     },
     {
       "rule_id": "CQ-005",
       "title": "Project conventions over external preferences",
       "file": ".aivv/standards/code-quality.md",
-      "line": 84,
+      "line": 72,
       "family": "code-quality"
     },
     {
       "rule_id": "CQ-010",
       "title": "Cognitive complexity — deep nesting >3 levels",
       "file": ".aivv/standards/code-quality.md",
-      "line": 104,
+      "line": 87,
       "family": "code-quality"
     },
     {
       "rule_id": "CQ-011",
       "title": "Long parameter list >4 — options object or data clump",
       "file": ".aivv/standards/code-quality.md",
-      "line": 122,
+      "line": 103,
       "family": "code-quality"
     },
     {
       "rule_id": "CQ-012",
       "title": "Boolean flag arguments — separate functions or options object",
       "file": ".aivv/standards/code-quality.md",
-      "line": 140,
+      "line": 117,
       "family": "code-quality"
     },
     {
       "rule_id": "CQ-013",
-      "title": "Function size — peer-L3 divergent decision-point",
+      "title": "Function size — very long and very short functions",
       "file": ".aivv/standards/code-quality.md",
-      "line": 157,
+      "line": 132,
       "family": "code-quality"
     },
     {
       "rule_id": "CQ-014",
       "title": "Nested ternaries — replace with if/else, switch, or lookup object",
       "file": ".aivv/standards/code-quality.md",
-      "line": 174,
+      "line": 148,
       "family": "code-quality"
     },
     {
       "rule_id": "CQ-015",
       "title": "Spaghetti-condition growth — scattered special-cases signal a missing model",
       "file": ".aivv/standards/code-quality.md",
-      "line": 192,
+      "line": 163,
       "family": "code-quality"
     },
     {
       "rule_id": "CQ-020",
       "title": "Dead code — delete, don't comment out",
       "file": ".aivv/standards/code-quality.md",
-      "line": 212,
+      "line": 179,
       "family": "code-quality"
     },
     {
       "rule_id": "CQ-021",
       "title": "Duplication vs wrong abstraction — DRY is about knowledge",
       "file": ".aivv/standards/code-quality.md",
-      "line": 231,
+      "line": 196,
       "family": "code-quality"
     },
     {
       "rule_id": "CQ-022",
       "title": "Comments — what (delete) vs why (keep)",
       "file": ".aivv/standards/code-quality.md",
-      "line": 248,
+      "line": 212,
       "family": "code-quality"
     },
     {
       "rule_id": "CQ-023",
       "title": "Speculative generality / YAGNI",
       "file": ".aivv/standards/code-quality.md",
-      "line": 266,
+      "line": 227,
       "family": "code-quality"
     },
     {
       "rule_id": "CQ-025",
       "title": "Refactor relocates complexity rather than removing it",
       "file": ".aivv/standards/code-quality.md",
-      "line": 285,
+      "line": 246,
       "family": "code-quality"
     },
     {
       "rule_id": "CQ-024",
-      "title": "Premature optimization — Knuth 97%/3% framing (DEFERRED)",
+      "title": "Premature optimization (not in use)",
       "file": ".aivv/standards/code-quality.md",
-      "line": 307,
+      "line": 266,
       "family": "code-quality"
     },
     {
       "rule_id": "COMP-APG-01",
       "title": "Carousel — `aria-roledescription=\"carousel\"` + rotation control + per-slide naming",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 13,
+      "line": 11,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-02",
       "title": "Checkbox (tri-state / mixed) — `role=\"checkbox\"` + `aria-checked=\"mixed\"` cycle",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 54,
+      "line": 56,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-03",
       "title": "Combobox — `role=\"combobox\"` + `aria-expanded` + `aria-activedescendant` + popup `role=\"listbox\"`",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 93,
+      "line": 91,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-04",
       "title": "Feed — `role=\"feed\"` + `aria-busy` + per-article `aria-posinset` / `aria-setsize`",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 148,
+      "line": 149,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-05",
       "title": "Grid — `role=\"grid\"` + cell navigation keyboard model + `aria-rowindex` / `aria-colindex` for virtual grids",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 190,
+      "line": 189,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-06",
       "title": "Spinbutton — `role=\"spinbutton\"` + `aria-valuemin/max/now` + arrow-key step",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 239,
+      "line": 235,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-07",
       "title": "Date Picker Dialog — text input + button trigger + dialog with `role=\"grid\"` calendar + full keyboard model",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 286,
+      "line": 285,
       "family": "compliance"
     },
     {
@@ -785,14 +785,14 @@
       "rule_id": "COMP-APG-11",
       "title": "Window Splitter — `role=\"separator\"` + `aria-controls` + arrow-key resize + Enter to collapse/restore",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 476,
+      "line": 475,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-12",
       "title": "Tabs (full keyboard model) — automatic-vs-manual activation choice + full keyboard set",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 523,
+      "line": 525,
       "family": "compliance"
     },
     {
@@ -806,77 +806,77 @@
       "rule_id": "COMP-APG-14",
       "title": "Dialog (Modal) — initial-focus selection rule + return-focus exceptions",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 665,
+      "line": 668,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-15",
-      "title": "Table (interactive sorting) — `aria-sort` on `columnheader` + grid-role when interactivity dominates",
+      "title": "Table (interactive sorting) — `aria-sort` on `columnheader` + grid-role when interactivity dominates (see UX-037)",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 713,
+      "line": 734,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-01",
       "title": "GDPR Article 13 — disclose required information at point of data collection",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 13,
+      "line": 15,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-02",
       "title": "GDPR Article 17 — provide a working \"right to erasure\" mechanism",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 65,
+      "line": 66,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-03",
       "title": "CCPA / CPRA — provide a \"Do Not Sell or Share My Personal Information\" link",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 122,
+      "line": 126,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-04",
       "title": "FTC Endorsement Guides — disclose material connections clearly + conspicuously",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 176,
+      "line": 186,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-05",
       "title": "Children's privacy — verifiable parental consent for users below the consent-age threshold",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 223,
+      "line": 235,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-06",
       "title": "ADA Title III — public-accommodation digital accessibility (WCAG 2.1 AA as practical baseline)",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 275,
+      "line": 287,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-07",
       "title": "Section 508 — US federal procurement accessibility minimum (revised 2018, WCAG 2.0 AA)",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 304,
+      "line": 312,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-08",
       "title": "GDPR Article 20 — provide data portability mechanism (structured, machine-readable export)",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 326,
+      "line": 336,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-09",
-      "title": "EU Accessibility Act 2025 — accessibility requirements for in-scope products + services (effective June 28 2025)",
+      "title": "EU Accessibility Act 2025 — accessibility requirements for in-scope products + services (applies from 28 June 2025)",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 349,
+      "line": 359,
       "family": "compliance"
     },
     {
@@ -897,91 +897,91 @@
       "rule_id": "COMP-WCAG-AAA-03",
       "title": "Avoid images-of-text except for pure-decoration or essential-presentation",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 82,
+      "line": 80,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-04",
       "title": "Full keyboard operability (No Exception — no path-dependent input)",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 123,
+      "line": 120,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-05",
       "title": "No timing constraints on essential interactions (except synchronized media + real-time events)",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 165,
+      "line": 150,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-06",
       "title": "No flashing more than 3 times per second regardless of brightness/size",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 207,
+      "line": 185,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-07",
       "title": "Identify purpose of UI components, icons, and regions",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 249,
+      "line": 221,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-08",
       "title": "Re-authenticating must preserve user data",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 289,
+      "line": 261,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-09",
       "title": "Provide location information within a set of pages",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 340,
+      "line": 308,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-10",
       "title": "Link purpose identifiable from link text alone",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 382,
+      "line": 348,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-11",
       "title": "Context changes only on user request",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 422,
+      "line": 388,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-12",
       "title": "Error prevention for all submissions (reversible / checked / confirmed)",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 471,
+      "line": 424,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-13",
       "title": "Context-sensitive help is available",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 518,
+      "line": 478,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-14",
       "title": "Section headings organize the content",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 556,
+      "line": 511,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-15",
       "title": "Warn users of inactivity timeouts that could cause data loss",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 598,
+      "line": 553,
       "family": "compliance"
     },
     {
@@ -993,7 +993,7 @@
     },
     {
       "rule_id": "DP-A11Y-02",
-      "title": "\"Skip to content\" link visually hidden permanently",
+      "title": "\"Skip to content\" link visually hidden permanently (see A11Y-005)",
       "file": ".aivv/standards/dark-patterns/accessibility-trap.md",
       "line": 23,
       "family": "dark-patterns"
@@ -1002,28 +1002,28 @@
       "rule_id": "DP-A11Y-03",
       "title": "ARIA-roles used to suppress accessibility warnings",
       "file": ".aivv/standards/dark-patterns/accessibility-trap.md",
-      "line": 41,
+      "line": 29,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-A11Y-04",
       "title": "Color-contrast falsely claimed via theme metadata",
       "file": ".aivv/standards/dark-patterns/accessibility-trap.md",
-      "line": 59,
+      "line": 47,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-A11Y-05",
       "title": "Auto-translate / TTS as accessibility substitute",
       "file": ".aivv/standards/dark-patterns/accessibility-trap.md",
-      "line": 77,
+      "line": 64,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-A11Y-06",
       "title": "\"Disability assistance\" gated behind extra steps",
       "file": ".aivv/standards/dark-patterns/accessibility-trap.md",
-      "line": 95,
+      "line": 82,
       "family": "dark-patterns"
     },
     {
@@ -1044,7 +1044,7 @@
       "rule_id": "DP-CONSENT-03",
       "title": "\"Necessary\" cookie misclassification",
       "file": ".aivv/standards/dark-patterns/consent-privacy.md",
-      "line": 41,
+      "line": 42,
       "family": "dark-patterns"
     },
     {
@@ -1065,49 +1065,49 @@
       "rule_id": "DP-CONSENT-06",
       "title": "Confirmshaming in privacy choices",
       "file": ".aivv/standards/dark-patterns/consent-privacy.md",
-      "line": 95,
+      "line": 96,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-CONSENT-07",
       "title": "Privacy-policy link absent from consent surface",
       "file": ".aivv/standards/dark-patterns/consent-privacy.md",
-      "line": 113,
+      "line": 114,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-CONSENT-08",
       "title": "Tracking before consent",
       "file": ".aivv/standards/dark-patterns/consent-privacy.md",
-      "line": 131,
+      "line": 132,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-CONSENT-09",
-      "title": "Withdrawal at least as hard as consent",
+      "title": "Withdrawal harder than giving consent",
       "file": ".aivv/standards/dark-patterns/consent-privacy.md",
-      "line": 149,
+      "line": 150,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-CONSENT-10",
       "title": "Bundled consent (forced action)",
       "file": ".aivv/standards/dark-patterns/consent-privacy.md",
-      "line": 167,
+      "line": 168,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-CONSENT-11",
       "title": "Personalization gated behind consent without alternative",
       "file": ".aivv/standards/dark-patterns/consent-privacy.md",
-      "line": 185,
+      "line": 186,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-CONSENT-12",
       "title": "Dark-patterned data-portability request flows",
       "file": ".aivv/standards/dark-patterns/consent-privacy.md",
-      "line": 203,
+      "line": 204,
       "family": "dark-patterns"
     },
     {
@@ -1168,7 +1168,7 @@
     },
     {
       "rule_id": "DP-GAME-09",
-      "title": "Read receipts / \"last seen\" without symmetric disclosure",
+      "title": "Read receipts / \"last seen\" that people cannot turn off",
       "file": ".aivv/standards/dark-patterns/gamification.md",
       "line": 149,
       "family": "dark-patterns"
@@ -1184,91 +1184,98 @@
       "rule_id": "DP-LEGAL-01",
       "title": "US easy-cancellation obligation (ROSCA / FTC Act §5 / state auto-renewal laws)",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 7,
+      "line": 9,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-02",
       "title": "FTC Channel-Asymmetric Cancellation",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 28,
+      "line": 32,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-03",
       "title": "FTC Misrepresentation of Pricing",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 48,
+      "line": 54,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-04",
       "title": "FTC Trial-to-Paid Disclosure",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 66,
+      "line": 74,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-05",
       "title": "GDPR Article 7 — Active Consent",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 84,
+      "line": 96,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-06",
       "title": "GDPR Cookie Consent",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 105,
+      "line": 118,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-07",
       "title": "EU DSA Article 25 — Online Interface Design",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 126,
+      "line": 142,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-08",
       "title": "GDPR Article 13 — Transparency at Collection",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 145,
+      "line": 163,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-09",
       "title": "GDPR Article 7(3) — Withdrawal as Easy as Consent",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 165,
+      "line": 184,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-10",
       "title": "FTC Endorsement Guides — Sponsored Disclosure",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 185,
+      "line": 206,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-11",
       "title": "FTC Green Guides — Environmental Claims",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 205,
+      "line": 228,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-12",
       "title": "FTC Health Claims Disclosure",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 223,
+      "line": 248,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-13",
-      "title": "State-Level UDAP / \"All Consumers Act\" Patterns",
+      "title": "US state unfair and deceptive practices laws",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 242,
+      "line": 268,
+      "family": "dark-patterns"
+    },
+    {
+      "rule_id": "DP-LEGAL-14",
+      "title": "Ending a contract in the EU and the UK",
+      "file": ".aivv/standards/dark-patterns/legal.md",
+      "line": 289,
       "family": "dark-patterns"
     },
     {
@@ -1287,7 +1294,7 @@
     },
     {
       "rule_id": "DP-PR-03",
-      "title": "Diversity / inclusion claims without practice",
+      "title": "Diversity / inclusion claims without practice (see DP-PR-08)",
       "file": ".aivv/standards/dark-patterns/pr-washing.md",
       "line": 41,
       "family": "dark-patterns"
@@ -1296,35 +1303,35 @@
       "rule_id": "DP-PR-04",
       "title": "Fake \"we listen to feedback\" UX",
       "file": ".aivv/standards/dark-patterns/pr-washing.md",
-      "line": 59,
+      "line": 47,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PR-05",
       "title": "Charity / donation washing",
       "file": ".aivv/standards/dark-patterns/pr-washing.md",
-      "line": 77,
+      "line": 64,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PR-06",
       "title": "Misleading user-count / scale claims",
       "file": ".aivv/standards/dark-patterns/pr-washing.md",
-      "line": 95,
+      "line": 82,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PR-07",
       "title": "Survey-bias reporting",
       "file": ".aivv/standards/dark-patterns/pr-washing.md",
-      "line": 113,
+      "line": 100,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PR-08",
-      "title": "Press / award badges with no link to source",
+      "title": "Award or certificate badges that do not say who gave them",
       "file": ".aivv/standards/dark-patterns/pr-washing.md",
-      "line": 131,
+      "line": 118,
       "family": "dark-patterns"
     },
     {
@@ -1338,77 +1345,77 @@
       "rule_id": "DP-PRICE-02",
       "title": "Hidden mandatory fees",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 26,
+      "line": 25,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-03",
       "title": "Fake \"compare\" / strike-through pricing",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 45,
+      "line": 44,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-04",
       "title": "Anchor-pricing manipulation in tiered plans",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 64,
+      "line": 62,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-05",
       "title": "Per-unit price obfuscation",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 83,
+      "line": 80,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-06",
       "title": "Currency / unit switching mid-flow",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 101,
+      "line": 98,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-07",
       "title": "Tax-inclusive vs tax-exclusive inconsistency",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 119,
+      "line": 116,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-08",
       "title": "Trial-to-paid price obscured",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 138,
+      "line": 135,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-09",
       "title": "Renewal price hike without notice",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 156,
+      "line": 153,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-10",
       "title": "Free / freemium with credit-card-required",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 174,
+      "line": 171,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-11",
       "title": "Bait-and-switch pricing across devices",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 192,
+      "line": 189,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-12",
-      "title": "Coupon-code field as friction lever",
+      "title": "Coupon-code field as friction lever (see UX-033)",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 210,
+      "line": 207,
       "family": "dark-patterns"
     },
     {
@@ -1450,21 +1457,21 @@
       "rule_id": "DP-SOCIAL-06",
       "title": "Stale activity feeds",
       "file": ".aivv/standards/dark-patterns/social-proof.md",
-      "line": 95,
+      "line": 94,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-SOCIAL-07",
       "title": "\"X friends like this\" without friend-list access",
       "file": ".aivv/standards/dark-patterns/social-proof.md",
-      "line": 113,
+      "line": 112,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-SOCIAL-08",
       "title": "Asymmetric review-response visibility",
       "file": ".aivv/standards/dark-patterns/social-proof.md",
-      "line": 131,
+      "line": 130,
       "family": "dark-patterns"
     },
     {
@@ -1513,28 +1520,28 @@
       "rule_id": "DP-SUB-07",
       "title": "Account deletion = subscription cancellation entanglement",
       "file": ".aivv/standards/dark-patterns/subscription.md",
-      "line": 114,
+      "line": 115,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-SUB-08",
       "title": "Auto-resubscribe on payment-method update",
       "file": ".aivv/standards/dark-patterns/subscription.md",
-      "line": 132,
+      "line": 133,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-SUB-09",
       "title": "Downgrade hidden behind cancel",
       "file": ".aivv/standards/dark-patterns/subscription.md",
-      "line": 150,
+      "line": 151,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-SUB-10",
       "title": "Subscription-status surface omissions",
       "file": ".aivv/standards/dark-patterns/subscription.md",
-      "line": 168,
+      "line": 169,
       "family": "dark-patterns"
     },
     {
@@ -1646,35 +1653,35 @@
       "rule_id": "I18N-FMT-02",
       "title": "Numbers use `Intl.NumberFormat` with explicit locale (never hardcoded `1,000.00` or `1.000,00`)",
       "file": ".aivv/standards/i18n/formatters.md",
-      "line": 55,
+      "line": 57,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-FMT-03",
-      "title": "Currency uses `Intl.NumberFormat({style: \"currency\"})` with explicit currency code (never hardcoded `$` prefix or assumed-USD display)",
+      "title": "Currency uses `new Intl.NumberFormat(locale, { style: \"currency\", currency })` (never hardcoded `$` prefix or assumed-USD display)",
       "file": ".aivv/standards/i18n/formatters.md",
-      "line": 102,
+      "line": 104,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-FMT-04",
       "title": "Relative time uses `Intl.RelativeTimeFormat` (never hardcoded \"3 hours ago\" / \"in 2 days\" English phrasing)",
       "file": ".aivv/standards/i18n/formatters.md",
-      "line": 150,
+      "line": 152,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-FMT-05",
       "title": "Joining lists of items uses `Intl.ListFormat` (never hardcoded `\", \"` + English `\"and\"` / `\"or\"`)",
       "file": ".aivv/standards/i18n/formatters.md",
-      "line": 198,
+      "line": 202,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-FMT-06",
       "title": "Language / region / script / currency display-names use `Intl.DisplayNames` (never hardcoded English \"German\" / \"France\" / \"Latin\")",
       "file": ".aivv/standards/i18n/formatters.md",
-      "line": 239,
+      "line": 243,
       "family": "i18n"
     },
     {
@@ -1693,16 +1700,16 @@
     },
     {
       "rule_id": "I18N-FMT-09",
-      "title": "Date storage + transport in UTC; display in user's IANA timezone (never `new Date()` arithmetic in local TZ)",
+      "title": "Store moments in UTC and show them in the user's IANA time zone; keep calendar dates and future local times as they are",
       "file": ".aivv/standards/i18n/formatters.md",
-      "line": 386,
+      "line": 385,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-FMT-10",
-      "title": "Locale detection prefers explicit user preference; falls through to `Accept-Language` server-side / `navigator.languages` client-side (never trust `navigator.language` alone)",
+      "title": "Take the locale from the URL, then the user's saved choice, then `Accept-Language` or `navigator.languages` (never `navigator.language` alone)",
       "file": ".aivv/standards/i18n/formatters.md",
-      "line": 432,
+      "line": 442,
       "family": "i18n"
     },
     {
@@ -1730,49 +1737,49 @@
       "rule_id": "I18N-RTL-04",
       "title": "Directional icons mirror under RTL; non-directional icons do NOT mirror",
       "file": ".aivv/standards/i18n/rtl-bidi.md",
-      "line": 139,
+      "line": 137,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-RTL-05",
-      "title": "Use HTML bidi markup (`<bdi>` / `dir`) — never bare Unicode bidi control characters (U+202A..U+202E, U+2066..U+2069)",
+      "title": "Use HTML bidi markup (`<bdi>` / `dir`) — Unicode bidi control characters only where markup is impossible; reject them in identifiers",
       "file": ".aivv/standards/i18n/rtl-bidi.md",
-      "line": 194,
+      "line": 175,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-RTL-06",
       "title": "Form-control alignment respects `dir` attribute — native controls auto-handle; custom controls need explicit logical alignment",
       "file": ".aivv/standards/i18n/rtl-bidi.md",
-      "line": 236,
+      "line": 217,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-RTL-07",
-      "title": "Dir-attribute propagation crosses SPAs / iframes / shadow-DOM boundaries on locale change",
+      "title": "After a locale change, iframes and components that stored the direction are updated too",
       "file": ".aivv/standards/i18n/rtl-bidi.md",
-      "line": 286,
+      "line": 272,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-RTL-08",
       "title": "Prefer HTML `dir` attribute over CSS `direction` property for typical RTL toggling",
       "file": ".aivv/standards/i18n/rtl-bidi.md",
-      "line": 358,
+      "line": 318,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-RTL-09",
       "title": "RTL-aware animations + transforms — slide-in originates from logical-inline-start (`translateX` mirrors under RTL)",
       "file": ".aivv/standards/i18n/rtl-bidi.md",
-      "line": 406,
+      "line": 357,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-RTL-10",
       "title": "Mixed-direction layouts — global nav LTR + RTL content (or vice versa) via per-region `dir` attribute + bidi isolation",
       "file": ".aivv/standards/i18n/rtl-bidi.md",
-      "line": 470,
+      "line": 421,
       "family": "i18n"
     },
     {
@@ -1786,105 +1793,105 @@
       "rule_id": "I18N-STR-02",
       "title": "Pluralization must use CLDR-aware library (NOT `if count === 1` or `count !== 1`)",
       "file": ".aivv/standards/i18n/strings.md",
-      "line": 41,
+      "line": 44,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-STR-03",
       "title": "Runtime `<html lang>` value matches the active user-language locale (composes with A11Y-001)",
       "file": ".aivv/standards/i18n/strings.md",
-      "line": 85,
+      "line": 90,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-STR-04",
       "title": "Gender / grammatical agreement uses ICU `select` (not English-only conditionals)",
       "file": ".aivv/standards/i18n/strings.md",
-      "line": 132,
+      "line": 139,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-STR-05",
       "title": "Never concatenate translated fragments — use a single message with placeholders",
       "file": ".aivv/standards/i18n/strings.md",
-      "line": 180,
+      "line": 189,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-STR-06",
-      "title": "Locale fallback chain follows CLDR parent-locale inheritance — never English-as-default for non-English locales",
+      "title": "Locale fallback follows CLDR parents, then the app's declared default language",
       "file": ".aivv/standards/i18n/strings.md",
-      "line": 220,
+      "line": 231,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-STR-07",
       "title": "Locale-aware sorting uses `Intl.Collator` (not `Array.sort()` default lexicographic order)",
       "file": ".aivv/standards/i18n/strings.md",
-      "line": 271,
+      "line": 266,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-STR-08",
       "title": "Accent-insensitive search/comparison uses `Intl.Collator` with `sensitivity: \"base\"`",
       "file": ".aivv/standards/i18n/strings.md",
-      "line": 311,
+      "line": 306,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-STR-09",
       "title": "Missing-translation handling must signal the defect — never silently render empty / fallback-to-English-only",
       "file": ".aivv/standards/i18n/strings.md",
-      "line": 356,
+      "line": 346,
       "family": "i18n"
     },
     {
       "rule_id": "I18N-STR-10",
       "title": "Message keys use stable namespaced identifiers — never embed presentation data or feature-prefix branding",
       "file": ".aivv/standards/i18n/strings.md",
-      "line": 409,
+      "line": 397,
       "family": "i18n"
     },
     {
       "rule_id": "IS-013",
-      "title": "Async list must handle initial / loading / empty / populated / error",
+      "title": "Async list must handle initial / loading / empty / populated / error (see UX-008, UX-010, UX-011)",
       "file": ".aivv/standards/interaction-states/async-lists.md",
       "line": 5,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-014",
-      "title": "Empty states must guide the user toward content creation",
+      "title": "Empty states must guide the user toward content creation (see UX-010)",
       "file": ".aivv/standards/interaction-states/async-lists.md",
-      "line": 24,
+      "line": 11,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-015",
       "title": "Loading states should match the shape of the loaded content",
       "file": ".aivv/standards/interaction-states/async-lists.md",
-      "line": 43,
+      "line": 17,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-016",
       "title": "Stale data should be marked while refreshing",
       "file": ".aivv/standards/interaction-states/async-lists.md",
-      "line": 62,
+      "line": 36,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-017",
-      "title": "Error states must offer recovery, not dead-end",
+      "title": "Error states must offer recovery, not dead-end (see UX-011)",
       "file": ".aivv/standards/interaction-states/async-lists.md",
-      "line": 81,
+      "line": 51,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-018",
       "title": "Pagination must preserve scroll position on back-nav",
       "file": ".aivv/standards/interaction-states/async-lists.md",
-      "line": 100,
+      "line": 57,
       "family": "interaction-states"
     },
     {
@@ -1896,9 +1903,9 @@
     },
     {
       "rule_id": "IS-002",
-      "title": "Async-action button must clear loading state in `finally`",
+      "title": "Async-action button must clear its loading state, also when the action fails",
       "file": ".aivv/standards/interaction-states/buttons-ctas.md",
-      "line": 26,
+      "line": 25,
       "family": "interaction-states"
     },
     {
@@ -1910,51 +1917,51 @@
     },
     {
       "rule_id": "IS-004",
-      "title": "Destructive button must require explicit confirmation",
+      "title": "Destructive button must require explicit confirmation (see UX-012)",
       "file": ".aivv/standards/interaction-states/buttons-ctas.md",
       "line": 64,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-005",
-      "title": "Focus state must be visible on all interactive controls",
+      "title": "Focus state must be visible on all interactive controls (see A11Y-030)",
       "file": ".aivv/standards/interaction-states/buttons-ctas.md",
-      "line": 83,
+      "line": 70,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-019",
-      "title": "Modal must trap focus while open",
+      "title": "Modal must trap focus while open (see A11Y-049)",
       "file": ".aivv/standards/interaction-states/dialogs-modals.md",
       "line": 5,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-020",
-      "title": "Modal must restore focus on close",
+      "title": "Modal must restore focus on close (see A11Y-049)",
       "file": ".aivv/standards/interaction-states/dialogs-modals.md",
-      "line": 24,
+      "line": 11,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-021",
-      "title": "Modal must close via Esc",
+      "title": "Modal must close via Esc (see A11Y-049)",
       "file": ".aivv/standards/interaction-states/dialogs-modals.md",
-      "line": 43,
+      "line": 17,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-022",
-      "title": "Modal close affordance must be keyboard-reachable",
+      "title": "Modal close affordance must be keyboard-reachable (see A11Y-017, A11Y-009)",
       "file": ".aivv/standards/interaction-states/dialogs-modals.md",
-      "line": 62,
+      "line": 23,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-023",
-      "title": "Confirmation dialog title must name the object and consequence",
+      "title": "Confirmation dialog title must name the object and consequence (see MC-026)",
       "file": ".aivv/standards/interaction-states/dialogs-modals.md",
-      "line": 81,
+      "line": 29,
       "family": "interaction-states"
     },
     {
@@ -1966,70 +1973,70 @@
     },
     {
       "rule_id": "IS-007",
-      "title": "Validation errors must display inline at the field",
+      "title": "Validation errors must display inline at the field (see UX-004)",
       "file": ".aivv/standards/interaction-states/form-fields.md",
       "line": 24,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-008",
-      "title": "Validation must run after first interaction, not on render",
+      "title": "Validation must run after first interaction, not on render (see UX-004)",
       "file": ".aivv/standards/interaction-states/form-fields.md",
-      "line": 43,
+      "line": 30,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-009",
-      "title": "Forms must guard against double-submit",
+      "title": "Forms must guard against double-submit (see UX-003)",
       "file": ".aivv/standards/interaction-states/form-fields.md",
-      "line": 62,
+      "line": 36,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-010",
-      "title": "Long-running forms must surface progress",
+      "title": "Long-running forms must surface progress (see IS-001, MC-032)",
       "file": ".aivv/standards/interaction-states/form-fields.md",
-      "line": 81,
+      "line": 42,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-011",
       "title": "Password fields must support show/hide toggle",
       "file": ".aivv/standards/interaction-states/form-fields.md",
-      "line": 100,
+      "line": 48,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-012",
       "title": "Autofocus must be used sparingly",
       "file": ".aivv/standards/interaction-states/form-fields.md",
-      "line": 118,
+      "line": 66,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-024",
-      "title": "Navigation must indicate current location",
+      "title": "Navigation must indicate current location (see UX-015)",
       "file": ".aivv/standards/interaction-states/navigation.md",
       "line": 5,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-025",
-      "title": "Back-nav must preserve form / filter state",
+      "title": "Back-nav must not lose a half-finished form",
       "file": ".aivv/standards/interaction-states/navigation.md",
-      "line": 24,
+      "line": 11,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-026",
-      "title": "External links must be marked",
+      "title": "Links that leave the page in a new tab must say so (see A11Y-019)",
       "file": ".aivv/standards/interaction-states/navigation.md",
-      "line": 43,
+      "line": 29,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-027",
-      "title": "Toasts must be dismissible",
+      "title": "Toasts must be dismissible (see UX-013)",
       "file": ".aivv/standards/interaction-states/notifications.md",
       "line": 5,
       "family": "interaction-states"
@@ -2038,21 +2045,21 @@
       "rule_id": "IS-028",
       "title": "Toasts must not stack indefinitely",
       "file": ".aivv/standards/interaction-states/notifications.md",
-      "line": 24,
+      "line": 11,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-029",
       "title": "Live-region announcements must respect priority",
       "file": ".aivv/standards/interaction-states/notifications.md",
-      "line": 43,
+      "line": 30,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-030",
-      "title": "Critical errors must surface persistently, not via auto-dismissed toast",
+      "title": "Critical errors must surface persistently, not via auto-dismissed toast (see UX-013, UX-011)",
       "file": ".aivv/standards/interaction-states/notifications.md",
-      "line": 62,
+      "line": 49,
       "family": "interaction-states"
     },
     {
@@ -2066,14 +2073,14 @@
       "rule_id": "MC-007",
       "title": "Destructive action buttons name the consequence, not just the verb",
       "file": ".aivv/standards/microcopy/buttons-ctas.md",
-      "line": 26,
+      "line": 25,
       "family": "microcopy"
     },
     {
       "rule_id": "MC-008",
-      "title": "Reserve \"Cancel\" for \"abandon this dialog without changes\"",
+      "title": "No bare \"Cancel\" on a button that ends an order, a booking or a subscription",
       "file": ".aivv/standards/microcopy/buttons-ctas.md",
-      "line": 45,
+      "line": 43,
       "family": "microcopy"
     },
     {
@@ -2101,26 +2108,26 @@
       "rule_id": "MC-027",
       "title": "Confirm destructive actions; don't gate non-destructive actions",
       "file": ".aivv/standards/microcopy/confirmations.md",
-      "line": 24,
+      "line": 22,
       "family": "microcopy"
     },
     {
       "rule_id": "MC-028",
-      "title": "Offer undo for reversible destructive actions when possible",
+      "title": "Offer undo for reversible destructive actions when possible (see MC-027)",
       "file": ".aivv/standards/microcopy/confirmations.md",
-      "line": 42,
+      "line": 38,
       "family": "microcopy"
     },
     {
       "rule_id": "MC-029",
-      "title": "Confirmation buttons re-state the destructive action",
+      "title": "Confirmation buttons re-state the destructive action (see MC-007)",
       "file": ".aivv/standards/microcopy/confirmations.md",
-      "line": 60,
+      "line": 44,
       "family": "microcopy"
     },
     {
       "rule_id": "MC-022",
-      "title": "Empty states explain what the user will see + how to create the first item",
+      "title": "Empty states explain what the user will see + how to create the first item (see UX-010)",
       "file": ".aivv/standards/microcopy/empty-states.md",
       "line": 5,
       "family": "microcopy"
@@ -2129,26 +2136,26 @@
       "rule_id": "MC-023",
       "title": "Empty states for filter/search results explain \"what didn't match\"",
       "file": ".aivv/standards/microcopy/empty-states.md",
-      "line": 33,
+      "line": 11,
       "family": "microcopy"
     },
     {
       "rule_id": "MC-024",
       "title": "Distinguish \"you have no X yet\" from \"this list is empty for now (try later)\"",
       "file": ".aivv/standards/microcopy/empty-states.md",
-      "line": 51,
+      "line": 29,
       "family": "microcopy"
     },
     {
       "rule_id": "MC-025",
-      "title": "Don't dead-end the user — empty states have a path forward",
+      "title": "Don't dead-end the user — empty states have a path forward (see UX-010)",
       "file": ".aivv/standards/microcopy/empty-states.md",
-      "line": 69,
+      "line": 47,
       "family": "microcopy"
     },
     {
       "rule_id": "MC-016",
-      "title": "Error messages tell the user what's wrong AND what to do",
+      "title": "Error messages tell the user what's wrong AND what to do (see UX-005)",
       "file": ".aivv/standards/microcopy/errors.md",
       "line": 5,
       "family": "microcopy"
@@ -2157,35 +2164,35 @@
       "rule_id": "MC-017",
       "title": "Don't expose stack traces, error codes, or exception class names to users",
       "file": ".aivv/standards/microcopy/errors.md",
-      "line": 24,
+      "line": 11,
       "family": "microcopy"
     },
     {
       "rule_id": "MC-018",
-      "title": "Validation error placement: next to the field, not in a top banner only",
+      "title": "Validation error placement: next to the field, not in a top banner only (see UX-004)",
       "file": ".aivv/standards/microcopy/errors.md",
-      "line": 43,
+      "line": 30,
       "family": "microcopy"
     },
     {
       "rule_id": "MC-019",
-      "title": "Color is not the only carrier of error state",
+      "title": "Color is not the only carrier of error state (see A11Y-032)",
       "file": ".aivv/standards/microcopy/errors.md",
-      "line": 66,
+      "line": 36,
       "family": "microcopy"
     },
     {
       "rule_id": "MC-020",
       "title": "Distinguish \"couldn't\" (system) from \"can't\" (rule)",
       "file": ".aivv/standards/microcopy/errors.md",
-      "line": 84,
+      "line": 42,
       "family": "microcopy"
     },
     {
       "rule_id": "MC-021",
-      "title": "Don't show errors before the user has had a chance to act",
+      "title": "Don't show errors before the user has had a chance to act (see UX-004)",
       "file": ".aivv/standards/microcopy/errors.md",
-      "line": 102,
+      "line": 60,
       "family": "microcopy"
     },
     {
@@ -2197,35 +2204,35 @@
     },
     {
       "rule_id": "MC-012",
-      "title": "Mark required fields visibly; do not rely on optional-marking alone",
+      "title": "Mark required fields visibly; do not rely on optional-marking alone (see UX-007)",
       "file": ".aivv/standards/microcopy/labels-fields.md",
       "line": 23,
       "family": "microcopy"
     },
     {
       "rule_id": "MC-013",
-      "title": "Don't use placeholder text as the only label",
+      "title": "Don't use placeholder text as the only label (see UX-002)",
       "file": ".aivv/standards/microcopy/labels-fields.md",
-      "line": 42,
+      "line": 29,
       "family": "microcopy"
     },
     {
       "rule_id": "MC-014",
       "title": "Help text describes format / constraints / examples — not field purpose",
       "file": ".aivv/standards/microcopy/labels-fields.md",
-      "line": 58,
+      "line": 35,
       "family": "microcopy"
     },
     {
       "rule_id": "MC-015",
       "title": "Don't capitalize random words in labels",
       "file": ".aivv/standards/microcopy/labels-fields.md",
-      "line": 76,
+      "line": 53,
       "family": "microcopy"
     },
     {
       "rule_id": "MC-030",
-      "title": "Async ops over ~1 second show a loading indicator",
+      "title": "Async ops over ~1 second show a loading indicator (see IS-001, UX-008)",
       "file": ".aivv/standards/microcopy/loading-progress.md",
       "line": 5,
       "family": "microcopy"
@@ -2234,19 +2241,19 @@
       "rule_id": "MC-031",
       "title": "Loading prose names what's happening, not just \"Loading…\"",
       "file": ".aivv/standards/microcopy/loading-progress.md",
-      "line": 23,
+      "line": 11,
       "family": "microcopy"
     },
     {
       "rule_id": "MC-032",
       "title": "Long-running ops show progress, not just \"in progress\"",
       "file": ".aivv/standards/microcopy/loading-progress.md",
-      "line": 41,
+      "line": 29,
       "family": "microcopy"
     },
     {
       "rule_id": "MC-033",
-      "title": "Toasts auto-dismiss; persistent notifications remain until acknowledged",
+      "title": "Toasts auto-dismiss; persistent notifications remain until acknowledged (see UX-013)",
       "file": ".aivv/standards/microcopy/notifications.md",
       "line": 5,
       "family": "microcopy"
@@ -2255,14 +2262,14 @@
       "rule_id": "MC-034",
       "title": "Notifications include a dismiss control",
       "file": ".aivv/standards/microcopy/notifications.md",
-      "line": 23,
+      "line": 11,
       "family": "microcopy"
     },
     {
       "rule_id": "MC-035",
-      "title": "Notifications convey severity through more than color",
+      "title": "Notifications convey severity through more than color (see A11Y-032)",
       "file": ".aivv/standards/microcopy/notifications.md",
-      "line": 42,
+      "line": 28,
       "family": "microcopy"
     },
     {
@@ -2318,182 +2325,182 @@
       "rule_id": "MC-005",
       "title": "Match the product's established voice consistently across surfaces",
       "file": ".aivv/standards/microcopy/voice-tone.md",
-      "line": 81,
+      "line": 80,
       "family": "microcopy"
     },
     {
       "rule_id": "RTV-AXE-01",
-      "title": "Run axe-core against rendered DOM with `tags: ['wcag2a', 'wcag2aa']` baseline",
+      "title": "Run axe-core against the rendered DOM with every WCAG A and AA tag",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 15,
+      "line": 13,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-AXE-02",
-      "title": "Axe-core violations of `serious` or `critical` impact map to MAJOR or CRITICAL severity",
+      "title": "Severity of an axe-core violation: the A11Y rule first, axe-core's level as the upper limit",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 32,
+      "line": 31,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-AXE-03",
       "title": "`color-contrast` rule violations must cite computed ratio + WCAG SC",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 48,
+      "line": 45,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-AXE-04",
-      "title": "`focus-order-semantics` and `tabindex` violations require keyboard-navigation reproduction",
+      "title": "A `tabindex` violation needs a keyboard walk to confirm the focus order",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 64,
+      "line": 61,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-AXE-05",
-      "title": "ARIA-applied-vs-declared mismatch (runtime axe-core catches what static cannot)",
+      "title": "Compare ARIA states with the screen; axe-core cannot see a stale one",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 80,
+      "line": 77,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-AXE-06",
       "title": "`region`, `landmark-one-main`, and structural-landmark rules require rendered-DOM verification",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 97,
+      "line": 93,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-AXE-07",
       "title": "Form-label association rules require rendered-form runtime walk",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 114,
+      "line": 110,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-AXE-08",
-      "title": "`image-alt` runtime check catches dynamic `alt` defects",
+      "title": "Compare each rendered image with its alt text; axe-core finds only a missing `alt`",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 131,
+      "line": 127,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-AXE-09",
       "title": "`link-name` runtime check catches empty-link defects at render-time",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 148,
+      "line": 144,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-AXE-10",
-      "title": "`html-has-lang` runtime verification catches SPA lang-switching defects",
+      "title": "After a language switch, compare `<html lang>` with the language shown",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 165,
+      "line": 161,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-CONTRAST-01",
       "title": "Verify computed contrast for text on dynamic-color backgrounds",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 183,
+      "line": 179,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-CONTRAST-02",
       "title": "Focus-indicator contrast against adjacent colors",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 200,
+      "line": 196,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-CONTRAST-03",
       "title": "UI component contrast for icon-only buttons + form controls",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 217,
+      "line": 213,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-CONTRAST-04",
       "title": "AAA-enhanced 7:1 contrast verification",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 234,
+      "line": 230,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-CONTRAST-05",
-      "title": "State-color contrast (hover, active, disabled)",
+      "title": "State-color contrast (hover, active, focus)",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 250,
+      "line": 246,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-CONTRAST-06",
-      "title": "Placeholder text contrast (the canonical low-contrast antipattern)",
+      "title": "Placeholder text contrast",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 266,
+      "line": 261,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-CONTRAST-07",
       "title": "Disabled form-control + button contrast",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 282,
+      "line": 277,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-01",
       "title": "Baseline screenshot capture at canonical viewport (1280×800)",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 300,
+      "line": 294,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-02",
       "title": "Multi-viewport baseline batch (desktop + tablet + mobile)",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 316,
+      "line": 310,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-03",
-      "title": "Animation-frozen screenshots via `prefers-reduced-motion`",
+      "title": "Freeze animations when you capture a screenshot",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 332,
+      "line": 326,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-04",
-      "title": "Font-loading wait via `page.waitForLoadState('networkidle')`",
+      "title": "Wait for the content before you capture a screenshot",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 348,
+      "line": 342,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-05",
-      "title": "Pixel-diff threshold + tolerance per visual-element type",
+      "title": "Judge a screenshot difference by what changed, not by its percentage",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 364,
+      "line": 358,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-06",
-      "title": "Baseline-blessing requires explicit user confirmation",
+      "title": "Replace a baseline only after the user confirms it",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 380,
+      "line": 375,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-07",
       "title": "Theme-switched baseline pairs (light + dark)",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 396,
+      "line": 391,
       "family": "runtime-visual"
     },
     {
       "rule_id": "RTV-DIFF-08",
       "title": "Cross-browser baseline (Chromium + Firefox + WebKit)",
       "file": ".aivv/standards/runtime-visual.md",
-      "line": 412,
+      "line": 407,
       "family": "runtime-visual"
     },
     {
@@ -2535,14 +2542,14 @@
       "rule_id": "UX-035",
       "title": "Use `inputmode=\"numeric\"` on numeric-only payment inputs",
       "file": ".aivv/standards/ui-ux/checkout-payment.md",
-      "line": 157,
+      "line": 162,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-036",
       "title": "Preserve entered form data on validation failure",
       "file": ".aivv/standards/ui-ux/checkout-payment.md",
-      "line": 185,
+      "line": 192,
       "family": "ui-ux"
     },
     {
@@ -2561,7 +2568,7 @@
     },
     {
       "rule_id": "UX-024",
-      "title": "Images require meaningful `alt` text (or `alt=\"\"` if decorative)",
+      "title": "Images require meaningful `alt` text, or `alt=\"\"` if decorative (see A11Y-020)",
       "file": ".aivv/standards/ui-ux/data-performance.md",
       "line": 53,
       "family": "ui-ux"
@@ -2570,14 +2577,14 @@
       "rule_id": "UX-025",
       "title": "Use a \"Load more\" button over pure infinite scroll for task-oriented lists",
       "file": ".aivv/standards/ui-ux/data-performance.md",
-      "line": 76,
+      "line": 59,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-026",
       "title": "Responsive tables use an overflow container, card layout, or priority columns — not silent clipping",
       "file": ".aivv/standards/ui-ux/data-performance.md",
-      "line": 98,
+      "line": 81,
       "family": "ui-ux"
     },
     {
@@ -2589,21 +2596,21 @@
     },
     {
       "rule_id": "UX-013",
-      "title": "Toast/snackbar notifications must have a minimum 5s dwell and be screen-reader-announceable",
+      "title": "Toast and snackbar notifications must stay long enough to read and be announced",
       "file": ".aivv/standards/ui-ux/feedback-confirmation.md",
-      "line": 31,
+      "line": 36,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-014",
-      "title": "Modal dialogs must trap focus, close on Escape, and restore focus on close",
+      "title": "Modal dialogs must trap focus, close on Escape, and restore focus on close (see A11Y-049)",
       "file": ".aivv/standards/ui-ux/feedback-confirmation.md",
-      "line": 59,
+      "line": 64,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-001",
-      "title": "Every input must have a programmatically-associated `<label>`",
+      "title": "Every input must have a programmatically-associated `<label>` (see A11Y-009)",
       "file": ".aivv/standards/ui-ux/forms.md",
       "line": 5,
       "family": "ui-ux"
@@ -2612,42 +2619,42 @@
       "rule_id": "UX-002",
       "title": "Do not use placeholder text as the only label",
       "file": ".aivv/standards/ui-ux/forms.md",
-      "line": 28,
+      "line": 11,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-003",
-      "title": "Submit buttons must disable during in-flight submission",
+      "title": "Forms must block a double submit while a request is in flight",
       "file": ".aivv/standards/ui-ux/forms.md",
-      "line": 51,
+      "line": 36,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-004",
-      "title": "Validate on blur, show errors inline next to the field",
+      "title": "Show a field error on blur or on submit, next to the field",
       "file": ".aivv/standards/ui-ux/forms.md",
-      "line": 75,
+      "line": 59,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-005",
-      "title": "Error messages must be specific, plain-language, and actionable",
+      "title": "Error messages must say what went wrong and how to fix it",
       "file": ".aivv/standards/ui-ux/forms.md",
-      "line": 100,
+      "line": 84,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-006",
-      "title": "Use the `autocomplete` attribute on standard fields",
+      "title": "Use the `autocomplete` attribute on standard fields (see A11Y-061)",
       "file": ".aivv/standards/ui-ux/forms.md",
-      "line": 132,
+      "line": 107,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-007",
-      "title": "Mark optional fields, or all-required-by-default",
+      "title": "Mark required or optional fields the same way in the whole form",
       "file": ".aivv/standards/ui-ux/forms.md",
-      "line": 157,
+      "line": 113,
       "family": "ui-ux"
     },
     {
@@ -2659,16 +2666,16 @@
     },
     {
       "rule_id": "UX-016",
-      "title": "Provide a skip-link to main content",
+      "title": "Provide a skip-link to main content (see A11Y-005)",
       "file": ".aivv/standards/ui-ux/navigation.md",
-      "line": 27,
+      "line": 30,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-017",
-      "title": "Use `<a>` for navigation and `<button>` for actions",
+      "title": "Use `<a>` for navigation and `<button>` for actions (see A11Y-015)",
       "file": ".aivv/standards/ui-ux/navigation.md",
-      "line": 51,
+      "line": 36,
       "family": "ui-ux"
     },
     {
@@ -2680,21 +2687,21 @@
     },
     {
       "rule_id": "UX-028",
-      "title": "Error message copy must use forward-looking framing",
+      "title": "Error wording: plain and short",
       "file": ".aivv/standards/ui-ux/progressive-enhancement.md",
       "line": 30,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-029",
-      "title": "Transient errors should attempt silent auto-retry before surfacing to the user",
+      "title": "Retry failed reads; retry a write only when repeating it is safe",
       "file": ".aivv/standards/ui-ux/progressive-enhancement.md",
-      "line": 61,
+      "line": 47,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-018",
-      "title": "Include the viewport meta tag; don't disable user scaling",
+      "title": "Include the viewport meta tag",
       "file": ".aivv/standards/ui-ux/responsive-touch.md",
       "line": 5,
       "family": "ui-ux"
@@ -2703,7 +2710,7 @@
       "rule_id": "UX-019",
       "title": "Interactive targets must have a minimum 24×24 CSS-pixel hit area",
       "file": ".aivv/standards/ui-ux/responsive-touch.md",
-      "line": 27,
+      "line": 25,
       "family": "ui-ux"
     },
     {
@@ -2717,28 +2724,28 @@
       "rule_id": "UX-043",
       "title": "Result counts after a filter / search / sort change are announced via `role=\"status\"` (WCAG 4.1.3 Status Messages, AA)",
       "file": ".aivv/standards/ui-ux/search-filter-status.md",
-      "line": 45,
+      "line": 36,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-044",
       "title": "Tri-state \"Select all\" checkbox uses `aria-checked=\"mixed\"` (or DOM `indeterminate`) when some-but-not-all rows are selected",
       "file": ".aivv/standards/ui-ux/search-filter-status.md",
-      "line": 82,
+      "line": 73,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-045",
       "title": "Filter-panel UX framing for grouped checkboxes — single-vs-multi-fieldset choice, visually-hidden-legend acceptability, facet labelling (defers to A11Y-010 for baseline semantics)",
       "file": ".aivv/standards/ui-ux/search-filter-status.md",
-      "line": 131,
+      "line": 113,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-046",
       "title": "Search inputs use `<input type=\"search\">` rather than `type=\"text\"` for native clear-button + browser search semantics",
       "file": ".aivv/standards/ui-ux/search-filter-status.md",
-      "line": 173,
+      "line": 143,
       "family": "ui-ux"
     },
     {
@@ -2752,21 +2759,21 @@
       "rule_id": "UX-009",
       "title": "Skeletons for full-page loads under 10s; spinners for 2-10s actions; progress bars for >10s",
       "file": ".aivv/standards/ui-ux/state-handling.md",
-      "line": 30,
+      "line": 32,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-010",
-      "title": "Empty states must include a recovery / next-step CTA",
+      "title": "Empty states must say what belongs here and offer the next step",
       "file": ".aivv/standards/ui-ux/state-handling.md",
-      "line": 49,
+      "line": 51,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-011",
       "title": "Error states must offer a recovery path",
       "file": ".aivv/standards/ui-ux/state-handling.md",
-      "line": 75,
+      "line": 77,
       "family": "ui-ux"
     },
     {
@@ -2794,105 +2801,105 @@
       "rule_id": "UX-040",
       "title": "Pagination wraps in `<nav aria-label=\"Pagination\">` with `aria-current=\"page\"` on the active page",
       "file": ".aivv/standards/ui-ux/tables-pagination.md",
-      "line": 164,
+      "line": 171,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-041",
       "title": "Previous / Next pagination links use `rel=\"prev\"` / `rel=\"next\"` + visually-hidden \"page\" suffix for screen-reader clarity",
       "file": ".aivv/standards/ui-ux/tables-pagination.md",
-      "line": 194,
+      "line": 200,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-020",
-      "title": "Button labels describe the resulting action, not \"OK\" / \"Submit\" / \"Yes\"",
+      "title": "Button labels describe the resulting action, not \"OK\" / \"Submit\" / \"Yes\" (see MC-006, MC-007)",
       "file": ".aivv/standards/ui-ux/ux-microcopy.md",
       "line": 7,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-021",
-      "title": "Error microcopy uses plain language, not codes or \"hostile\" wording",
+      "title": "Error microcopy uses plain language, not codes or \"hostile\" wording (see MC-017, MC-004, UX-028)",
       "file": ".aivv/standards/ui-ux/ux-microcopy.md",
-      "line": 29,
+      "line": 13,
       "family": "ui-ux"
     },
     {
       "rule_id": "UJ-AC-01a",
       "title": "AC text describes implementation invariant",
       "file": ".aivv/standards/user-journey.md",
-      "line": 17,
+      "line": 16,
       "family": "user-journey"
     },
     {
       "rule_id": "UJ-AC-01b",
       "title": "AC text user-perceptible but reviewer cites code-side evidence",
       "file": ".aivv/standards/user-journey.md",
-      "line": 40,
+      "line": 39,
       "family": "user-journey"
     },
     {
       "rule_id": "UJ-DISC-01",
       "title": "Feature has no visible entry point for a zero-knowledge user",
       "file": ".aivv/standards/user-journey.md",
-      "line": 65,
+      "line": 64,
       "family": "user-journey"
     },
     {
       "rule_id": "UJ-DISC-02",
       "title": "Feature activatable only via unmarked keyboard shortcut",
       "file": ".aivv/standards/user-journey.md",
-      "line": 84,
+      "line": 83,
       "family": "user-journey"
     },
     {
       "rule_id": "UJ-DISC-03",
       "title": "Feature entry point requires hover to become visible",
       "file": ".aivv/standards/user-journey.md",
-      "line": 102,
+      "line": 101,
       "family": "user-journey"
     },
     {
       "rule_id": "UJ-DISC-04",
       "title": "Feature requires keyword recall without in-context hint",
       "file": ".aivv/standards/user-journey.md",
-      "line": 121,
+      "line": 120,
       "family": "user-journey"
     },
     {
       "rule_id": "UJ-ACT-01",
       "title": "No visible feedback when the primary activation action fires",
       "file": ".aivv/standards/user-journey.md",
-      "line": 141,
+      "line": 140,
       "family": "user-journey"
     },
     {
       "rule_id": "UJ-ACT-02",
       "title": "Activation feedback appears outside common viewport boundaries",
       "file": ".aivv/standards/user-journey.md",
-      "line": 160,
+      "line": 161,
       "family": "user-journey"
     },
     {
       "rule_id": "UJ-ACT-03",
       "title": "Pre-state and post-state are visually indistinguishable",
       "file": ".aivv/standards/user-journey.md",
-      "line": 178,
+      "line": 179,
       "family": "user-journey"
     },
     {
       "rule_id": "UJ-TFS-01",
       "title": "Task completion requires external instruction",
       "file": ".aivv/standards/user-journey.md",
-      "line": 199,
+      "line": 200,
       "family": "user-journey"
     },
     {
       "rule_id": "UJ-TFS-02",
       "title": "Task completion requires multi-step undocumented sequence with no breadcrumb or next-step prompt",
       "file": ".aivv/standards/user-journey.md",
-      "line": 222,
+      "line": 223,
       "family": "user-journey"
     },
     {
@@ -2918,7 +2925,7 @@
     },
     {
       "rule_id": "HEU-COG-feedback-loop",
-      "title": "Feedback Loop",
+      "title": "Feedback Loop (see UJ-ACT-01)",
       "file": ".aivv/standards/ux-heuristics/cognitive-biases.md",
       "line": 65,
       "family": "ux-heuristics"
@@ -2927,7 +2934,7 @@
       "rule_id": "HEU-COG-novelty",
       "title": "Novelty Effect",
       "file": ".aivv/standards/ux-heuristics/cognitive-biases.md",
-      "line": 84,
+      "line": 71,
       "family": "ux-heuristics"
     },
     {
@@ -2941,21 +2948,21 @@
       "rule_id": "HEU-LUX-occams-razor",
       "title": "Occam's Razor",
       "file": ".aivv/standards/ux-heuristics/laws-of-ux/decision-choice.md",
-      "line": 25,
+      "line": 24,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-LUX-pareto",
       "title": "Pareto Principle (80/20)",
       "file": ".aivv/standards/ux-heuristics/laws-of-ux/decision-choice.md",
-      "line": 44,
+      "line": 43,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-LUX-tesler",
       "title": "Tesler's Law (Law of Conservation of Complexity)",
       "file": ".aivv/standards/ux-heuristics/laws-of-ux/decision-choice.md",
-      "line": 63,
+      "line": 62,
       "family": "ux-heuristics"
     },
     {
@@ -3123,12 +3130,12 @@
       "rule_id": "HEU-LUX-parkinson",
       "title": "Parkinson's Law",
       "file": ".aivv/standards/ux-heuristics/laws-of-ux/timing-perception.md",
-      "line": 43,
+      "line": 40,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-NN1",
-      "title": "Visibility of system status",
+      "title": "Visibility of system status (see IS-001, UX-008, UJ-ACT-01)",
       "file": ".aivv/standards/ux-heuristics/nielsen.md",
       "line": 5,
       "family": "ux-heuristics"
@@ -3137,119 +3144,119 @@
       "rule_id": "HEU-NN2",
       "title": "Match between system and the real world",
       "file": ".aivv/standards/ux-heuristics/nielsen.md",
-      "line": 27,
+      "line": 11,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-NN3",
       "title": "User control and freedom",
       "file": ".aivv/standards/ux-heuristics/nielsen.md",
-      "line": 47,
+      "line": 29,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-NN4",
       "title": "Consistency and standards",
       "file": ".aivv/standards/ux-heuristics/nielsen.md",
-      "line": 69,
+      "line": 50,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-NN5",
       "title": "Error prevention",
       "file": ".aivv/standards/ux-heuristics/nielsen.md",
-      "line": 89,
+      "line": 70,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-NN6",
       "title": "Recognition rather than recall",
       "file": ".aivv/standards/ux-heuristics/nielsen.md",
-      "line": 109,
+      "line": 88,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-NN7",
       "title": "Flexibility and efficiency of use",
       "file": ".aivv/standards/ux-heuristics/nielsen.md",
-      "line": 131,
+      "line": 110,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-NN8",
       "title": "Aesthetic and minimalist design",
       "file": ".aivv/standards/ux-heuristics/nielsen.md",
-      "line": 152,
+      "line": 131,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-NN9",
       "title": "Help users recognize, diagnose, and recover from errors",
       "file": ".aivv/standards/ux-heuristics/nielsen.md",
-      "line": 171,
+      "line": 150,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-NN10",
       "title": "Help and documentation",
       "file": ".aivv/standards/ux-heuristics/nielsen.md",
-      "line": 191,
+      "line": 156,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-SCH1",
       "title": "Strive for consistency",
-      "file": ".aivv/standards/ux-heuristics/schneiderman.md",
+      "file": ".aivv/standards/ux-heuristics/shneiderman.md",
       "line": 5,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-SCH2",
       "title": "Seek universal usability",
-      "file": ".aivv/standards/ux-heuristics/schneiderman.md",
+      "file": ".aivv/standards/ux-heuristics/shneiderman.md",
       "line": 24,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-SCH3",
       "title": "Offer informative feedback",
-      "file": ".aivv/standards/ux-heuristics/schneiderman.md",
-      "line": 43,
+      "file": ".aivv/standards/ux-heuristics/shneiderman.md",
+      "line": 42,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-SCH4",
       "title": "Design dialogs to yield closure",
-      "file": ".aivv/standards/ux-heuristics/schneiderman.md",
-      "line": 62,
+      "file": ".aivv/standards/ux-heuristics/shneiderman.md",
+      "line": 61,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-SCH5",
       "title": "Prevent errors",
-      "file": ".aivv/standards/ux-heuristics/schneiderman.md",
-      "line": 81,
+      "file": ".aivv/standards/ux-heuristics/shneiderman.md",
+      "line": 80,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-SCH6",
-      "title": "Permit easy reversal of actions",
-      "file": ".aivv/standards/ux-heuristics/schneiderman.md",
-      "line": 99,
+      "title": "Permit easy reversal of actions (see UX-012)",
+      "file": ".aivv/standards/ux-heuristics/shneiderman.md",
+      "line": 97,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-SCH7",
       "title": "Keep users in control (internal locus of control)",
-      "file": ".aivv/standards/ux-heuristics/schneiderman.md",
-      "line": 118,
+      "file": ".aivv/standards/ux-heuristics/shneiderman.md",
+      "line": 103,
       "family": "ux-heuristics"
     },
     {
       "rule_id": "HEU-SCH8",
       "title": "Reduce short-term memory load",
-      "file": ".aivv/standards/ux-heuristics/schneiderman.md",
-      "line": 138,
+      "file": ".aivv/standards/ux-heuristics/shneiderman.md",
+      "line": 122,
       "family": "ux-heuristics"
     },
     {
@@ -3275,7 +3282,7 @@
     },
     {
       "rule_id": "VD-COLOR-04",
-      "title": "Color-only state signaling (defer-to A11Y-032)",
+      "title": "Color-only state signaling (see A11Y-032)",
       "file": ".aivv/standards/visual-design/color.md",
       "line": 62,
       "family": "visual-design"
@@ -3284,70 +3291,70 @@
       "rule_id": "VD-COLOR-05",
       "title": "Dark-mode token coverage",
       "file": ".aivv/standards/visual-design/color.md",
-      "line": 81,
+      "line": 68,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-COLOR-06",
       "title": "Hardcoded brand colors",
       "file": ".aivv/standards/visual-design/color.md",
-      "line": 103,
+      "line": 88,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-COLOR-07",
       "title": "Gradient stop choice",
       "file": ".aivv/standards/visual-design/color.md",
-      "line": 121,
+      "line": 106,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-COLOR-08",
       "title": "Modern CSS color syntax",
       "file": ".aivv/standards/visual-design/color.md",
-      "line": 142,
+      "line": 127,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-COLOR-09",
-      "title": "Color contrast at token level (compliance is runtime-deferred)",
+      "title": "Color contrast at token level",
       "file": ".aivv/standards/visual-design/color.md",
-      "line": 163,
+      "line": 147,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-COLOR-10",
       "title": "Hover/focus state contrast",
       "file": ".aivv/standards/visual-design/color.md",
-      "line": 184,
+      "line": 168,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-COLOR-11",
       "title": "Color-coding in data viz",
       "file": ".aivv/standards/visual-design/color.md",
-      "line": 202,
+      "line": 186,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-COLOR-12",
       "title": "Color as decoration vs signal",
       "file": ".aivv/standards/visual-design/color.md",
-      "line": 221,
+      "line": 202,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-COLOR-13",
       "title": "Theme override surface",
       "file": ".aivv/standards/visual-design/color.md",
-      "line": 239,
+      "line": 220,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-COLOR-14",
       "title": "Focus ring color contrast against multiple backgrounds",
       "file": ".aivv/standards/visual-design/color.md",
-      "line": 258,
+      "line": 239,
       "family": "visual-design"
     },
     {
@@ -3366,7 +3373,7 @@
     },
     {
       "rule_id": "VD-ICON-03",
-      "title": "Accessible icon-only buttons (defer-to A11Y-021 + A11Y-026 + A11Y-027)",
+      "title": "Accessible icon-only buttons (see A11Y-009)",
       "file": ".aivv/standards/visual-design/iconography.md",
       "line": 45,
       "family": "visual-design"
@@ -3375,35 +3382,35 @@
       "rule_id": "VD-ICON-04",
       "title": "Filled vs outline state consistency",
       "file": ".aivv/standards/visual-design/iconography.md",
-      "line": 64,
+      "line": 51,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-ICON-05",
       "title": "Icon sizing via em not px",
       "file": ".aivv/standards/visual-design/iconography.md",
-      "line": 82,
+      "line": 69,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-ICON-06",
       "title": "SVG sprite vs inline tradeoffs",
       "file": ".aivv/standards/visual-design/iconography.md",
-      "line": 100,
+      "line": 87,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-ICON-07",
-      "title": "Decorative icons hidden from assistive tech",
+      "title": "Decorative icons hidden from assistive tech (see A11Y-021)",
       "file": ".aivv/standards/visual-design/iconography.md",
-      "line": 118,
+      "line": 105,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-ICON-08",
       "title": "Icon style consistency at multiple sizes",
       "file": ".aivv/standards/visual-design/iconography.md",
-      "line": 136,
+      "line": 111,
       "family": "visual-design"
     },
     {
@@ -3466,63 +3473,63 @@
       "rule_id": "VD-LAYOUT-09",
       "title": "CSS Logical Properties for i18n",
       "file": ".aivv/standards/visual-design/layout.md",
-      "line": 156,
+      "line": 155,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-LAYOUT-10",
       "title": "Sticky positioning context awareness",
       "file": ".aivv/standards/visual-design/layout.md",
-      "line": 175,
+      "line": 174,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-LAYOUT-11",
       "title": "Scrollbar gutter stability",
       "file": ".aivv/standards/visual-design/layout.md",
-      "line": 193,
+      "line": 192,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-LAYOUT-12",
       "title": "Z-index scale, not magic numbers",
       "file": ".aivv/standards/visual-design/layout.md",
-      "line": 211,
+      "line": 210,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-LAYOUT-13",
       "title": "Overflow hidden vs clip",
       "file": ".aivv/standards/visual-design/layout.md",
-      "line": 230,
+      "line": 229,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-LAYOUT-14",
       "title": "Print stylesheet basics",
       "file": ".aivv/standards/visual-design/layout.md",
-      "line": 248,
+      "line": 247,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-LAYOUT-15",
       "title": "Safe-area-inset for notched devices",
       "file": ".aivv/standards/visual-design/layout.md",
-      "line": 266,
+      "line": 265,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-LAYOUT-16",
       "title": "Grid fallback for older browsers (when applicable)",
       "file": ".aivv/standards/visual-design/layout.md",
-      "line": 284,
+      "line": 283,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-LAYOUT-17",
       "title": "Avoid fixed pixel breakpoints",
       "file": ".aivv/standards/visual-design/layout.md",
-      "line": 308,
+      "line": 307,
       "family": "visual-design"
     },
     {
@@ -3536,77 +3543,77 @@
       "rule_id": "VD-MOTION-02",
       "title": "Easing curves, not linear",
       "file": ".aivv/standards/visual-design/motion.md",
-      "line": 24,
+      "line": 23,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-MOTION-03",
-      "title": "prefers-reduced-motion (defer-to A11Y-033)",
+      "title": "prefers-reduced-motion (see A11Y-033)",
       "file": ".aivv/standards/visual-design/motion.md",
-      "line": 43,
+      "line": 41,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-MOTION-04",
       "title": "GPU-only animated properties",
       "file": ".aivv/standards/visual-design/motion.md",
-      "line": 69,
+      "line": 47,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-MOTION-05",
       "title": "will-change overuse",
       "file": ".aivv/standards/visual-design/motion.md",
-      "line": 90,
+      "line": 68,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-MOTION-06",
       "title": "Animation jank from layout-triggering CSS",
       "file": ".aivv/standards/visual-design/motion.md",
-      "line": 108,
+      "line": 86,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-MOTION-07",
       "title": "Animation fill-mode correctness",
       "file": ".aivv/standards/visual-design/motion.md",
-      "line": 128,
+      "line": 106,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-MOTION-08",
       "title": "Spring / physics-based motion",
       "file": ".aivv/standards/visual-design/motion.md",
-      "line": 147,
+      "line": 124,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-MOTION-09",
       "title": "Sequential motion choreography",
       "file": ".aivv/standards/visual-design/motion.md",
-      "line": 166,
+      "line": 143,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-MOTION-10",
       "title": "Hover transition coverage",
       "file": ".aivv/standards/visual-design/motion.md",
-      "line": 184,
+      "line": 161,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-MOTION-11",
       "title": "Loading-state motion ergonomics",
       "file": ".aivv/standards/visual-design/motion.md",
-      "line": 202,
+      "line": 179,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-MOTION-12",
       "title": "Auto-advance / carousel motion ethics",
       "file": ".aivv/standards/visual-design/motion.md",
-      "line": 221,
+      "line": 198,
       "family": "visual-design"
     },
     {
@@ -3618,7 +3625,7 @@
     },
     {
       "rule_id": "VD-SPACE-02",
-      "title": "Vertical rhythm via line-height not margin",
+      "title": "Vertical spacing from the parent, not from the children",
       "file": ".aivv/standards/visual-design/spacing.md",
       "line": 24,
       "family": "visual-design"
@@ -3627,56 +3634,56 @@
       "rule_id": "VD-SPACE-03",
       "title": "Padding inside, margin between",
       "file": ".aivv/standards/visual-design/spacing.md",
-      "line": 43,
+      "line": 42,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-SPACE-04",
       "title": "Touch target minimums",
       "file": ".aivv/standards/visual-design/spacing.md",
-      "line": 62,
+      "line": 61,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-SPACE-05",
       "title": "Whitespace as visual grouping",
       "file": ".aivv/standards/visual-design/spacing.md",
-      "line": 81,
+      "line": 79,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-SPACE-06",
       "title": "Asymmetric padding for visual weight",
       "file": ".aivv/standards/visual-design/spacing.md",
-      "line": 99,
+      "line": 97,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-SPACE-07",
       "title": "Negative space in compositions",
       "file": ".aivv/standards/visual-design/spacing.md",
-      "line": 117,
+      "line": 115,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-SPACE-08",
       "title": "Spacing-token consumption consistency",
       "file": ".aivv/standards/visual-design/spacing.md",
-      "line": 136,
+      "line": 134,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-SPACE-09",
       "title": "Optical alignment vs mathematical alignment",
       "file": ".aivv/standards/visual-design/spacing.md",
-      "line": 155,
+      "line": 153,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-SPACE-10",
       "title": "Layout breakpoint spacing scales",
       "file": ".aivv/standards/visual-design/spacing.md",
-      "line": 173,
+      "line": 171,
       "family": "visual-design"
     },
     {
@@ -3688,7 +3695,7 @@
     },
     {
       "rule_id": "VD-TYPE-02",
-      "title": "Body text minimum 16px",
+      "title": "Long texts and input fields at least 16px",
       "file": ".aivv/standards/visual-design/typography.md",
       "line": 25,
       "family": "visual-design"
@@ -3718,49 +3725,49 @@
       "rule_id": "VD-TYPE-06",
       "title": "Web-font loading strategy",
       "file": ".aivv/standards/visual-design/typography.md",
-      "line": 100,
+      "line": 97,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-TYPE-07",
       "title": "Variable-font axes vs static-weight files",
       "file": ".aivv/standards/visual-design/typography.md",
-      "line": 122,
+      "line": 118,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-TYPE-08",
       "title": "Optical line length 45-75ch",
       "file": ".aivv/standards/visual-design/typography.md",
-      "line": 140,
+      "line": 136,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-TYPE-09",
       "title": "text-wrap balance / pretty",
       "file": ".aivv/standards/visual-design/typography.md",
-      "line": 159,
+      "line": 155,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-TYPE-10",
       "title": "Numeric and tabular figures",
       "file": ".aivv/standards/visual-design/typography.md",
-      "line": 177,
+      "line": 173,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-TYPE-11",
       "title": "Heading hierarchy weight + size",
       "file": ".aivv/standards/visual-design/typography.md",
-      "line": 196,
+      "line": 192,
       "family": "visual-design"
     },
     {
       "rule_id": "VD-TYPE-12",
       "title": "Hyphenation control",
       "file": ".aivv/standards/visual-design/typography.md",
-      "line": 215,
+      "line": 211,
       "family": "visual-design"
     },
     {
@@ -3774,35 +3781,35 @@
       "rule_id": "VVT-027",
       "title": "Role or landmark changes",
       "file": ".aivv/standards/visual-verification-triggers/accessibility-code.md",
-      "line": 21,
+      "line": 14,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-028",
       "title": "Semantic element swap (div → button / a)",
       "file": ".aivv/standards/visual-verification-triggers/accessibility-code.md",
-      "line": 37,
+      "line": 22,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-029",
       "title": "tabindex changes",
       "file": ".aivv/standards/visual-verification-triggers/accessibility-code.md",
-      "line": 53,
+      "line": 31,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-030",
       "title": "Language, direction, or locale attribute changes",
       "file": ".aivv/standards/visual-verification-triggers/accessibility-code.md",
-      "line": 69,
+      "line": 39,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-062",
-      "title": "CSS `forced-colors` media-query handling — Baseline Widely available since September 2022",
+      "title": "CSS `forced-colors` media-query handling",
       "file": ".aivv/standards/visual-verification-triggers/accessibility-code.md",
-      "line": 85,
+      "line": 48,
       "family": "visual-verification-triggers"
     },
     {
@@ -3816,28 +3823,28 @@
       "rule_id": "VVT-021",
       "title": "SVG structure or viewBox change",
       "file": ".aivv/standards/visual-verification-triggers/assets.md",
-      "line": 25,
+      "line": 15,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-022",
       "title": "Video, audio, or embedded-media addition",
       "file": ".aivv/standards/visual-verification-triggers/assets.md",
-      "line": 41,
+      "line": 24,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-051",
-      "title": "HTML `loading=\"lazy\"` attribute on `<img>` / `<iframe>` — Baseline Widely available since March 2022",
+      "title": "HTML `loading=\"lazy\"` attribute on `<img>` / `<iframe>`",
       "file": ".aivv/standards/visual-verification-triggers/assets.md",
-      "line": 60,
+      "line": 34,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-052",
-      "title": "HTML `<img>` `decoding` + `fetchpriority` attribute additions — `decoding` Baseline Widely available since January 2020; `fetchpriority` Baseline 2024 Newly available since October 2024 (progressive enhancement framing)",
+      "title": "HTML `<img>` `decoding` + `fetchpriority` attribute additions",
       "file": ".aivv/standards/visual-verification-triggers/assets.md",
-      "line": 83,
+      "line": 45,
       "family": "visual-verification-triggers"
     },
     {
@@ -3851,28 +3858,35 @@
       "rule_id": "VVT-011",
       "title": "Children prop / slot restructure",
       "file": ".aivv/standards/visual-verification-triggers/component-composition.md",
-      "line": 20,
+      "line": 13,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-012",
       "title": "Portal, teleport, or detached-DOM usage",
       "file": ".aivv/standards/visual-verification-triggers/component-composition.md",
-      "line": 35,
+      "line": 21,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-013",
       "title": "Conditional rendering of layout regions",
       "file": ".aivv/standards/visual-verification-triggers/component-composition.md",
-      "line": 51,
+      "line": 30,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-067",
-      "title": "HTML `<dialog>` element + `.showModal()` / `.show()` API — Baseline Widely available since March 2022",
+      "title": "HTML `<dialog>` element + `.showModal()` / `.show()` API",
       "file": ".aivv/standards/visual-verification-triggers/component-composition.md",
-      "line": 66,
+      "line": 38,
+      "family": "visual-verification-triggers"
+    },
+    {
+      "rule_id": "VVT-074",
+      "title": "New major version of a CSS framework, component library, icon set or font package",
+      "file": ".aivv/standards/visual-verification-triggers/component-composition.md",
+      "line": 56,
       "family": "visual-verification-triggers"
     },
     {
@@ -3886,280 +3900,280 @@
       "rule_id": "VVT-002",
       "title": "z-index changes",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 22,
+      "line": 14,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-003",
       "title": "Transform, filter, or opacity added to a layout ancestor",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 39,
+      "line": 22,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-004",
       "title": "Breakpoint additions or media-query edits",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 54,
+      "line": 30,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-005",
       "title": "Flex or grid structural changes",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 71,
+      "line": 39,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-006",
       "title": "New or modified animations / transitions",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 88,
+      "line": 48,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-007",
       "title": "Font, font-family, or font-loading changes",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 106,
+      "line": 56,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-008",
       "title": "Color, contrast, or theme-token changes",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 124,
+      "line": 65,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-009",
       "title": "Overflow, clip-path, or mask changes",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 141,
+      "line": 73,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-048",
-      "title": "CSS `@starting-style` rule additions — Baseline 2024",
+      "title": "CSS `@starting-style` rule additions",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 157,
+      "line": 81,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-049",
-      "title": "CSS `field-sizing: content` declarations — progressive enhancement only",
+      "title": "CSS `field-sizing: content` declarations",
+      "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
+      "line": 92,
+      "family": "visual-verification-triggers"
+    },
+    {
+      "rule_id": "VVT-050",
+      "title": "CSS `text-wrap: balance` / `text-wrap: pretty` declarations",
+      "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
+      "line": 103,
+      "family": "visual-verification-triggers"
+    },
+    {
+      "rule_id": "VVT-053",
+      "title": "CSS `font-display` descriptor additions or modifications",
+      "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
+      "line": 114,
+      "family": "visual-verification-triggers"
+    },
+    {
+      "rule_id": "VVT-054",
+      "title": "CSS `prefers-reduced-motion` media-query handling",
+      "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
+      "line": 126,
+      "family": "visual-verification-triggers"
+    },
+    {
+      "rule_id": "VVT-057",
+      "title": "CSS `color-scheme` property + `<meta name=\"color-scheme\">` additions or changes",
+      "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
+      "line": 138,
+      "family": "visual-verification-triggers"
+    },
+    {
+      "rule_id": "VVT-058",
+      "title": "CSS `light-dark()` color function",
+      "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
+      "line": 149,
+      "family": "visual-verification-triggers"
+    },
+    {
+      "rule_id": "VVT-060",
+      "title": "CSS `accent-color` property additions or changes",
+      "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
+      "line": 159,
+      "family": "visual-verification-triggers"
+    },
+    {
+      "rule_id": "VVT-061",
+      "title": "CSS `prefers-contrast` media-query handling",
+      "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
+      "line": 170,
+      "family": "visual-verification-triggers"
+    },
+    {
+      "rule_id": "VVT-066",
+      "title": "CSS `appearance` property additions or changes",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
       "line": 181,
       "family": "visual-verification-triggers"
     },
     {
-      "rule_id": "VVT-050",
-      "title": "CSS `text-wrap: balance` / `text-wrap: pretty` declarations — Baseline 2024",
-      "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 203,
-      "family": "visual-verification-triggers"
-    },
-    {
-      "rule_id": "VVT-053",
-      "title": "CSS `font-display` descriptor additions or modifications — Baseline 2020",
-      "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 224,
-      "family": "visual-verification-triggers"
-    },
-    {
-      "rule_id": "VVT-054",
-      "title": "CSS `prefers-reduced-motion` media-query handling — Baseline 2020",
-      "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 247,
-      "family": "visual-verification-triggers"
-    },
-    {
-      "rule_id": "VVT-057",
-      "title": "CSS `color-scheme` property + `<meta name=\"color-scheme\">` additions or changes — Baseline Widely available since January 2022",
-      "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 271,
-      "family": "visual-verification-triggers"
-    },
-    {
-      "rule_id": "VVT-058",
-      "title": "CSS `light-dark()` color function — Baseline 2024 Newly available since May 2024",
-      "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 294,
-      "family": "visual-verification-triggers"
-    },
-    {
-      "rule_id": "VVT-060",
-      "title": "CSS `accent-color` property additions or changes — progressive enhancement only",
-      "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 317,
-      "family": "visual-verification-triggers"
-    },
-    {
-      "rule_id": "VVT-061",
-      "title": "CSS `prefers-contrast` media-query handling — Baseline Widely available since May 2022",
-      "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 340,
-      "family": "visual-verification-triggers"
-    },
-    {
-      "rule_id": "VVT-066",
-      "title": "CSS `appearance` property additions or changes — Baseline Widely available since March 2022",
-      "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 363,
-      "family": "visual-verification-triggers"
-    },
-    {
       "rule_id": "VVT-068",
-      "title": "CSS `oklch()` / `oklab()` perceptually-uniform color functions — Baseline Widely available since May 2023",
+      "title": "CSS `oklch()` / `oklab()` perceptually-uniform color functions",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 387,
+      "line": 193,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-069",
-      "title": "CSS scroll-driven animations (`animation-timeline`, `scroll-timeline-name`, `view-timeline-name`) — progressive enhancement only",
+      "title": "CSS scroll-driven animations (`animation-timeline`, `scroll-timeline-name`, `view-timeline-name`)",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 412,
+      "line": 206,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-070",
-      "title": "CSS `@scope` at-rule — Baseline 2025 Newly available since December 2025",
+      "title": "CSS `@scope` at-rule",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 436,
+      "line": 218,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-071",
-      "title": "CSS `interpolate-size` property — progressive enhancement only",
+      "title": "CSS `interpolate-size` property",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 459,
+      "line": 231,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-072",
-      "title": "CSS `text-spacing-trim` property — progressive enhancement only",
+      "title": "CSS `text-spacing-trim` property",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 482,
+      "line": 243,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-073",
-      "title": "CSS Anchor Positioning (`anchor-name`, `position-anchor`, `anchor()`, `position-area`) — split Baseline 2-vs-2 (`anchor-name` + `position-area` Newly Jan 2026; `position-anchor` + `anchor()` Limited)",
+      "title": "CSS anchor positioning (`anchor-name`, `position-anchor`, `anchor()`, `position-area`)",
       "file": ".aivv/standards/visual-verification-triggers/css-styling.md",
-      "line": 505,
+      "line": 253,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-043",
       "title": "React Suspense boundary additions / changes (explicit + implicit)",
       "file": ".aivv/standards/visual-verification-triggers/framework-observer.md",
-      "line": 7,
+      "line": 5,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-044",
       "title": "Shadow DOM encapsulation (imperative `attachShadow` + Declarative Shadow DOM) + Custom Element lifecycle",
       "file": ".aivv/standards/visual-verification-triggers/framework-observer.md",
-      "line": 31,
+      "line": 18,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-045",
-      "title": "`IntersectionObserver`-driven UI changes — Baseline widely available since March 2019",
+      "title": "`IntersectionObserver`-driven UI changes",
       "file": ".aivv/standards/visual-verification-triggers/framework-observer.md",
-      "line": 57,
+      "line": 32,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-046",
-      "title": "`ResizeObserver`-driven UI changes — Baseline widely available since July 2020",
+      "title": "`ResizeObserver`-driven UI changes",
       "file": ".aivv/standards/visual-verification-triggers/framework-observer.md",
-      "line": 81,
+      "line": 44,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-031",
       "title": "CSS container queries (`@container`, `container-type`, `container-name`)",
       "file": ".aivv/standards/visual-verification-triggers/modern-platform.md",
-      "line": 7,
+      "line": 5,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-032",
       "title": "CSS `:has()` selector usage",
       "file": ".aivv/standards/visual-verification-triggers/modern-platform.md",
-      "line": 29,
+      "line": 16,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-033",
-      "title": "CSS cascade layers (`@layer`) — Baseline widely available since March 2022",
+      "title": "CSS cascade layers (`@layer`)",
       "file": ".aivv/standards/visual-verification-triggers/modern-platform.md",
-      "line": 50,
+      "line": 26,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-034",
       "title": "CSS logical properties (`*-inline-start`, `*-block-end`, etc.) replacing physical (`left`, `top`)",
       "file": ".aivv/standards/visual-verification-triggers/modern-platform.md",
-      "line": 71,
+      "line": 36,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-035",
-      "title": "CSS anchor positioning (`anchor-name`, `position-anchor`, `position-area`)",
+      "title": "CSS anchor positioning (see VVT-073)",
       "file": ".aivv/standards/visual-verification-triggers/modern-platform.md",
-      "line": 93,
+      "line": 47,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-036",
       "title": "CSS subgrid (`grid-template-columns: subgrid`, `grid-template-rows: subgrid`)",
       "file": ".aivv/standards/visual-verification-triggers/modern-platform.md",
-      "line": 113,
+      "line": 51,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-037",
       "title": "CSS / JS view transitions (`document.startViewTransition`, `view-transition-name`, `@view-transition`, framework wrappers)",
       "file": ".aivv/standards/visual-verification-triggers/modern-platform.md",
-      "line": 132,
+      "line": 60,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-038",
       "title": "CSS `aspect-ratio` property additions or changes",
       "file": ".aivv/standards/visual-verification-triggers/modern-platform.md",
-      "line": 155,
+      "line": 72,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-039",
-      "title": "HTML `popover` attribute / Popover API usage — Baseline 2024 (Newly available since April 2024)",
+      "title": "HTML `popover` attribute / Popover API usage",
       "file": ".aivv/standards/visual-verification-triggers/modern-platform.md",
-      "line": 174,
+      "line": 82,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-040",
       "title": "HTML `inert` attribute additions",
       "file": ".aivv/standards/visual-verification-triggers/modern-platform.md",
-      "line": 198,
+      "line": 95,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-041",
-      "title": "CSS native nesting (`& selector` inside a rule) — Baseline 2023 (Newly available since December 2023)",
+      "title": "CSS native nesting (`& selector` inside a rule)",
       "file": ".aivv/standards/visual-verification-triggers/modern-platform.md",
-      "line": 220,
+      "line": 106,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-042",
       "title": "CSS `content-visibility` property (`auto`, `hidden`, `visible`)",
       "file": ".aivv/standards/visual-verification-triggers/modern-platform.md",
-      "line": 241,
+      "line": 116,
       "family": "visual-verification-triggers"
     },
     {
@@ -4173,21 +4187,21 @@
       "rule_id": "VVT-024",
       "title": "Touch-target sizing or hit-area change",
       "file": ".aivv/standards/visual-verification-triggers/responsive.md",
-      "line": 22,
+      "line": 13,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-025",
       "title": "Orientation- or hover-capability-specific code",
       "file": ".aivv/standards/visual-verification-triggers/responsive.md",
-      "line": 37,
+      "line": 21,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-065",
-      "title": "CSS scroll-snap (`scroll-snap-type`, `scroll-snap-align`) additions or changes — Baseline Widely available since April 2022",
+      "title": "CSS scroll-snap (`scroll-snap-type`, `scroll-snap-align`) additions or changes",
       "file": ".aivv/standards/visual-verification-triggers/responsive.md",
-      "line": 52,
+      "line": 29,
       "family": "visual-verification-triggers"
     },
     {
@@ -4201,77 +4215,77 @@
       "rule_id": "VVT-015",
       "title": "Loading, skeleton, or pending-state implementation",
       "file": ".aivv/standards/visual-verification-triggers/state-interaction.md",
-      "line": 23,
+      "line": 14,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-016",
       "title": "Error boundary or error-state UI added or modified",
       "file": ".aivv/standards/visual-verification-triggers/state-interaction.md",
-      "line": 39,
+      "line": 24,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-017",
       "title": "Focus management code",
       "file": ".aivv/standards/visual-verification-triggers/state-interaction.md",
-      "line": 55,
+      "line": 33,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-018",
       "title": "Keyboard event handler additions",
       "file": ".aivv/standards/visual-verification-triggers/state-interaction.md",
-      "line": 74,
+      "line": 42,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-019",
       "title": "Dialog, modal, popover, or tooltip behavior change",
       "file": ".aivv/standards/visual-verification-triggers/state-interaction.md",
-      "line": 92,
+      "line": 51,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-047",
-      "title": "CSS `:user-valid` / `:user-invalid` pseudo-class additions — Baseline 2023",
+      "title": "CSS `:user-valid` / `:user-invalid` pseudo-class additions",
       "file": ".aivv/standards/visual-verification-triggers/state-interaction.md",
-      "line": 111,
+      "line": 59,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-055",
-      "title": "HTML `inputmode` attribute additions or changes — Baseline Widely available since December 2021",
+      "title": "HTML `inputmode` attribute additions or changes",
       "file": ".aivv/standards/visual-verification-triggers/state-interaction.md",
-      "line": 134,
+      "line": 71,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-056",
-      "title": "HTML `enterkeyhint` attribute additions or changes — Baseline Widely available since November 2021",
+      "title": "HTML `enterkeyhint` attribute additions or changes",
       "file": ".aivv/standards/visual-verification-triggers/state-interaction.md",
-      "line": 157,
+      "line": 82,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-059",
-      "title": "HTML `autocomplete` token-list attribute additions or changes — Baseline Widely available since July 2015 (per IDL property page)",
+      "title": "HTML `autocomplete` token-list attribute additions or changes",
       "file": ".aivv/standards/visual-verification-triggers/state-interaction.md",
-      "line": 180,
+      "line": 93,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-063",
-      "title": "CSS `:focus-visible` pseudo-class additions or changes — Baseline Widely available since March 2022",
+      "title": "CSS `:focus-visible` pseudo-class additions or changes",
       "file": ".aivv/standards/visual-verification-triggers/state-interaction.md",
-      "line": 203,
+      "line": 105,
       "family": "visual-verification-triggers"
     },
     {
       "rule_id": "VVT-064",
-      "title": "HTML `<details>` / `<summary>` element additions or changes — Baseline Widely available since January 2020",
+      "title": "HTML `<details>` / `<summary>` element additions or changes",
       "file": ".aivv/standards/visual-verification-triggers/state-interaction.md",
-      "line": 227,
+      "line": 116,
       "family": "visual-verification-triggers"
     }
   ]
