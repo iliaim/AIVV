@@ -691,6 +691,8 @@ describe('saved reviews', { skip }, () => {
     const says = (...args) => bash(viewer, args, undefined, project).stdout.match(/saved in the project itself/g)?.length;
     for (const id of [first, second]) assert.deepEqual([says(id, '--summary'), says(id, '--html')], [1, 1], id);
     assert.equal(says('--browser'), 2);
+    assert.deepEqual(JSON.parse(bash(viewer, ['--list'], undefined, project).stdout).map(({ source_file }) => source_file),
+      [path.join(project, '.claude/sessions', `review-${second}.json`), path.join(project, '.aivv/state', `review-${first}.json`)]);
   });
 
   test('the name of a file cannot act on the terminal', () => {

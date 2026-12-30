@@ -288,12 +288,12 @@ export async function main(argv, options = {}) {
         return { file, started: startedAt(review, name), row: {
           review_id: review.id ?? review.review_id ?? null, finding_count: Object.keys(review.findings ?? {}).length,
           lens: review.lens ?? null, reviewers: review.reviewers ?? null, review_mode: review.review_mode ?? null,
-          status: review.status ?? null, invoked_at: review.invoked_at ?? null,
+          status: review.status ?? null, invoked_at: review.invoked_at ?? null, source_file: file,
         } };
       } catch {
         return { file, started: startedAt(null, name), row: {
           review_id: name, finding_count: null, lens: null, reviewers: null, review_mode: null,
-          status: 'list-error', invoked_at: null, warning: 'list_parse_error',
+          status: 'list-error', invoked_at: null, source_file: file, warning: 'list_parse_error',
         } };
       }
     })));

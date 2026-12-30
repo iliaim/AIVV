@@ -99,5 +99,6 @@ no review and no fix session.
 ## `--list`
 
 One object per review, newest first: `review_id`, `finding_count`, `lens`, `reviewers`,
-`review_mode`, `status`, `invoked_at`. A review that cannot be read has the status
-`list-error`, the `finding_count` `null`, and `"warning": "list_parse_error"`.
+`review_mode`, `status`, `invoked_at` and `source_file`, the path of the saved review. A
+review that cannot be read has the status `list-error`, the `finding_count` `null`, and
+`"warning": "list_parse_error"`.
