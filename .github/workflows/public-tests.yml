@@ -58,3 +58,5 @@ jobs:
         run: node tests/codex-installer.test.mjs powershell.exe
       - name: Verify external state persistence
         run: node --test tests/storage-persistence.test.mjs tests/path-spelling.test.mjs
+      - name: Verify the viewer
+        run: node --test tests/viewer-windows.test.mjs

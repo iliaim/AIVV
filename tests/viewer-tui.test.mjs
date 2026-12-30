@@ -7,6 +7,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { skipWithout } from './support/skip-without.mjs';
+import { addWindowsJq } from './support/windows-jq.mjs';
 
 const runtime = fileURLToPath(new URL('../plugin', import.meta.url));
 const viewer = path.join(runtime, 'skills/aivv-view/scripts/view.sh');
@@ -40,7 +41,7 @@ const EDITOR = `#!/usr/bin/env bash
 printf '%s\\n' "$@" > "$EDITOR_ARGS"
 `;
 
-function openList(t, findings, { keys = '', version = '0.60.0', review = () => ({}) } = {}) {
+function openList(t, findings, { keys = '', version = '0.60.0', review = () => ({}), windowsJq = false } = {}) {
   const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'aivv-view-tui-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const state = path.join(root, 'state');
@@ -50,6 +51,7 @@ function openList(t, findings, { keys = '', version = '0.60.0', review = () => (
     writeFileSync(path.join(bin, name), body);
     chmodSync(path.join(bin, name), 0o755);
   }
+  if (windowsJq) addWindowsJq(bin);
   writeFileSync(path.join(state, 'review-one.json'), JSON.stringify({ id: 'one', invoked_at: '2026-01-01T00:00:00Z', findings, ...review(root) }));
   const seen = path.join(root, 'seen.json');
   const editor = path.join(root, 'editor-arguments');
@@ -111,11 +113,19 @@ test('Enter opens the finding at its line', { skip }, (t) => {
   assert.deepEqual(editorArguments(t, { file: 'app.js' }), ['app.js']);
 });
 
-test('Enter finds the file from any folder', { skip }, (t) => {
+for (const windowsJq of [false, true]) test(`Enter finds the file from any folder${windowsJq ? ', also with the jq of Windows' : ''}`, { skip }, (t) => {
   const { root, editor } = openList(t, [{ id: 'F1', severity: 'MAJOR', summary: 'Example', file: 'src/app.js', line: 12 }], {
-    keys: 'enter', review: (folder) => ({ review_scope: { target_project: path.join(folder, 'state') } }),
+    keys: 'enter', review: (folder) => ({ review_scope: { target_project: path.join(folder, 'state') } }), windowsJq,
   });
   assert.deepEqual(editor, ['+12', path.join(root, 'state/src/app.js')]);
+});
+
+test('a review without findings is printed instead of an empty list', { skip }, (t) => {
+  for (const windowsJq of [false, true]) {
+    const { stdout, rows } = openList(t, [], { windowsJq });
+    assert.match(stdout, /No findings\./);
+    assert.equal(rows, undefined);
+  }
 });
 
 // vi runs "+text" and "-ctext" as commands, and a cloned project can ship a review record.

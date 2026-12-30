@@ -67,6 +67,7 @@ Independent review agents went through every part of AIVV, and each finding was 
 
 ### Report and Action Inbox
 
+- `/aivv-view` finds the reviews on Windows. `jq` ends its lines differently there, and AIVV looked in a folder that does not exist.
 - The page of all reviews opens in a fraction of a second instead of a minute, and a long history of fixes no longer stops a report from opening.
 - The report shows why a finding was left as it is, what was deferred, what a test in the running app refuted, and which fix runs failed or never finished. You can decide deferred findings in the report.
 - To save decisions, paste them to your agent. AIVV used to ask you to save a file by hand.

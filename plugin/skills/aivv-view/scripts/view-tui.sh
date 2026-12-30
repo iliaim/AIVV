@@ -8,7 +8,9 @@ SELF="$SCRIPT_DIR/view-tui.sh"
 source "$SCRIPT_DIR/_lib.sh"
 
 view() { jq -r -L "$SCRIPT_DIR" "$@" "$AIVV_TUI_TMPDIR/findings.json"; }
-finding_field() { view --argjson row "$1" ".findings[\$row].$2 // empty"; }
+# One value without a line end: jq writes CR LF on Windows, and the CR would become a part of the value.
+value() { view -j "$@"; }
+finding_field() { value --argjson row "$1" ".findings[\$row].$2 // empty"; }
 
 case "${1:-}" in
   --_list)
@@ -31,7 +33,7 @@ case "${1:-}" in
     line="$(finding_field "$2" line)"
     [ -n "$file" ] || exit 0
     # Paths in a review start at the reviewed project, not at the current folder.
-    project="$(view '.review_scope.target_project | strings')"
+    project="$(value '.review_scope.target_project | strings')"
     if [[ "$file" != /* ]] && [ -d "$project" ]; then file="$project/$file"; fi
     # The record may come from the reviewed project, and vi runs "+text" and "-ctext" as commands.
     if [[ "$line" =~ ^[0-9]+ ]]; then line="${BASH_REMATCH[0]}"; else line=""; fi
@@ -78,7 +80,7 @@ echo "hide severity" > "$AIVV_TUI_TMPDIR/list-options"
 bash "$SCRIPT_DIR/view-loader.sh" "$@" \
   | jq -L "$SCRIPT_DIR" 'include "humanize"; humanize' > "$AIVV_TUI_TMPDIR/findings.json"
 
-if [ "$(view '.findings | length')" = 0 ]; then
+if [ "$(value '.findings | length')" = 0 ]; then
   view 'include "text"; include "humanize"; summary'
   exit 0
 fi

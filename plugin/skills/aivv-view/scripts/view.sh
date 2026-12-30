@@ -137,7 +137,8 @@ if [ -n "$REVIEW_FILE" ]; then
   fi
   STATE_DIR="$source_dir"
 elif [ -z "$STATE_DIR" ]; then
-  STATE_DIR="$(storage context | jq -r .state_dir)" || exit $?
+  # jq ends lines with CR LF on Windows. With -j it writes no line end, so no CR stays in the value.
+  STATE_DIR="$(storage context | jq -j .state_dir)" || exit $?
   SCOPE=history
 fi
 
@@ -174,7 +175,7 @@ elif [ -n "$REVIEW_ID" ]; then
   [ -n "$selected" ] || { none_found "no review matches prefix '$REVIEW_ID' in $STATE_DIR. --list shows every review; --state-dir <dir> reads another store."; exit 65; }
   if [[ "$selected" == *$'\n'* ]]; then
     echo "aivv-view: more than one review starts with '$REVIEW_ID':" >&2
-    printf '%s\n' "$selected" | sed -E 's|^.*/review-(.*)\.json$|  \1|' >&2
+    printf '%s\n' "$selected" | sed -E 's|^.*[/\\]review-(.*)\.json$|  \1|' >&2
     exit 70
   fi
 else
