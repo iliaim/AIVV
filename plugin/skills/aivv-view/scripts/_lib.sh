@@ -122,5 +122,5 @@ render_html() {
     --rawfile css "$SCRIPT_DIR/../templates/report.css" \
     --rawfile js "$SCRIPT_DIR/../templates/report.js" \
     "$@" \
-    'include "humanize"; include "report"; include "browser"; {$css, $js} as $assets | '"$program"
+    'include "browser"; include "report"; include "humanize"; {$css, $js} as $assets | '"$program"
 }

@@ -14,7 +14,7 @@ case "${1:-}" in
   --_list)
     read -r show_polish group_by < "$AIVV_TUI_TMPDIR/list-options"
     view --arg polish "$show_polish" --arg group_by "$group_by" '
-      include "humanize"; include "text";
+      include "text"; include "humanize";
       .findings | to_entries
       | map(select($polish == "show" or .value.severity != "POLISH"))
       | sort_by(.value | {severity: severity_rank, file: .place_label, lens, rule: .rule_id}[$group_by] // "~" | tostring)[]
@@ -23,7 +23,7 @@ case "${1:-}" in
     exit ;;
 
   --_preview)
-    view --argjson row "$2" 'include "humanize"; include "text"; .findings[$row] | finding_card'
+    view --argjson row "$2" 'include "text"; include "humanize"; .findings[$row] | finding_card'
     exit ;;
 
   --_open-editor)
@@ -79,12 +79,12 @@ bash "$SCRIPT_DIR/view-loader.sh" "$@" \
   | jq -L "$SCRIPT_DIR" 'include "humanize"; humanize' > "$AIVV_TUI_TMPDIR/findings.json"
 
 if [ "$(view '.findings | length')" = 0 ]; then
-  view 'include "humanize"; include "text"; summary'
+  view 'include "text"; include "humanize"; summary'
   exit 0
 fi
 
 header="$(view '
-  include "humanize"; include "text";
+  include "text"; include "humanize";
   ([.findings[] | select(.severity == "POLISH")] | length) as $polish
   | (.review_meta.unfinished_sentence, .notices[] | values | "! " + clean),
     "\(.review_meta.lens_label // "Review" | clean) · \(count_label)",

@@ -45,6 +45,8 @@ Read this before you change `scripts/report.jq`, `scripts/browser.jq`,
 ## Scripts
 
 - They run with `jq` 1.6, with bash 3.2 and with the BSD tools of macOS.
+- A program names a `.jq` file before the files that this file includes. In another order
+  `jq` 1.8.2 crashes.
 - `jq` runs once for all reviews. One run per review makes the page of all reviews slow.
 - They write only the file that `-o` names, a `reviews/` folder next to the page of all
   reviews, or the private report folder of the project.

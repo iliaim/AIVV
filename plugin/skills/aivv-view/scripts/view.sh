@@ -219,5 +219,5 @@ case "$MODE" in
     if [ "$OPEN" = 1 ]; then open_report "$OUTPUT"; fi ;;
   summary)
     bash "$SCRIPT_DIR/view-loader.sh" "${SELECTED[@]}" \
-      | jq -r -L "$SCRIPT_DIR" 'include "humanize"; include "text"; humanize | summary' ;;
+      | jq -r -L "$SCRIPT_DIR" 'include "text"; include "humanize"; humanize | summary' ;;
 esac

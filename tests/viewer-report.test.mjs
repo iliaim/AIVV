@@ -171,6 +171,22 @@ saveReview({
   findings: [{ id: 1, severity: {}, summary: ['Odd finding.'], file: {}, line: [], line_anchor: {}, evidence: [[]], fingerprint: 5, agreement: {}, confidence: 0.8, proportional_remediation: 'text', fix_status: {}, value: [], reviewer_attribution: {} }],
 });
 
+test('jq reads each file of the viewer after the files that include it', () => {
+  const scripts = path.dirname(viewer);
+  const included = (text, pattern) => [...text.matchAll(pattern)].map(([, name]) => name);
+  let programs = 0;
+  for (const script of readdirSync(scripts).filter((name) => name.endsWith('.sh'))) {
+    for (const [program] of readFileSync(path.join(scripts, script), 'utf8').matchAll(/(?:include "\w+";\s*)+/g)) {
+      const order = included(program, /include "(\w+)";/g);
+      programs += 1;
+      for (const name of order) for (const needed of included(readFileSync(path.join(scripts, `${name}.jq`), 'utf8'), /^include "(\w+)";/gm)) {
+        assert.ok(order.indexOf(needed) > order.indexOf(name), `${script}: put include "${needed}" after include "${name}", or jq 1.8.2 crashes: ${program}`);
+      }
+    }
+  }
+  assert.ok(programs > 5, `found only ${programs} programs`);
+});
+
 describe('saved reviews', { skip }, () => {
   const site = path.join(root, 'site');
   const page = (name) => readFileSync(path.join(site, name), 'utf8');
