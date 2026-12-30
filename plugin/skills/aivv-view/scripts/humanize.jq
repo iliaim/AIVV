@@ -335,7 +335,7 @@ def notices:
     run_notes,
     # A run that was given up and left nothing in the project needs no attention.
     ([.findings[].resolution | objects | (.cycle_changed_files != []) as $changed
-      | select($changed or .cycle_status == "in-progress")
+      | select($changed or .cycle_status != "abandoned")
       | ({"in-progress": "has not finished", "failed": "failed", "abandoned": "was stopped"}[.cycle_status // "" | tostring] // empty) as $result
       | "The fix run \(.fix_invocation_id) \($result).\(if $changed then " What it changed in your files may be unchecked." else "" end)"] | unique[]),
     (.loader_warnings_anomalous[] | .sentence)

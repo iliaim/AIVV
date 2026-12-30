@@ -89,7 +89,6 @@ def card($inbox):
     else "<p>\(joined((.label | recorded | "<strong>\(text)</strong>"), (.ref | recorded | reference), (.text | recorded | "<span dir=\"auto\">\(text)</span>"); ": "))</p>" end
     + (.excerpt | if . == null or . == "" then "" else "<pre dir=\"auto\">\(text)</pre>" end);
   awaits_decision as $open
-  | ([.sub_findings[] | select(.evidence_state == "open")] | length) as $open_elsewhere
   | "<details class=\"card\"\(attributes(
         ["id", .anchor], ["data-severity", .severity_class], ["data-resolution", .evidence_state], ["data-finding-id", .id],
         ["data-fingerprint", .fingerprint], ["data-has-decision", (.decision != null | tostring)]))\(if $open then " data-to-decide" else "" end)>",
@@ -97,7 +96,7 @@ def card($inbox):
     "<span class=\"badge \(.severity_class)\">\(.severity | text)</span>",
     (.f_id_display.primary, .f_id_display.review_ref | recorded | "<span class=\"badge\">\(text)</span>"),
     status_chips,
-    (select($open_elsewhere > 0) | "Open in \(count($open_elsewhere; "other place"; "other places"))" | chip("status-open")),
+    (select(any(.sub_findings[]; settled | not)) | "Open elsewhere" | chip("status-open")),
     (select(.evidence_state != "wont_fix") | .wont_fix_label | chip("status-wont_fix")),
     "<span class=\"chip decision-chip\"\(if .decision == null then " hidden" else "" end)>Your decision: \(.decision_label | text)</span>",
     "</span><h3 class=\"card-summary\" dir=\"auto\">\(.summary | text)</h3>",

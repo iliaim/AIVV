@@ -223,7 +223,7 @@ describe('saved reviews', { skip }, () => {
   test('a report shows the outcome of each fix and the risk that remains', () => {
     const html = report(FIXED);
     assert.deepEqual([...html.matchAll(/class="chip status-\w+">([^<]+)</g)].map(([, state]) => state), [
-      'Verified resolved', 'Open in 1 other place', 'Resolved, some risk remains', 'Deferred', 'Addressed, not verified', 'Open', 'Deferred',
+      'Verified resolved', 'Open elsewhere', 'Resolved, some risk remains', 'Deferred', 'Addressed, not verified', 'Open', 'Deferred',
     ]);
     assert.ok(textOf(html).includes('Remaining risk : Old hashes stay until the next login.'));
     assert.ok(textOf(html).includes('Check of the fix Pass : npm test : 14 of 14 pass.'));
@@ -293,16 +293,22 @@ describe('saved reviews', { skip }, () => {
     ]);
   });
 
-  test('the changes at a similar place read as sentences', () => {
+  test('a card says what became of similar places, and whether one of them is still open', () => {
     const similar = path.join(root, 'similar');
     saveReview({ id: 'similar', findings: [{ id: 'F001', severity: 'MAJOR', summary: 'Pages are lost.' }] }, similar);
     saveFix({
       id: 'fix', source_review_id: 'similar', findings_addressed: ['F001', 'F001-cls1'],
+      fix_plans: [{ finding_id: 'F001-cls-overflow', status: 'proposed', summary: 'src/c.js:3 and src/d.js:9 round down too.', dry_run: false }],
       changes_summary: [['src/b.js', 'customerPages() rounds up.'], ['test/b.test.js', 'Checks 11 customers']].map(([file, change]) => ({ finding_id: 'F001-cls1', file, change })),
-      final_dispositions: [{ finding_id: 'F001-cls1', disposition: 'closed' }],
+      final_dispositions: [{ finding_id: 'F001', disposition: 'closed' }, { finding_id: 'F001-cls1', disposition: 'closed' }, { finding_id: 'F001-cls-overflow', disposition: 'deferred' }],
     }, similar);
-    const text = textOf(view(['similar', '--html', '--state-dir', similar]));
-    assert.ok(text.includes('F001-cls1 : Verified resolved. src/b.js: customerPages() rounds up. test/b.test.js: Checks 11 customers '), text);
+    const html = view(['similar', '--html', '--state-dir', similar]);
+    const text = textOf(html);
+    for (const place of [
+      'F001-cls1 : Verified resolved. src/b.js: customerPages() rounds up. test/b.test.js: Checks 11 customers ',
+      'F001-cls-overflow : Deferred. src/c.js:3 and src/d.js:9 round down too. ',
+    ]) assert.ok(text.includes(place), text);
+    assert.deepEqual([...html.matchAll(/class="chip status-\w+">([^<]+)</g)].map(([, state]) => state), ['Verified resolved', 'Open elsewhere']);
   });
 
   test('a card says what the plan of a fix run found, also without a change', () => {
@@ -414,7 +420,7 @@ describe('saved reviews', { skip }, () => {
     assert.deepEqual(noticesOf('runs-modified', { files_modified: ['src/a.js'], files_created: [] }), warned);
     assert.deepEqual(noticesOf('runs-created', { files_modified: [], files_created: ['src/new.js'] }), warned);
     assert.deepEqual(noticesOf('runs-unknown', { findings_addressed: ['F001'] }), warned, 'an old log that lists no files says nothing about them');
-    assert.deepEqual(noticesOf('runs-without-files', { files_modified: [], files_created: [] }), ['The fix run fix-of-in-progress has not finished.']);
+    assert.deepEqual(noticesOf('runs-without-files', { files_modified: [], files_created: [] }), ['The fix run fix-of-failed failed.', 'The fix run fix-of-in-progress has not finished.']);
   });
 
   test('a finding counts as settled only with proof or a decision to leave it', () => {
