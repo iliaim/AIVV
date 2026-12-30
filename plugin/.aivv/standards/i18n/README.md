@@ -10,7 +10,7 @@
 
 **Which languages the project serves decides what is a defect.** [The lens](../../lenses/i18n.md#focus) says how to find out. In a product with one language and no plan for more, a text that stands in the code is none.
 
-**Severity:** `I18N-STR-` and `I18N-FMT-` are `MAJOR`, because people read something wrong or do not understand it. `I18N-RTL-` is `MINOR`, and `MAJOR` when the project serves a language written from right to left. Two of these rules count without such a language as well: names inside a sentence (I18N-RTL-03) and hidden characters that deceive (I18N-RTL-05).
+**Severity:** Each rule says when it counts and how much. `MAJOR` means that people read something wrong or do not understand it. The rules about right-to-left languages count only where the project serves or plans one, except two: names inside a sentence (I18N-RTL-03) and hidden characters that deceive (I18N-RTL-05).
 
 ## Where to Check
 

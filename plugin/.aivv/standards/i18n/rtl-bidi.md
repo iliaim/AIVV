@@ -4,7 +4,7 @@ Part of [.aivv/standards/i18n/](README.md) (I18N-RTL-NN). This subfile covers RT
 
 ### I18N-RTL-01: `<html dir="rtl">` is set when the active locale is RTL (auto-mirror entry-point)
 
-**Severity**: MINOR (MAJOR when the project declares an RTL-language target)
+**Severity**: MAJOR when the project serves or plans a language written from right to left; otherwise no finding
 **Authority**: HTML `dir` global attribute (MDN canonical reference)
 **Source**: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/dir — verbatim MDN inheritance behavior: "If an element has no `dir` attribute, it generally inherits the direction of its parent element, or the host if the parent node is a `ShadowRoot`." Verbatim semantic emphasis: "As the directionality of the text is semantically related to its content and not to its presentation, it is recommended that web developers use this attribute instead of the related CSS properties when possible."
 
@@ -47,17 +47,17 @@ function setLocale(newLocale: string) {
 
 ### I18N-RTL-02: Use CSS logical properties (`margin-inline-start`, `padding-inline-end`, etc.) instead of physical properties
 
-**Severity**: MINOR (MAJOR when the project declares an RTL-language target)
+**Severity**: MAJOR when the project serves or plans a language written from right to left; otherwise no finding
 **Authority**: CSS Logical Properties and Values Level 1 (W3C); MDN canonical reference
 **Source**: https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_logical_properties_and_values — verbatim MDN canonical purpose: "The logical properties defined in this module enable defining properties relative to the content's writing direction, rather than a physical direction. This means content translated into languages with different writing modes will be rendered as intended."
 
-**The rule**: CSS that sets directional properties (margin, padding, border, inset/positioning, text alignment, float) MUST use the **logical-property variants** (`margin-inline-start`, `padding-inline-end`, `border-inline-*`, `inset-inline-*`, `text-align: start` / `end`, `float: inline-start` / `inline-end`) — NEVER the physical-property variants (`margin-left`, `padding-right`, `border-left`, `left`/`right`, `text-align: left` / `right`, `float: left` / `right`). Logical properties auto-mirror under `dir="rtl"`: `margin-inline-start` applies to the LEFT side in LTR mode but the RIGHT side in RTL mode — without any `:dir(rtl)` selector duplication. Physical properties stay locked to their named side regardless of direction, producing wrong-side spacing under RTL: a button with `margin-left: 8px` keeps the 8px on the left in RTL mode, where it should be on the right (the "before-the-element-in-reading-order" side).
+**The rule**: CSS that sets directional properties (margin, padding, border, inset/positioning, text alignment, float) MUST use the **logical-property variants** (`margin-inline-start`, `padding-inline-end`, `border-inline-*`, `inset-inline-*`, `text-align: start` / `end`, `float: inline-start` / `inline-end`) — NEVER the physical-property variants (`margin-left`, `padding-right`, `border-left`, `left`/`right`, `text-align: left` / `right`, `float: left` / `right`). Logical properties auto-mirror under `dir="rtl"`: `margin-inline-start` applies to the LEFT side in LTR mode but the RIGHT side in RTL mode — without any `:dir(rtl)` selector duplication. Physical properties stay locked to their named side regardless of direction, producing wrong-side spacing under RTL: a button with `margin-left: 8px` keeps the 8px on the left in RTL mode, where it should be on the right (the "before-the-element-in-reading-order" side). **Two places stay physical, because their partner is:** `left: 50%` with `translateX(-50%)`, which centres a box (with `inset-inline-start: 50%` it stands beside the middle in RTL), and `left` or `right` set from `getBoundingClientRect()` or a pointer position.
 
 **Code patterns to flag**:
 - `margin-left` / `margin-right` / `padding-left` / `padding-right` / `border-left` / `border-right` — replace with `-inline-start` / `-inline-end` variants
 - `text-align: left` / `text-align: right` — replace with `text-align: start` / `text-align: end`
 - `float: left` / `float: right` — replace with `float: inline-start` / `float: inline-end`
-- `left: 0` / `right: 0` (for positioned elements) — replace with `inset-inline-start: 0` / `inset-inline-end: 0`
+- `left: 0` / `right: 0` (for positioned elements) — replace with `inset-inline-start: 0` / `inset-inline-end: 0`. Not `left: 50%` for centring, nor measured positions
 - Tailwind utility classes `ml-*` / `mr-*` / `pl-*` / `pr-*` on a project supporting RTL — should be `ms-*` / `me-*` / `ps-*` / `pe-*` (Tailwind logical variants)
 - styled-components / Emotion templates using physical `margin-left: ${theme.spacing.sm}` — same issue
 
@@ -82,7 +82,7 @@ function setLocale(newLocale: string) {
 <div class="ms-4 pe-2 border-s-2 text-start">...</div>
 ```
 
-**Quick-fix hint**: Replace every physical directional CSS property with its logical equivalent. Audit `text-align: left` / `float: left` / inline-positioning `left` / `right` carefully — those are easy to miss. Logical margins are Baseline since January 2020, `padding-inline` and `inset-inline-*` since April 2021; `float: inline-start` works in Chrome since version 118 (October 2023).
+**Quick-fix hint**: Replace physical directional CSS properties with their logical equivalents, except in the two places named in the rule. Audit `text-align: left` / `float: left` / inline-positioning `left` / `right` carefully — those are easy to miss. Logical margins are Baseline since January 2020, `padding-inline` and `inset-inline-*` since April 2021; `float: inline-start` works in Chrome since version 118 (October 2023).
 
 **See also**: **I18N-RTL-01** (this file, `<html dir="rtl">`) — logical properties follow the direction that `dir` sets; the two together mirror the layout. **I18N-RTL-03** (this file, "Inline bidi isolation") — logical properties handle BLOCK-level direction; bidi isolation handles INLINE-level mixed-direction text (e.g., an English brand name embedded in Arabic prose).
 
@@ -136,7 +136,7 @@ function setLocale(newLocale: string) {
 
 ### I18N-RTL-04: Directional icons mirror under RTL; non-directional icons do NOT mirror
 
-**Severity**: MINOR (MAJOR when the project declares an RTL-language target)
+**Severity**: MAJOR when the project serves or plans a language written from right to left; otherwise no finding
 **Authority**: Material Design (Bidirectionality); Apple Human Interface Guidelines (Right to left)
 **Source**: https://m1.material.io/usability/bidirectionality.html — verbatim Material: "Do not mirror media playback buttons and the media progress indicator as they refer to the direction of the media being played, not the direction of time." + https://developer.apple.com/design/human-interface-guidelines/right-to-left — verbatim Apple: "Flip interface icons that represent text or reading direction." and "Don't flip logos or universal signs and marks." + https://developers.google.com/fonts/docs/material_icons — verbatim Google: "By default on the web, icons are not mirrored when the layout direction is mirrored."
 
@@ -185,7 +185,7 @@ Text from users can contain these characters as well. In prose, keep them (remov
 **Code patterns to flag**:
 - String wrapping like `"\u202B" + text + "\u202C"` in text that is rendered as HTML
 - `text.replace(/[\u202A-\u202E\u2066-\u2069]/g, "")` on prose (damages correct bidi text)
-- Untrusted file name, link or account name stored or shown without a check for U+202A..U+202E and U+2066..U+2069
+- Untrusted file name stored or shown without a check for U+202A..U+202E and U+2066..U+2069; link, account name or other identifier without a check for all twelve bidi controls (`\p{Bidi_Control}`): `admin` with U+200E after it looks exactly like `admin`
 - Audit log or terminal output that prints untrusted names with bidi controls unescaped
 
 **Correct pattern**:
@@ -198,15 +198,17 @@ Text from users can contain these characters as well. In prose, keep them (remov
 const isolate = (text) => `\u2068${text}\u2069`;
 document.title = t("profile.title", { name: isolate(user.name) });
 
-// File names, links, account names: reject
-const hasBidiControls = (name) => /[\u202A-\u202E\u2066-\u2069]/.test(name);
+// Links, account names and other identifiers: reject all twelve
+const hasBidiControls = (name) => /\p{Bidi_Control}/u.test(name);
+// File names: reject the nine that can hide the real ending. The marks U+200E, U+200F and U+061C can be there for a good reason
+const canHideEnding = (fileName) => /[\u202A-\u202E\u2066-\u2069]/.test(fileName);
 
 // Logs: show the characters as escapes, so that they do not reorder the line
 const escapeBidi = (text) =>
-  text.replace(/[\u202A-\u202E\u2066-\u2069]/g, (c) => "\\u" + c.charCodeAt(0).toString(16));
+  text.replace(/\p{Bidi_Control}/gu, (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
 ```
 
-**Quick-fix hint**: Replace control characters in rendered strings with `<bdi>` or `dir`. Reject U+202A..U+202E and U+2066..U+2069 in file names, links, account names and other identifiers. Escape them in logs that people read.
+**Quick-fix hint**: Replace control characters in rendered strings with `<bdi>` or `dir`. Reject every bidi control in links, account names and other identifiers, and U+202A..U+202E and U+2066..U+2069 in file names. Escape them in logs that people read.
 
 **See also**: **I18N-RTL-03** (this file, inline bidi isolation) — when a fragment needs isolation. RTL-05 covers which means to use, and the control characters that arrive in untrusted text.
 
@@ -214,11 +216,11 @@ const escapeBidi = (text) =>
 
 ### I18N-RTL-06: Form-control alignment respects `dir` attribute — native controls auto-handle; custom controls need explicit logical alignment
 
-**Severity**: MINOR (MAJOR when the project declares an RTL-language target)
+**Severity**: MAJOR when the project serves or plans a language written from right to left; otherwise no finding
 **Authority**: HTML Living Standard (form-control directionality); CSS Logical Properties (for custom controls)
 **Source**: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input — verbatim MDN documentation on `dirname` attribute: "Valid for `hidden`, `text`, `search`, `url`, `tel`, and `email` input types, the `dirname` attribute enables the submission of the directionality of the element. When included, the form control will submit with two name/value pairs: the first being the `name` and `value`, and the second being the value of the `dirname` attribute as the name, with a value of `ltr` or `rtl` as set by the browser."
 
-**The rule**: Form controls (`<input>`, `<textarea>`, `<select>`) MUST respect the document's `dir` attribute: in RTL, text, placeholder and caret sit at the right side. Native HTML form controls do this AUTOMATICALLY when an ancestor (typically `<html>` per RTL-01) has `dir="rtl"`. Custom-styled form controls (replacing `<select>` with a div-based dropdown; replacing `<input>` with a contenteditable; using a custom date-picker / number-stepper / autocomplete) MUST EXPLICITLY apply logical-property alignment (`text-align: start` per I18N-RTL-02), and use the `dir` attribute correctly on the control container. Where users may type in either direction, such as a comment field, put `dir="auto"` on the field. Add `dirname="<field>-dir"` if the server should store the direction: it reports what the user typed only together with `dir="auto"`, otherwise just the direction of the page.
+**The rule**: Form controls (`<input>`, `<textarea>`, `<select>`) MUST respect the document's `dir` attribute: in RTL, text, placeholder and caret sit at the right side. Native HTML form controls do this AUTOMATICALLY when an ancestor (typically `<html>` per RTL-01) has `dir="rtl"`. Custom-styled form controls (replacing `<select>` with a div-based dropdown; replacing `<input>` with a contenteditable; using a custom date-picker / number-stepper / autocomplete) MUST EXPLICITLY apply logical-property alignment (`text-align: start` per I18N-RTL-02), and use the `dir` attribute correctly on the control container. Where users may type in either direction, such as a comment field, put `dir="auto"` on the field. Add `dirname="<field>-dir"` if the server should store the direction: it reports what the user typed only together with `dir="auto"`, otherwise just the direction of the page. **Exception:** URLs, email addresses, IBANs, codes and phone numbers run from left to right in every language. Give their text fields `dir="ltr"` (or `dir="auto"`); `type="tel"` has it already.
 
 **Code patterns to flag**:
 - Custom dropdown (`<div className="dropdown">`) styled with `text-align: left` regardless of direction
@@ -226,6 +228,7 @@ const escapeBidi = (text) =>
 - Date-picker UI rendering a calendar grid with hardcoded `direction: ltr` (should respect document dir; some pickers do flip)
 - Number-stepper buttons (▲ ▼ ±) at hardcoded `right: 0` (should be `inset-inline-end: 0`)
 - `<input>` field with `text-align: left` baked into stylesheet (should be `text-align: start`)
+- Phone number, IBAN or URL in a plain text field without `dir`: `+49 170 1234567` is shown as `1234567 170 49+`
 - `dirname` without `dir="auto"` (reports the direction of the page, not of the text the user typed)
 
 **Correct pattern**:
@@ -268,7 +271,7 @@ const escapeBidi = (text) =>
 
 ### I18N-RTL-07: After a locale change, iframes and components that stored the direction are updated too
 
-**Severity**: MINOR (MAJOR when the project declares an RTL-language target)
+**Severity**: MAJOR when the project serves or plans a language written from right to left; otherwise no finding
 **Authority**: HTML Living Standard (the `dir` attribute)
 **Source**: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/dir — direction inherits down the DOM tree (I18N-RTL-01), and from the host element into its shadow tree, whether the tree is open or closed. It does not reach the document inside an `<iframe>`, which has its own `<html dir>`, and it does not update a value that JavaScript has read and stored.
 
@@ -314,7 +317,7 @@ function announceLocale(locale: string) {
 
 ### I18N-RTL-08: Prefer HTML `dir` attribute over CSS `direction` property for typical RTL toggling
 
-**Severity**: MINOR (MAJOR when the project declares an RTL-language target)
+**Severity**: MAJOR when the project serves or plans a language written from right to left; otherwise no finding
 **Authority**: CSS Writing Modes Level 3 (W3C Recommendation)
 **Source**: https://www.w3.org/TR/css-writing-modes-3/#direction — verbatim: "Because HTML UAs can turn off CSS styling, we recommend HTML authors to use the HTML dir attribute and <bdo> element to ensure correct bidirectional layout in the absence of a style sheet. Authors should not use direction in HTML documents."
 
@@ -353,7 +356,7 @@ function announceLocale(locale: string) {
 
 ### I18N-RTL-09: RTL-aware animations + transforms — slide-in originates from logical-inline-start (`translateX` mirrors under RTL)
 
-**Severity**: MINOR (MAJOR when the project declares an RTL-language target)
+**Severity**: MAJOR when the project serves or plans a language written from right to left; otherwise no finding
 **Authority**: CSS Transforms specification (W3C); CSSOM View (scroll positions)
 **Source**: https://developer.mozilla.org/en-US/docs/Web/CSS/transform — `translateX(-100px)` always moves to the left, whatever the direction. https://developer.mozilla.org/en-US/docs/Web/API/Element/scrollLeft — in RTL, `scrollLeft` is 0 at the start of the content (the right end) and negative towards the end.
 
@@ -417,7 +420,7 @@ function scrollToNext(container: HTMLElement) {
 
 ### I18N-RTL-10: Mixed-direction layouts — global nav LTR + RTL content (or vice versa) via per-region `dir` attribute + bidi isolation
 
-**Severity**: MINOR (escalate to MAJOR when the mixed-direction surface is a primary UX flow rather than a metadata footer)
+**Severity**: MINOR when the project serves or plans a language written from right to left (MAJOR when the mixed-direction surface is a primary UX flow rather than a metadata footer); otherwise no finding
 **Authority**: W3C i18n WG guidance on mixed-direction content
 **Source**: https://www.w3.org/International/articles/inline-bidi-markup/ + https://www.w3.org/International/articles/inline-bidi-markup/uba-basics — W3C i18n WG guidance: "In HTML the base direction is either set explicitly by the nearest parent element that uses the `dir` attribute, or, in the absence of any such attribute, is inherited from the default direction of the document, which is left-to-right." W3C uba-basics mixed-direction handling (paraphrased — see source for canonical wording): additional markup, metadata, or special approaches are needed to establish the correct base direction for a range of text, and in certain instances it is necessary to isolate adjacent ranges of text in order to produce the desired ordering.
 

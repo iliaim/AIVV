@@ -4,7 +4,7 @@ Part of [.aivv/standards/i18n/](README.md) (I18N-STR-NN). This subfile covers lo
 
 ### I18N-STR-01: All user-facing strings must use a translation function (no hardcoded language)
 
-**Severity**: MAJOR
+**Severity**: MAJOR when the product has or plans several languages; otherwise no finding
 **Authority**: ICU User Guide; Apple Human Interface Guidelines
 **Source**: https://unicode-org.github.io/icu/userguide/locale/resources.html — verbatim ICU: "the translatable data should be kept separately, in a format that allows translators easy access." + https://developer.apple.com/design/human-interface-guidelines/inclusion#Languages
 
@@ -35,7 +35,7 @@ toast.success(t("notification.account_created"));
 <button type="button" @click="onSave">{{ $t("button.save") }}</button>
 ```
 
-**Quick-fix hint**: Extract every user-facing literal into a translation key + message-catalog entry. Use namespaced keys (`button.save`, `form.email.label`) for organization. Aggressive `eslint-plugin-i18n-text` / `eslint-plugin-react-intl` / language-specific lint rules catch most cases automatically; ensure the linter is configured for ALL user-visible string contexts (JSX text, attributes carrying user-visible values, function calls to toast/alert/notification APIs).
+**Quick-fix hint**: Extract every user-facing literal into a translation key + message-catalog entry. Use namespaced keys (`button.save`, `form.email.label`) for organization. `eslint-plugin-i18next` (`no-literal-string`) and `eslint-plugin-formatjs` (`no-literal-string-in-jsx`) find most cases automatically; ensure the linter is configured for ALL user-visible string contexts (JSX text, attributes carrying user-visible values, function calls to toast/alert/notification APIs).
 
 **See also**: **A11Y-001** (`accessibility/document-language.md`, "`<html>` element must have a `lang` attribute") — even when strings ARE translated, the document `lang` attribute must match the actual rendered language for assistive tech speech synthesis. I18N-STR-01 ensures strings are translatable; A11Y-001 ensures the chosen translation is correctly announced. **I18N-STR-02** (this file, pluralization) — translation alone isn't enough; pluralization rules vary across languages and must use CLDR-aware libraries.
 
@@ -43,7 +43,7 @@ toast.success(t("notification.account_created"));
 
 ### I18N-STR-02: Pluralization must use CLDR-aware library (NOT `if count === 1` or `count !== 1`)
 
-**Severity**: MAJOR
+**Severity**: MAJOR when the product has or plans several languages; otherwise no finding
 **Authority**: Unicode CLDR Plural Rules; ICU MessageFormat
 **Source**: https://cldr.unicode.org/index/cldr-spec/plural-rules — verbatim CLDR normative requirement: "other (required—general plural form—also used if the language only has a single form)". Verbatim language-variation framing: "Languages vary in how they handle plurals of nouns or unit expressions... Some languages have two forms, like English; some languages have only a single form; and some languages have multiple forms." MDN reference: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/PluralRules — verbatim API definition: `Intl.PluralRules.prototype.select()` returns one of "zero", "one", "two", "few", "many", "other" per locale rules.
 
@@ -55,13 +55,15 @@ toast.success(t("notification.account_created"));
 - Translation-function call with the LITERAL `count` interpolated into a non-pluralized key: `t("cart.items.count", { count })` where the translation file's value is `"You have {count} items"` (the "items" string itself isn't pluralized — translators have to write `"items"` not `"item"|"items"`)
 - Manual switch statement on `count` without CLDR consultation: `switch(count) { case 0: ...; case 1: ...; default: ...; }`
 - React `{count > 1 ? plural : singular}` pattern
+- Vue I18n without `pluralRules` (`pluralizationRules` in the Options API) for a language with more than two forms: it does not know the rules of the language, and Russian gets "1 товара"
+- The number written into the form `one` (`"1 item"`): in Russian this form is also for 21, 31 and 101
 
 **Correct pattern**:
 ```jsx
 // Intl.PluralRules native API
 const pluralRules = new Intl.PluralRules(locale);
 const form = pluralRules.select(count); // "zero" | "one" | "two" | "few" | "many" | "other"
-return messages[`cart.items.${form}`].replace("{count}", count);
+return messages[`cart.items.${form}`].replace("{count}", new Intl.NumberFormat(locale).format(count));
 
 // ICU MessageFormat via react-intl
 <FormattedMessage
@@ -72,14 +74,14 @@ return messages[`cart.items.${form}`].replace("{count}", count);
 
 // i18next plural keys
 // cart.items_zero: "No items"
-// cart.items_one: "1 item"
-// cart.items_few: "{{count}} items" (Polish/Russian)
-// cart.items_many: "{{count}} items" (Polish/Russian)
-// cart.items_other: "{{count}} items"
+// cart.items_one: "{{count, number}} item"
+// cart.items_few: "{{count, number}} items" (Polish/Russian)
+// cart.items_many: "{{count, number}} items" (Polish/Russian)
+// cart.items_other: "{{count, number}} items"
 t("cart.items", { count });
 ```
 
-**Quick-fix hint**: Replace English-only conditional pluralization with `Intl.PluralRules` (native browser API) or ICU MessageFormat (via react-intl / format-message / i18next-icu). For each pluralized string, the message catalog should carry per-locale plural-form variants (at minimum: `one` + `other`; richer locales also need `zero`/`two`/`few`/`many`). When in doubt, consult the Unicode CLDR Charts (`https://www.unicode.org/cldr/charts/`) for the target locale's plural rule classifications.
+**Quick-fix hint**: Replace English-only conditional pluralization with `Intl.PluralRules` (native browser API) or ICU MessageFormat (via react-intl / format-message / i18next-icu). For each pluralized string, the message catalog should carry per-locale plural-form variants (always `other`, plus every form that the language has: `one` in English, `zero`, `one`, `two`, `few` and `many` in Arabic, none in Japanese). When in doubt, consult the Unicode CLDR Charts (`https://www.unicode.org/cldr/charts/`) for the target locale's plural rule classifications.
 
 **See also**: **I18N-STR-01** (this file, translation-function discipline) — pluralization is one of the canonical patterns where translation alone is insufficient; CLDR-aware plural-form selection is required. **I18N-STR-03** (this file, lang attribute matching) — pluralization rules depend on the locale; the runtime `<html lang>` value should match the locale passed to `Intl.PluralRules` so screen-readers and the visible content agree.
 
@@ -97,6 +99,7 @@ t("cart.items", { count });
 - HTML template with static `<html lang="en">` regardless of user locale (server-side: should be `<html lang="{{ locale }}">`; SPA: should be set imperatively on locale change)
 - Multilingual SPA where the locale-switcher changes UI text but does NOT update `document.documentElement.lang`
 - Locale-detection code that picks the language for content rendering but doesn't update the `lang` attribute (drift between rendered content and declared language)
+- `lang` set to the language that was asked for (`i18n.language` in i18next) while the texts come from the fallback language: English texts under `lang="fr"`
 - Templating engine that interpolates the locale into translations but leaves `lang` hardcoded
 - Next.js / Remix / Astro app with i18n routing (`/en/...`, `/ja/...`) but a shared `_document.tsx` with hardcoded `<Html lang="en">`
 
@@ -111,7 +114,7 @@ export default function Document({ locale = "en" }: DocumentProps) {
 
 // Client-side locale change (vanilla)
 function setLocale(newLocale: string) {
-  document.documentElement.lang = newLocale; // e.g., "ja", "ar", "fr-CA"
+  document.documentElement.lang = newLocale; // one of the supported languages, e.g. "ja", "ar", "fr-CA"
   i18n.changeLanguage(newLocale);
   // Set dir together with lang (I18N-RTL-01)
   document.documentElement.dir = getDir(newLocale); // getDir: see I18N-RTL-01
@@ -122,7 +125,8 @@ import { Helmet } from "react-helmet-async";
 import { useTranslation } from "react-i18next";
 function App() {
   const { i18n } = useTranslation();
-  return <Helmet htmlAttributes={{ lang: i18n.language, dir: getDir(i18n.language) }}>...</Helmet>;
+  const lang = i18n.resolvedLanguage ?? "en"; // the language of the texts. i18n.language is the one that was asked for
+  return <Helmet htmlAttributes={{ lang, dir: getDir(lang) }}>...</Helmet>;
 }
 ```
 
@@ -134,11 +138,11 @@ function App() {
 
 ### I18N-STR-04: Gender / grammatical agreement uses ICU `select` (not English-only conditionals)
 
-**Severity**: MAJOR
+**Severity**: MAJOR when the product has or plans several languages; otherwise no finding
 **Authority**: ICU MessageFormat (Unicode-org canonical specification)
 **Source**: https://unicode-org.github.io/icu/userguide/format_parse/messages/ — verbatim ICU on `select`: "Use a `\"select\"` argument to select sub-messages via a fixed set of keywords."
 
-**The rule**: When a user-facing message varies by grammatical gender, social-honorific category, or any other fixed-set-of-keywords categorical variable, the i18n message MUST use ICU MessageFormat `{varname, select, ...}` (or framework equivalents — `<FormattedMessage>` `select` syntax in react-intl; i18next's pluralization-style key suffixing; Vue I18N's named placeholders) rather than English-only conditional logic. Hardcoded `${user.gender === "male" ? "he" : "she"}` patterns break for languages with: (a) gender-neutral pronouns (Finnish "hän"; spoken English "they"); (b) multiple grammatical genders (German der/die/das; many languages have masculine/feminine/neuter on nouns and adjectives); (c) honorific levels (Japanese plain vs polite vs honorific forms); (d) inclusive-language norms varying across locales (Spanish "amigos/amigas/amigues"). ICU `select` defers the categorical-mapping to per-locale translation files where translators can use their language's correct forms.
+**The rule**: When a user-facing message varies by grammatical gender, social-honorific category, or any other fixed-set-of-keywords categorical variable, the i18n message MUST use ICU MessageFormat `{varname, select, ...}` (or framework equivalents — `<FormattedMessage>` `select` syntax in react-intl; i18next's `context`; in Vue I18n, which has no `select`, one key for each category) rather than English-only conditional logic. Hardcoded `${user.gender === "male" ? "he" : "she"}` patterns break for languages with: (a) gender-neutral pronouns (Finnish "hän"; spoken English "they"); (b) multiple grammatical genders (German der/die/das; many languages have masculine/feminine/neuter on nouns and adjectives); (c) honorific levels (Japanese plain vs polite vs honorific forms); (d) inclusive-language norms varying across locales (Spanish "amigos/amigas/amigues"). ICU `select` defers the categorical-mapping to per-locale translation files where translators can use their language's correct forms.
 
 **Code patterns to flag**:
 - `${user.gender === "male" ? "he" : "she"}` — English-only conditional on a categorical variable
@@ -184,7 +188,7 @@ t("post.shared_by_user", { context: gender });
 
 ### I18N-STR-05: Never concatenate translated fragments — use a single message with placeholders
 
-**Severity**: MAJOR
+**Severity**: MAJOR when the product has or plans several languages; otherwise no finding
 **Authority**: ICU MessageFormat (Unicode-org canonical specification)
 **Source**: https://unicode-org.github.io/icu/userguide/format_parse/messages/ — verbatim ICU on message composition: "If the user-visible string were concatenated directly from fragments and formatted elements, then translators would not be able to rearrange the pieces, and they would have a hard time translating each of the string fragments." Verbatim companion requirement: messages must be "written and translated as a single unit, typically a string with placeholder syntax for the variable elements".
 
@@ -206,7 +210,7 @@ t("post.shared_by_user", { context: gender });
   values={{ name: user.name, count: newMessageCount, sender: latestSenderName }}
 />
 
-// Vue I18N
+// Vue I18n: the forms stand in one message, separated by "|". `count` chooses one
 $t("dashboard.greeting", { name: user.name, count: newMessageCount, sender: latestSenderName })
 
 // i18next
@@ -246,7 +250,7 @@ const SUPPORTED = ["en", "es", "zh-Hans", "zh-Hant"]; // no plain "zh": zh-Hant 
 
 i18next.init({
   // resolveLocale: see I18N-FMT-10 (es-MX → es, zh-HK → zh-Hant). i18next alone turns zh-HK into zh-Hans.
-  lng: resolveLocale([...navigator.languages], SUPPORTED, "en"),
+  lng: resolveLocale([...navigator.languages], SUPPORTED, "en").textLocale,
   supportedLngs: SUPPORTED,
   fallbackLng: "en", // the app's declared default language
   // reporting missing keys: see I18N-STR-09
@@ -265,11 +269,11 @@ i18next.init({
 **Authority**: ECMAScript Intl.Collator API (MDN canonical reference)
 **Source**: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/Collator — verbatim MDN example demonstrating locale-aware collation: "in German, ä has a as the base letter" — `new Intl.Collator("de", { sensitivity: "base" }).compare("ä", "a")` returns `0`. Default JavaScript `Array.sort()` lexicographic comparison ignores locale-specific collation rules.
 
-**The rule**: Any user-visible sort (alphabetical names list, sorted dropdown options, country/language picker, search-result ranking by name, autocomplete suggestion ordering) MUST use `Intl.Collator` with the user's locale — NEVER the default `Array.sort()` lexicographic comparison. Default `Array.sort()` compares Unicode code points: `["ä", "z"].sort()` returns `["z", "ä"]` because `ä` (U+00E4) has a higher code point than `z` (U+007A). This is wrong for German (`ä` sorts with `a`, before `z`), Swedish (`ä` sorts AFTER `z`), and many other locales. Even for English-only audiences, the default lexicographic comparison breaks: case-sensitivity puts capitals before lowercase (`"Banana" < "apple"`); accented letters sort to the end (`"éclair" > "zebra"`); numerics use lexicographic order (`"item10" < "item2"`).
+**The rule**: Any user-visible sort (alphabetical names list, sorted dropdown options, country/language picker, search-result ranking by name, autocomplete suggestion ordering) MUST use `Intl.Collator` with the user's locale — NEVER the default `Array.sort()` lexicographic comparison. Default `Array.sort()` compares UTF-16 code units: `["ä", "z"].sort()` returns `["z", "ä"]` because `ä` (U+00E4) is higher than `z` (U+007A). This is wrong for German (`ä` sorts with `a`, before `z`), Swedish (`ä` sorts AFTER `z`), and many other locales. Even for English-only audiences, the default lexicographic comparison breaks: case-sensitivity puts capitals before lowercase (`"Banana" < "apple"`); accented letters sort to the end (`"éclair" > "zebra"`); numerics use lexicographic order (`"item10" < "item2"`).
 
 **Code patterns to flag**:
 - `array.sort()` with no comparator on an array of user-visible strings (locale-naïve lexicographic order)
-- `array.sort((a, b) => a.localeCompare(b))` without explicit locale (defaults to system locale; non-deterministic across users)
+- `array.sort((a, b) => a.localeCompare(b))` without explicit locale, in code that also runs on a server or in a product with its own language setting (it uses the locale of the machine)
 - `array.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()))` (manual case-folding is wrong for Turkish dotted-I — `İ`/`I`/`ı`/`i` form two separate case pairs; use `Intl.Collator` with `sensitivity: "base"` or `"accent"` instead)
 - React/Vue components rendering sorted lists where the sort runs at render-time without locale awareness
 - Server-side sorting in a SQL query using `ORDER BY column` (database-default collation) returned to a client expecting locale-aware order
@@ -396,12 +400,11 @@ const app = (
 **Authority**: i18next documentation; W3C Internationalization
 **Source**: https://www.i18next.com/principles/namespaces + https://www.w3.org/International/articles/text-reuse/ — verbatim W3C: "If in doubt as to whether a string is a good candidate for re-use, don't." This rule is for catalogs keyed by hand-written IDs. Keys generated from the source text are a valid choice too: FormatJS advises "against explicit IDs since it can cause collision" (https://formatjs.github.io/docs/getting-started/message-extraction).
 
-**The rule**: In a catalog keyed by hand-written IDs, message keys MUST be stable namespaced identifiers describing the *semantic role* of the message (`button.save`, `dialog.delete_confirm.title`, `error.network.timeout`, `form.email.placeholder`) — NEVER embed: (a) presentation data (`button.blue_save`, `header.large_text`); (b) feature-flag or A/B-test branding (`button.save_v2`, `signup_flow_experiment_treatment_b`); (c) component-internal naming (`MyComponent.button_at_line_42`); (d) the actual English text as the key (`"Save changes"` as the key — collides on punctuation/casing changes; makes translation catalog brittle to copy-edits). Keys must survive UI redesigns (visual style changes shouldn't require renaming the key) AND A/B test rollouts (winning variant should adopt the canonical key, not the test-suffix key) AND component refactors (key shouldn't depend on which component owns the message). Convention: `<feature>.<surface>.<element>.<state?>` or similar role-based hierarchy.
+**The rule**: In a catalog keyed by hand-written IDs, message keys MUST be stable namespaced identifiers describing the *semantic role* of the message (`button.save`, `dialog.delete_confirm.title`, `error.network.timeout`, `form.email.placeholder`) — NEVER embed: (a) presentation data (`button.blue_save`, `header.large_text`); (b) feature-flag or A/B-test branding (`button.save_v2`, `signup_flow_experiment_treatment_b`); (c) a place in the code (`button_at_line_42`); (d) the actual English text as the key (`"Save changes"` as the key — collides on punctuation/casing changes; makes translation catalog brittle to copy-edits). Keys must survive UI redesigns (visual style changes shouldn't require renaming the key) AND A/B test rollouts (winning variant should adopt the canonical key, not the test-suffix key). Convention: `<feature>.<surface>.<element>.<state?>` or similar role-based hierarchy. Keys grouped by component are fine too: the examples of next-intl do it (`useTranslations("About")`), and a renamed component can keep its keys.
 
 **Code patterns to flag**:
 - Keys carrying presentation styling: `t("button.blue_save")`, `t("header.large_text")`, `t("text.bold_warning")`
 - Keys carrying A/B variant suffixes: `t("signup.button_v2")`, `t("hero.cta_experiment_b")`
-- Keys carrying component-internal names: `t("CheckoutPage.SubmitButton.label")` (component name in key locks the key to that component name; refactor breaks the key)
 - English source text used as a key in a catalog whose keys are IDs: `t("Save changes")` — copy-editing the English to "Apply changes" creates a new key and orphans the old translation
 
 **Correct pattern**:
@@ -425,6 +428,6 @@ t("step.shipping", { ns: "checkout" });
 <FormattedMessage id="dialog.delete_account.title" defaultMessage="Delete account?" />
 ```
 
-**Quick-fix hint**: When introducing a new translation key, choose its name by asking "what semantic role does this message serve?" (button action, form field, dialog title, error category). Avoid coupling the key to (a) visual presentation, (b) experiment status, (c) implementing-component name, (d) source-text wording. Share a key only where the context is exactly the same: words that are equal in English can differ in another language.
+**Quick-fix hint**: When introducing a new translation key, choose its name by asking "what semantic role does this message serve?" (button action, form field, dialog title, error category). Avoid coupling the key to (a) visual presentation, (b) experiment status, (c) a line or position in the code, (d) source-text wording. Share a key only where the context is exactly the same: words that are equal in English can differ in another language.
 
 **See also**: MC-006 (`microcopy/buttons-ctas.md`): the words on the button. This rule is only about the names of the keys.
