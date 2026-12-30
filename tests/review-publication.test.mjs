@@ -702,7 +702,8 @@ test('reviewers of other providers are announced, combined and saved like any ot
   assert.equal(review.announcement, 'Review: Check the conversion.\n' +
     'By: 2 separate reviewers (general, sec), normal depth, openai with its default model and gemini with some-model.');
   assert.deepEqual(review.reviewers.map(({ label, lens }) => [label, lens]), [['openai', 'general'], ['gemini', 'sec']]);
-  const answers = { openai: send('openai', { findings: [{ ...row, summary: 'Nobody uses this constant' }] }), gemini: send('gemini', { findings: [] }) };
+  const answers = { openai: send('openai', { summary: 'One remark.', findings: [{ ...row, summary: 'Nobody uses this constant' }], not_checked: ['the tests'] }),
+    gemini: send('gemini', { findings: [] }) };
   assert.deepEqual(f.ok(review.parse({ answers })).notes, ['gemini: The reviewer found nothing, but did not say what it checked.']);
   send('gemini', { summary: ['Fine.'], findings: [], not_checked: 'nothing' });
   assert.deepEqual(f.ok(review.parse({ answers })).notes, ['gemini: The reviewer found nothing, but did not say what it checked.'], 'words in a wrong form');
@@ -717,7 +718,7 @@ test('reviewers of other providers are announced, combined and saved like any ot
   assert.equal(saved.review_mode, 'cold_multi_model');
   assert.deepEqual(saved.reviewer_roster.map(({ label, display_name, lens, dispatch_path, provider, model, model_source, status, answer }) =>
     [label, display_name, lens, dispatch_path, provider, model, model_source, status, answer]), [
-    ['openai', 'openai (some-model)', 'general', 'provider', 'openai', null, 'request', 'completed', undefined],
+    ['openai', 'openai (some-model)', 'general', 'provider', 'openai', null, 'request', 'completed', 'One remark.\nNot checked: the tests'],
     ['gemini', 'gemini (some-model)', 'sec', 'provider', 'gemini', 'some-model', 'request', 'completed', 'A constant is no risk.']]);
   assert.deepEqual(saved.trust_summary.evidence_posture, ['gemini did not check: who reads it']);
   assert.equal(saved.findings[0].lens, 'general', 'a finding has the lens of its reviewer');
