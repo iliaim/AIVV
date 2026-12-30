@@ -67,25 +67,8 @@ function reviewMethod(header) {
 function readBinding(file) {
   const contextPath = path.resolve(file);
   if (!fs.lstatSync(contextPath).isFile()) throw new Error('cached context is not a regular file');
-  const bytes = fs.readFileSync(contextPath);
-  const before = digest(bytes);
-  let context;
-  try { context = readStorageContext(contextPath); }
-  catch (error) {
-    if (error.message === 'STORAGE_IDENTITY_MISMATCH: Git directory changed since context resolution' &&
-        digest(fs.readFileSync(contextPath)) === before) {
-      const { identity } = JSON.parse(bytes.toString('utf8'));
-      if (identity.git_dir) {
-        // Storage's Git lookup collapses spawn failures and missing Git dirs.
-        // Diagnose a denied lookup, but never accept or replace the binding.
-        const probe = spawnSync('git', ['-C', identity.target, 'rev-parse', '--absolute-git-dir'], { stdio: 'ignore', env: gitEnv() });
-        if (gitSpawnUnavailable(probe.error?.code)) {
-          throw new Error(`STORAGE_IDENTITY_MISMATCH: cannot verify cached Git-bound storage context: Git spawn unavailable (${probe.error.code})`, { cause: error });
-        }
-      }
-    }
-    throw error;
-  }
+  const before = digest(fs.readFileSync(contextPath));
+  const context = readStorageContext(contextPath);
   if (digest(fs.readFileSync(contextPath)) !== before) throw new Error('cached context changed while validating');
   return { context, context_path: contextPath, context_sha256: before };
 }

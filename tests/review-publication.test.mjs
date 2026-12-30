@@ -1212,47 +1212,37 @@ require('node:module').syncBuiltinESMExports();`);
   });
 });
 
-test('native storage binding fails closed on real Git exec denial, but consistent denial supports scoped files',
-  { skip: process.platform !== 'darwin' }, t => {
-    const f = fixture(t, { gitRepo: true });
-    const profile = '(version 1) (allow default) (deny process-exec (literal "/usr/bin/git"))';
-    const denied = (...args) => spawnSync('/usr/bin/sandbox-exec', ['-p', profile, process.execPath, ...args],
-      { encoding: 'utf8', env: { ...f.env, PATH: '/usr/bin:/bin' } });
-    const probe = denied('-e', `const assert = require('node:assert/strict');
-const { execFileSync, spawnSync } = require('node:child_process');
-assert.throws(() => execFileSync('git', ['--version']), { code: 'EPERM' });
-assert.equal(spawnSync('git', ['--version']).error?.code, 'EPERM');`);
-    if (probe.stderr.includes('sandbox_apply: Operation not permitted')) return t.skip('host does not allow an additional sandbox');
-    assert.equal(probe.status, 0, probe.stderr);
-    const n = nativeSolo(f);
-    n.intent.review_scope.included_files = ['temperature.js'];
-    n.intent.workspace_drift_policy = 'warn';
-    fs.writeFileSync(path.join(f.context.target, 'temperature.js'), 'initial');
-    assert.equal(f.ok(n.prepare()).workspace_guard.kind, 'git');
-    const prepared = fs.readFileSync(n.prepared);
-    const context = fs.readFileSync(f.contextFile);
-    f.solo = (...args) => denied(stager, ...args);
-    const reason = /PARENT_INPUT.*STORAGE_IDENTITY_MISMATCH.*cannot verify cached Git-bound storage context.*EPERM/;
-    rejected(n.parse(cleanMessage), reason);
-    rejected(n.stage(cleanMessage), reason);
-    rejected(n.prepare(), reason);
-    assert.deepEqual(fs.readFileSync(n.prepared), prepared);
-    assert.deepEqual(fs.readFileSync(f.contextFile), context);
-    assert.equal(fs.existsSync(f.source), false);
-    assert.deepEqual(fs.readdirSync(f.context.state_dir), []);
-    // A fresh context obtained with the same denial is not Git-bound.
-    const scoped = f.ok(denied(helper, 'ensure', '--target', f.context.target));
-    assert.equal(scoped.identity.git_dir, null);
-    assert.notEqual(scoped.instance_key, f.context.instance_key);
-    fs.writeFileSync(f.contextFile, JSON.stringify(scoped));
-    fs.unlinkSync(n.prepared);
-    const result = f.ok(n.prepare());
-    assert.deepEqual(result.workspace_guard, { kind: 'scoped-files', reason: 'Git spawn unavailable (EPERM)' });
-    assert.deepEqual(f.ok(n.stage(cleanMessage)).workspace_guard, { status: 'unchanged' });
-    const receipt = f.ok(denied(helper, 'publish-review', '--context', f.contextFile, '--source', f.source));
-    assert.equal(receipt.id, n.id);
-    assert.deepEqual(fs.readdirSync(f.context.state_dir), []);
-  });
+test('where Git cannot be started, a review of named files goes on in the same store', t => {
+  const f = fixture(t, { gitRepo: true });
+  // On macOS a sandbox forbids it. Elsewhere the only `git` in PATH is not a program.
+  const noGit = f.scratch('no-git');
+  fs.mkdirSync(noGit);
+  fs.writeFileSync(path.join(noGit, 'git'), '', { mode: 0o600 });
+  const profile = '(version 1) (allow default) (deny process-exec (literal "/usr/bin/git"))';
+  const denied = (...args) => (process.platform === 'darwin'
+    ? spawnSync('/usr/bin/sandbox-exec', ['-p', profile, process.execPath, ...args], { encoding: 'utf8', env: { ...f.env, PATH: '/usr/bin:/bin' } })
+    : spawnSync(process.execPath, args, { encoding: 'utf8', env: { ...f.env, PATH: noGit } }));
+  const probe = denied('-p', "require('node:child_process').spawnSync('git', ['--version']).error?.code");
+  if (probe.stderr.includes('sandbox_apply: Operation not permitted')) return t.skip('host does not allow an additional sandbox');
+  assert.match(probe.stdout, /^(EPERM|EACCES)\n$/, probe.stderr);
+
+  const n = nativeSolo(f);
+  n.intent.review_scope.included_files = ['temperature.js'];
+  fs.writeFileSync(path.join(f.context.target, 'temperature.js'), 'initial');
+  assert.equal(f.ok(n.prepare()).workspace_guard.kind, 'git');
+  f.solo = (...args) => denied(stager, ...args);
+  rejected(n.stage(cleanMessage), /PARENT_INPUT.*Git command failed.*(EPERM|EACCES)/);
+  assert.equal(fs.existsSync(f.source), false, 'a comparison that began with Git cannot end without it');
+
+  fs.unlinkSync(n.prepared);
+  assert.equal(f.ok(denied(helper, 'ensure', '--target', f.context.target)).instance_key, f.context.instance_key);
+  const { workspace_guard: guard } = f.ok(n.prepare());
+  assert.equal(guard.kind, 'scoped-files');
+  assert.match(guard.reason, /^Git spawn unavailable \((EPERM|EACCES)\)$/);
+  assert.deepEqual(f.ok(n.stage(cleanMessage)).workspace_guard, { status: 'unchanged' });
+  f.ok(denied(helper, 'publish-review', '--context', f.contextFile, '--source', f.source));
+  assert.deepEqual(fs.readdirSync(f.context.state_dir), [`review-${n.id}.json`]);
+});
 
 test('the commands and examples in the instructions run in order and save the review', t => {
   const f = fixture(t, { gitRepo: true });
