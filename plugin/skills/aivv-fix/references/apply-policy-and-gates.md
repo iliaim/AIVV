@@ -6,10 +6,12 @@ decide into its entry in `decision_ledger`.
 ## 1. What the Verdict Means
 
 - `fix-required`: go on below.
-- `already-correct`: the finding is wrong. Look at the evidence in the code yourself. Then
-  nothing is changed, and the finding ends as `false_positive`.
-- `clarification-needed`: ask the user the question. The answer goes into `known`, and the
-  finding starts again at Step 3. Without an answer it ends as `deferred`.
+- `already-correct`: there is nothing to fix. Look at the evidence in the code yourself. If the
+  finding was wrong, it ends as `false_positive`. If it was right and somebody has fixed it since,
+  it ends as `closed`.
+- `clarification-needed`: ask the user the question, and put the answer into `known`. If the cause
+  is certain and only a choice was open, write the `fix_proposal` for it yourself and go on below.
+  Otherwise the finding starts again at Step 3. Without an answer it ends as `deferred`.
 - `wont-fix`: show the user what a fix would cost and what stays wrong without it. If the user
   accepts that, [write it down](wont-fix-registry-handlers.md#accept-a-finding). Otherwise plan
   the fix.
@@ -81,9 +83,9 @@ Ask the user before going on, also with `auto`, if one of these is true:
 - A new document file is needed.
 - An improvement is `invasive` or has no `effort`. Advise to leave it for later.
 
-`skip` leaves a finding out and says so. It cannot leave out a finding that is `CRITICAL`,
-`MAJOR`, `fix-now` or `investigate-first`, that does harm right now or that is L1: ask about
-those.
+`skip` leaves a finding out at Step 2, before anybody investigates it, and says so. It cannot
+leave out a finding that is `CRITICAL`, `MAJOR`, `fix-now` or `investigate-first`, that does harm
+right now or that is L1: ask about those.
 
 Ask once, for all findings together, and say for each one what you propose:
 
@@ -96,9 +98,13 @@ Ask once, for all findings together, and say for each one what you propose:
 | F006 | design-flaw | changes the public API | Add the field and keep the old one |
 ```
 
-The user can say yes, no or later for each finding, or choose another solution. Findings that
-nobody asks about go on meanwhile. A finding without an answer is not fixed in this run and ends
-as `deferred`. If a later step changes what the user agreed to, ask again about that finding.
+The user can say yes, no or later for each finding, or choose another solution. Say with the
+question what no means: the problem stays as it is, and later fixes leave it out
+([write it down](wont-fix-registry-handlers.md#accept-a-finding)). Record the answers in
+`user_decision`, and write another solution into `fix_proposal`: the challenger and the verifier
+see both. Findings that nobody asks about go on meanwhile. A finding without an answer is not
+fixed in this run and ends as `deferred`. If a later step changes what the user agreed to, ask
+again about that finding.
 
 ## 6. When the Design Is the Cause
 

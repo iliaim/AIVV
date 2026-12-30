@@ -131,7 +131,7 @@ conversation in its place.
 
 - `findings`: what this run works on. If `id` is `null`, nothing is left to fix: say why and
   hand back.
-- `left_out`: name each one with its reason.
+- `left_out`: name each one with its reason. One that the user names is worked on anyway.
 - `accepted_in_same_file`: what the user once decided to leave as it is, in a file with one of
   the findings. If an entry describes the same defect, list the finding under
   `Accepted earlier` with the date, and run the command again with `finding_ids` that names the
@@ -151,6 +151,9 @@ List the findings for the user, then show this line:
 ```
 
 ## Step 2: TRIAGE
+
+If the setting `fix_apply_policy` has `skip` for a category, leave its findings out now, except the
+ones that [Step 4](references/apply-policy-and-gates.md#5-ask-or-go-on) does not let you skip.
 
 With more than one finding, or findings that do not come from a review, read
 [triage.md](references/triage.md). It classifies them and says which ones belong together.
@@ -183,6 +186,9 @@ hand back:
 ```text
 DRY RUN: nothing in the project was changed and no fix log was saved. This plan has not been challenged or tested yet.
 ```
+
+If the user then asks for the fix in this session, do not investigate again. Ask what is still open in Step 4, and go on at
+Step 4.4 with `$D/fix-log.json`.
 
 ### Step 4.4: Write Down the Exact Changes and Save the Plan
 

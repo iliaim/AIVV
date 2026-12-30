@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { newNonce, wrapUntrusted } from './native-prompt-boundary.mjs';
 import { editFrame, intentSha, KIND_OF_BRANCH, parentOf, reviewFindingFingerprint, sha256 } from './pre-write-validator.mjs';
-import { registryForMatching } from './state-compat-index.mjs';
+import { effectiveSourceReviewId, registryForMatching } from './state-compat-index.mjs';
 import { isImportPathVisible } from './state-import.mjs';
 import { readStorageContext, withExistingStorageReadLock } from './storage-paths.mjs';
 
@@ -38,6 +38,7 @@ const refuse = (reason, detail) => { throw new Refusal(reason, detail); };
 const list = (value) => (Array.isArray(value) ? value : []);
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const text = (value) => typeof value === 'string' && value.trim() !== '';
+const day = (time) => String(time).slice(0, 10);
 
 function readObject(file, reason) {
   let value;
@@ -99,10 +100,10 @@ function acceptedFindings(context) {
   }
 }
 
-function fixLogs(context) {
+function fixLogs(context, options) {
   const logs = [];
   const warnings = [];
-  for (const file of savedFiles(context, 'fix-')) {
+  for (const file of savedFiles(context, 'fix-', options)) {
     try {
       logs.push(readObject(file));
     } catch {
@@ -110,6 +111,22 @@ function fixLogs(context) {
     }
   }
   return { logs: logs.sort((a, b) => String(b.invoked_at).localeCompare(String(a.invoked_at))), warnings };
+}
+
+// What earlier runs on a review settled. The last run that decided about a finding counts, and a decision to wait settles nothing.
+const SETTLED = { closed: 'fixed', closed_with_residual_risk: 'fixed, with a risk that remains,', false_positive: 'found to be no problem', accepted_risk: 'accepted' };
+function settledFindings(context, reviewId) {
+  const last = new Map();
+  for (const log of fixLogs(context, { archive: true }).logs) {
+    if (!['completed', 'failed'].includes(log.status) || effectiveSourceReviewId(log) !== reviewId) continue;
+    for (const entry of list(log.final_dispositions)) {
+      if (!last.has(entry?.finding_id)) last.set(entry?.finding_id, { ...entry, run: log.id, decided_at: entry?.decided_at ?? log.completed_at ?? log.invoked_at });
+    }
+  }
+  return (id) => {
+    const { disposition, decided_at: at, run } = last.get(id) ?? {};
+    return SETTLED[disposition] && `${SETTLED[disposition]} on ${day(at)} (run ${run})`;
+  };
 }
 
 // One form for a path that may be absolute, start with ./ or use backslashes.
@@ -165,13 +182,16 @@ function reviewFindings(context, request, contextFile) {
   const before = earlierFindings(context, review, contextFile);
   const warnings = copies.map((file) => `The same review is also in ${file}. The active one is used.`);
   if (review.review_mode === 'same_agent_review') warnings.push('This review was made by the agent that did the work, not by a separate reviewer.');
-  const day = (time) => String(time).slice(0, 10);
+  const settled = settledFindings(context, review.id);
   const checkpoint = review.decision_checkpoint;
   const whyLeftOut = (finding) => {
     if (checkpoint?.outcome === 'select-findings' && !list(checkpoint.selected_finding_refs).includes(finding.ref)) return `not chosen by the user on ${day(checkpoint.recorded_at)}`;
     const print = finding.fingerprint ?? reviewFindingFingerprint(finding, context.target);
     const entry = accepted.entries.find((candidate) => candidate.matching_fingerprints.includes(print));
     if (entry) return `accepted on ${day(entry.decided_at)}: ${entry.reason}`;
+    const earlier = settled(finding.ref);
+    if (earlier) return earlier;
+    if (finding.recommended_next_step === 'accept-risk') return 'the review advises to leave it as it is';
     // Without a line the finding can say that the file is missing. With one, the file was there.
     return text(finding.file) && finding.line && !existsSync(path.resolve(context.target, finding.file)) ? `${finding.file} does not exist any more` : undefined;
   };
@@ -308,8 +328,8 @@ function promptValues(log, ids) {
   }));
   const findingOf = (id) => plans.find((plan) => plan.finding_id === id && plan.finding)?.finding ?? { ref: id };
   const planned = open.filter(mine).map(({ status, dry_run, known, finding, ...plan }) => {
-    const { fix_confidence, confidence_reasons } = ledger.find((entry) => entry.finding_id === plan.finding_id) ?? {};
-    return { finding: findingOf(plan.finding_id), ...plan, fix_confidence, confidence_reasons };
+    const { fix_confidence, confidence_reasons, user_decision, architecture_decision_route } = ledger.find((entry) => entry.finding_id === plan.finding_id) ?? {};
+    return { finding: findingOf(plan.finding_id), ...plan, fix_confidence, confidence_reasons, user_decision, architecture_decision_route };
   });
   const redRuns = ledger.filter((entry) => entry.red_run).map(({ finding_id, red_run }) => ({ finding_id, ...red_run }));
   const evidence = list(log.objective_evidence).filter(mine);
@@ -320,7 +340,7 @@ function promptValues(log, ids) {
     target_project: log.target_project,
     scope: log.authorized_scope,
     findings: ids.map(findingOf),
-    known: [...open.filter((plan) => mine(plan) && plan.known).map(({ finding_id, known }) => ({ finding_id, ...known })), ...(lifecycle ? [lifecycle] : [])],
+    known: [...plans.filter((plan) => mine(plan) && plan.known).map(({ finding_id, known }) => ({ finding_id, ...known })), ...(lifecycle ? [lifecycle] : [])],
     earlier_attempts: plans.filter((plan) => mine(plan) && plan.status === 'superseded').map(({ status, dry_run, known, finding, ...plan }) => plan),
     first_investigation: planned.filter((plan) => plan.root_cause_analysis).map(({ finding, ...plan }) => plan),
     plans: planned,

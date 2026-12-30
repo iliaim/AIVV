@@ -31,8 +31,10 @@ in the summary. It does not change the fix or its log.
 
 ## Write the Report
 
-If the run has a source review and the setting `post_review_html_viewer` is on (the default), write the report
-as [viewer-hook.md](viewer-hook.md) says.
+If the run has a source review and the setting `post_review_html_viewer` is on (the default), run the command in
+[the page of `/aivv`](../../aivv/references/viewer-hook.md) with `source_review_id` as `$review_id` and `$D/context.json`
+as `$storage_context_file`. It writes the report of the review again, now with what became of each finding. That page also
+says how to show and open it.
 
 ## Calibration
 
@@ -41,14 +43,13 @@ line only for what happened:
 
 | What happened | `kind` and its fields |
 |---|---|
-| A finding was wrong. | `false_positive`: `finding`, `severity`, `evidence` |
+| A finding of a review was wrong. | `false_positive`: `finding`, `severity`, `evidence` |
 | The challenger stopped a plan, and the corrected fix holds. | `challenger_caught_issue`: `finding_id`, `challenger_verdict`, `concern_kind`, `fix_revised: true` |
 | The user went on against a concern, and the fix holds. | `challenger_false_positive`: `finding_id`, `concern_kind`, `user_override_reason` |
 | Findings were left over at the limit of challenges. | `challenge_budget_exhausted`: `invocation_id`, `max_challenges`, `batches_skipped` |
 | Step 5.4 found broken JSON or shell code in a change. | `pre_write_validator_caught`: `finding_id`, `validator_check` (`jq-parses`, `shell-syntax-valid` or `schema-coherence`), `would_have_been_n_class` with what was broken |
 | A fix of an earlier run or attempt broke something. | `fix_introduced_bug`: `original_fix_finding_id`, `regression_summary`, `caught_by_round`, `predecessor_review_id` |
 | The same mistake was at a place that an earlier fix left out. | `recurring_class_missed`: `finding_id`, `class_signature`, `sibling_locations` |
-| The findings did not come from a review. | one `review_meta`: `findings_produced`, `reviewers: 1`, `review_id` with the ID of this run |
 
 Every line also has `lens`, `kind` and `ts`, the time in UTC with a `Z`. The `lens` is the one of the finding, then the
 one of its review, then `code`. Write the lines of one lens like this:

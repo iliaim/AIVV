@@ -159,6 +159,39 @@ test('findings that were accepted earlier or whose file is gone are left out by 
   assert.deepEqual(log().authorized_scope.finding_ids, ['F001', 'F003']);
 });
 
+test('what an earlier run on the review settled is not brought up again', (t) => {
+  const { target, save, start, answer, log } = fixture(t);
+  save(`review-${reviewId}.json`, review(target, ['F001', 'F002', 'F003', 'F004', 'F005', 'F006', 'F007'].map((ref) => finding(ref, 'src/a.js', `Defect ${ref}.`))));
+  const run = (id, dispositions, more = {}, folder = '') => save(`${folder}fix-${id}.json`, {
+    id, invoked_at: `${id.slice(0, 10)}T10:00:00Z`, completed_at: `${id.slice(0, 10)}T10:30:00Z`, status: 'completed', source_review_id: reviewId,
+    final_dispositions: Object.entries(dispositions).map(([finding_id, disposition]) => ({ finding_id, disposition })), ...more,
+  });
+  run('2026-11-01T10-00-00-eeee', { F001: 'deferred', F002: 'closed_with_residual_risk' }, { status: 'failed' }, 'archive/2026-11/');
+  run('2026-11-02T10-00-00-aaaa', { F001: 'closed', F003: 'false_positive', F005: 'deferred', F006: 'needs_rework', F007: 'closed' });
+  // A decision made later stands in the log of the run that left the finding open.
+  run('2026-11-02T11-00-00-ffff', {}, { final_dispositions: [{ finding_id: 'F004', disposition: 'accepted_risk', decided_at: '2026-11-09T08:00:00Z' }] });
+  run('2026-11-03T10-00-00-bbbb', { F007: 'needs_evidence' });
+  run('2026-11-04T10-00-00-cccc', { F005: 'closed' }, { source_review_id: '2026-11-04T09-00-00-dddd' });
+  run('2026-11-05T10-00-00-dddd', { F006: 'closed' }, { status: 'in-progress' });
+  assert.deepEqual(answer(start({ review_id: reviewId })).left_out, [
+    { finding_id: 'F001', why: 'fixed on 2026-11-02 (run 2026-11-02T10-00-00-aaaa)' },
+    { finding_id: 'F002', why: 'fixed, with a risk that remains, on 2026-11-01 (run 2026-11-01T10-00-00-eeee)' },
+    { finding_id: 'F003', why: 'found to be no problem on 2026-11-02 (run 2026-11-02T10-00-00-aaaa)' },
+    { finding_id: 'F004', why: 'accepted on 2026-11-09 (run 2026-11-02T11-00-00-ffff)' },
+  ]);
+  assert.deepEqual(log().authorized_scope.finding_ids, ['F005', 'F006', 'F007'], 'the last finished run on this review counts');
+  assert.deepEqual(answer(start({ review_id: reviewId, finding_ids: ['F001'] })).left_out, []);
+  assert.deepEqual(log().authorized_scope.finding_ids, ['F001'], 'the user can say that it is not fixed after all');
+});
+
+test('a trade-off that the review advises to keep is left out unless the user names it', (t) => {
+  const { target, save, start, answer, log } = fixture(t);
+  save(`review-${reviewId}.json`, review(target, [finding('F001', 'src/a.js', 'x', { recommended_next_step: 'accept-risk' }), finding('F002', 'src/b.js', 'y')]));
+  assert.deepEqual(answer(start({ review_id: reviewId })).left_out, [{ finding_id: 'F001', why: 'the review advises to leave it as it is' }]);
+  assert.deepEqual(log().authorized_scope.finding_ids, ['F002']);
+  assert.deepEqual(answer(start({ review_id: reviewId, finding_ids: ['F001'] })).left_out, []);
+});
+
 test('the choice that the user made in the review is followed, and can be changed', (t) => {
   const { target, save, start, answer, log } = fixture(t);
   const findings = [finding('F001', 'src/a.js', 'x'), finding('F002', 'src/b.js', 'y')];
@@ -369,6 +402,7 @@ test('the investigator is told what is known and what failed', (t) => {
   });
   const again = prompt('investigator', 'F001').stdout;
   assert.match(value(again, 'FINDINGS'), /a\(\) drops an item/, 'the finding is found although the new entry does not repeat it');
+  assert.match(value(again, 'KNOWN'), /Seen with \[1, 2\]/, 'and so is what was known before');
   assert.match(value(again, 'EARLIER_ATTEMPTS'), /It starts at 1[\s\S]*The test still fails with \[\]/);
   assert.equal(value(again, 'FIRST_INVESTIGATION'), undefined);
 });
@@ -384,12 +418,16 @@ test('the challenger sees the plan, the exact change, the test, what failed befo
       { id: 'F001-cls1-1', finding_id: 'F001-cls1', branch: 'A', target_file: 'src/c.js', operation: 'edit', proposed_edits: [{ old_string: 'x.slice(1)', new_string: 'x.slice(0)' }] },
       { id: 'F002-1', finding_id: 'F002', branch: 'A', target_file: 'src/b.js', operation: 'edit', proposed_edits: [{ old_string: 'sort().sort()', new_string: 'sort()' }] },
     ];
-    Object.assign(log.decision_ledger[0], { red_run: { status: 'failed-right-reason', command_argv: ['npm', 'test'], exit: 1, output_excerpt: 'expected [1] to equal [0, 1]' } });
+    Object.assign(log.decision_ledger[0], {
+      red_run: { status: 'failed-right-reason', command_argv: ['npm', 'test'], exit: 1, output_excerpt: 'expected [1] to equal [0, 1]' },
+      user_decision: 'Keep the first item, and say so in the README.', architecture_decision_route: { route: 'tactical_apply_now' },
+    });
   });
   answer(fill());
   const text = prompt('fix-challenger', 'F001').stdout;
   assert.match(value(text, 'PLANS'), /It starts at 1/);
   assert.match(value(text, 'PLANS'), /Keep the first item/);
+  for (const decided of [/say so in the README/, /tactical_apply_now/]) assert.match(value(text, 'PLANS'), decided, 'what the user has decided is not a mistake of the plan');
   assert.match(value(text, 'WRITE_INTENTS'), /slice\(0\)/);
   assert.match(value(text, 'WRITE_INTENTS'), /src\/c\.js/, 'a similar place belongs to its finding');
   assert.doesNotMatch(value(text, 'WRITE_INTENTS'), /sort|content_sha/);

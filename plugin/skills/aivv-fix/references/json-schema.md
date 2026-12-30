@@ -59,7 +59,7 @@ out when it does not apply.
 
 | Field | Content |
 |---|---|
-| `verdict` | `fix-required`. `already-correct`: the finding is wrong, with the evidence. `clarification-needed`: only the user can decide, with the question in `summary`. `wont-fix`: real, but a fix costs more than it brings; the user decides. |
+| `verdict` | `fix-required`. `already-correct`: there is nothing to fix. `summary` says whether the finding was wrong or somebody has fixed it since, with the evidence. `clarification-needed`: only the user can decide, with the question in `summary`. `wont-fix`: real, but a fix costs more than it brings; the user decides. |
 | `category` | `code-bug`, `design-flaw`, `process-violation`, `documentation-gap`, `clarification-needed` or `improvement`. Keep the category of the finding unless it is clearly wrong. |
 | `summary` | One or two sentences for the user: the cause and the fix. |
 | `problem_specification` | Where and when it happens, where it does not although it could, and what makes the difference. |

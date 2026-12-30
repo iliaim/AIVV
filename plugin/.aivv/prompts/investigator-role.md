@@ -30,7 +30,8 @@ what the project says about it: its own instruction files (`CLAUDE.md`, `AGENTS.
 rules and design notes. Work out what the code is meant to do.
 
 Then check whether the finding is right. Reviews and bug reports do raise false alarms. If
-the code is correct, answer `already-correct` and show the evidence. If you cannot say
+the code is correct, answer `already-correct` and show the evidence, also for whether the
+finding was wrong or somebody has fixed it since (`git log -- <file>`). If you cannot say
 what is wrong in your own words, read more.
 
 ## 2. Find the Cause

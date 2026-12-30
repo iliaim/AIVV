@@ -15,6 +15,8 @@ Save it with the three commands in
 3. **Before each rework**, with its new entry in `rework_retry_history`.
 4. **At the end**, with the first two of the three commands only: a finished log allows no writes.
 
+A run in which nothing has to be written is saved only once, at the end.
+
 `publish-fix-log` compares the log with the one that is saved. The scope, the source and the
 target stay as they were, and at most one entry in `rework_retry_history` may be new. It prints
 every problem with its field. A dry run saves nothing.
@@ -152,9 +154,9 @@ that was changed.
 
 | `disposition` | When | It needs |
 |---|---|---|
-| `closed` | Fixed and proven. | `evidence_refs` with `pass` and none with `fail`, so leave out what a failed attempt showed; together the closed findings prove each required check once |
+| `closed` | Fixed and proven, also if somebody fixed it before this run. | `evidence_refs` with `pass` and none with `fail`, so leave out what a failed attempt showed; together the closed findings prove each required check once |
 | `closed_with_residual_risk` | Fixed, and the user or the plan accepts what remains. | evidence, `residual_risk`, `decided_by` |
-| `false_positive` | The finding is wrong. | evidence with the outcome `refuted` |
+| `false_positive` | The finding was wrong. | evidence with the outcome `refuted` |
 | `needs_rework` | The fix did not hold, or no plan did. | `rationale`: what is known |
 | `needs_evidence` | Nobody can tell yet. | `rationale`: what is missing |
 | `deferred` | The user decides later, or did not answer. | `rationale`, `reopen_trigger` |

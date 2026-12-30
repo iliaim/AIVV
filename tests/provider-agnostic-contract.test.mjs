@@ -174,7 +174,6 @@ for (const requiredPath of [
   'plugin/.aivv/configuration.md',
   'plugin/.aivv/schemas/config.schema.json',
   'plugin/skills/aivv/references/viewer-hook.md',
-  'plugin/skills/aivv-fix/references/viewer-hook.md',
   'plugin/skills/aivv-view/SKILL.md',
 ]) {
   assert.ok(reportOpeningSharedPaths.includes(requiredPath), requiredPath + ' must be covered by the shared report-opening scan');
