@@ -167,6 +167,27 @@ test('imported records are not counted a second time where they came from', (t) 
   assert.match(files.report(), /^Judged findings: 6 of 6 were real problems/m);
 });
 
+test('imported records are not counted twice either when their file got another name or moved with the project', (t) => {
+  const files = project(t, { 'code.jsonl': [{ kind: 'true_positive' }] });
+  importFrom(files, files.calibration);
+  // Earlier versions renamed a file like this with `aivv-calibrate --migrate`.
+  const renamed = path.join(files.calibration, 'code/legacy.jsonl');
+  mkdirSync(path.dirname(renamed));
+  renameSync(path.join(files.calibration, 'code.jsonl'), renamed);
+  writeFileSync(path.join(files.calibration, 'code/new.jsonl'), jsonl([{ kind: 'false_positive' }]));
+  assert.match(files.report(), /^Judged findings: 2,/m);
+  const imported = readFileSync(renamed);
+  writeFileSync(renamed, jsonl(many(2, { kind: 'true_positive' })));
+  assert.match(files.report(), /legacy\.jsonl changed after it was imported[\s\S]*^Judged findings: 2,/m);
+  writeFileSync(renamed, imported);
+
+  const older = JSON.parse(files.run('storage-paths.mjs', 'resolve', '--target', files.target)).calibration_dir;
+  const moved = { ...files, target: path.join(files.root, 'moved') };
+  renameSync(files.target, moved.target);
+  importFrom(moved, older);
+  assert.match(files.run('aivv-calibrate.mjs', '--target', moved.target), /^Judged findings: 2,/m);
+});
+
 for (const link of ['', ', also with a link to the home folder']) test(`a store with imported records can be imported itself, and they still count once${link}`, (t) => {
   const files = project(t, { 'code.jsonl': [{ kind: 'true_positive' }] });
   if (link) {

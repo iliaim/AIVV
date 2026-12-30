@@ -127,22 +127,19 @@ export function importedCalibration(ctx) {
       source: coverage.source, sha256: coverage.sha256, destination: entry.destination,
     }))])).map((entry) => ({ ...entry, source: recordedPath(entry.source) }));
 }
-export function calibrationImportStatus(ctx, file, imported = importedCalibration(ctx)) {
+/** Whether an import covers this calibration file, and whether the file changed since: it is not counted next
+ * to its import then, because the lines would count twice. */
+export function calibrationImportStatus(file, imported) {
   const source = recordedPath(file);
+  const content = digest(source);
   let records = imported.filter((entry) => entry.source === source);
-  // Only the rename by the former `aivv-calibrate --migrate` has an alias: <lens>.jsonl
-  // became <lens>/legacy.jsonl in the same calibration root, with its original absent.
-  // A file that changed since is not counted next to its import, because the lines would
-  // count twice.
-  if (!records.length && path.basename(source) === 'legacy.jsonl') {
-    const lens = path.basename(path.dirname(source));
-    const original = path.join(path.dirname(path.dirname(source)), `${lens}.jsonl`);
-    if (!fs.existsSync(original)) {
-      records = imported.filter((entry) => entry.source === original);
-    }
-  }
+  // Earlier versions could rename <lens>.jsonl to <lens>/legacy.jsonl.
+  const former = `${path.dirname(source)}.jsonl`;
+  if (!records.length && path.basename(source) === 'legacy.jsonl' && !fs.existsSync(former)) records = imported.filter((entry) => entry.source === former);
+  // In a project that moved, only the content shows that these records were imported from its old place.
+  if (!records.length) records = imported.filter((entry) => entry.sha256 === content);
   const record = records.findLast((entry) => digest(entry.destination) === entry.sha256) ?? records.at(-1);
-  return record ? { covered: true, changed: digest(source) !== record.sha256, digest: record.sha256, destination: record.destination } : { covered: false, changed: false };
+  return { covered: Boolean(record), changed: Boolean(record) && record.sha256 !== content };
 }
 function safeRead(file, root) {
   if (!inside(root, file)) fail('STORAGE_IMPORT_UNSAFE', 'source escapes selected namespace');

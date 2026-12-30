@@ -122,7 +122,7 @@ function lensFiles(context, lens, warnings, includeActive) {
     sources: dirs.flatMap((sources) => sources.get(name) ?? []).filter((file) => {
       if (!isImportPathVisible(context, file)) return false;
       if (file.startsWith(`${context.calibration_dir}${path.sep}`)) return true;
-      const imported = calibrationImportStatus(context, file, imports);
+      const imported = calibrationImportStatus(file, imports);
       if (imported.changed) warnings.push(`${file} changed after it was imported. What was added counts only after you import it again with the choice "replace".`);
       return !imported.covered;
     }),
