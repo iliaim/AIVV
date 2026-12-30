@@ -50,6 +50,9 @@ Paths are relative to `P`, without `..` and wildcards. These are never written, 
 
 ## Save and Check
 
+If the reproduction test can be written next ([Step 4.4.5](red-green-gate.md#the-reproduction-test)),
+name its file in `files_created` or `files_modified` before you save.
+
 ```bash
 node "$AIVV_ROOT/tools/aivv-fix-records.mjs" fill "$D/context.json" "$D/fix-log.json" &&
   node "$AIVV_ROOT/tools/storage-paths.mjs" publish-fix-log --context "$D/context.json" --source "$D/fix-log.json" &&

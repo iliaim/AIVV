@@ -32,9 +32,9 @@ fix and passes after it.
    screenshot in the same way. A similar place gets a test of its own if the first one cannot fail
    because of it.
 2. **Write early only when no user decision is pending:** a finding that waits for an answer from
-   Step 4 is not touched. Save the test's path in `files_created` or `files_modified`, run the three
-   commands of [Save and Check](write-intents-and-prewrite-validation.md#save-and-check), then write
-   the test and nothing else.
+   Step 4 is not touched. When the log that you saved last names the test's file in `files_created` or
+   `files_modified`, and its [check](write-intents-and-prewrite-validation.md#save-and-check) said
+   `pass`, write the test and nothing else.
 3. Run it, and record what happened in the finding's entry in `decision_ledger`:
 
 ```json

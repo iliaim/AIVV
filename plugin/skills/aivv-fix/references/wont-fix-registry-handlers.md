@@ -30,10 +30,11 @@ an agent says so is not enough. If the user wants it fixed after all, write noth
    }
    ```
 
-   `start` prints the `fingerprint` of each finding. For a finding without a file, write
+   `start` prints the `fingerprint` of each finding of the run, and a saved review has those of all its findings. For a
+   finding without a file, write
    `"location": {"type": "scope", "kind": "<scope_ref.kind>", "ref": "<scope_ref.ref>"}` instead of `file_path`. Without a
    `scope_ref`, both are `session`.
-3. Write the file. In this run, the finding ends as `accepted_risk`. A dry run only says what would be written.
+3. Write the file. If the finding belongs to this run, it ends as `accepted_risk`. A dry run only says what would be written.
 
 ## `--list-wont-fix`
 

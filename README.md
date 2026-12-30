@@ -44,7 +44,7 @@ CRITICAL F001
 
 ## What it costs
 
-AIVV is free. It uses the AI plan that you already have. A review starts one extra agent, unless you ask for more: `--full` starts 14. A fix starts several, because separate agents look for the cause, question the plan and check the result.
+AIVV is free. It uses the AI plan that you already have. A review starts one extra agent, unless you ask for more: `--full` starts 14. A fix usually starts several, because separate agents look for the cause, question the plan and check the result.
 
 ## How far to trust it
 

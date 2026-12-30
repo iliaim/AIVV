@@ -26,7 +26,7 @@ Add `--ask-scope` if you want to approve the scope before it starts.
 1. See the plan. This changes nothing: `/aivv-fix --review-id=<review-id> --dry-run`
 2. Fix: `/aivv-fix --review-id=<review-id>`
 
-For a bug, it first adds a test that fails because of the bug. A separate agent questions the plan, and another one checks the result.
+For a bug, it first adds a test that fails because of the bug, if the project has tests. Separate agents question the plan and check the result, except for small, simple fixes.
 
 It asks you before it fixes something if
 

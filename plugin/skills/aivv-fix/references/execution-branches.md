@@ -31,7 +31,7 @@ Set `write_boundary_shown` to `true`. Name every file of the fixes in `files_mod
 
 If the check halts now because an `old_string` is not in the file, somebody else changed it. Look at
 the change: the plan may still hold with new bytes, or it may not. Both are
-[rework](challenge-loop.md#rework) with the gate `stale-intent`.
+[rework](challenge-loop.md#rework) with the gate `stale-intent`, and new bytes are challenged again.
 
 ## 2. Write
 
@@ -82,6 +82,6 @@ that out:
 3. On `halt`, somebody changed the same place since. Leave it as it is and tell the user.
 4. Remove the intent and its reverse. If the change is gone, also remove its entry in `changes_summary`, and
    its file from `files_modified` or `files_created` unless another change of this run is in it. If it is
-   still there, keep the entry with the `fix_outcome` `abandoned`. If this run does not fix the finding any
-   more, also remove the checks that were only for it from `required_verification`.
+   still there, keep the entry with the `fix_outcome` `abandoned`. If the run gives up this finding and fixes
+   another one, also remove the checks that were only for this one from `required_verification`.
 5. Add a warning with the `code` `fix-undone` or `fix-left-in-place`, the finding, the file and the reason.

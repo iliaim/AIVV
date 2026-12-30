@@ -38,9 +38,8 @@ Nothing is written. Ask the user the one question that decides it, with what you
 verify, ask for the source. For something that only a running page shows, the user can run `/aivv --runtime --emit-runtime-probes`
 and bring back the result.
 
-- **With an answer:** put it into `known` and go back to Step 3. If the cause is already certain and only the text or a choice was
-  open, go to Step 4.4.
-- **Without one:** the finding ends as `deferred`. The `reopen_trigger` is the answer that is missing.
+How it goes on with and without an answer is in
+[Step 4](apply-policy-and-gates.md#1-what-the-verdict-means). Without one, the `reopen_trigger` is the answer that is missing.
 
 ## Branch F: Improvement
 

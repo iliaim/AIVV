@@ -26,7 +26,7 @@ Check each concern in the code before you act on it. One without evidence, or wh
 outside the scope, is an observation. Observations stop nothing. Mention one to the user if it
 matters.
 
-- **`APPROVE`**: set the plan's `status` to `approved` and go to Step 5.
+- **`APPROVE`**, or no concern is left: set the plan's `status` to `approved` and go to Step 5.
 - **`REVISE`**: rework. Go back to the first step that has to change: Step 3, with the concern in
   `known`, for the cause, the direction of the fix or the text of a document; Step 4 for similar places;
   Step 4.4 for the exact change or the test. Then challenge the plan again. The prompt shows the earlier
@@ -64,8 +64,8 @@ Before each one, add one entry to `rework_retry_history` and save the log:
 
 When a plan was rejected or its fix did not hold, set its `status` to `superseded`, and write into
 `superseded_because` what was planned or tried, what showed that it is wrong, and the better way if
-somebody named one. Remove its fix from `write_intents` if it is still there. Then add a new entry at the
-end of `fix_plans` and start at Step 3:
+somebody named one. Move its `challenge` from `decision_ledger` into it, and remove its fix from
+`write_intents` if it is still there. Then add a new entry at the end of `fix_plans` and start at Step 3:
 
 ```json
 { "finding_id": "F001", "status": "proposed", "summary": "Second attempt", "dry_run": false }
