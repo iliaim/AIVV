@@ -23,10 +23,10 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 ### DP-PR-02: AI-washing in feature copy
 
 **Severity**: MAJOR
-**Rationale**: Marketing features as "AI-powered" / "ML-driven" / "Smart" when the underlying implementation is heuristic / rules-based / lookup-table — misrepresents capability.
+**Rationale**: Marketing features as "AI-powered" / "ML-driven" when the underlying implementation is heuristic / rules-based / lookup-table — misrepresents capability.
 **Source**: FTC order against accessiBe (unproven claims about an AI tool) — https://www.ftc.gov/news-events/news/press-releases/2025/04/ftc-approves-final-order-requiring-accessibe-pay-1-million
 
-**The rule**: AI / ML claims accurately describe the underlying technology; "smart"-prefix features document what makes them smart.
+**The rule**: AI / ML claims accurately describe the underlying technology. "Smart" alone promises no AI.
 
 **Code patterns to flag**:
 - Feature labeled "AI" backed by `if/else` heuristics
@@ -34,7 +34,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Correct pattern**: technology claims match implementation; "AI" reserved for ML-backed features.
 
-**Quick-fix hint**: AI / ML / Smart-prefix feature copy — trace implementation.
+**Quick-fix hint**: AI / ML feature copy — trace implementation.
 
 ---
 

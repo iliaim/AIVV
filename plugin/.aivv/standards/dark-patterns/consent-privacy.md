@@ -26,7 +26,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 **Rationale**: A refusal that users do not see or recognise can make the consent invalid. EU authorities judge this case by case and set no general standard for colours or contrast.
 **Source**: EDPB Cookie Banner Taskforce report, paragraphs 14, 17 and 18 — https://www.edpb.europa.eu/system/files/2023-01/edpb_20230118_report_cookie_banner_taskforce_en.pdf
 
-**The rule**: "Reject all" is as easy to see and to read as "Accept all". Identical styling is good practice, not law. A refusal that is missing from the first layer is DP-CONSENT-04. Where the law covers it, use and cite DP-LEGAL-06.
+**The rule**: "Reject all" is as easy to see and to read as "Accept all". In the EU, identical styling is good practice, not law. California wants both choices equally prominent (COMP-LEGAL-03). A refusal that is missing from the first layer is DP-CONSENT-04. Where the law covers it, use and cite DP-LEGAL-06.
 
 **Code patterns to flag**:
 - "Refuse" as a link inside a paragraph of the banner, or outside the banner, with nothing that draws attention to it
@@ -43,14 +43,14 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Severity**: MAJOR
 **Rationale**: Marking advertising cookies as "necessary" to bypass consent requirements is a documented dark pattern caught by EU regulators in enforcement actions.
-**Source**: Directive 2002/58/EC, Article 5(3) — https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32002L0058; audience statistics: CNIL (France) — https://www.cnil.fr/fr/cookies-solutions-pour-les-outils-de-mesure-daudience, UK PEC Regulations, Schedule A1, paragraph 5 — https://www.legislation.gov.uk/ukpga/2025/18/schedule/12
+**Source**: Directive 2002/58/EC, Article 5(3) — https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32002L0058; audience statistics: CNIL (France) — https://www.cnil.fr/fr/cookies-solutions-pour-les-outils-de-mesure-daudience, UK PEC Regulations, Schedule A1, paragraphs 5 and 6 — https://www.legislation.gov.uk/ukpga/2025/18/schedule/12; preferences: EDPB Cookie Banner Taskforce report, paragraph 30 — https://www.edpb.europa.eu/system/files/2023-01/edpb_20230118_report_cookie_banner_taskforce_en.pdf
 
-**The rule**: "Necessary" / "Strictly necessary" category contains ONLY cookies essential for site function (session, security, load balancing, basket). Marketing pixels never qualify. Analytics usually needs consent. France and the UK exempt statistics that serve only to improve the site itself, under conditions; the UK also requires a notice and a simple way to object. Where the law covers it, use and cite DP-LEGAL-06.
+**The rule**: "Necessary" / "Strictly necessary" holds ONLY what the site cannot do without: session, sign-in, security, load balancing, basket, and the answer to the cookie question itself. A preference that the user set, such as the language or a dark theme, needs no consent either; the UK asks for a notice and a way to object. Marketing pixels never qualify. Analytics usually needs consent. France and the UK exempt statistics that serve only to improve the site itself, under conditions; the UK here, too, requires a notice and a simple way to object. Where the law covers it, use and cite DP-LEGAL-06.
 
 **Code patterns to flag**:
 - Cookie-category config with `necessary: ['_ga', 'fbp', 'fbc', ...]`
 
-**Correct pattern**: necessary = session, security, load balancing and basket only; everything else waits for consent.
+**Correct pattern**: necessary = session, sign-in, security, load balancing, basket, the user's own settings and the answer to the banner; everything else waits for consent.
 
 **Quick-fix hint**: cookie-category mapping — audit which categories include tracking IDs.
 
@@ -83,7 +83,8 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 **The rule**: rejection is remembered for at least 6 months (good practice; the GDPR sets no period); earlier re-prompting only on substantive policy changes.
 
 **Code patterns to flag**:
-- `localStorage.getItem('consent-status') === null` check that ignores `'rejected'` value
+- Banner shown while the stored value is not "accepted" (`status !== 'accepted'`), so it comes back after every refusal
+- Reject button that stores nothing
 - Consent-banner displays whenever any non-necessary category is missing, without distinguishing "never decided" from "rejected"
 
 **Correct pattern**: store `{status: 'rejected', expiresAt: now + 6mo}`; re-prompt only after expiry or policy change.
@@ -98,13 +99,13 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 **Rationale**: "No thanks, I don't want to receive helpful updates" — using guilt-laden copy on opt-out buttons. Confirmshaming dark pattern.
 **Source**: deceptive.design "Confirmshaming" — https://www.deceptive.design/types
 
-**The rule**: opt-out copy is neutral ("Decline", "Not now", "No"), never guilt-laden.
+**The rule**: opt-out copy is neutral ("Decline", "No thanks"), never guilt-laden. "Not now" or "Ask me later" stands only next to a real "No": alone it means that the question comes back.
 
 **Code patterns to flag**:
 - `<Button>No, I don't want to save money</Button>`
 - `<Button>Skip — I prefer the harder way</Button>`
 
-**Correct pattern**: "No thanks", "Decline", "Not now" — neutral framing.
+**Correct pattern**: "No thanks", "Decline" — neutral framing.
 
 **Quick-fix hint**: grep opt-out button labels for emotional/judgmental adjectives.
 

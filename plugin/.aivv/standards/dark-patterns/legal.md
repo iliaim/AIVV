@@ -1,4 +1,4 @@
-# Dark Patterns — what a law forbids (DP-LEGAL-01..13)
+# Dark Patterns — what a law forbids (DP-LEGAL-01..14)
 
 Part of [.aivv/standards/dark-patterns/](README.md).
 
@@ -12,7 +12,7 @@ Each rule says who the law covers. Where that depends on something a code review
 **Rationale**: US law requires a simple way to stop recurring charges, and the FTC and state enforcers treat cancellation that is harder than sign-up as unlawful; several state automatic-renewal laws require online cancellation for online sign-ups. ROSCA violations carry civil penalties. Status note: the FTC's 2024 "Click-to-Cancel" amendments to the Negative Option Rule were vacated by the US Court of Appeals for the Eighth Circuit on 8 July 2025 (*Custom Communications, Inc. v. FTC*, No. 24-3137) before they took effect; the FTC opened a new rulemaking (ANPRM, March 2026). The easy-cancellation obligation currently rests on ROSCA (15 U.S.C. §8403, "simple mechanisms" to stop recurring charges), FTC Act §5 enforcement, and state automatic-renewal laws (e.g., California's, which requires online cancellation for online sign-ups). Check current status with counsel.
 **Source**: Restore Online Shoppers' Confidence Act (ROSCA), 15 U.S.C. §§8401-8405 — https://www.ftc.gov/legal-library/browse/statutes/restore-online-shoppers-confidence-act; FTC Negative Option Rule page (rulemaking status) — https://www.ftc.gov/legal-library/browse/rules/negative-option-rule
 
-**Who it covers**: sellers that charge US consumers on a recurring basis for something sold online (ROSCA), and sellers to consumers in a state with its own automatic-renewal law. The last pattern below is EU law and covers online contracts with consumers in the EU that carry a right of withdrawal.
+**Who it covers**: sellers that charge US consumers on a recurring basis for something sold online (ROSCA), and sellers to consumers in a state with its own automatic-renewal law. For consumers in the EU and the UK use DP-LEGAL-14.
 
 **The rule**: subscription cancellation must be available in the same channel and with at least the same ease as signup. Where no law applies, use DP-SUB-01.
 
@@ -20,7 +20,6 @@ Each rule says who the law covers. Where that depends on something a code review
 - Web signup + no web cancel path
 - "Call to cancel" requirement when signup was self-service
 - Cancel flow with more steps than sign-up, not counting one confirmation
-- EU: no "withdraw from contract here" function available throughout the withdrawal period (Directive 2011/83/EU, Article 11a, since 19 June 2026 — https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023L2673)
 
 **Correct pattern**: symmetric signup / cancel channel + ease; documented cancellation flow.
 
@@ -76,19 +75,19 @@ Each rule says who the law covers. Where that depends on something a code review
 
 **Severity**: CRITICAL
 **Rationale**: The FTC has enforced disclosure requirements for free-trial-to-paid conversions, principally under ROSCA (clear disclosure of material terms and express informed consent before charging) and FTC Act §5; state automatic-renewal laws add their own disclosure and reminder rules.
-**Source**: ROSCA, 15 U.S.C. §§8401-8405 — https://www.ftc.gov/legal-library/browse/statutes/restore-online-shoppers-confidence-act
+**Source**: ROSCA, 15 U.S.C. §§8401-8405 — https://www.ftc.gov/legal-library/browse/statutes/restore-online-shoppers-confidence-act; California, Business and Professions Code §17602(b), (g) and (h) — https://california.public.law/codes/business_and_professions_code_section_17602; UK guidance on subscription contracts, section 4.4 — https://assets.publishing.service.gov.uk/media/6b198c6032c9f5eec411ecb6/subscription-contracts-rules-guidance.pdf
 
-**Who it covers**: sellers that charge US consumers again after an online trial or through automatic renewal (ROSCA), and sellers to consumers in a state with its own automatic-renewal law.
+**Who it covers**: sellers that charge US consumers again after an online trial or through automatic renewal (ROSCA), and sellers to consumers in a state with its own automatic-renewal law. The UK reminders: sellers to consumers in the UK, for contracts made from 1 January 2027.
 
-**The rule**: disclose the price after the trial and how often it is charged, clearly, at the point of sale; get express informed consent before charging; and offer a simple way to cancel. A reminder before the charge is good practice. Only some state laws require one (California: 3 to 21 days before a free or discounted period of more than 31 days ends).
+**The rule**: disclose the price after the trial and how often it is charged, clearly, at the point of sale; get express informed consent before charging; and offer a simple way to cancel. ROSCA asks for no reminder. California does: 3 to 21 days before a free or discounted period of more than 31 days ends, 15 to 45 days before a plan of a year or longer renews, once a year while such a plan or a continuing service runs, and 7 to 30 days before a new fee. So does the UK: before a free or cheaper period ends, about every 6 months while a plan goes on, and twice before it renews for 12 months or longer.
 
 **Code patterns to flag**:
 - Trial signup without post-trial price disclosed at same prominence (see DP-PRICE-08)
 - Charge after the trial without express consent to the later price
 - Automatic renewal that is pre-selected or not disclosed at the order button (see DP-SUB-05)
-- No reminder before the charge where a state law requires one (see DP-SUB-06)
+- No reminder where a law requires one, for example for a yearly plan that renews for people in California. A billing service can send it: if the code does not show that, ask
 
-**Correct pattern**: prominent disclosure and express consent at signup, simple cancellation, and a reminder at least 3 days before the charge (good practice).
+**Correct pattern**: prominent disclosure and express consent at signup, simple cancellation, and a reminder before the charge (at least 3 days before is good practice where no law says when).
 
 **Quick-fix hint**: trial signup — verify disclosure, consent and cancellation; then add the reminder.
 
@@ -144,20 +143,20 @@ Each rule says who the law covers. Where that depends on something a code review
 
 **Severity**: CRITICAL
 **Rationale**: Article 25(1) forbids providers of online platforms from designing, organising or operating their interfaces in a way that deceives or manipulates users or impairs their free and informed decisions. Article 25(2) excludes practices covered by the Unfair Commercial Practices Directive or the GDPR.
-**Source**: Regulation (EU) 2022/2065, Articles 3(i), 19 and 25 — https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32022R2065
+**Source**: Regulation (EU) 2022/2065, Articles 3(i), 19 and 25, recital 67 — https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32022R2065
 
 **Who it covers**: providers of online platforms, which store their users' content and show it to the public (marketplaces, social networks, app stores). It does not cover a trader's own shop, an ordinary website, or a site where user content is a minor extra such as comments. Micro and small providers (fewer than 50 staff and at most EUR 10 million turnover or balance sheet total) are exempt. Ask what the service is and how large the provider is before raising this.
 
 **The rule**: an online platform's interface does not deceive or manipulate its users. For a trader's own site, cite the Unfair Commercial Practices Directive (2005/29/EC, Articles 5-9 and Annex I) with the DP-* rule instead. For consent UI, cite DP-LEGAL-05, -06 or -09.
 
 **Code patterns to flag**:
-- One choice shown more prominently than the others when the platform asks users for a decision
+- One choice made so prominent that it steers users to what serves the platform rather than them: sharing data, paying, staying. An ordinary main button next to a secondary one ("Publish", "Save draft") is no finding
 - The same question asked again after the user has answered it, for example in pop-ups
 - Ending the service harder than joining it
 
-**Correct pattern**: choices shown with equal weight; answers remembered; leaving as easy as joining.
+**Correct pattern**: choices of equal weight where the platform gains from one of them; answers remembered; leaving as easy as joining.
 
-**Quick-fix hint**: check each decision the platform asks of its users against these patterns, which Article 25(3) names.
+**Quick-fix hint**: check each decision the platform asks of its users against these patterns. Article 25(3) names them as subjects for guidelines of the Commission.
 
 ---
 
@@ -257,9 +256,8 @@ Each rule says who the law covers. Where that depends on something a code review
 **The rule**: health claims tied to scientific evidence; disclaimers visible; FDA-cleared device claims marked accurately.
 
 **Code patterns to flag**:
-- Product copy claiming "treats" / "cures" without evidence
-- Wellness app claiming clinical efficacy without trial data
-- "Doctor-recommended" without sourced recommendation
+- Copy that promises to treat, cure or prevent something, or a clinical effect. The evidence is seldom in the code: ask for it (`clarification-needed`)
+- "Doctor-recommended" without a word on who recommends it
 
 **Correct pattern**: claims tied to evidence; disclaimers prominent.
 
@@ -285,3 +283,31 @@ Each rule says who the law covers. Where that depends on something a code review
 **Quick-fix hint**: fix the DP-* pattern itself.
 
 **See also**: **COMP-LEGAL-05** (`compliance/legal-risk.md`, "Children's privacy — verifiable parental consent for users below the consent-age threshold") — covers COPPA and GDPR Article 8. State "Age Appropriate Design" acts (California AB 2273, parts enjoined as of March 2026; Maryland HB 603 / SB 571 of 2024) go further and cover users under 18.
+
+---
+
+### DP-LEGAL-14: Ending a contract in the EU and the UK
+
+**Severity**: CRITICAL
+**Rationale**: Germany, France and the UK say how consumers must be able to end a running contract online, and EU law how they withdraw from a new one. These laws ask for other things than US law. In Germany, customers may leave at any time and without notice as long as the button is missing (§ 312k(6) BGB).
+**Source**: Germany: § 312k BGB — https://www.buzer.de/312k_BGB.htm; Federal Court of Justice, I ZR 200/25 (nothing else on the confirmation page) — https://www.vzbv.de/urteile/kuendigen-ohne-tricks, and I ZR 243/25 (apps) — https://www.ra-plutte.de/bgh-kuendigungsbutton-gilt-auch-fuer-apps/; Nuremberg Higher Regional Court, 3 U 2214/23 (no sign-in) — https://www.it-recht-kanzlei.de/olg-nuernberg-kuendigungsbutton-nutzeraccount.html. France: Consumer Code, L. 215-1-1 and D. 215-1 to D. 215-3, as explained by the national consumer institute — https://www.inc-conso.fr/content/vous-pouvez-resilier-votre-contrat-dabonnement-en-quelques-clics. UK: Digital Markets, Competition and Consumers Act 2024, section 260 — https://www.legislation.gov.uk/ukpga/2024/13/section/260, and the guidance, section 4.5 — https://assets.publishing.service.gov.uk/media/6b198c6032c9f5eec411ecb6/subscription-contracts-rules-guidance.pdf. EU: Directive 2011/83/EU, Article 11a — https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023L2673
+
+**Who it covers**: businesses that let consumers in Germany, France or the UK conclude paid contracts online that run over time (subscriptions, memberships, tariffs). Germany leaves out financial services; the UK rules apply to contracts made from 1 January 2027. Article 11a covers online contracts with consumers in the EU that carry a right of withdrawal, since 19 June 2026. Ask which countries the product serves before raising this.
+
+**The rule**:
+- Germany: a button "Verträge hier kündigen", or words as clear, that opens a page with a short form and a second button "jetzt kündigen". Both are always there, easy to reach and need no sign-in. The page holds nothing but what the law lists: no offer, no pause. An app that knows its user may show the button only to people who have such a contract.
+- France: a function "résilier votre contrat", or words as clear, that is easy to find. Nobody has to create an account for it.
+- UK: people can end the contract online without unnecessary steps, and the page where they would look says how. An email address alone is not enough.
+- EU: a function "withdraw from contract here", or words as clear, that is easy to find as long as people can withdraw, with a button "confirm withdrawal". The receipt gives its content, date and time.
+
+**Code patterns to flag**:
+- A paid plan for people in Germany or France without such a function
+- The German button only after a sign-in, or an offer to stay on the page behind it
+- An email address or a phone number as the only way out for people in the UK
+- A shop for people in the EU with nothing that lets them withdraw online
+
+**Correct pattern**: a plainly named link in the footer that opens a short form (name, contract, date, email) with one button.
+
+**Quick-fix hint**: ask for the countries, then look for each function in the footer and in the account.
+
+**See also**: DP-LEGAL-01 for the US, DP-SUB-01 where no law applies.

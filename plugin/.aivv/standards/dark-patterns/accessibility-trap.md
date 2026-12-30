@@ -11,12 +11,12 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 **The rule**: accessibility overlays are not substitutes for native accessibility work; their "WCAG compliant" claims are not endorsed by the assistive-tech community.
 
 **Code patterns to flag**:
-- `<script src="https://acsbap.com/..."></script>` / accessiBe.js / userway.js / equalweb.js / audioeye.js
+- A script from `acsbapp.com` (accessiBe), `cdn.userway.org`, `cdn.equalweb.com`, `audioeye.com` or `audioeye-services.com`
 - Banner: "Compliant with WCAG 2.1 AA" tied to an overlay-widget script
 
 **Correct pattern**: native accessibility implementation per `accessibility/` rules; no overlay substitute.
 
-**Quick-fix hint**: search for overlay-widget script tags / domain references.
+**Quick-fix hint**: search for these hosts, also in the tag manager and in plugins of the shop or CMS.
 
 ---
 
@@ -36,7 +36,7 @@ Same rule as [A11Y-005](../accessibility/semantic-structure.md); use and cite th
 
 **Code patterns to flag**:
 - `<div role="main">` on several containers that are visible at the same time (only one visible main area is allowed)
-- Custom roles added with comments like "// to satisfy axe"
+- Role that hides what the element is, such as `role="presentation"` on a table with data. Judge a role by what it does, not by a comment next to it ("to satisfy axe")
 
 **Correct pattern**: use native elements (`<main>`, `<nav>`, `<button>`) over ARIA roles; ARIA only when no native equivalent.
 
@@ -53,12 +53,11 @@ Same rule as [A11Y-005](../accessibility/semantic-structure.md); use and cite th
 **The rule**: a claim about contrast rests on a measurement of the colors as they are shown. A label on a design token is not enough.
 
 **Code patterns to flag**:
-- Theme JSON: `{"primary": "#0066CC", "wcag_aa": true}` without measurement evidence
-- Design-system docs claiming AA compliance without contrast audit
+- Label such as `wcag_aa: true` on a color that misses 4.5:1 for text on the background it is used on. Calculate the contrast; a label that is right is no finding
 
-**Correct pattern**: contrast audit run at design-token introduction; measurement evidence in tooling.
+**Correct pattern**: a test that calculates the contrast of each pair of colors.
 
-**Quick-fix hint**: theme / design-token files — verify contrast claims are evidence-backed.
+**Quick-fix hint**: theme / design-token files: calculate the pairs that the label speaks of.
 
 ---
 

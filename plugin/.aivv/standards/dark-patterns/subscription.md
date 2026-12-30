@@ -8,12 +8,12 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 **Rationale**: "Roach motel" pattern — easy to sign up, hard to cancel. Subscription cancellation must be at least as easy as signup (ROSCA's "simple mechanisms" requirement and state automatic-renewal laws; the 2024 FTC "click to cancel" rule was vacated in July 2025 — see DP-LEGAL-01).
 **Source**: ROSCA, 15 U.S.C. §§8401-8405 — https://www.ftc.gov/legal-library/browse/statutes/restore-online-shoppers-confidence-act
 
-**The rule**: cancellation entry point reachable from the same surface as signup (account page, settings) in N≤2 clicks. Where the law covers it, use and cite DP-LEGAL-01.
+**The rule**: cancellation entry point reachable from the same surface as signup (account page, settings) in N≤2 clicks. Where the law covers it, use and cite DP-LEGAL-01 (US) or DP-LEGAL-14 (EU, UK).
 
 **Code patterns to flag**:
-- Settings route `/account/billing` has no "Cancel subscription" link or button
+- Settings route `/account/billing` with no "Cancel subscription" link or button, and none that opens the billing service's page for it (such as Stripe's customer portal)
 - Cancel flow requires phone call when signup was online-only
-- Cancel link hidden in `<Footer>` or `<Help>` rather than in account settings
+- Cancel link that people do not recognise as one: under another name, or inside a help text. A plainly named link in the footer is no finding; in Germany that is its usual place
 
 **Correct pattern**: "Cancel subscription" button on the billing/subscription page; same channel as signup.
 
@@ -31,7 +31,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Code patterns to flag**:
 - Multi-step cancel wizard (`<Step1Reason>` → `<Step2Discount>` → `<Step3Survey>` → `<Step4Confirm>`)
-- Cancel button that re-routes to a "wait, let us help" surface
+- Cancel button that leads to a page with offers or help and no visible button that cancels directly
 
 **Correct pattern**: single confirmation modal with "Yes, cancel" + "Keep subscription".
 
@@ -45,7 +45,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 **Rationale**: Showing a "Wait! Have 50% off!" offer between clicking "Cancel" and the cancel-confirmation step is a manipulation lever — even when the offer is legitimate.
 **Source**: NN/g deceptive patterns — https://www.nngroup.com/articles/deceptive-patterns/
 
-**The rule**: retention offers (if shown) are dismissable in one click and never block the path to cancellation.
+**The rule**: retention offers (if shown) are dismissable in one click and never block the path to cancellation. California wants a "click to cancel" button right next to the offer (Business and Professions Code §17602(e)(2)). In Germany the page behind the cancel button shows no offer at all (DP-LEGAL-14).
 
 **Code patterns to flag**:
 - Modal with "Cancel" disabled until user views the offer
@@ -63,7 +63,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 **Rationale**: Channel-asymmetric cancellation (online signup but phone-only cancel) is a frequent FTC enforcement target under ROSCA and is prohibited by state automatic-renewal laws such as California's for online sign-ups.
 **Source**: ROSCA, 15 U.S.C. §§8401-8405 — https://www.ftc.gov/legal-library/browse/statutes/restore-online-shoppers-confidence-act
 
-**The rule**: cancellation available in the same channel as signup. Where the law covers it, use and cite DP-LEGAL-02.
+**The rule**: cancellation available in the same channel as signup. Where the law covers it, use and cite DP-LEGAL-02 (US) or DP-LEGAL-14 (EU, UK).
 
 **Code patterns to flag**:
 - "To cancel, please call us at 1-800-..." in account settings
@@ -99,11 +99,12 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 **Rationale**: Trial-to-paid conversion without a notice charges people who forgot the trial.
 **Source**: deceptive.design "Hidden subscription" — https://www.deceptive.design/types
 
-**The rule**: the user gets at least one explicit notice (email or in-app) at least 3 days before the first charge. This is good practice; only some state laws require it (California: 3 to 21 days before a free or discounted period of more than 31 days ends). DP-PRICE-08 covers the price shown at sign-up. Where the law covers it, use and cite DP-LEGAL-04.
+**The rule**: the user gets at least one explicit notice (email or in-app) at least 3 days before the first charge. This is good practice. DP-PRICE-08 covers the price shown at sign-up. California and the UK require notices: there use and cite DP-LEGAL-04, which says when.
 
 **Code patterns to flag**:
-- Trial-conversion job that charges without a preceding notification trigger
-- `sendTrialEndingNotification()` function absent or commented-out
+- Own job that charges at the end of the trial and sends no notice before
+- Notice that is commented out or never called
+- Where a billing service charges, it can also send the notice (Stripe has a setting for it). Say that you could not check it
 
 **Correct pattern**: scheduled trial-ending notification at trial-end minus 3 days, AND email confirmation at charge.
 
@@ -117,7 +118,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 **Rationale**: Forcing the user to cancel a subscription before deleting an account (or vice versa) without a single combined flow makes both actions harder. Some patterns hide one path behind the other.
 **Source**: deceptive.design "Hard to cancel" — https://www.deceptive.design/types
 
-**The rule**: account-deletion and subscription-cancellation are accessible independently; account deletion implicitly cancels active subscriptions with one confirmation.
+**The rule**: account-deletion and subscription-cancellation are accessible independently; account deletion implicitly cancels active subscriptions with one confirmation. An app cannot cancel a subscription that Apple bills: it says that billing goes on there and links to Apple's page for it (https://developer.apple.com/support/offering-account-deletion-in-your-app/).
 
 **Code patterns to flag**:
 - "Delete account" disabled while a subscription is active without a "Cancel subscription first" combined flow

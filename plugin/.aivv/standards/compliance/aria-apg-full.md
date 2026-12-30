@@ -62,7 +62,7 @@ Part of [.aivv/standards/compliance/](README.md) (COMP-APG-NN). Each rule descri
 **The rule**: A checkbox that controls a group shows three states, taken from its children: all checked, none checked, or mixed. Prefer a native checkbox: set the `indeterminate` DOM property and the browser exposes "mixed". Never add `aria-checked` to it. Only a custom `role="checkbox"` uses `aria-checked` with `"true"`, `"false"` or `"mixed"`. Space changes the state and with it all children; a third press may bring back the earlier mix. A "select all" box that has no mixed state at all is UX-044.
 
 **Code patterns to flag**:
-- `indeterminate` written as an HTML attribute or JSX prop (no effect: set the DOM property)
+- `indeterminate` written as an HTML attribute, or as a prop in React (no effect: set the DOM property). In Preact the prop works
 - `aria-checked` on `<input type="checkbox">` (forbidden by ARIA in HTML, and browsers ignore it)
 - Custom tri-state checkbox whose `aria-checked` is never `"mixed"`
 - Parent checkbox whose state does not update when child checkboxes change
@@ -104,36 +104,40 @@ function SelectAllCheckbox({ allChecked, someChecked, onToggleAll }) {
 
 **Correct pattern**:
 ```jsx
-<div>
-  <label htmlFor="city-input" id="city-label">City</label>
-  <input
-    id="city-input"
-    role="combobox"
-    aria-controls="city-popup"
-    aria-expanded={popupOpen}
-    aria-autocomplete="list"
-    aria-activedescendant={popupOpen ? `city-opt-${activeIdx}` : undefined}
-    value={query}
-    onChange={(e) => { setQuery(e.target.value); openPopup(); }}
-    onKeyDown={handleKey} /* Down/Up/Enter/Esc */
-  />
+const open = popupOpen && filtered.length > 0; // nothing matches: no popup, and the status says so
+return (
+  <div>
+    <label htmlFor="city-input" id="city-label">City</label>
+    <input
+      id="city-input"
+      role="combobox"
+      aria-controls="city-popup"
+      aria-expanded={open}
+      aria-autocomplete="list"
+      aria-activedescendant={open ? `city-opt-${activeIdx}` : undefined}
+      value={query}
+      onChange={(e) => { setQuery(e.target.value); setActiveIdx(0); openPopup(); }}
+      onKeyDown={handleKey} /* Down/Up/Enter/Esc */
+    />
+    <p role="status">{popupOpen && filtered.length === 0 ? "No results" : ""}</p>
 
-  {popupOpen && (
-    <ul id="city-popup" role="listbox" aria-labelledby="city-label">
-      {filtered.map((city, i) => (
-        <li
-          key={city.id}
-          id={`city-opt-${i}`}
-          role="option"
-          aria-selected={i === activeIdx}
-          onClick={() => commitSelection(city)}
-        >
-          {city.name}
-        </li>
-      ))}
-    </ul>
-  )}
-</div>
+    {open && (
+      <ul id="city-popup" role="listbox" aria-labelledby="city-label">
+        {filtered.map((city, i) => (
+          <li
+            key={city.id}
+            id={`city-opt-${i}`}
+            role="option"
+            aria-selected={i === activeIdx}
+            onClick={() => commitSelection(city)}
+          >
+            {city.name}
+          </li>
+        ))}
+      </ul>
+    )}
+  </div>
+);
 ```
 
 **Quick-fix hint**: For typeahead inputs, ensure the input is `role="combobox"` (HTML `<input>` does not get the role by default); add `aria-controls` pointing at the popup; toggle `aria-expanded`; set `aria-autocomplete` when typing filters the list; track the focused option via `aria-activedescendant` rather than moving DOM focus. Popup items must be `role="option"` with `aria-selected` reflecting the current focus.

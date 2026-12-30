@@ -19,7 +19,7 @@ The rules COMP-LEGAL-* are in [legal-risk.md](../standards/compliance/legal-risk
 - no way to object to the sale or sharing of data (COMP-LEGAL-03, CCPA)
 - an affiliate link (such as `?tag=`), sponsored text or paid praise without a plain notice next to it (COMP-LEGAL-04, FTC)
 - a service for children, or a question for the age that suggests the right answer or sends children away from a service made for them (COMP-LEGAL-05, COPPA and others)
-- a subscription that is much harder to end than to start (DP-LEGAL-01)
+- a subscription that is much harder to end than to start (DP-LEGAL-01 for the US, DP-LEGAL-14 for the EU and the UK)
 - missing access for people with a disability where a law asks for it: COMP-LEGAL-06 (ADA Title III), -07 (Section 508, US federal agencies) and -09 (European Accessibility Act, for example a shop in the EU; very small service providers are exempt). Name the WCAG criterion that fails.
 
 Each rule says whom the law covers. The code often cannot show that: the size of the company, its business, the reason for using data. Then report it as a question, with the category `clarification-needed`. In every case say whether the law applies, does not apply, or cannot be told from what the project declares, and keep the rule's "Consult counsel" note. The [project context](../../skills/methodology/references/severity-confidence.md#impact--likelihood-and-project-context) decides whether a legal finding keeps its `CRITICAL`.

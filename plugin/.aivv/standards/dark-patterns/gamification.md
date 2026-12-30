@@ -4,15 +4,15 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 ### DP-GAME-01: Streak-shame to coerce return
 
-**Severity**: MAJOR
+**Severity**: MAJOR when the text is not true or people cannot turn it off; MINOR otherwise
 **Rationale**: "You'll lose your 47-day streak if you don't come back today!" pressure based on engineered emotional investment.
 **Source**: deceptive.design "Nagging" — https://www.deceptive.design/types
 
 **The rule**: streak / progress mechanics may exist, but pressure-laden notifications about streak loss are minimized; user can disable streak-tracking entirely.
 
 **Code patterns to flag**:
-- Push-notification template: "You're about to lose your N-day streak!"
-- App-open prompt that surfaces streak-imminent-loss
+- "You're about to lose your streak!" although it does not end today
+- Several such messages for one streak, or none of them can be turned off
 
 **Correct pattern**: streaks visible if user opts in; notifications about loss are factual / one-time / dismissible.
 
@@ -30,7 +30,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Code patterns to flag**:
 - Notification template selecting between specific-content and curiosity-gap copy at random
-- A/B test on notification-content type optimizing for open rate
+- Text that hides what happened ("You won't believe what you missed") although the code knows it. A test of two clear texts is no finding
 
 **Correct pattern**: notifications report actual events specifically.
 

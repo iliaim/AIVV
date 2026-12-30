@@ -12,7 +12,7 @@ Designs that get people to pay, agree or stay without really wanting to, as far 
 | `DP-GAME-` | Games and rewards that hold people. [gamification.md](gamification.md) |
 | `DP-A11Y-` | Accessibility that is only claimed. [accessibility-trap.md](accessibility-trap.md) |
 | `DP-PR-` | False claims about the environment, AI or good deeds. [pr-washing.md](pr-washing.md) |
-| `DP-LEGAL-` | What a law in the US or the EU forbids. [legal.md](legal.md) |
+| `DP-LEGAL-` | What a law in the US, the EU or the UK forbids. [legal.md](legal.md) |
 
 **Report what the code shows, not what someone may have wanted.** A countdown is a trick when it starts again for every visitor, not because it is a countdown.
 

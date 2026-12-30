@@ -736,84 +736,84 @@
       "rule_id": "COMP-APG-04",
       "title": "Feed — `role=\"feed\"` + `aria-busy` + per-article `aria-posinset` / `aria-setsize`",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 145,
+      "line": 149,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-05",
       "title": "Grid — `role=\"grid\"` + cell navigation keyboard model + `aria-rowindex` / `aria-colindex` for virtual grids",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 185,
+      "line": 189,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-06",
       "title": "Spinbutton — `role=\"spinbutton\"` + `aria-valuemin/max/now` + arrow-key step",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 231,
+      "line": 235,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-07",
       "title": "Date Picker Dialog — text input + button trigger + dialog with `role=\"grid\"` calendar + full keyboard model",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 281,
+      "line": 285,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-08",
       "title": "Slider (Multi-thumb) — each thumb is `role=\"slider\"` with independent valuenow + mutually-constrained min/max",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 336,
+      "line": 340,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-09",
       "title": "Treegrid — `role=\"treegrid\"` + `aria-expanded` on parent rows + `aria-level` + cell navigation with expand/collapse",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 387,
+      "line": 391,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-10",
       "title": "Meter — `role=\"meter\"` + `aria-valuenow/min/max` for static measurement (NOT progress)",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 434,
+      "line": 438,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-11",
       "title": "Window Splitter — `role=\"separator\"` + `aria-controls` + arrow-key resize + Enter to collapse/restore",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 471,
+      "line": 475,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-12",
       "title": "Tabs (full keyboard model) — automatic-vs-manual activation choice + full keyboard set",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 521,
+      "line": 525,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-13",
       "title": "Listbox (multi-select with virtual focus) — `aria-multiselectable` + `aria-activedescendant` + range-extending keyboard model",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 597,
+      "line": 601,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-14",
       "title": "Dialog (Modal) — initial-focus selection rule + return-focus exceptions",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 664,
+      "line": 668,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-APG-15",
       "title": "Table (interactive sorting) — `aria-sort` on `columnheader` + grid-role when interactivity dominates (see UX-037)",
       "file": ".aivv/standards/compliance/aria-apg-full.md",
-      "line": 730,
+      "line": 734,
       "family": "compliance"
     },
     {
@@ -827,56 +827,56 @@
       "rule_id": "COMP-LEGAL-02",
       "title": "GDPR Article 17 — provide a working \"right to erasure\" mechanism",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 65,
+      "line": 66,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-03",
       "title": "CCPA / CPRA — provide a \"Do Not Sell or Share My Personal Information\" link",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 124,
+      "line": 126,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-04",
       "title": "FTC Endorsement Guides — disclose material connections clearly + conspicuously",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 184,
+      "line": 186,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-05",
       "title": "Children's privacy — verifiable parental consent for users below the consent-age threshold",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 233,
+      "line": 235,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-06",
       "title": "ADA Title III — public-accommodation digital accessibility (WCAG 2.1 AA as practical baseline)",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 285,
+      "line": 287,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-07",
       "title": "Section 508 — US federal procurement accessibility minimum (revised 2018, WCAG 2.0 AA)",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 310,
+      "line": 312,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-08",
       "title": "GDPR Article 20 — provide data portability mechanism (structured, machine-readable export)",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 334,
+      "line": 336,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-LEGAL-09",
       "title": "EU Accessibility Act 2025 — accessibility requirements for in-scope products + services (applies from 28 June 2025)",
       "file": ".aivv/standards/compliance/legal-risk.md",
-      "line": 357,
+      "line": 359,
       "family": "compliance"
     },
     {
@@ -1016,14 +1016,14 @@
       "rule_id": "DP-A11Y-05",
       "title": "Auto-translate / TTS as accessibility substitute",
       "file": ".aivv/standards/dark-patterns/accessibility-trap.md",
-      "line": 65,
+      "line": 64,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-A11Y-06",
       "title": "\"Disability assistance\" gated behind extra steps",
       "file": ".aivv/standards/dark-patterns/accessibility-trap.md",
-      "line": 83,
+      "line": 82,
       "family": "dark-patterns"
     },
     {
@@ -1065,49 +1065,49 @@
       "rule_id": "DP-CONSENT-06",
       "title": "Confirmshaming in privacy choices",
       "file": ".aivv/standards/dark-patterns/consent-privacy.md",
-      "line": 95,
+      "line": 96,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-CONSENT-07",
       "title": "Privacy-policy link absent from consent surface",
       "file": ".aivv/standards/dark-patterns/consent-privacy.md",
-      "line": 113,
+      "line": 114,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-CONSENT-08",
       "title": "Tracking before consent",
       "file": ".aivv/standards/dark-patterns/consent-privacy.md",
-      "line": 131,
+      "line": 132,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-CONSENT-09",
       "title": "Withdrawal harder than giving consent",
       "file": ".aivv/standards/dark-patterns/consent-privacy.md",
-      "line": 149,
+      "line": 150,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-CONSENT-10",
       "title": "Bundled consent (forced action)",
       "file": ".aivv/standards/dark-patterns/consent-privacy.md",
-      "line": 167,
+      "line": 168,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-CONSENT-11",
       "title": "Personalization gated behind consent without alternative",
       "file": ".aivv/standards/dark-patterns/consent-privacy.md",
-      "line": 185,
+      "line": 186,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-CONSENT-12",
       "title": "Dark-patterned data-portability request flows",
       "file": ".aivv/standards/dark-patterns/consent-privacy.md",
-      "line": 203,
+      "line": 204,
       "family": "dark-patterns"
     },
     {
@@ -1191,84 +1191,91 @@
       "rule_id": "DP-LEGAL-02",
       "title": "FTC Channel-Asymmetric Cancellation",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 33,
+      "line": 32,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-03",
       "title": "FTC Misrepresentation of Pricing",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 55,
+      "line": 54,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-04",
       "title": "FTC Trial-to-Paid Disclosure",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 75,
+      "line": 74,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-05",
       "title": "GDPR Article 7 — Active Consent",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 97,
+      "line": 96,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-06",
       "title": "GDPR Cookie Consent",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 119,
+      "line": 118,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-07",
       "title": "EU DSA Article 25 — Online Interface Design",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 143,
+      "line": 142,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-08",
       "title": "GDPR Article 13 — Transparency at Collection",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 164,
+      "line": 163,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-09",
       "title": "GDPR Article 7(3) — Withdrawal as Easy as Consent",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 185,
+      "line": 184,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-10",
       "title": "FTC Endorsement Guides — Sponsored Disclosure",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 207,
+      "line": 206,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-11",
       "title": "FTC Green Guides — Environmental Claims",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 229,
+      "line": 228,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-12",
       "title": "FTC Health Claims Disclosure",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 249,
+      "line": 248,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-LEGAL-13",
       "title": "US state unfair and deceptive practices laws",
       "file": ".aivv/standards/dark-patterns/legal.md",
-      "line": 270,
+      "line": 268,
+      "family": "dark-patterns"
+    },
+    {
+      "rule_id": "DP-LEGAL-14",
+      "title": "Ending a contract in the EU and the UK",
+      "file": ".aivv/standards/dark-patterns/legal.md",
+      "line": 289,
       "family": "dark-patterns"
     },
     {
@@ -1352,63 +1359,63 @@
       "rule_id": "DP-PRICE-04",
       "title": "Anchor-pricing manipulation in tiered plans",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 63,
+      "line": 62,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-05",
       "title": "Per-unit price obfuscation",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 81,
+      "line": 80,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-06",
       "title": "Currency / unit switching mid-flow",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 99,
+      "line": 98,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-07",
       "title": "Tax-inclusive vs tax-exclusive inconsistency",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 117,
+      "line": 116,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-08",
       "title": "Trial-to-paid price obscured",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 136,
+      "line": 135,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-09",
       "title": "Renewal price hike without notice",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 154,
+      "line": 153,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-10",
       "title": "Free / freemium with credit-card-required",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 172,
+      "line": 171,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-11",
       "title": "Bait-and-switch pricing across devices",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 190,
+      "line": 189,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-PRICE-12",
       "title": "Coupon-code field as friction lever (see UX-033)",
       "file": ".aivv/standards/dark-patterns/pricing.md",
-      "line": 208,
+      "line": 207,
       "family": "dark-patterns"
     },
     {
@@ -1513,28 +1520,28 @@
       "rule_id": "DP-SUB-07",
       "title": "Account deletion = subscription cancellation entanglement",
       "file": ".aivv/standards/dark-patterns/subscription.md",
-      "line": 114,
+      "line": 115,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-SUB-08",
       "title": "Auto-resubscribe on payment-method update",
       "file": ".aivv/standards/dark-patterns/subscription.md",
-      "line": 132,
+      "line": 133,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-SUB-09",
       "title": "Downgrade hidden behind cancel",
       "file": ".aivv/standards/dark-patterns/subscription.md",
-      "line": 150,
+      "line": 151,
       "family": "dark-patterns"
     },
     {
       "rule_id": "DP-SUB-10",
       "title": "Subscription-status surface omissions",
       "file": ".aivv/standards/dark-patterns/subscription.md",
-      "line": 168,
+      "line": 169,
       "family": "dark-patterns"
     },
     {

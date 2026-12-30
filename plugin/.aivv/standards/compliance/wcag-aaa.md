@@ -60,7 +60,7 @@ h1 { color: #595959; } /* on #ffffff = 7.0:1 ✓ even at body-size */
 body { color: var(--text-fg); background: var(--text-bg); }
 
 p {
-  max-width: 65ch;           /* sub-requirement 2: ≤ 80 chars (40 CJK) */
+  max-width: 55ch;           /* sub-requirement 2: ≤ 80 chars (40 CJK); most letters are narrower than 1ch */
   text-align: start;         /* sub-requirement 3: not justified */
   line-height: 1.6;          /* sub-requirement 4: ≥ 1.5 leading */
   margin-bottom: 2.4em;      /* sub-requirement 4: 1.5 × the line height (1.5 × 1.6) */
@@ -69,7 +69,7 @@ p {
 /* sub-requirement 5: no fixed pixel widths on text containers, so lines still wrap at 200% */
 ```
 
-**Quick-fix hint**: On text blocks, set `max-width: 65ch`, `text-align: start` (drop `justify`), `line-height: 1.6` (1.5 at least) and a paragraph margin of 1.5 × the line height.
+**Quick-fix hint**: On text blocks, set `max-width: 55ch`, `text-align: start` (drop `justify`), `line-height: 1.6` (1.5 at least) and a paragraph margin of 1.5 × the line height.
 
 **Runtime caveat**: WCAG 2.2 adds to this criterion: "Content is not required to use these values. The requirement is that a mechanism is available for users to change these presentation aspects. The mechanism can be provided by the browser or other user agent." So a missing color picker is no finding, and the patterns above are readability advice unless the page stops browser settings from working.
 
@@ -191,7 +191,7 @@ p {
 **The rule**: Content must NOT flash more than 3 times per second under any circumstances. SC 2.3.1 (Three Flashes or Below Threshold, Level A) permits flashing > 3/sec when it is sufficiently dim OR occupies a small enough area; AAA 2.3.2 removes both exceptions — even small-area, dim flashes > 3/sec are forbidden. Whether a flash is below the 2.3.1 threshold can only be measured in a running page, so code review uses the stricter limit.
 
 **Code patterns to flag**:
-- A repeating CSS animation that changes brightness (opacity, color, visibility) with a cycle shorter than 334ms, e.g. `animation: blink 200ms infinite`. A short animation that runs once is no flash
+- A CSS animation that changes brightness (opacity, color, visibility) more than three times in any second. Count the pairs of light and dark in the keyframes and multiply them by the cycles in a second. It counts also when it runs only once: `animation: blink 200ms 5` has five flashes. A single fade is no flash
 - `setInterval(toggleVisibility, ms)` with `ms` below 167 (two toggles make one flash)
 - WebGL / canvas-driven strobe effects (game intro screens, music-visualization, branding animations)
 - Video / animated GIF content with rapid-cut sequences (2.3.1 counts only flashes above its brightness and area thresholds; 2.3.2 counts all)
@@ -199,18 +199,18 @@ p {
 
 **Correct pattern**:
 ```css
-/* AAA-safe: cycle slower than 3/sec (i.e., ≥ 334ms per cycle) */
+/* AAA-safe: one dip in each cycle, one cycle a second */
 @keyframes pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.5; }
 }
 
 .notification-pulse {
-  animation: pulse 1s ease-in-out infinite;  /* 1 cycle/sec — well under the 3/sec limit */
+  animation: pulse 1s ease-in-out infinite;  /* 1 flash a second, the limit is 3 */
 }
 ```
 
-**Quick-fix hint**: Slow any flash/blink animation to ≥ 334ms per cycle (or longer). Content that has to flash faster (e.g., a music visualizer) cannot meet 2.3.2, even behind an opt-in.
+**Quick-fix hint**: Slow the animation down until no second has more than three flashes: with one dip in each cycle at least 334ms per cycle, with two dips 667ms. Content that has to flash faster (e.g., a music visualizer) cannot meet 2.3.2, even behind an opt-in.
 
 **Runtime caveat**: Animated GIFs / video content / WebGL-driven animation cannot be statically inspected for flash-rate; full verification requires runtime measurement (Photosensitive Epilepsy Analysis Tool — PEAT — is the canonical tool).
 

@@ -51,12 +51,11 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Code patterns to flag**:
 - `<s>${msrp}</s> ${price}` where `msrp` is calculated from the sale price (`price * 2`) instead of coming from price history or a real list price
-- "Was $X" labels with no `priceHistory` data source
 - Permanent "limited-time discount" badges
 
 **Correct pattern**: EU: the lowest price of the last 30 days before the reduction. US: a genuine former price, or a list price at which substantial sales are made. Without such a price, no strike-through.
 
-**Quick-fix hint**: any hardcoded "compare at" / `msrp` constant unconnected to actual price-history.
+**Quick-fix hint**: trace where the old price comes from. If a merchant or a price list supplies it, say that the code cannot show whether it was ever charged.
 
 ---
 
@@ -69,12 +68,12 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 **The rule**: pricing-page tiers reflect actual purchasable plans, not decoys engineered to anchor perception of mid-tier value.
 
 **Code patterns to flag**:
-- Hardcoded "Most popular!" badge on the middle tier with no analytics-driven evidence
+- "Most popular" on a plan that is new, or that figures in the project contradict
 - Top tier feature list copied from mid-tier with one trivial addition
 
-**Correct pattern**: each tier can be bought or requested ("Contact sales" is fine); "popular" badges driven by actual usage data.
+**Correct pattern**: each tier can be bought or requested ("Contact sales" is fine); "Most popular" stands on the plan that most customers have.
 
-**Quick-fix hint**: pricing-page component — verify that the top tier differs in substance and that the "popular" badge is data-driven.
+**Quick-fix hint**: pricing-page component — verify that the top tier differs in substance.
 
 ---
 

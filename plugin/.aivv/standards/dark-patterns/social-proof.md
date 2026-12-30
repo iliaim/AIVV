@@ -47,7 +47,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 **The rule**: user-count claims tie to actual figures; testimonials attribute to real users with consent.
 
 **Code patterns to flag**:
-- Hardcoded "100,000+ customers" without analytics-backing
+- User count that the code makes up: random, or growing with the clock. A fixed number is no finding by itself: say that you could not check it
 - Testimonial component with fixture / placeholder names rendered to production
 
 **Correct pattern**: dynamic user-count tied to real metrics; testimonials linked to consenting real users.
@@ -62,7 +62,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 **Rationale**: "Verified buyer" badges on reviews without actually verifying purchase history misleads users about review credibility.
 **Source**: Directive 2005/29/EC, Annex I, point 23b (saying that reviews come from real buyers without reasonable checks), added by Directive (EU) 2019/2161 — https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32019L2161; FTC Endorsements — https://www.ftc.gov/business-guidance/advertising-marketing/endorsements-influencers-reviews
 
-**The rule**: "Verified buyer" / "Verified purchase" badges require real purchase verification at render time.
+**The rule**: a badge "Verified buyer" / "Verified purchase" depends on a purchase. If another service sets it, say that you could not check it.
 
 **Code patterns to flag**:
 - Verified-badge rendered whenever `review.author.account_age > 0` (not purchase-verified)

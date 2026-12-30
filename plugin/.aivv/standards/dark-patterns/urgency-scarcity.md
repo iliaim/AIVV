@@ -31,7 +31,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 **The rule**: "Ends today" / "Ends in N hours" claims tie to actual sale-end timestamps with verifiable history.
 
 **Code patterns to flag**:
-- Hardcoded `<Badge>Ends today!</Badge>` rendered conditionally on every visit
+- `<Badge>Ends today!</Badge>` shown on every visit, without a condition
 - "Sale ends in 23:59:59" rolling display
 
 **Correct pattern**: badge tied to a real `saleEndsAt` timestamp; "Ended" or hide after timestamp passes.
@@ -49,7 +49,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 **The rule**: "last chance" framing is backed by a documented future change; not perpetual messaging.
 
 **Code patterns to flag**:
-- "Last chance!" copy in promotional banners with no `priceChangeAt` data
+- "Last chance!" as a fixed text that no date and no setting ever turns off
 - A/B test variants comparing "last chance" vs neutral copy without behind-the-scenes change
 
 **Correct pattern**: tie urgency framing to an actual scheduled event.
@@ -67,8 +67,8 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 **The rule**: cart-expiration timers reflect real inventory lock semantics (e.g., concert tickets where inventory IS reserved); otherwise remove.
 
 **Code patterns to flag**:
-- `<CartTimer>` on retail e-commerce with no `inventoryLockId`
-- Hardcoded 10-minute cart timer on configurable products
+- Cart timer whose end changes nothing in the cart or the stock
+- Cart timer that starts again with every page
 
 **Correct pattern**: cart timers only on flows with real inventory contention; document the lock-source.
 
@@ -156,10 +156,10 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 **Rationale**: Stock-count messaging that doesn't reflect actual inventory misleads users into bias-driven purchase decisions.
 **Source**: deceptive.design "Fake scarcity" — https://www.deceptive.design/types
 
-**The rule**: "only N left" messaging ties to real inventory counts from the source-of-truth system; not hardcoded thresholds.
+**The rule**: "only N left" shows the real stock. A limit from which it appears (`stock < 10`) is fine. If the number comes from another system, say that you could not check it.
 
 **Code patterns to flag**:
-- `inventory < 10 ? 'Only ${inventory} left!' : ''` rendering without verifying `inventory` is real
+- A constant as the number: `<p>Only 3 left!</p>`, whatever the stock is
 - `Math.floor(Math.random() * 5) + 1` driving "left in stock" displays
 
 **Correct pattern**: tie to real inventory; show only when count is genuinely low.
@@ -196,7 +196,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Code patterns to flag**:
 - Hotel listing component with hardcoded "booked 47 times this week"
-- Activity-count badge unconnected to bookings DB
+- Random count, or one that grows with the clock
 
 **Correct pattern**: activity counts pulled from actual bookings tables; clearly labeled with time window.
 
@@ -214,7 +214,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Code patterns to flag**:
 - "Limited edition" tag on perpetually-stocked items
-- Marketing copy using "exclusive" / "limited" without backing data
+- "Exclusive" or "limited" as a fixed text on every product. Whether a true limit exists is seldom in the code: say that you could not check it
 
 **Correct pattern**: scarcity claims documented in product master data; UI removes badge after cap is hit.
 
@@ -224,7 +224,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 ### DP-SCARCITY-05: Scarcity messaging in checkout
 
-**Severity**: MAJOR
+**Severity**: MAJOR when the message is not true; MINOR when it is true but comes only at checkout
 **Rationale**: "1 of these is in someone else's cart!" or "Hurry — almost out!" introduced in the checkout flow (not the product page) is engineered to overcome late-stage abandonment.
 **Source**: deceptive.design "Fake scarcity" — https://www.deceptive.design/types
 
@@ -250,7 +250,7 @@ Part of [.aivv/standards/dark-patterns/](README.md).
 
 **Code patterns to flag**:
 - Quote-expiry timer that always shows ~5 minutes regardless of underlying state
-- "Your price expires" without a real `priceLockExpiresAt`
+- "Your price expires" although the price stays the same when the time is up
 
 **Correct pattern**: price-lock UI only when there's a real lock; without it, no timer.
 

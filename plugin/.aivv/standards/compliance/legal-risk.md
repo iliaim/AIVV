@@ -6,9 +6,9 @@ Each rule says who the law covers. Where that depends on something a code review
 
 **⚠️ NOT LEGAL ADVICE.** AIVV is a code-review tool, not a legal advisor. Findings under COMP-LEGAL-* identify code patterns that *correlate with* documented enforcement actions, regulator guidance, or statutory text. They are NOT a substitute for review by qualified counsel in your jurisdiction. Statutes evolve; enforcement priorities shift; jurisdiction-specific interpretation matters. Treat AIVV findings as a screening layer that points at "this pattern has been the subject of [regulator] actions / [statute] §[N]" — then consult counsel before acting on the finding's "fix" suggestion in a production legal-sensitive context.
 
-**Severity:** the rules say `CRITICAL`, because the harm can be action by a regulator, a lawsuit or removal from a store. The [project context](../../../skills/methodology/references/severity-confidence.md#impact--likelihood-and-project-context) decides whether a finding keeps it.
+**Severity:** the rules say `CRITICAL`, because the harm can be action by a regulator, a lawsuit or removal from a store. The three laws on accessibility (COMP-LEGAL-06, -07, -09) take it from the A11Y rule for the criterion, because one small deviation stops nobody. The [project context](../../../skills/methodology/references/severity-confidence.md#impact--likelihood-and-project-context) decides whether a finding keeps it.
 
-**Scope-relationship to `dark-patterns/legal.md`:** The DP-LEGAL-* subset (DP-LEGAL-01..13) covers manipulative-UX patterns that ALSO trigger legal risk (forced-continuity subscriptions, hidden recurring fees, fake scarcity disclosures, etc.) — those rules are anchored on the *behavioral-manipulation* axis with legal authority as supporting weight. COMP-LEGAL-* in this file covers the **transparency / disclosure / data-subject-rights / accessibility-lawsuit** legal-risk axis directly, where the rule's primary anchor IS the statute (GDPR, CCPA, FTC, COPPA, ADA, Section 508, EAA) and dark-pattern UX is incidental.
+**Scope-relationship to `dark-patterns/legal.md`:** The DP-LEGAL-* subset (DP-LEGAL-01..14) covers manipulative-UX patterns that ALSO trigger legal risk (forced-continuity subscriptions, hidden recurring fees, fake scarcity disclosures, etc.) — those rules are anchored on the *behavioral-manipulation* axis with legal authority as supporting weight. COMP-LEGAL-* in this file covers the **transparency / disclosure / data-subject-rights / accessibility-lawsuit** legal-risk axis directly, where the rule's primary anchor IS the statute (GDPR, CCPA, FTC, COPPA, ADA, Section 508, EAA) and dark-pattern UX is incidental.
 
 ---
 
@@ -41,8 +41,9 @@ Each rule says who the law covers. Where that depends on something a code review
          We need your email and name to run your account (contract, Art. 6(1)(b)); without them we cannot open one.
          Our hosting and email providers receive them. We delete them when you close the account, except records the law
          makes us keep. You can ask for access, correction, erasure, restriction or a copy of your data, object to its use,
-         and complain to your supervisory authority. <a href="/privacy">Full privacy notice</a></p>
+         and complain to your supervisory authority.</p>
     </details>
+    <a href="/privacy">Full privacy notice</a> {/* outside <details>: closed, it would hide the link */}
 
     <label>
       <input type="checkbox" name="marketing_consent" />
@@ -106,7 +107,8 @@ async function eraseAccount(userId: string, requestedAt: Date) {
   // 3. Hard-delete after grace period — propagate to:
   //    - primary DB (transactional erasure)
   //    - analytics platforms (Segment forget API / Mixpanel delete API / Amplitude DSR endpoint)
-  //    - email service provider (Mailchimp delete API / SendGrid suppression list)
+  //    - email service provider (Mailchimp delete-permanent action / SendGrid recipients erase job; archiving and
+  //      suppression lists keep the address. Keep it there only so that nobody writes to the person again)
   //    - data warehouse + backups (per documented retention schedule)
   //    - third-party processors per DPA (Data Processing Agreement)
   // 4. Audit log retained per legal-records retention; data-subject record purged
@@ -137,7 +139,7 @@ async function eraseAccount(userId: string, requestedAt: Date) {
 - Global Privacy Control signal (`Sec-GPC: 1`, `navigator.globalPrivacyControl`) ignored
 - Cookie banner as the only opt-out (§7026(a)(4))
 - Opt-out mechanism requires account creation (explicitly disallowed — "Businesses cannot require you to create an account in order to submit your request")
-- Opting out takes more steps than opting in (§7004(a)(2))
+- Opting out takes more steps than opting in, a banner offers "Accept all" and only "Preferences" or "More information" next to it, or the yes button is larger or more eye-catching than the no button (§7004(a)(2))
 - Sensitive personal information used beyond §7027(m) with neither the limit link nor "Your Privacy Choices"
 
 **Correct pattern**:
@@ -194,7 +196,7 @@ function DoNotSellPage() {
 **Code patterns to flag**:
 - Influencer-content management system that surfaces paid creator posts WITHOUT a "Sponsored" / "Paid partnership" badge on the post component itself (relying solely on platform-native indicators like Instagram's expandable header is insufficient)
 - Affiliate link in a review or editorial piece with no plain statement, visible together with the link, that the publisher gets paid (e.g. "Paid link", or "I get commissions for purchases made through links in this post"). "Affiliate link" alone does not count: FTC staff say readers may not understand it.
-- User-generated-content surface where employees can post product reviews without an "Employee review" badge
+- Review by a manager of the company, or a testimonial by its own people that it spreads, with nothing that says so (16 CFR 465.5). A page on which anybody can write reviews is no finding: ask whether the company asked its people for some
 - Sponsored-content card that adopts the same visual treatment as organic content with no clear "Sponsored" badge above-the-fold
 - Hashtag-based disclosure rendered inline at the END of caption text (`...all-day comfort and style #ad`) — `#ad` at the END is "buried" disclosure per FTC guidance; should appear BEFORE the content or visually distinct at the top
 
@@ -284,7 +286,7 @@ function Signup() {
 
 ### COMP-LEGAL-06: ADA Title III — public-accommodation digital accessibility (WCAG 2.1 AA as practical baseline)
 
-**Severity**: CRITICAL
+**Severity**: that of the A11Y rule for the criterion; if there is none, by what it does to people. CRITICAL only where they cannot do a main task
 **Authority**: Americans with Disabilities Act (ADA) Title III, 42 U.S.C. §§12181-12189 (public accommodations); DOJ April 2024 Final Rule under Title II for state/local governments, 28 CFR §35.200 (adopts WCAG 2.1 AA; compliance dates 26 April 2027 for governments serving 50,000 or more people, 26 April 2028 for smaller ones and special district governments, as moved in April 2026: https://www.govinfo.gov/content/pkg/FR-2026-04-20/html/2026-07663.htm); standing DOJ position that Title III applies to private-business websites of public accommodations
 **Source**: https://www.ada.gov/resources/web-guidance/ (DOJ, "Guidance on Web Accessibility and the ADA", March 2022 — states DOJ has no Title III regulation setting detailed web standards and that existing technical standards such as WCAG provide helpful guidance)
 
@@ -309,7 +311,7 @@ function Signup() {
 
 ### COMP-LEGAL-07: Section 508 — US federal procurement accessibility minimum (revised 2018, WCAG 2.0 AA)
 
-**Severity**: CRITICAL
+**Severity**: that of the A11Y rule for the criterion; if there is none, by what it does to people. CRITICAL only where they cannot do a main task. A missing or untrue VPAT is MAJOR
 **Authority**: Section 508 of the Rehabilitation Act of 1973 (29 U.S.C. §794d), as amended by the Workforce Investment Act of 1998; Section 508 Refresh Final Rule (Jan 2017 / effective Jan 2018, "ICT Final Rule") which adopts WCAG 2.0 Level A and AA as the technical standard for electronic content
 **Source**: https://www.section508.gov/manage/laws-and-policies/ + https://www.access-board.gov/ict/
 
@@ -356,11 +358,11 @@ function Signup() {
 
 ### COMP-LEGAL-09: EU Accessibility Act 2025 — accessibility requirements for in-scope products + services (applies from 28 June 2025)
 
-**Severity**: CRITICAL
+**Severity**: that of the A11Y rule for the criterion; if there is none, by what it does to people. CRITICAL only where they cannot do a main task. A missing explanation of the service is MAJOR
 **Authority**: Directive (EU) 2019/882 ("European Accessibility Act" / EAA): in force 27 June 2019, national law due by 28 June 2022, applies from 28 June 2025 (some transition to 28 June 2030, Article 32)
 **Source**: https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32019L0882 (Directive 2019/882 official text)
 
-**Who it covers**: makers, importers and sellers of the listed products, and providers of the listed services, for consumers in the EU. Service providers with fewer than 10 staff and a turnover or balance sheet total of at most EUR 2 million are exempt; products from companies of that size are not. Code does not show company size, so ask before raising this.
+**Who it covers**: makers, importers and sellers of the listed products, and providers of the listed services, for consumers in the EU. Service providers with fewer than 10 staff and a turnover or balance sheet total of at most EUR 2 million are exempt; products from companies of that size are not. Left out are recorded video and audio and office files published before 28 June 2025, archives that nobody has changed since, maps (for finding the way only if the essential information is also there in an accessible form), and content of others that the provider neither pays for nor controls (Article 2(4)). Code does not show company size, so ask before raising this.
 
 **The rule**: Since 28 June 2025 the following must meet the accessibility requirements in Annex I. Products: (a) consumer general-purpose computer hardware and operating systems; (b) payment terminals and self-service terminals (ATMs, ticketing, check-in, information); (c) consumer devices for electronic communications (smartphones etc.); (d) consumer devices for audiovisual media (smart TVs, set-top boxes); (e) e-readers. Services: (f) **e-commerce**: any service offered at a distance through a website or app with a view to concluding a consumer contract (bookings, subscriptions and tickets, not only retail); (g) consumer banking; (h) e-books and their software; (i) electronic communications services; (j) services giving access to audiovisual media (apps, websites, programme guides; not the programmes); (k) websites, apps, e-tickets and travel information of air, bus, rail and waterborne passenger transport (urban, suburban and regional transport: self-service terminals only). EN 301 549 V4.1.1, which uses WCAG 2.2, is the relevant standard. A standard gives a presumption of conformity only once it is cited in the Official Journal under this Directive, and none was as of December 2026 (check https://single-market-economy.ec.europa.eu/single-market/goods/european-standards/harmonised-standards_en). EN 301 549 V3.2.1 (WCAG 2.1 AA) is cited only for public-sector sites, under Directive (EU) 2016/2102.
 
