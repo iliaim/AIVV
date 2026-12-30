@@ -91,11 +91,11 @@ these changes in `changes_summary`, and this to the log:
 "dangerously_auto_apply": { "confirmed": true, "confirmation_source": "interactive-exact-phrase", "bypassed_gates": ["batched-decision"], "applied_count": 1 }
 ```
 
-`applied_count` is the number of these changes. The other source is `env:AIVV_DANGEROUSLY_AUTO_APPLY`. At the end of Step 5,
+`applied_count` is the number of these entries. The other source is `env:AIVV_DANGEROUSLY_AUTO_APPLY`. At the end of Step 5,
 show this, even with 0:
 
 ```text
-[aivv-fix] DANGEROUSLY AUTO-APPLIED 1 fix(es)
+[aivv-fix] DANGEROUSLY AUTO-APPLIED 1 change(s)
 [aivv-fix] Skipped questions: batched-decision
 [aivv-fix] Confirmation source: interactive-exact-phrase
 ```

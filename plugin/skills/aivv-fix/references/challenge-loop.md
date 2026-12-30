@@ -26,8 +26,8 @@ Check each concern in the code before you act on it. One without evidence, or wh
 outside the scope, is an observation. Observations stop nothing. Mention one to the user if it
 matters.
 
-- **`APPROVE`**, or no concern is left: set the plan's `status` to `approved` and go to Step 5.
-- **`REVISE`**: rework. Go back to the first step that has to change: Step 3, with the concern in
+- **No concern is left**, whatever the verdict says: set the plan's `status` to `approved` and go to Step 5.
+- **`REVISE`**, or `APPROVE` with a concern that is left: rework. Go back to the first step that has to change: Step 3, with the concern in
   `known`, for the cause, the direction of the fix or the text of a document; Step 4 for similar places;
   Step 4.4 for the exact change or the test. Then challenge the plan again. The prompt shows the earlier
   concerns, and only those and the correction are checked.

@@ -54,4 +54,5 @@ the file, or `<kind>:<ref>` for a finding without a file. Check this first, befo
    `node "$AIVV_ROOT/tools/state-compat-index.mjs" --registry-for-matching --context "$D/context.json"`
 3. If none matches, say `No wont-fix entry matches <identifier>.` and stop.
 4. With `--dry-run`, show what would be removed and stop. Otherwise remove only these entries, write the file, and show what
-   was removed.
+   was removed. A later review can now report the finding again. In a review whose fix run has accepted it already, it stays
+   accepted until the user names it for a fix.

@@ -152,8 +152,8 @@ List the findings for the user, then show this line:
 
 ## Step 2: TRIAGE
 
-If the setting `fix_apply_policy` has `skip` for a category, leave its findings out now, except the
-ones that [Step 4](references/apply-policy-and-gates.md#5-ask-or-go-on) does not let you skip.
+If the setting `fix_apply_policy` has `skip` for a category, its findings end as `deferred` now, except
+the ones that [Step 4](references/apply-policy-and-gates.md#5-ask-or-go-on) does not let you skip.
 
 With more than one finding, or findings that do not come from a review, read
 [triage.md](references/triage.md). It classifies them and says which ones belong together.

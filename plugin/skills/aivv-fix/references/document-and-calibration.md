@@ -33,7 +33,7 @@ in the summary. It does not change the fix or its log.
 
 If the run has a source review and the setting `post_review_html_viewer` is on (the default), run the command in
 [the page of `/aivv`](../../aivv/references/viewer-hook.md) with `source_review_id` as `$review_id` and `$D/context.json`
-as `$storage_context_file`. It writes the report of the review again, now with what became of each finding. That page also
+as `$storage_context_file`. It writes the report of the review again, now with what became of its findings. That page also
 says how to show and open it.
 
 ## Calibration

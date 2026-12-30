@@ -4,7 +4,7 @@ For a small fix with an obvious cause, you investigate yourself. This is the onl
 this must be true; if you are in doubt about one point, use the investigator:
 
 - The finding is `MINOR` or `POLISH`. For several findings, one cause explains them all.
-- It is a `code-bug`, or a `documentation-gap` whose new text is known word for word.
+- It is a `code-bug`, an `improvement` with the effort `trivial`, or a `documentation-gap` whose new text is known word for word.
 - One place in one file has to change, and there is only one way to do it.
 - The cause can be seen in that place. It is no pattern that other places can have too, it did not come back after an earlier
   fix, and nothing points to the design.

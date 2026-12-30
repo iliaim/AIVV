@@ -12,7 +12,8 @@ Save it with the three commands in
 1. **The plan**, at Step 4.4, before anything is written. A stopped run can then go on.
 2. **Before the first change of the fix**, in Step 5. Name each file in `files_modified` or
    `files_created` before it is written.
-3. **Before each rework**, with its new entry in `rework_retry_history`.
+3. **Before each rework**, with its new entry in `rework_retry_history`. The third command checks the
+   exact changes, so leave it out while `write_intents` is empty.
 4. **At the end**, with the first two of the three commands only: a finished log allows no writes.
 
 A run in which nothing has to be written is saved only once, at the end.
@@ -159,17 +160,19 @@ that was changed.
 | `false_positive` | The finding was wrong. | evidence with the outcome `refuted` |
 | `needs_rework` | The fix did not hold, or no plan did. | `rationale`: what is known |
 | `needs_evidence` | Nobody can tell yet. | `rationale`: what is missing |
-| `deferred` | The user decides later, or did not answer. | `rationale`, `reopen_trigger` |
+| `deferred` | The user decides later or did not answer, or the setting `skip` leaves it out. | `rationale`, `reopen_trigger` |
 | `accepted_risk` | The user leaves it as it is. | `decided_by: "user"`, `rationale` |
 
 `findings_addressed` lists the findings with a change that is still in the project, each with an
 entry in `changes_summary`. The run is `completed` when every selected finding has a result. It is
-`failed` when a fix that it wrote does not hold, or when it could not go on.
+`failed` only if a change that does not hold is still in the project, or if it could not go on.
 
 A `completed` or `failed` log takes one more kind of change: a decision, made later, on a finding
 that is `deferred` or `needs_evidence`. Change its entry in place: the new `disposition`,
 `decided_by`, `rationale`, `decided_at`, and in `supersedes` an exact copy of the old entry. Add new
-evidence at the end of `objective_evidence`. Leave everything else as it is.
+evidence at the end of `objective_evidence`. Leave everything else as it is. If the user leaves the
+finding as it is, also [write that down](wont-fix-registry-handlers.md#accept-a-finding) for later
+reviews.
 
 ## Take Up a Run Again
 
@@ -186,9 +189,9 @@ in another window.
 
 - **Go on.** Keep its ID, scope and count of rework. Continue at the first step whose result is not
   in the log; do not repeat an investigation or a challenge that is there. For each intent look into
-  the file: if the old text is there, it was not written; if the new text is there, it was; if
-  neither fits, somebody changed the file, and the plan has to be made again. Run the project's tests
-  once more before you rely on an earlier result.
+  the file: if the old text is there, it was not written; if the new text is there, it was. If both are,
+  because one contains the other, the longer one counts. If neither is, somebody changed the file, and
+  the plan has to be made again. Run the project's tests once more before you rely on an earlier result.
 - **Start again** or **drop it.** [Take back](execution-branches.md#take-a-change-back) what the run
   wrote and nobody finished, first of all a test without its fix. Set `status` to `abandoned` and
   `completed_at`, and save it with the first two of the three commands. A new start is a new run.

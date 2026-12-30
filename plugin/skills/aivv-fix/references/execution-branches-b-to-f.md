@@ -48,6 +48,6 @@ How it goes on with and without an answer is in
 - It stays in the place that the finding names. If you see more to clean up, name it in the summary and leave it.
 - A change to the structure across several files, such as other module borders or another folder layout, is only reported. Most
   `AS-*` findings are of this kind.
-- Record the type `code-edit`.
+- Write it like code, with `branch` `A` and the type `code-edit`.
 
 A category that is not on this page is handled like code. Say so in `warnings`.

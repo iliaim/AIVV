@@ -15,7 +15,9 @@ For a task ID, a text in quotes, or a problem from this conversation. They go in
 
 What you or another agent only noticed or postponed is not included, and neither is what the user called
 done or fine. Name it in one line, so that the user can add it. If nothing is left, say so and stop: the
-user can run `/aivv`, name a task with open problems, or describe the problem.
+user can run `/aivv`, name a saved review with `--review-id`, name a task with open problems, or describe
+the problem. A fix run that was interrupted in an earlier session is found through its review: `/aivv-view`
+lists the reviews.
 
 ## Write the Findings Down
 
