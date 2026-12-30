@@ -130,7 +130,7 @@ function decisionOf(entry, log) {
 // What became of a finding in earlier runs: what the last run that decided about it says, about the finding itself and
 // about the same problem in other places (F001-cls1, F001-sib1).
 function earlierDecisions(context, reviewId) {
-  const logs = fixLogs(context, { archive: true }).logs.filter((log) => ['completed', 'failed'].includes(log.status) && effectiveSourceReviewId(log) === reviewId);
+  const logs = fixLogs(context, { archive: true }).logs.filter((log) => log.status !== 'in-progress' && effectiveSourceReviewId(log) === reviewId);
   return ({ ref }) => {
     const about = (log) => list(log.final_dispositions).filter((entry) => text(entry?.finding_id) && parentOf(entry.finding_id) === ref);
     const log = logs.find((candidate) => about(candidate).some(({ finding_id: id }) => id === ref));
@@ -200,10 +200,12 @@ function reviewFindings(context, request, contextFile) {
     if (checkpoint && !list(checkpoint.selected_finding_refs).includes(finding.ref)) return `not chosen by the user on ${day(checkpoint.recorded_at)}`;
     const print = finding.fingerprint ?? reviewFindingFingerprint(finding, context.target);
     const entry = accepted.entries.find((candidate) => candidate.matching_fingerprints.includes(print));
-    if (entry && !(checkpoint && Date.parse(entry.decided_at) < Date.parse(checkpoint.recorded_at))) return `accepted on ${day(entry.decided_at)}: ${entry.reason}`;
     const { own, open } = earlier(finding);
+    // It stays accepted until the user chooses it again, or a later run does something else about it.
+    const later = [checkpoint?.recorded_at, own?.disposition === 'accepted_risk' ? undefined : own?.decided_at];
+    if (entry && !later.some((at) => Date.parse(entry.decided_at) < Date.parse(at))) return `accepted on ${day(entry.decided_at)}: ${entry.reason}`;
     if (own && open.length === 0) return result(own);
-    if (!checkpoint && finding.recommended_next_step === 'accept-risk') return 'the review advises to leave it as it is';
+    if (!checkpoint && !own && finding.recommended_next_step === 'accept-risk') return 'the review advises to leave it as it is';
     // Without a line the finding can say that the file is missing. With one, the file was there.
     return text(finding.file) && finding.line && !existsSync(path.resolve(context.target, finding.file)) ? `${finding.file} does not exist any more` : undefined;
   };

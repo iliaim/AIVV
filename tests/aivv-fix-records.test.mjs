@@ -209,25 +209,27 @@ test('findings that were accepted earlier or whose file is gone are left out by 
 
 test('what an earlier run on the review settled is not brought up again', (t) => {
   const { target, save, start, answer, log } = fixture(t);
-  save(`review-${reviewId}.json`, review(target, ['F001', 'F002', 'F003', 'F004', 'F005', 'F006', 'F007'].map((ref) => finding(ref, 'src/a.js', `Defect ${ref}.`))));
+  save(`review-${reviewId}.json`, review(target, ['F001', 'F002', 'F003', 'F004', 'F005', 'F006', 'F007', 'F008'].map((ref) => finding(ref, 'src/a.js', `Defect ${ref}.`))));
   const run = (id, dispositions, more = {}, folder = '') => save(`${folder}fix-${id}.json`, {
     id, invoked_at: `${id.slice(0, 10)}T10:00:00Z`, completed_at: `${id.slice(0, 10)}T10:30:00Z`, status: 'completed', source_review_id: reviewId,
     final_dispositions: Object.entries(dispositions).map(([finding_id, disposition]) => ({ finding_id, disposition })), ...more,
   });
   run('2026-11-01T10-00-00-eeee', { F001: 'deferred', F002: 'closed_with_residual_risk' }, { status: 'failed' }, 'archive/2026-11/');
-  run('2026-11-02T10-00-00-aaaa', { F001: 'closed', F003: 'false_positive', F005: 'deferred', F006: 'needs_rework', F007: 'closed' });
+  run('2026-11-02T10-00-00-aaaa', { F001: 'closed', F003: 'false_positive', F005: 'deferred', F006: 'needs_rework', F007: 'closed', F008: 'closed' });
   // A decision made later stands in the log of the run that left the finding open.
   run('2026-11-02T11-00-00-ffff', {}, { final_dispositions: [{ finding_id: 'F004', disposition: 'accepted_risk', decided_at: '2026-11-09T08:00:00Z' }] });
   run('2026-11-03T10-00-00-bbbb', { F007: 'needs_evidence' });
   run('2026-11-04T10-00-00-cccc', { F005: 'closed' }, { source_review_id: '2026-11-04T09-00-00-dddd' });
   run('2026-11-05T10-00-00-dddd', { F006: 'closed' }, { status: 'in-progress' });
+  // The user named this one again, and gave the run up when the new fix failed too.
+  run('2026-11-06T10-00-00-eeee', { F008: 'needs_rework' }, { status: 'abandoned' });
   assert.deepEqual(answer(start({ review_id: reviewId })).left_out, [
     { finding_id: 'F001', why: 'fixed on 2026-11-02 (run 2026-11-02T10-00-00-aaaa)' },
     { finding_id: 'F002', why: 'fixed, with a risk that remains, on 2026-11-01 (run 2026-11-01T10-00-00-eeee)' },
     { finding_id: 'F003', why: 'found to be no problem on 2026-11-02 (run 2026-11-02T10-00-00-aaaa)' },
     { finding_id: 'F004', why: 'accepted on 2026-11-09 (run 2026-11-02T11-00-00-ffff)' },
   ]);
-  assert.deepEqual(log().authorized_scope.finding_ids, ['F005', 'F006', 'F007'], 'the last finished run on this review counts');
+  assert.deepEqual(log().authorized_scope.finding_ids, ['F005', 'F006', 'F007', 'F008'], 'the last run on this review counts that is not still going');
   assert.deepEqual(answer(start({ review_id: reviewId, finding_ids: ['F001'] })).left_out, []);
   assert.deepEqual(log().authorized_scope.finding_ids, ['F001'], 'the user can say that it is not fixed after all');
 });
@@ -337,6 +339,26 @@ test('what the user chose after the review counts more than its advice and what 
     { finding_id: 'F004', why: 'fixed on 2026-11-01 (run 2026-11-01T09-10-00-aaaa)' },
   ]);
   assert.deepEqual(log().authorized_scope.finding_ids, ['F001', 'F002']);
+});
+
+test('what a later run did about a finding counts more than that it was accepted before, or that the review advises it', (t) => {
+  const { target, save, start, answer, log } = fixture(t);
+  const findings = ['F001', 'F002', 'F003', 'F004', 'F005'].map((ref) => finding(ref, 'src/a.js', `Defect ${ref}.`, ref === 'F005' ? { recommended_next_step: 'accept-risk' } : {}));
+  save(`review-${reviewId}.json`, review(target, findings));
+  const accepted = ({ fingerprint, file: file_path, description }, decided_at = '2026-11-02T08:00:00Z') => ({ fingerprint, file_path, description, decided_at, reason: 'By design.', user_approved: true });
+  // The last one was accepted once more, after the run.
+  save('wont-fix-registry.json', { schema_version: 1, entries: [...findings.slice(0, 3).map((one) => accepted(one)), accepted(findings[3], '2026-11-04T08:00:00Z')] });
+  // A run takes up findings like these only when the user names them.
+  save('fix-2026-11-03T10-00-00-aaaa.json', {
+    id: '2026-11-03T10-00-00-aaaa', invoked_at: '2026-11-03T10:00:00Z', completed_at: '2026-11-03T10:30:00Z', status: 'completed', source_review_id: reviewId,
+    final_dispositions: Object.entries({ F001: 'needs_rework', F002: 'closed', F003: 'accepted_risk', F004: 'needs_rework', F005: 'needs_rework' }).map(([finding_id, disposition]) => ({ finding_id, disposition })),
+  });
+  assert.deepEqual(answer(start({ review_id: reviewId })).left_out, [
+    { finding_id: 'F002', why: 'fixed on 2026-11-03 (run 2026-11-03T10-00-00-aaaa)' },
+    { finding_id: 'F003', why: 'accepted on 2026-11-02: By design.' },
+    { finding_id: 'F004', why: 'accepted on 2026-11-04: By design.' },
+  ]);
+  assert.deepEqual(log().authorized_scope.finding_ids, ['F001', 'F005']);
 });
 
 test('a review after a fix brings what the earlier review found in the same file', (t) => {
