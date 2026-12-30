@@ -51,6 +51,21 @@
             }
           }
         },
+        "known": {
+          "type": "object",
+          "description": "What the investigator should know about the finding.",
+          "properties": {
+            "left_open_by_an_earlier_run": {
+              "type": "array",
+              "description": "Written by aivv-fix-records.mjs start. A completed run has a result for each of these places.",
+              "items": {
+                "type": "object",
+                "required": ["finding_id"],
+                "properties": { "finding_id": { "type": "string", "minLength": 1 } }
+              }
+            }
+          }
+        },
         "dry_run": {"type": "boolean"}
       }
     },

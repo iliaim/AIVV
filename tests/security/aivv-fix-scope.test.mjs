@@ -451,6 +451,10 @@ try {
     log.final_dispositions.push({ finding_id: 'F001-cls2', disposition: 'needs_rework' }, { finding_id: 'F001-sib1', disposition: 'deferred' });
   }), PASS);
   assert.deepEqual(finishedWith((log) => { openPlaces(log); log.status = 'failed'; }), PASS, 'a run that could not go on has no answer for everything');
+  assert.deepEqual(finishedWith((log) => { openPlaces(log); log.fix_plans[0].known.left_open_by_an_earlier_run = ['F001-cls2', {}]; }), {
+    status: 'halt', reason: 'fix-log-fix-plans-invalid',
+    detail: '$.fix_plans[0].known.left_open_by_an_earlier_run[0]: must be an object, got "F001-cls2"\n$.fix_plans[0].known.left_open_by_an_earlier_run[1].finding_id: is required',
+  });
 
   // A run that is still going can save a change before its checks have run.
   const going = (more) => {
