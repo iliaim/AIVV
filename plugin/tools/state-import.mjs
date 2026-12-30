@@ -33,13 +33,10 @@ const validDigest = (value) => typeof value === 'string' && /^[a-f0-9]{64}$/.tes
 // These paths are proof copies owned by this journal, never authority to follow
 // the original source path or to activate any historical decision.
 function verifiedCoverage(entry, directory) {
-  const namespace = path.dirname(path.dirname(directory));
   if (entry.kind !== 'calibration' || !['copied', 'unchanged', 'kept-current', 'historical-only'].includes(entry.action)
-    || typeof entry.key !== 'string' || !entry.key.startsWith('calibration/')
-    || entry.destination !== path.resolve(namespace, entry.key)
-    || !inside(path.join(namespace, 'calibration'), entry.destination) || !validDigest(entry.sha256)) return [];
-  const sourceSnapshot = typeof entry.key === 'string' ? path.resolve(directory, 'source', entry.key) : '';
-  if (!sourceSnapshot || !inside(path.join(directory, 'source', 'calibration'), sourceSnapshot)) return [];
+    || typeof entry.key !== 'string' || !validDigest(entry.sha256)) return [];
+  const sourceSnapshot = path.resolve(directory, 'source', entry.key);
+  if (!inside(path.join(directory, 'source', 'calibration'), sourceSnapshot)) return [];
   try { if (hash(safeRead(sourceSnapshot, directory)) !== entry.sha256) return []; } catch { return []; }
   if (!Array.isArray(entry.calibration_coverage)) return [];
   return entry.calibration_coverage.filter((coverage) => {
@@ -85,13 +82,10 @@ function calibrationProvenance(file, ctx) {
   completed.sort((a, b) => a.manifest.completed_at.localeCompare(b.manifest.completed_at));
   for (const { directory, manifest } of completed) {
     for (const entry of manifest.files) {
-      if (!entry || entry.kind !== 'calibration' || entry.destination !== file
+      // The key, not the recorded destination: that one can lead through a link to the home folder.
+      if (!entry || entry.kind !== 'calibration' || typeof entry.key !== 'string' || path.resolve(namespace, entry.key) !== file
         || !['copied', 'unchanged', 'kept-current', 'historical-only'].includes(entry.action)
-        || typeof entry.source !== 'string' || !path.isAbsolute(entry.source)
-        || !validDigest(entry.sha256) || typeof entry.key !== 'string'
-        || !entry.key.startsWith('calibration/')
-        || entry.destination !== path.resolve(namespace, entry.key)
-        || !inside(path.join(namespace, 'calibration'), entry.destination)) continue;
+        || typeof entry.source !== 'string' || !path.isAbsolute(entry.source) || !validDigest(entry.sha256)) continue;
       const snapshot = path.resolve(directory, 'source', entry.key);
       if (!inside(path.join(directory, 'source', 'calibration'), snapshot)) continue;
       try {

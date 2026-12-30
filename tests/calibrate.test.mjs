@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -165,6 +165,26 @@ test('imported records are not counted a second time where they came from', (t) 
   const files = project(t, { 'code.jsonl': many(6, { kind: 'true_positive' }) });
   importFrom(files, files.calibration);
   assert.match(files.report(), /^Judged findings: 6 of 6 were real problems/m);
+});
+
+for (const link of ['', ', also with a link to the home folder']) test(`a store with imported records can be imported itself, and they still count once${link}`, (t) => {
+  const files = project(t, { 'code.jsonl': [{ kind: 'true_positive' }] });
+  if (link) {
+    const home = path.join(files.root, 'home');
+    symlinkSync(files.root, home, 'junction');
+    for (const [name, value] of Object.entries(files.env)) if (value?.startsWith(files.root)) files.env[name] = value.replace(files.root, home);
+  }
+  const checkout = () => {
+    assert.equal(spawnSync('git', ['init', '-q', files.target]).status, 0);
+    return JSON.parse(files.run('storage-paths.mjs', 'resolve', '--target', files.target)).calibration_dir;
+  };
+  const older = checkout();
+  importFrom(files, files.calibration);
+  // With another Git folder this is another checkout, so it gets another store.
+  renameSync(path.join(files.target, '.git'), path.join(files.root, 'old.git'));
+  assert.notEqual(checkout(), older);
+  importFrom(files, older);
+  assert.match(files.report(), /^Judged findings: 1,/m);
 });
 
 test('a file that changed after its import is named with what helps, and that helps', (t) => {
