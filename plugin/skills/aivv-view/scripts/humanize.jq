@@ -138,10 +138,14 @@ def provider_trust_label:
       + (if $warnings == "" then "" else " · warnings: \($warnings)" end)
   end;
 
-# The decision of the last fix run about a finding. If it left the finding open, and the user has said since then
-# that the problem stays as it is, that counts.
+# The decision of the last fix run about a finding. Before version 0.7.0 a run could close one although the last check of
+# the fix had failed: then the check counts. If the run left the finding open, and the user has said since then that the
+# problem stays as it is, that counts.
 def standing_decision:
-  (.resolution.final_disposition.disposition // "" | tostring) as $decision
+  (.resolution.final_disposition.disposition // "" | tostring) as $recorded
+  | (if ($recorded | startswith("closed")) and .resolution.final_disposition.supersedes == null
+        and (.verification_cycle.status | IN("verified_unresolved", "needs_rework"))
+     then "needs_rework" else $recorded end) as $decision
   | if ($decision | IN("deferred", "needs_evidence", "needs_rework")) and .wont_fix != null
       and (.wont_fix.decided_at | epoch) >= (.resolution.decided_at | epoch)
     then "wont_fix" else $decision end;
@@ -373,7 +377,7 @@ def card_parts:
       part("What was changed"; ($fix.changes[]? | {ref: .file, text: .change}), {label: "Cause", text: $fix.root_cause}),
       part("Check of the fix"; {text: .verification_cycle.evidence}, ($fix.evidence[]?
         # A finding is closed only by checks that passed, so a failed one is from an attempt before that.
-        | {label: (if .outcome == "fail" and $fix.final_disposition.disposition == "closed" then "Earlier attempt, failed" else .outcome | sentence_label end), ref, text: .summary})),
+        | {label: (if .outcome == "fail" and $decision == "closed" then "Earlier attempt, failed" else .outcome | sentence_label end), ref, text: .summary})),
       part("Outcome"; {label: "Remaining risk", text: $fix.final_disposition.residual_risk}, {label: "Reason", text: $outcome.rationale}, {label: "Reopen when", text: $outcome.reopen_trigger}),
       part("Same problem elsewhere"; .sub_findings[] | {ref: .id, text: sentences(.status_label, (.resolution.changes[] | joined(.file, .change; ": ")), plan_text)}),
       part("Dismissed before"; .wont_fix | values | {text: joined((.decided_at | date_label), .reason; ": ")}),

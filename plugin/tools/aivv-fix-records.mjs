@@ -113,18 +113,30 @@ function fixLogs(context, options) {
   return { logs: logs.sort((a, b) => String(b.invoked_at).localeCompare(String(a.invoked_at))), warnings };
 }
 
-// What became of the findings of a review in earlier runs. The last run that decided about a finding counts.
 const SETTLED = { closed: 'fixed', closed_with_residual_risk: 'fixed, with a risk that remains,', false_positive: 'found to be no problem', accepted_risk: 'accepted' };
-const LEFT_OPEN = ['needs_rework', 'needs_evidence'];
-function earlierResults(context, reviewId) {
-  const last = new Map();
-  for (const log of fixLogs(context, { archive: true }).logs) {
-    if (!['completed', 'failed'].includes(log.status) || effectiveSourceReviewId(log) !== reviewId) continue;
-    for (const entry of list(log.final_dispositions)) {
-      if (!last.has(entry?.finding_id)) last.set(entry?.finding_id, { ...entry, run: log.id, decided_at: entry?.decided_at ?? log.completed_at ?? log.invoked_at });
-    }
-  }
-  return (finding) => last.get(finding.ref) ?? {};
+
+// What a run decided about a finding, and what it had tried.
+function decisionOf(entry, log) {
+  const last = (rows) => list(rows).findLast((row) => row?.finding_id === entry.finding_id);
+  const check = last(log.verification_cycles);
+  // Before version 0.7.0 a finding could be closed although the last check of its fix had failed. Then the check counts.
+  const failed = String(entry.disposition).startsWith('closed') && !entry.supersedes && ['verified_unresolved', 'needs_rework'].includes(check?.status);
+  return {
+    ...entry, ...(failed ? { disposition: 'needs_rework', rationale: check.evidence } : {}),
+    run: log.id, decided_at: entry.decided_at ?? log.completed_at ?? log.invoked_at, tried: last(log.fix_plans)?.summary,
+  };
+}
+
+// What became of a finding in earlier runs: what the last run that decided about it says, about the finding itself and
+// about the same problem in other places (F001-cls1, F001-sib1).
+function earlierDecisions(context, reviewId) {
+  const logs = fixLogs(context, { archive: true }).logs.filter((log) => ['completed', 'failed'].includes(log.status) && effectiveSourceReviewId(log) === reviewId);
+  return ({ ref }) => {
+    const about = (log) => list(log.final_dispositions).filter((entry) => text(entry?.finding_id) && parentOf(entry.finding_id) === ref);
+    const log = logs.find((candidate) => about(candidate).some(({ finding_id: id }) => id === ref));
+    const decisions = log ? about(log).map((entry) => decisionOf(entry, log)) : [];
+    return { own: decisions.find(({ finding_id: id }) => id === ref), open: decisions.filter(({ disposition }) => !SETTLED[disposition]) };
+  };
 }
 
 // One form for a path that may be absolute, start with ./ or use backslashes.
@@ -180,16 +192,18 @@ function reviewFindings(context, request, contextFile) {
   const before = earlierFindings(context, review, contextFile);
   const warnings = copies.map((file) => `The same review is also in ${file}. The active one is used.`);
   if (review.review_mode === 'same_agent_review') warnings.push('This review was made by the agent that did the work, not by a separate reviewer.');
-  const earlierResult = earlierResults(context, review.id);
-  const checkpoint = review.decision_checkpoint;
+  const earlier = earlierDecisions(context, review.id);
+  const result = ({ disposition, decided_at: at, run }) => `${SETTLED[disposition]} on ${day(at)} (run ${run})`;
+  // The user makes this choice after the review. It counts more than the advice of the review and what was accepted before.
+  const checkpoint = review.decision_checkpoint?.outcome === 'select-findings' ? review.decision_checkpoint : undefined;
   const whyLeftOut = (finding) => {
-    if (checkpoint?.outcome === 'select-findings' && !list(checkpoint.selected_finding_refs).includes(finding.ref)) return `not chosen by the user on ${day(checkpoint.recorded_at)}`;
+    if (checkpoint && !list(checkpoint.selected_finding_refs).includes(finding.ref)) return `not chosen by the user on ${day(checkpoint.recorded_at)}`;
     const print = finding.fingerprint ?? reviewFindingFingerprint(finding, context.target);
     const entry = accepted.entries.find((candidate) => candidate.matching_fingerprints.includes(print));
-    if (entry) return `accepted on ${day(entry.decided_at)}: ${entry.reason}`;
-    const { disposition, decided_at: at, run } = earlierResult(finding);
-    if (SETTLED[disposition]) return `${SETTLED[disposition]} on ${day(at)} (run ${run})`;
-    if (finding.recommended_next_step === 'accept-risk') return 'the review advises to leave it as it is';
+    if (entry && !(checkpoint && Date.parse(entry.decided_at) < Date.parse(checkpoint.recorded_at))) return `accepted on ${day(entry.decided_at)}: ${entry.reason}`;
+    const { own, open } = earlier(finding);
+    if (own && open.length === 0) return result(own);
+    if (!checkpoint && finding.recommended_next_step === 'accept-risk') return 'the review advises to leave it as it is';
     // Without a line the finding can say that the file is missing. With one, the file was there.
     return text(finding.file) && finding.line && !existsSync(path.resolve(context.target, finding.file)) ? `${finding.file} does not exist any more` : undefined;
   };
@@ -198,16 +212,25 @@ function reviewFindings(context, request, contextFile) {
   const leftOut = named ? [] : review.findings.map((finding) => ({ finding_id: finding.ref, why: whyLeftOut(finding) })).filter(({ why }) => why);
   const chosen = review.findings.filter(({ ref }) => (named ? named.includes(ref) : !leftOut.some(({ finding_id: id }) => id === ref)));
   const acceptedIn = (finding) => accepted.entries.filter(({ file_path: file, location }) => samePlace(context, finding, { file, scope_ref: location }));
+  for (const finding of chosen) {
+    const { own, open } = earlier(finding);
+    if (own && open.length > 0 && !open.includes(own)) {
+      warnings.push(`${finding.ref} was ${result(own)}, but the same problem is still open in another place: ${open.map(({ finding_id: id }) => id).join(', ')}`);
+    }
+  }
   return {
     review, relative, chosen, leftOut, warnings: [...warnings, ...accepted.warnings, ...before.warnings],
     acceptedNearby: chosen.flatMap((finding) => acceptedIn(finding).map(({ description, decided_at, reason }) => ({ finding_id: finding.ref, description, decided_at, reason }))),
     knownOf(finding) {
       const survived = before.earlier.filter((old) => samePlace(context, finding, old))
         .map(({ ref, description }) => ({ review_id: review.predecessor_review_id, finding_id: ref, description }));
-      const { run, disposition, rationale } = earlierResult(finding);
+      // Why the user put off a whole finding is nothing that helps to find its cause.
+      const open = earlier(finding).open.filter(({ finding_id: id, disposition }) => id !== finding.ref || disposition !== 'deferred');
       return {
         ...(survived.length > 0 ? { found_by_the_review_before_the_last_fix: survived } : {}),
-        ...(LEFT_OPEN.includes(disposition) ? { left_open_by_an_earlier_run: { run, disposition, rationale } } : {}),
+        ...(open.length > 0 ? { left_open_by_an_earlier_run: open.map(({ run, finding_id, tried, disposition, rationale }) => ({
+          run, finding_id, ...(tried && tried !== finding.description ? { tried } : {}), disposition, rationale,
+        })) } : {}),
       };
     },
   };

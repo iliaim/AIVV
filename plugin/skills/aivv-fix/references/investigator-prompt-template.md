@@ -30,6 +30,9 @@ Begin every path with this folder. Your shell may be in another one.
 {findings}
 ## What is already known
 
+What `left_open_by_an_earlier_run` names belongs to the finding, also if it is in
+another place. The finding is not solved before that is.
+
 {known}
 ## Attempts that failed
 

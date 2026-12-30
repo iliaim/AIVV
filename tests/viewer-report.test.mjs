@@ -351,6 +351,28 @@ describe('saved reviews', { skip }, () => {
     ]) assert.ok(text.includes(shown), `${shown}\n${text}`);
   });
 
+  test('a finding that was closed against the last check of its fix is not shown as solved', () => {
+    const against = path.join(root, 'against');
+    saveReview({ id: 'against', findings: ['F001', 'F002', 'F003'].map((id) => ({ id, severity: 'MAJOR', summary: `Problem ${id}.` })) }, against);
+    saveFix({
+      id: 'fix', source_review_id: 'against',
+      verification_cycles: [
+        { finding_id: 'F001', status: 'verified_unresolved', evidence: 'The total is still too low.' }, { finding_id: 'F002', status: 'needs_rework' },
+        { finding_id: 'F002', status: 'verified_resolved' }, { finding_id: 'F003', status: 'verified_unresolved' },
+      ],
+      objective_evidence: [{ id: 'E1', finding_id: 'F001', kind: 'test-output', ref: 'npm test', outcome: 'fail', summary: '1 of 14 fails.' }],
+      final_dispositions: [
+        { finding_id: 'F001', disposition: 'closed', rationale: 'All of it is solved.' }, { finding_id: 'F002', disposition: 'closed' },
+        // Decided later, so it is newer than the check.
+        { finding_id: 'F003', disposition: 'closed', supersedes: { finding_id: 'F003', disposition: 'needs_evidence' } },
+      ],
+    }, against);
+    const text = view(['against', '--summary', '--state-dir', against]);
+    assert.deepEqual(text.match(/^MAJOR F.*$/gm), ['MAJOR F001 · Open, the fix needs rework', 'MAJOR F002 · Verified resolved', 'MAJOR F003 · Verified resolved']);
+    assert.match(text, /The total is still too low\.\n *Fail: npm test: 1 of 14 fails\./);
+    assert.doesNotMatch(text, /All of it is solved/, 'the reason for closing it was wrong');
+  });
+
   test('the text about a remaining risk is always shown, and the decision alone says that one remains', () => {
     const risks = path.join(root, 'risks');
     saveReview({ id: 'risks', findings: ['F001', 'F002'].map((id) => ({ id, severity: 'MAJOR', summary: `Problem ${id}.` })) }, risks);
