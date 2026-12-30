@@ -96,8 +96,8 @@ header="$(view '
 
 bash "$SELF" --_list | fzf \
   --no-sort \
+  --tabstop 10 \
   --header "$header" \
-  --header-first \
   --delimiter $'\t' \
   --with-nth "2.." \
   --preview "bash '$SELF' --_preview {1}" \

@@ -12,12 +12,16 @@ const runtime = fileURLToPath(new URL('../plugin', import.meta.url));
 const viewer = path.join(runtime, 'skills/aivv-view/scripts/view.sh');
 const skip = process.platform === 'win32' ? 'requires POSIX Bash' : skipWithout('bash', 'jq');
 
-// Presses the keys in $FZF_KEYS on the first row, and saves what a person then sees.
+// Presses the keys in $FZF_KEYS on the first row, and saves what a person then sees. Like fzf, it stops at an
+// option that it does not know. These are the ones of 0.21, the oldest version that the viewer accepts.
 const FZF = `#!/usr/bin/env node
 const { execSync } = require('node:child_process');
 const { readFileSync, writeFileSync } = require('node:fs');
 const args = process.argv.slice(2);
 if (args[0] === '--version') { console.log(process.env.FZF_VERSION); process.exit(); }
+const known = ['--bind', '--delimiter', '--header', '--no-sort', '--preview', '--preview-window', '--tabstop', '--with-nth'];
+const unknown = args.find((arg) => /^--[a-z-]+$/.test(arg) && !known.includes(arg));
+if (unknown) { console.error('unknown option: ' + unknown); process.exit(2); }
 let rows = readFileSync(0, 'utf8').trimEnd().split('\\n');
 const values = (flag) => args.filter((_, index) => args[index - 1] === flag);
 const run = (command) => execSync(command.replaceAll('{1}', "'" + rows[0].split('\\t')[0] + "'"), { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
