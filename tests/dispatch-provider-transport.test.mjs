@@ -233,7 +233,7 @@ test('an answer that is not a valid review is sent back once with the reason, th
   const answers = {
     'an unknown severity': [{ ...finding('The upload is lost on a retry'), severity: 'HUGE' }, /severity: must be CRITICAL\/MAJOR\/MINOR\/POLISH, got: HUGE/],
     'a current-format finding without its smallest fix': [{ ...finding('The upload is lost on a retry'), quality_profile: 'modern' }, /proportional_remediation: all four/],
-    'two findings with one ID, as in a draft and its final version': [[finding('The upload is slow'), finding('The upload is lost on a retry')], /findings\[1\]: id: F001 is used twice/],
+    'a finding that is no object': ['The upload is lost on a retry', /findings\[0\]: not an object/],
   };
   for (const [name, [answer, reason]] of Object.entries(answers)) {
     await t.test(name, (t) => {
@@ -248,6 +248,17 @@ test('an answer that is not a valid review is sent back once with the reason, th
       assert.match(box.saved('prompt'), /Review this disposable fixture\./);
     });
   }
+});
+
+test('an answer whose parts each begin with F001 is read at once, with new numbers', { skip: windows }, (t) => {
+  const reply = [['The upload is lost on a retry'], ['The button is grey', 'The text is long']]
+    .map((part) => JSON.stringify({ findings: part.map((summary, index) => ({ ...finding(summary), id: `F00${index + 1}` })) })).join('\n');
+  const box = sandbox(t, { claude: `cat > /dev/null\necho >> "$HOME/calls"\necho '${reply}'` });
+  const { findings, status, stderr } = box.run('anthropic', { mode: 'cli' });
+  assert.equal(status, 0, stderr);
+  assert.deepEqual(findings.map(({ id, summary }) => [id, summary]),
+    [['F001', 'The upload is lost on a retry'], ['F002', 'The button is grey'], ['F003', 'The text is long']]);
+  assert.equal(box.saved('calls'), '\n');
 });
 
 test('Codex reviews are read-only and offline whatever the user configured, and work outside a Git repository', { skip: windows }, (t) => {

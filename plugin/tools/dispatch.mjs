@@ -236,10 +236,12 @@ function validateFinding(f, idx) {
 function validateResponse(parsed, reviewerId) {
   if (!parsed || typeof parsed !== 'object') return { ok: false, error: 'Response is not an object' };
   if (!Array.isArray(parsed.findings)) return { ok: false, error: 'Response missing findings array' };
+  // Each part of an answer can begin with F001. Then all findings get new numbers.
+  const repeated = new Set(parsed.findings.map(f => f?.id)).size < parsed.findings.length;
   const errs = [];
   parsed.findings.forEach((f, i) => {
+    if (repeated && f?.id) f.id = 'F' + String(i + 1).padStart(3, '0');
     const ferrs = validateFinding(f, i);
-    if (f?.id && parsed.findings.findIndex(other => other?.id === f.id) < i) ferrs.push('id: ' + f.id + ' is used twice');
     if (ferrs.length) errs.push('findings[' + i + ']: ' + ferrs.join('; '));
     else if (!f.reviewer) f.reviewer = reviewerId; // backfill if omitted
   });
