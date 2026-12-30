@@ -70,7 +70,7 @@ Independent reviewers went through every part of AIVV, and each finding was chec
 - The page of all reviews opens in a fraction of a second instead of a minute, and a long history of fixes no longer stops a report from opening.
 - The report shows why a finding was left as it is, what was deferred, what a test in the running app refuted, and which fix runs failed or never finished. You can decide deferred findings in the report.
 - To save decisions, paste them to your agent. AIVV used to ask you to save a file by hand.
-- The Inbox can queue several batches and gives you the command for each.
+- The Inbox can queue several batches and gives you the command for each. It takes a request also when the project has changed since the report was made.
 - The report works with the keyboard, on a phone and without JavaScript.
 - The report, the summary, the terminal list and the page of all reviews mark a review that is saved inside the project, because it can come from somebody else. `--list` and `--json` name its file.
 - Other users of the computer can no longer read the secret of the Inbox page.
@@ -105,7 +105,7 @@ Independent reviewers went through every part of AIVV, and each finding was chec
 
 - History survives a restart of Linux and `git init`. A command that was stopped no longer leaves a lock that nothing can remove.
 - When a project was moved on the same disk, AIVV says where its earlier reviews are and how to import them, until you have done it.
-- After `/aivv --maintenance` has moved records to the archive, you can still finish their fix runs and decide deferred findings.
+- After `/aivv --maintenance` has moved records to the archive, you can still finish their fix runs and decide deferred findings. It now moves fix runs that failed, too.
 - A power cut right after a save no longer leaves an empty record.
 - The calibration report says in plain words how many findings were wrong. It used to show a false-positive rate of 100%.
 
