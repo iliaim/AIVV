@@ -637,6 +637,18 @@ describe('saved reviews', { skip }, () => {
       /^  Evidence:\n    File: a\.py:1\n      if ready:\n          send\(\)\n    Web page: https:\/\/example\.com\/a\n    Library documentation: react@19$/m);
   });
 
+  test('a source that only repeats a quote from the evidence is not listed again', () => {
+    const twice = path.join(root, 'twice');
+    saveReview({ id: 'twice', findings: [{
+      id: 'F001', severity: 'MAJOR', summary: 'Example.',
+      evidence: [{ kind: 'command', ref: 'node a.js', excerpt: 'It prints yesterday.' }, { kind: 'webfetch', ref: 'https://example.com/a', excerpt: 'Use words.' }],
+      grounded_by: [{ source_type: 'runtime', source_ref: 'Node 22', excerpt: 'yesterday' }, { source_type: 'webfetch', source_ref: 'https://example.com/a', excerpt: 'Use words.' },
+        { source_type: 'runtime', source_ref: 'Node 24' }, { source_type: 'webfetch', source_ref: 'https://example.com/b', excerpt: 'yesterday' }],
+    }] }, twice);
+    assert.match(view(['twice', '--summary', '--state-dir', twice]), new RegExp(['^  Evidence:', '    Command: node a\\.js', '      It prints yesterday\\.',
+      '    Web page: https://example\\.com/a', '      Use words\\.', '    Runtime: Node 24', '    Web page: https://example\\.com/b', '      yesterday$'].join('\n'), 'm'));
+  });
+
   test('a damaged record costs only what it recorded, and is named once', () => {
     const damaged = path.join(root, 'damaged');
     saveFixed(damaged);

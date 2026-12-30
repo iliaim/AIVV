@@ -344,6 +344,12 @@ def notices:
 def in_words_title:
   "In the reviewer\(if length == 1 then "'s" else "s'" end) words";
 
+# Reviewers often name a source again whose quote already stands in the evidence. What they saw in a
+# running program has no address, so there the quote decides.
+def repeats($evidence):
+  (.excerpt // "" | tostring) as $quote | .source_ref as $ref | (.source_type == "runtime" and $quote != "") as $seen
+  | any($evidence[]; ($seen or .ref == $ref) and (.excerpt // "" | tostring | contains($quote)));
+
 # What a card says about a humanized finding, in the order in which a reader needs it. The terminal
 # and the HTML report both print this list: [{title, items: [{label, ref, text, excerpt}]}].
 def card_parts:
@@ -363,7 +369,8 @@ def card_parts:
       part("Why this severity"; {text: .severity_rationale}, {label: "Impact", text: .impact_tier_label}, {label: "Likelihood", text: .likelihood_label}),
       part("Evidence";
         (.evidence[] | {label: .kind_label, ref, excerpt}),
-        (.grounded_by[] | {label: (.source_type | evidence_kind_label), ref: .source_ref, excerpt}),
+        (.evidence as $evidence | .grounded_by[] | select(repeats($evidence) | not)
+          | {label: (.source_type | evidence_kind_label), ref: .source_ref, excerpt}),
         (.runtime_evidence | values | {label: "Test in the running app", ref: .spec_path, text: joined(.outcome, .assertion_message; ": ")})),
       part("Suggested fix";
         {text: (.suggested_action // $remedy.simplest_viable_correction)},
