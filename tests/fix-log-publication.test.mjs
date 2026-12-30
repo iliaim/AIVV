@@ -167,6 +167,20 @@ test('a run that changes nothing ends as completed', (t) => {
   saves({ ...plan, status: 'completed', final_dispositions: [deferred] });
 });
 
+test('only a run that writes nothing can be saved for the first time at its end', (t) => {
+  const { review, fix, send, saves, refuses } = fixture(t);
+  assert.equal(send('publish-review', review).status, 0);
+  refuses(fix, [
+    'STORAGE_FIX_LOG_INVALID: fix-log-initial-baseline-invalid',
+    '$: the first save of a run that writes something needs status "in-progress", and every first save cycle_count 1 and no "verification" retry',
+  ].join('\n'));
+  const { changes_summary, change_readiness, verification_cycles, files_created, files_modified, findings_addressed, ...rest } = fix;
+  saves({
+    ...rest, files_modified: [], objective_evidence: [{ id: 'E1', finding_id: 'F001', kind: 'source-citation', ref: 'src/api/routes.py:45', outcome: 'refuted', summary: 'The route checks its input.' }],
+    final_dispositions: [{ finding_id: 'F001', disposition: 'false_positive', decided_by: 'aivv-fix', rationale: 'The input is checked.', evidence_refs: ['E1'] }],
+  });
+});
+
 test('a refusal names every problem with its field', (t) => {
   const { review, fix, send, refuses } = fixture(t);
   assert.equal(send('publish-review', review).status, 0);

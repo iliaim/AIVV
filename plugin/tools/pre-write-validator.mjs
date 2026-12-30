@@ -679,8 +679,10 @@ function transitionProblems(log, previous) {
   const verifications = (entries) => entries.filter(({ gate }) => gate === "verification").length;
   const history = log.rework_retry_history;
   if (!previous) {
-    return log.status === "in-progress" && log.cycle_count === 1 && verifications(history) === 0 ? []
-      : [problem("fix-log-initial-baseline-invalid", "$", 'the first save of a run needs status "in-progress", cycle_count 1 and no "verification" retry')];
+    // A run that found nothing to write has no plan to save before its end.
+    const writes = ["write_intents", "changes_summary", "files_modified", "files_created"].some((field) => list(log[field]).length > 0);
+    return (log.status === "in-progress" || !writes) && log.cycle_count === 1 && verifications(history) === 0 ? []
+      : [problem("fix-log-initial-baseline-invalid", "$", 'the first save of a run that writes something needs status "in-progress", and every first save cycle_count 1 and no "verification" retry')];
   }
   const reaped = ({ warnings }) => list(warnings).some((warning) => warning?.code === "reaped-stale");
   const resumes = previous.status === "abandoned" && reaped(previous) && log.status === "in-progress" && !reaped(log);
