@@ -486,6 +486,9 @@ function ingestReview(args, reviewPath) {
       classification = classifyPlaywrightCase(testCase, probe.assertion_polarity);
     }
     counts[classification.outcome] += 1;
+    const checked = ({ outcome } = {}) => ["confirmed", "refuted"].includes(outcome);
+    // A run that did not check the finding takes nothing away from an earlier one that did.
+    if (!checked(classification) && checked(finding.runtime_evidence)) continue;
     finding.runtime_evidence = stripUndefined(runtimeEvidenceFor({
       review: nextReview,
       finding,
@@ -495,7 +498,7 @@ function ingestReview(args, reviewPath) {
       resultsPath,
       ingestTime
     }));
-    if (["confirmed", "refuted"].includes(classification.outcome)) {
+    if (checked(classification)) {
       finding.epistemic_modes = appendUnique(finding.epistemic_modes, "runtime-probe");
       finding.evidence_modes_diversity = "multi-mode";
     }

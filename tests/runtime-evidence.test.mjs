@@ -128,6 +128,23 @@ test('a run that could not load the tests is an error, and one without this test
   assert.deepEqual(outcomeOf({ suites: [], errors: [] }), ['skipped', 'The results have no entry for this test']);
 });
 
+test('a later run that did not check the finding leaves its earlier result', (t) => {
+  const { at, run, review, play } = project(t);
+  const file = review('2026-11-05T20-45-00');
+  const result = (results) => {
+    run('ingest', '--review', file, '--results', results);
+    return JSON.parse(readFileSync(file, 'utf8')).findings[0].runtime_evidence;
+  };
+  const confirmed = result(play(file, { status: 'passed' }));
+  assert.equal(confirmed.outcome, 'confirmed');
+  for (const report of [{ suites: [] }, { suites: [], errors: [{ message: "Error: Cannot find module '@playwright/test'" }] }]) {
+    writeFileSync(at('other-run.json'), JSON.stringify(report));
+    assert.deepEqual(result(at('other-run.json')), confirmed);
+  }
+  assert.deepEqual(result(play(file, { status: 'failed', message: NO_PAGE })), confirmed);
+  assert.equal(result(play(file, { status: 'failed', message: REFUTED })).outcome, 'refuted');
+});
+
 test('an unconfigured probe is recorded as skipped, with the reason it gave', (t) => {
   const reason = 'Set AIVV_DEV_URL to the target development URL before running this probe.';
   const { finding } = ingest(t, { status: 'skipped', skip: reason });
