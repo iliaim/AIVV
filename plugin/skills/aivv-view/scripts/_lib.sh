@@ -40,7 +40,7 @@ EOF
   fi
 
   local jq_ver
-  jq_ver=$(jq --version 2>/dev/null | sed -E 's/^jq-//; s/[^0-9.].*$//')
+  jq_ver=$(jq --version | sed -E 's/^jq-//; s/[^0-9.].*$//')
   local major minor
   major=$(echo "$jq_ver" | cut -d. -f1)
   minor=$(echo "$jq_ver" | cut -d. -f2)

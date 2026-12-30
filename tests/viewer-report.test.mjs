@@ -876,6 +876,16 @@ describe('saved reviews', { skip }, () => {
     assert.equal(result.status, 127);
   });
 
+  // Version managers put such a jq into the PATH before a version is chosen.
+  test('a jq that cannot start says why', () => {
+    const bin = path.join(root, 'broken-jq');
+    mkdirSync(bin);
+    writeFileSync(path.join(bin, 'jq'), '#!/bin/sh\necho "No version is set for command jq" >&2\nexit 126\n', { mode: 0o755 });
+    const result = bash(viewer, ['--list', '--state-dir', store], { AIVV_ROOT: runtime, PATH: `${bin}${path.delimiter}${process.env.PATH}` });
+    assert.equal(result.stderr, 'No version is set for command jq\n');
+    assert.equal(result.status, 126);
+  });
+
   test('a store that cannot be listed is not reported as empty', () => {
     for (const args of [[OPEN, '--json'], ['--json'], ['--list'], ['--browser']]) {
       const result = bash(viewer, [...args, '--state-dir', viewer]);
