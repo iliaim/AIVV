@@ -7,11 +7,12 @@ or sends something outside the project.
 For each change of the type `build-script`, `ci-gate` or `verification-method`, except the reproduction test:
 
 1. It has to be a normal file whose real path (`realpath`) is inside `P`, and no symbolic link. Otherwise do not run it.
-2. Run `.sh` with `bash`, `.mjs` and `.js` with `node`, and `.py` with `python3`, for at most 60 seconds. Give it the arguments that it
-   is made for, or the project folder. A CI workflow (`.yml`) cannot be run here: say so.
+2. Run `.sh` with `bash`, `.mjs` and `.js` with `node`, and `.py` with `python3`. Give your shell a limit of 60 seconds for it: macOS
+   has no command `timeout`. Give the script the arguments that it is made for, or the project folder. A CI workflow (`.yml`) cannot be
+   run here: say so.
 
    ```bash
-   timeout 60 node scripts/check-bundle.mjs "$P"
+   node scripts/check-bundle.mjs "$P"
    ```
 
 3. Add the result to its entry in `changes_summary`:
