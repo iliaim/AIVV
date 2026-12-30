@@ -928,7 +928,8 @@ export function verifyReviewLogBackfill(candidate, relative, { read, listFixes }
   } catch (error) {
     return refuse("fix-log-read-failed", error.message);
   }
-  if (fixLog?.id !== fixId || fixLog.source !== "review_id" || fixLog.source_review_id !== candidate.id || fixLog.source_review_relative_path !== relative) {
+  if (fixLog?.id !== fixId || fixLog.source !== "review_id" || fixLog.source_review_id !== candidate.id ||
+      path.basename(String(fixLog.source_review_relative_path)) !== path.basename(relative)) {
     return refuse("fix-source-mismatch", `${name} does not name this review as its source`);
   }
   return pass();

@@ -395,9 +395,17 @@ export function withExistingStorageReadLock(context, fn) {
   } finally { release(); }
 }
 
+/** The place of a record, also after it was tidied away into the archive. */
+function recordFile(boundary, relative) {
+  const file = validateContainedPath(path.resolve(boundary, relative), boundary);
+  const name = path.basename(file);
+  const archived = !fs.existsSync(file) && listStorageFiles(boundary, name, true).find(other => path.basename(other) === name);
+  return archived ? path.join(boundary, archived) : file;
+}
+
 function readStorageFile(boundary, relative) {
   if (!relative || path.isAbsolute(relative)) fail('STORAGE_PATH_ESCAPE', 'read requires a relative file path');
-  const file = validateContainedPath(path.resolve(boundary, relative), boundary);
+  const file = recordFile(boundary, relative);
   if (file === boundary || !fs.existsSync(file) || !fs.statSync(file).isFile()) fail('STORAGE_NOT_FOUND', `selected runtime file does not exist: ${file}`);
   return fs.readFileSync(file);
 }
@@ -491,11 +499,12 @@ async function publishLog(command, context, source, relative) {
   const onCleanupError = () => warnings.push(`STORAGE_${kind}_STAGING_CLEANUP_FAILED`);
   const onReleaseError = () => warnings.push(`STORAGE_${kind}_LOCK_CLEANUP_FAILED`);
   await withStorageLock(context, () => {
+    relative = path.relative(boundary, recordFile(boundary, relative));
     if (command === 'backfill-review') {
       accept(verifyReviewLogBackfill(candidate, relative, { read, listFixes: () => listStorageFiles(boundary, 'fix-', true) }));
     } else if (command === 'publish-fix-log') {
       let previous;
-      createOnly = !listStorageFiles(boundary, 'fix-', false).includes(relative);
+      createOnly = !listStorageFiles(boundary, 'fix-', true).includes(relative);
       if (!createOnly) {
         // Object(): a saved null must not look like a run without a log.
         try { previous = Object(read(relative)); }

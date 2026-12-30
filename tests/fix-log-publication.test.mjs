@@ -69,7 +69,8 @@ function fixture(t) {
     const result = spawnSync(process.execPath, [validator, '--fixture', batch, '--context', contextFile], { encoding: 'utf8', env });
     return JSON.parse(result.stdout);
   };
-  return { ...logs, context, send, saves, refuses, mayWrite, file };
+  const read = (relative) => JSON.parse(run('read', '--context', contextFile, '--area', 'state', '--relative', relative).stdout || 'null');
+  return { ...logs, context, send, saves, refuses, mayWrite, read, file };
 }
 
 // The log of a run that has a plan and no result yet.
@@ -249,16 +250,50 @@ test('only publish-fix-log writes a fix log', (t) => {
   }
   assert.equal(send('publish-fix-log', planned(fix), '--area', 'state').stderr, 'STORAGE_USAGE: unexpected option for publish-fix-log: --area\n');
 
-  // An archived run is over, and a saved log that cannot be read is not overwritten.
+  // A saved log that is damaged is not overwritten.
   const conversation = { ...planned(fix), source: 'conversation', authorized_scope: { ...fix.authorized_scope, source: 'conversation' } };
   for (const field of ['source_review_id', 'source_review_relative_path', 'lifecycle_context']) delete conversation[field];
   const archived = path.join(context.state_dir, 'archive', path.basename(file));
   fs.mkdirSync(path.dirname(archived));
   fs.writeFileSync(archived, '{}');
-  refuses(conversation, `STORAGE_FIX_LOG_EXISTS: ${path.basename(file)} already exists`);
+  refuses(conversation, 'STORAGE_FIX_LOG_INVALID: fix-log-transition-prior-state-not-in-progress\n$.status: the saved log is undefined and takes no more changes; start a new run');
+  assert.equal(fs.readFileSync(archived, 'utf8'), '{}');
   fs.rmSync(archived);
   fs.writeFileSync(file, '{"id": ');
   refuses(conversation, `STORAGE_RECORD_INVALID: the saved ${path.basename(file)} cannot be read: Unexpected end of JSON input`);
+});
+
+test('a record that was tidied away can still be used', (t) => {
+  const { review, fix, context, send, saves, read, file } = fixture(t);
+  const archive = (name) => {
+    fs.mkdirSync(path.join(context.state_dir, 'archive'), { recursive: true });
+    fs.renameSync(path.join(context.state_dir, name), path.join(context.state_dir, 'archive', name));
+  };
+  const reviewName = `review-${review.id}.json`;
+  assert.equal(send('publish-review', review).status, 0);
+  saves(planned(fix));
+
+  // Another session tidies up while the run still works on an old review.
+  archive(reviewName);
+  const waits = { finding_id: 'F001', disposition: 'deferred', decided_by: 'user', rationale: 'After the release.', reopen_trigger: 'The release is out.' };
+  saves({
+    ...fix, changes_summary: [], files_modified: [], files_created: [], findings_addressed: [], findings_deferred: ['F001'],
+    objective_evidence: [], verification_cycles: [], final_dispositions: [waits],
+  });
+  assert.deepEqual(read(reviewName), review);
+  const linked = { ...review, fix_invocation_id: fix.id };
+  const link = send('backfill-review', linked, '--relative', reviewName);
+  assert.equal(link.status, 0, link.stderr);
+  assert.deepEqual([JSON.parse(link.stdout).relative, read(reviewName)], [`archive/${reviewName}`, linked]);
+
+  // The user decides after the finished log was tidied away.
+  const log = read(path.basename(file));
+  archive(path.basename(file));
+  const decided = { finding_id: 'F001', disposition: 'accepted_risk', decided_by: 'user', rationale: 'It stays.', decided_at: '2027-04-01T00:00:00Z', supersedes: waits };
+  const later = send('publish-fix-log', { ...log, final_dispositions: [decided] });
+  assert.equal(later.status, 0, later.stderr);
+  assert.deepEqual(read(path.basename(file)).final_dispositions, [decided]);
+  assert.deepEqual(fs.readdirSync(context.state_dir), ['archive']);
 });
 
 test('an unfinished log of an older version can be given up, but not continued', (t) => {

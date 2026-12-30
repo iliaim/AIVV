@@ -66,8 +66,9 @@ node "$AIVV_ROOT/tools/storage-paths.mjs" list --context "$D/context.json" --are
    `{"code": "reaped-stale", "ts": "<now>"}` in `warnings`. Change nothing else. Save it with
    `storage-paths.mjs publish-fix-log --context "$D/context.json" --source "<file>"`. The run can
    still be taken up again.
-3. A review or fix that ended (`completed` or `abandoned`) more than 90 days ago, by
-   `completed_at` or else `invoked_at`, goes to `archive/`. AIVV still finds it there.
+3. A review or fix that ended more than 90 days ago, by `completed_at` or else `invoked_at`,
+   goes to `archive/`. One that is still `in-progress` stays. AIVV finds a record in the archive
+   under its old name, and can still save a later decision in it.
 
 Move a record with this command. It never overwrites one:
 
