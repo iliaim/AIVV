@@ -304,7 +304,8 @@ function shellProblem(text, language, timeout) {
     if (error?.code === "ETIMEDOUT") {
       return ["shell-checker-timeout", `was not checked: ${command} did not finish within ${timeout} ms; rerun the validator when the host is less busy`];
     }
-    if (status === 0) return null;
+    // Bash 3.2, the one of macOS, names an array without its end and yet ends with 0.
+    if (status === 0 && !stderr.includes("unexpected EOF")) return null;
     return ["shell-syntax-invalid", `is not valid ${language} (${stderr.trim().split("\n")[0]}); quote a placeholder such as '<file>', or label the block text`];
   }
   return undefined;

@@ -315,6 +315,21 @@ test("a parent schema is read from the target project, not from the working fold
   }
 });
 
+// What Bash 3.2, the one of macOS, does with an array that has no end.
+test("an error that the checker names counts, also when it ends with 0", () => {
+  const macBin = path.join(scratch, "mac-bin");
+  mkdirSync(macBin);
+  writeFileSync(path.join(macBin, "bash"), "#!/bin/sh\necho \"bash: line 1: unexpected EOF while looking for matching \\`)'\" >&2\n", { mode: 0o755 });
+  const originalPath = process.env.PATH;
+  process.env.PATH = `${macBin}${path.delimiter}${originalPath}`;
+  try {
+    halts(writing("array.sh", "names=(a b\n"), "shell-syntax-invalid", "array.sh is not valid bash (bash: line 1: unexpected EOF while looking for matching `)')");
+  } finally {
+    process.env.PATH = originalPath;
+  }
+  passes(writing("here.sh", "cat <<END\nhello\n"), "a warning, such as about a here-document without its end, is no error");
+});
+
 // Under load a syntax checker can run out of time. That is neither a pass nor invalid syntax.
 test("a checker that does not finish says that the content was not checked", () => {
   const slowBin = path.join(scratch, "slow-bin");
