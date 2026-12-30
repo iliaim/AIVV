@@ -310,6 +310,10 @@ assert.deepEqual(resolvedSettings.model_selection, {
   provider_auth_modes: { anthropic: 'api_key', openai: 'api_key' },
 });
 assert.equal(resolvedSettings.auth_mode, null);
+// Under a wrong ID, such as the company's name, a setting would do nothing.
+for (const key of ['provider_auth_modes', 'model_overrides']) {
+  assert.throws(() => selector.buildRequestSettings({ [key]: { google: 'api_key' } }), /Unknown provider "google"/, key);
+}
 assert.equal(
   selector.buildRequestSettings({ auth_mode_anthropic: 'cli' }).model_selection.provider_auth_modes.anthropic,
   'cli'

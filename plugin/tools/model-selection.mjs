@@ -14,6 +14,7 @@ const MODEL_POLICIES = new Set(['aivv-recommended', 'family-latest', 'pinned']);
 export function buildRequestSettings(config = {}) {
   validateProviderCatalog();
   const providerAuthModes = { ...(config.provider_auth_modes || {}) };
+  for (const providerId of [...Object.keys(providerAuthModes), ...Object.keys(config.model_overrides || {})]) getProvider(providerId);
   for (const providerId of providerIds) {
     const legacyKey = getProvider(providerId).legacy_auth_mode_key;
     if (legacyKey && providerAuthModes[providerId] == null && config[legacyKey] != null) {
