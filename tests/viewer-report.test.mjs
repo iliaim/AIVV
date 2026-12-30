@@ -279,7 +279,7 @@ describe('saved reviews', { skip }, () => {
 
   test('a card says what the plan of a fix run found, also without a change', () => {
     const planned = path.join(root, 'planned');
-    saveReview({ id: 'planned', findings: ['F001', 'F002', 'F003', 'F004'].map((id) => ({ id, severity: 'MAJOR', summary: `Problem ${id}.` })) }, planned);
+    saveReview({ id: 'planned', findings: ['F001', 'F002', 'F003', 'F004', 'F005', 'F006'].map((id) => ({ id, severity: 'MAJOR', summary: `Problem ${id}.` })) }, planned);
     const plan = (finding_id, verdict, summary) => ({ finding_id, verdict, summary, status: 'proposed', dry_run: false });
     saveFix({
       id: 'fix', source_review_id: 'planned',
@@ -288,10 +288,13 @@ describe('saved reviews', { skip }, () => {
         plan('F002', 'already-correct', 'The template escapes the value.'),
         plan('F003', 'clarification-needed', 'Should old links keep working?'),
         plan('F004', 'wont-fix', 'A fix needs a new storage format.'),
+        // A run begins with the finding's own text as the summary of its plan. That is no plan yet.
+        plan('F005', undefined, 'Problem F005.'), plan('F006', 'fix-required', 'Bind the value here too.'),
       ],
       final_dispositions: [
         { finding_id: 'F001', disposition: 'needs_rework' }, { finding_id: 'F002', disposition: 'false_positive' },
         { finding_id: 'F003', disposition: 'deferred' }, { finding_id: 'F004', disposition: 'accepted_risk' },
+        { finding_id: 'F005', disposition: 'deferred' }, { finding_id: 'F006', disposition: 'false_positive' },
       ],
     }, planned);
     const text = textOf(view(['planned', '--html', '--state-dir', planned]));
@@ -303,6 +306,22 @@ describe('saved reviews', { skip }, () => {
       'Why nothing was changed A fix needs a new storage format.',
     ]) assert.ok(text.includes(shown), `${shown}\n${text}`);
     assert.equal(text.match(/Planned fix/g).length, 1);
+  });
+
+  test('a failed check of a solved finding is named as an earlier attempt', () => {
+    const tried = path.join(root, 'tried');
+    saveReview({ id: 'tried', findings: ['F001', 'F002'].map((id) => ({ id, severity: 'MAJOR', summary: `Problem ${id}.` })) }, tried);
+    const check = (id, finding_id, outcome, summary) => ({ id, finding_id, kind: 'test-output', ref: 'npm test', outcome, summary });
+    saveFix({
+      id: 'fix', source_review_id: 'tried',
+      objective_evidence: [check('E1', 'F001', 'fail', '1 of 14 fails.'), check('E2', 'F001', 'pass', '14 of 14 pass.'), check('E3', 'F002', 'fail', '2 of 14 fail.')],
+      final_dispositions: [{ finding_id: 'F001', disposition: 'closed', evidence_refs: ['E2'] }, { finding_id: 'F002', disposition: 'needs_rework' }],
+    }, tried);
+    const text = textOf(view(['tried', '--html', '--state-dir', tried]));
+    for (const shown of [
+      'Check of the fix Earlier attempt, failed : npm test : 1 of 14 fails. Pass : npm test : 14 of 14 pass.',
+      'Check of the fix Fail : npm test : 2 of 14 fail.',
+    ]) assert.ok(text.includes(shown), `${shown}\n${text}`);
   });
 
   test('the text about a remaining risk is always shown, and the decision alone says that one remains', () => {
