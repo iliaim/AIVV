@@ -581,19 +581,30 @@ function evidenceOf(decision, log) {
   return list(decision.evidence_refs).map((ref) => evidence.find((entry) => entry?.id === ref)).filter((entry) => entry?.finding_id === decision.finding_id);
 }
 
+// What a decision must say, next to its evidence.
+const SAID = {
+  closed_with_residual_risk: { residual_risk: "residual-risk", decided_by: "approver" },
+  accepted_risk: { decided_by: "approver", rationale: "rationale" },
+};
+
 function decisionProblems(decision, log, at) {
   const { finding_id: id, disposition } = decision;
-  if (!PROOF[disposition]) return [];
-  const [proves, need] = PROOF[disposition];
-  const problems = [];
-  if (disposition === "closed_with_residual_risk") {
-    if (!filled(decision.residual_risk)) problems.push(problem("fix-log-final-disposition-residual-risk-missing", `${at}.residual_risk`, `is required for ${disposition}`));
-    if (!filled(decision.decided_by)) problems.push(problem("fix-log-final-disposition-approver-missing", `${at}.decided_by`, `is required for ${disposition}`));
-  }
+  const problems = Object.entries(SAID[disposition] ?? {}).filter(([field]) => !filled(decision[field]))
+    .map(([field, name]) => problem(`fix-log-final-disposition-${name}-missing`, `${at}.${field}`, `is required for ${disposition}`));
+  const [proves, need] = PROOF[disposition] ?? [() => true];
   if (!proves(evidenceOf(decision, log).map(({ outcome }) => outcome))) {
     problems.push(problem("fix-log-final-disposition-evidence-missing", `${at}.evidence_refs`, `must name entries of objective_evidence for ${id}: ${need}, because ${id} is ${disposition}`));
   }
   return problems;
+}
+
+// Whatever else is named as evidence, a fix is only as good as the last check of it.
+function lastCheckProblems({ finding_id: id, disposition }, log, at) {
+  if (disposition !== "closed" || !list(log.changes_summary).some((change) => change.finding_id === id)) return [];
+  const checks = (finding) => list(log.verification_cycles).filter((cycle) => cycle.finding_id === finding);
+  const { status } = checks(id).at(-1) ?? checks(parentOf(id)).at(-1) ?? {};
+  return status === "verified_resolved" ? [] : [problem("fix-log-final-disposition-evidence-missing", at,
+    `${id} is closed, but its last entry in verification_cycles is ${status ? JSON.stringify(status) : "missing"}; it must be "verified_resolved"`)];
 }
 
 function finishedProblems(log) {
@@ -624,7 +635,6 @@ function finishedProblems(log) {
     if (disposition.startsWith("closed") && [...list(log.findings_deferred), ...list(log.findings_wont_fix)].some((item) => idOf(item) === id)) {
       problems.push(problem("fix-log-final-dispositions-invalid", at, `${id} is ${disposition}, but it is also listed as deferred or not to be fixed`));
     }
-    problems.push(...decisionProblems(decision, log, at));
   });
   // Each required check is proven once for the run, by the evidence of any finding that was closed.
   const closed = decisions.filter(({ disposition }) => PROOF[disposition]);
@@ -660,6 +670,10 @@ function fixLogProblems(log, { read, storageContext } = {}) {
     }
   });
   if (changed.length > 0 && log.status !== "abandoned") problems.push(...readinessProblems(log));
+  list(log.final_dispositions).forEach((decision, index) => {
+    const at = `$.final_dispositions[${index}]`;
+    problems.push(...decisionProblems(decision, log, at), ...lastCheckProblems(decision, log, at));
+  });
   if (log.status === "completed" || (log.status === "failed" && changed.length > 0)) problems.push(...finishedProblems(log));
   return problems;
 }

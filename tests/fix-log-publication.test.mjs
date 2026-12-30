@@ -167,6 +167,47 @@ test('a run that changes nothing ends as completed', (t) => {
   saves({ ...plan, status: 'completed', final_dispositions: [deferred] });
 });
 
+test('a finding that the run changed is closed only if its last check says that it is solved', (t) => {
+  const { review, fix, send, saves, refuses } = fixture(t);
+  assert.equal(send('publish-review', review).status, 0);
+  saves(planned(fix));
+  const checked = (status) => ({ finding_id: 'F001', status, verifier: 'separate verifier', evidence: '/search takes an empty query.' });
+  // The failed check is not among the evidence, as is right after an attempt that failed.
+  const ended = (...verification_cycles) => ({ ...fix, verification_cycles, final_dispositions: [{ ...fix.final_dispositions[0], evidence_refs: ['E1', 'E2'] }] });
+  for (const [checks, last] of [
+    [[checked('verified_unresolved')], 'is "verified_unresolved"'],
+    [[checked('verified_resolved'), checked('needs_rework')], 'is "needs_rework"'],
+    [[checked('skipped')], 'is "skipped"'],
+    [[], 'is missing'],
+  ]) {
+    refuses(ended(...checks), [
+      'STORAGE_FIX_LOG_INVALID: fix-log-final-disposition-evidence-missing',
+      `$.final_dispositions[0]: F001 is closed, but its last entry in verification_cycles ${last}; it must be "verified_resolved"`,
+    ].join('\n'), last);
+  }
+  saves(ended(checked('verified_unresolved'), checked('verified_resolved')), 'the second attempt holds');
+});
+
+test('a decision needs its reasons as soon as it is saved, not only at the end of a run', (t) => {
+  const { review, fix, send, saves, refuses } = fixture(t);
+  assert.equal(send('publish-review', review).status, 0);
+  const plan = planned(fix);
+  saves(plan);
+  const decided = (decision, more) => ({ ...plan, final_dispositions: [{ finding_id: 'F001', ...decision }], ...more });
+  for (const more of [{}, { status: 'abandoned', completed_at: '2026-12-06T09:30:00Z' }, { status: 'failed', completed_at: '2026-12-06T09:30:00Z' }]) {
+    refuses(decided({ disposition: 'closed' }, more), [
+      'STORAGE_FIX_LOG_INVALID: fix-log-final-disposition-evidence-missing',
+      '$.final_dispositions[0].evidence_refs: must name entries of objective_evidence for F001: at least one check with the outcome "pass", and none with "fail", because F001 is closed',
+    ].join('\n'), more.status);
+  }
+  refuses(decided({ disposition: 'accepted_risk' }), [
+    'STORAGE_FIX_LOG_INVALID: fix-log-final-disposition-approver-missing',
+    '$.final_dispositions[0].decided_by: is required for accepted_risk',
+    '$.final_dispositions[0].rationale: is required for accepted_risk',
+  ].join('\n'));
+  saves(decided({ disposition: 'accepted_risk', decided_by: 'user', rationale: 'The route goes away next week.' }));
+});
+
 test('only a run that writes nothing can be saved for the first time at its end', (t) => {
   const { review, fix, send, saves, refuses } = fixture(t);
   assert.equal(send('publish-review', review).status, 0);

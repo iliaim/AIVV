@@ -342,6 +342,7 @@ try {
       { id: 'ev-a', finding_id: 'F001', kind: 'test-output', satisfies: ['check-a'], ref: 'node a.test.js', outcome: 'pass' },
       { id: 'ev-b', finding_id: 'F002', kind: 'test-output', satisfies: ['check-b'], ref: 'node b.test.js', outcome: 'pass' },
     ],
+    verification_cycles: ['F001', 'F002'].map((finding_id) => ({ finding_id, status: 'verified_resolved', verifier: 'same agent', evidence: 'The test passes.' })),
     final_dispositions: [
       { finding_id: 'F001', disposition: 'closed', decided_by: 'aivv-fix-verifier', rationale: 'a.test.js passes.', evidence_refs: ['ev-a'] },
       { finding_id: 'F002', disposition: 'closed', decided_by: 'aivv-fix-verifier', rationale: 'b.test.js passes.', evidence_refs: ['ev-b'] },
@@ -419,6 +420,16 @@ try {
       log.final_dispositions.push({ finding_id, disposition: 'needs_rework' });
     }
   }), PASS);
+  const alsoClosed = (checks) => finishedWith((log) => {
+    const finding_id = 'F001-sib1';
+    log.changes_summary.push({ finding_id, file: 'src/a.js', summary: 'Guard it here too.' });
+    log.objective_evidence.push({ ...log.objective_evidence[0], id: 'ev-s', finding_id });
+    log.final_dispositions.push({ ...log.final_dispositions[0], finding_id, evidence_refs: ['ev-s'] });
+    log.verification_cycles.unshift(...checks);
+  });
+  assert.deepEqual(alsoClosed([]), PASS, 'the check of a finding covers its similar places');
+  assert.equal(alsoClosed([{ finding_id: 'F001-sib1', status: 'verified_unresolved', verifier: 'same agent', evidence: 'The guard is missing here.' }]).detail,
+    '$.final_dispositions[3]: F001-sib1 is closed, but its last entry in verification_cycles is "verified_unresolved"; it must be "verified_resolved"', 'its own check counts first');
   assert.deepEqual(finishedWith((log) => { log.changes_summary.push({ finding_id: 'F003', file: 'src/a.js' }, { finding_id: 'F001-cls1', file: 'src/a.js' }); }), {
     status: 'halt', reason: 'fix-log-change-finding-id-unjoinable',
     detail: '$.changes_summary[2].finding_id: F003 is not in findings_addressed\n$.final_dispositions: needs an entry for F001-cls1',
@@ -501,10 +512,9 @@ try {
   assert.equal(laterReason((c) => { c.final_dispositions.pop(); }).reason, 'fix-log-later-decision-invalid');
   assert.equal(laterReason((c) => { c.final_dispositions[2].decided_at = '1'; }).reason, 'fix-log-later-decision-invalid',
     'decided_at is a UTC timestamp');
-  // A run that changed nothing (every finding deferred) skips the general disposition checks,
-  // so the later-decision gate checks the new value itself.
+  // A later decision is checked by itself, also after a run that changed nothing.
   const noChanges = finishedLog();
-  for (const field of ['findings_addressed', 'changes_summary', 'files_modified', 'change_readiness']) delete noChanges[field];
+  for (const field of ['findings_addressed', 'changes_summary', 'files_modified', 'change_readiness', 'verification_cycles']) delete noChanges[field];
   noChanges.objective_evidence = [];
   noChanges.final_dispositions = [noChanges.final_dispositions[2]];
   noChanges.authorized_scope.finding_ids = ['F003'];
