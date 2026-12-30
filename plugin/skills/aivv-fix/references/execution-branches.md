@@ -29,9 +29,10 @@ Set `write_boundary_shown` to `true`. Name every file of the fixes in `files_mod
 [Save and Check](write-intents-and-prewrite-validation.md#save-and-check), and write only after
 `"status": "pass"`.
 
-If the check halts now because an `old_string` is not in the file, somebody else changed it. Look at
-the change: the plan may still hold with new bytes, or it may not. Both are
-[rework](challenge-loop.md#rework) with the gate `stale-intent`, and new bytes are challenged again.
+If the check halts now because an `old_string` is not in the file, or if you do not find it when you
+write, somebody else changed the file. Look at the change: the plan may still hold with new bytes, or it
+may not. Both are [rework](challenge-loop.md#rework) with the gate `stale-intent`, and new bytes are
+challenged again.
 
 ## 2. Write
 
@@ -79,7 +80,9 @@ that out:
    swapped, and the edits in reverse order. For a file that this run created, it is an `edit` with the whole
    content as `old_string` and an empty `new_string`.
 2. Save and check. On `pass`, write the reverse. Delete the file if this run created it and it is empty now.
-3. On `halt`, somebody changed the same place since. Leave it as it is and tell the user.
+3. On `halt`, look at the place. If only a later change of this run is in the way, take the reverse from
+   the text that is there now, and check again. If somebody else changed it, leave it as it is and tell the
+   user.
 4. Remove the intent and its reverse. If the change is gone, also remove its entry in `changes_summary`, and
    its file from `files_modified` or `files_created` unless another change of this run is in it. If it is
    still there, keep the entry with the `fix_outcome` `abandoned`. If the run gives up this finding and fixes

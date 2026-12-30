@@ -179,14 +179,38 @@ test("later intents for a file see what the earlier ones made of it", () => {
 });
 
 test("a change can be taken back only while the file holds exactly what the run wrote", () => {
-  const edited = [editing("src/undo.js", "old", "new"), { ...editing("src/undo.js", "new", "old"), id: "WI-1-undo" }];
-  const created = [writing("src/made.js", "one\ntwo\n"), { ...editing("src/made.js", "one\ntwo\n", ""), id: "WI-1-undo" }];
-  for (const [now, made] of [["new\n", "one\ntwo\n"], ["old\n", ""]]) {
-    put("src/undo.js", now);
-    put("src/made.js", made);
-    passes(edited, `${JSON.stringify(now)}, before and after the reverse is written`);
-    passes(created, JSON.stringify(made));
-  }
+  const undo = (intent, old_string, new_string) => ({ ...editing(intent.target_file, old_string, new_string), id: `${intent.id}-undo` });
+  const gone = (index) => `$.write_intents[${index}].proposed_edits[0].old_string: is not in the file now; it is taken back already, or its place was changed`;
+  const change = editing("src/undo.js", "old", "new");
+  const file = writing("src/made.js", "one\ntwo\n");
+  const edited = [change, undo(change, "new", "old")];
+  const created = [file, undo(file, "one\ntwo\n", "")];
+  put("src/undo.js", "new\n");
+  put("src/made.js", "one\ntwo\n");
+  passes(edited);
+  passes(created);
+  put("src/undo.js", "old\n");
+  put("src/made.js", "");
+  halts(edited, "write-intent-does-not-apply", gone(1), "the reverse is written already");
+  halts(created, "write-intent-does-not-apply", gone(1), "the file is empty already");
+
+  // Two findings add a test after the same line. The first one is taken back.
+  const first = editing("test/pages.js", "// tests\n", "// tests\nfirst();\n");
+  const second = { ...editing("test/pages.js", "// tests\n", "// tests\nsecond();\n"), id: "WI-2" };
+  const both = [first, second, undo(first, "// tests\nfirst();\n", "// tests\n")];
+  put("test/pages.js", "// tests\nfirst();\n");
+  passes(both, "the second test is not written yet");
+  put("test/pages.js", "// tests\nsecond();\nfirst();\n");
+  halts(both, "write-intent-does-not-apply", gone(2), "the second test stands in between");
+  passes([first, second, undo(first, "second();\nfirst();\n", "second();\n")], "with the text that is there now");
+  put("test/pages.js", "// tests\nfirst(changedBySomebody);\n");
+  halts(both, "write-intent-does-not-apply", gone(2), "somebody changed the test");
+
+  // The run changed the same place twice. The last change goes first.
+  const again = { ...editing("src/undo.js", "new", "newer"), id: "WI-2" };
+  put("src/undo.js", "newer\n");
+  passes([change, again, undo(again, "newer", "new"), undo(change, "new", "old")]);
+
   put("src/undo.js", "changed by somebody else\n");
   put("src/made.js", "one\nchanged by somebody else\n");
   halts(edited, "write-intent-does-not-apply", "$.write_intents[0].proposed_edits[0].old_string: is not in the file");

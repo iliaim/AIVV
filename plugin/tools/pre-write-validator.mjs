@@ -196,8 +196,9 @@ function withoutIntent(file, intent) {
 }
 
 // Gives { text }, the file as it will be, or { at, problem } when the intent does not fit the file.
-// before is null when there is no file. A change that is already in the file fits.
-function applyIntent(intent, before) {
+// before is null when there is no file. A change that is already in the file fits, but not a reverse: that its old
+// text is missing can also mean that somebody changed it, or that a later change of the run stands in between.
+function applyIntent(intent, before, isReverse = false) {
   const edits = editsOf(intent);
   if (before === null && intent.operation !== "create") return { at: "target_file", problem: `does not exist, so operation must be "create", got "${intent.operation}"` };
   if (edits.length === 0) {
@@ -206,10 +207,11 @@ function applyIntent(intent, before) {
   }
   let text = before ?? "";
   for (const [index, [from, to]] of edits.entries()) {
-    if (isWritten(text, from, to)) continue;
+    if (!isReverse && isWritten(text, from, to)) continue;
     const times = from === "" ? Number(text === "") : timesIn(text, from);
     if (times !== 1) {
       return { at: `proposed_edits[${index}].old_string`, problem: from === "" ? "is empty, but the file already has content"
+        : times === 0 && isReverse ? "is not in the file now; it is taken back already, or its place was changed"
         : times === 0 ? `is not in the file${to === "" ? "; if this run has deleted it already, keep a line next to it in both strings" : ""}` : `is in the file ${times} times; add the text around it until it is there once` };
     }
     text = text.replace(from, () => to);
@@ -432,14 +434,17 @@ export function validateFixture(batch, { contextFile, proposalOnly = false, chec
   // Later intents for a file see what the earlier ones made of it. What this run has written already is taken back
   // first, the last intent before the others, so that it fits although a later one changed it again.
   const texts = new Map();
+  const read = (relative) => {
+    const file = path.join(project, relative);
+    return fs.existsSync(file) ? unixLines(fs.readFileSync(file, "utf8")) : null;
+  };
   const textOf = (relative) => {
     if (!texts.has(relative)) {
-      const file = path.join(project, relative);
-      const now = fs.existsSync(file) ? unixLines(fs.readFileSync(file, "utf8")) : null;
-      texts.set(relative, intents.filter((intent) => projectPath(intent.target_file) === relative).reduceRight(withoutIntent, now));
+      texts.set(relative, intents.filter((intent) => projectPath(intent.target_file) === relative).reduceRight(withoutIntent, read(relative)));
     }
     return texts.get(relative);
   };
+  const withoutReverses = new Map();
   intents.forEach((intent, index) => {
     const at = places[index];
     const place = `${at}.target_file`;
@@ -457,7 +462,12 @@ export function validateFixture(batch, { contextFile, proposalOnly = false, chec
       problems.push(problem("write-intent-does-not-apply", place, `cannot be read (${error.message})`));
       return;
     }
-    const result = applyIntent(intent, before);
+    let result = applyIntent(intent, before);
+    if (intent.id.endsWith("-undo")) {
+      const reverse = applyIntent(intent, withoutReverses.get(relative) ?? read(relative) ?? "", true);
+      if (reverse.problem) result = reverse;
+      else withoutReverses.set(relative, reverse.text);
+    }
     if (result.problem) {
       problems.push(problem("write-intent-does-not-apply", `${at}.${result.at}`, result.problem));
       return;
