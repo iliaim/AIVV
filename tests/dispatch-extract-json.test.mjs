@@ -35,6 +35,7 @@ test('an answer in several objects counts as a whole', () => {
 
 test('an answer without a list of findings is passed on, so that the provider hears what is missing', () => {
   assert.deepEqual(read('{"issues":[]} {"id":"F005"}'), { issues: [] });
+  assert.deepEqual(read('{"result":{"findings":[]}}'), { result: { findings: [] } });
   assert.deepEqual(read('{}'), {});
   assert.equal(read('One finding for each line:\n{"id":"F001","severity":"MAJOR"}\n{"id":"F002","severity":"MINOR"}').id, 'F001');
 });

@@ -453,7 +453,9 @@ function runProviderCLI(label, command, cliArgs, input, timeoutSecs, env = proce
     child.on('close', code => {
       clearTimeout(timer);
       activeChildren.delete(child);
-      if (code !== 0) reject(new Error(label + ' exited ' + code + ': ' + lastWords(stderr, stdout)));
+      // gemini prints its answer piece by piece. What came before it broke off is not the reason.
+      const brokeOff = stderr.trim() && stdout.includes('"findings"');
+      if (code !== 0) reject(new Error(label + ' exited ' + code + ': ' + lastWords(stderr, brokeOff ? '' : stdout)));
       else if (stdinError) reject(new Error(label + ' input failed: ' + stdinError.message));
       else resolve({ stdout, stderr, folder });
     });

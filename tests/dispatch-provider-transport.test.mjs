@@ -347,6 +347,7 @@ test('a provider CLI that fails is reported with its own reason, which it prints
     ['anthropic', 'claude', 'not signed in', { stdout: 'Not logged in · Please run /login' }, 'auth', 3],
     ['openai', 'codex', 'quota', { stderr: `${before}ERROR: exceeded retry limit, last status: 429 Too Many Requests.` }, 'quota', 9],
     ['gemini', 'gemini', 'unknown model', { stderr: `${before}An unexpected critical error occurred: The model m does not exist.` }, 'unknown', 9],
+    ['gemini', 'gemini', 'an answer that breaks off', { stderr: 'An unexpected critical error occurred: Premature close', stdout: '{"findings":[{"id":"F001","summary":"The login page' }, 'unknown', 9],
     ['gemini', 'agy', 'not signed in', { stderr: 'Error: authentication required.\nerror: authentication failed or timed out' }, 'auth', 3],
   ]) {
     await t.test(`${cli}: ${name}`, (t) => {
