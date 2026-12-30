@@ -19,14 +19,17 @@ Independent reviewers went through every part of AIVV, and each finding was chec
 - **A review record could run a command** when you pressed Enter on a finding in the terminal viewer.
 - **Other providers' programs ran inside your project.** They followed its `AGENTS.md` or `GEMINI.md` and could start its MCP servers. They now run in an empty folder. With `cli` sign-in, OpenAI no longer falls back to your paid API key.
 - **A diff that shows a file such as `.env`** was sent to other providers. Now it is refused.
+- **A cloned project could switch on publishing to GitHub**, because its settings file counted before yours. It can now only make the two GitHub settings stricter.
 - **The check that keeps AIVV's reviewers to commands that only read had gaps.** They are closed. Reviewers can now also search with `git grep`.
 
 ### Changes that can affect existing setups
 
 - `/aivv --fix` starts no fix when the review found nothing.
 - `/aivv-fix` asks once for all findings, together with the plan, and again only if a later step changes what you agreed to. Without an argument it fixes the latest review and what you asked for yourself. Problems that an agent only mentioned are named, not fixed.
+- A second `/aivv-fix` on a review leaves out what the first one settled, and what the review itself advises to accept. It names what it leaves out. Name a finding to fix it anyway.
 - `/aivv` no longer guesses that a review continues an earlier one because it is recent and has the same files. It continues one when you or the run that fixed it says so.
 - AIVV reads settings from the folder of the project and from `~/.aivv/config.json`, not from folders between the project and a file under review.
+- A provider in `provider_auth_modes` or `model_overrides` that does not exist stops the review with a message. It used to be ignored.
 - If AIVV cannot write to its data folder, it says so and stops. Before, it said that there were no reviews.
 - The Action Inbox opens only at the full address that it prints. The page and each request last one hour.
 - `/aivv-calibrate` reports every lens unless you name one. `--raw` then prints a list.
@@ -40,15 +43,20 @@ Independent reviewers went through every part of AIVV, and each finding was chec
 - The reviewer's own words are saved and shown, not only the findings. A question such as "Should we use Redis here?" gets its answer.
 - A reviewer that could read nothing says so. Before, that was saved as a review without findings.
 - When reviewers disagree about the severity, the report names the lower ratings.
+- `--thoroughness=fast` hides small findings and says how many. Reviewers used to drop them.
+- AIVV checks that a review changed no file. It now says when it could not look at some, such as those of a repository inside the project.
 - `scope_confirmation_mode: "ask"` works in a settings file that you wrote yourself. The first review no longer begins with a question about the HTML report.
 - When you ask for more reviewers than the agent can run at once, the others wait for a free place.
-- Runtime probes that could not load the page or find the element no longer count as proof against a finding, and a probe that you filled in is never overwritten.
+- Runtime probes that could not load the page or find the element no longer count as proof against a finding, and a probe that you filled in is never overwritten. A test that could not start says why.
 
 ### Fixes
 
 - A fix that does not hold is taken back. The next attempt is told what was tried and why it failed.
 - The project's own tests run before the first and after the last change.
 - The same problem in other places is planned, shown and checked together with the finding.
+- A finding counts as solved only if its last check says so.
+- A problem that somebody fixed in the meantime counts as fixed. It used to count as a false alarm.
+- A planned change names the text that it replaces, so it cannot overwrite what changed in the meantime.
 - A finding that you accepted earlier is recognized when a new review words it differently.
 - Findings that a run did not get to are named at the end.
 
@@ -59,11 +67,15 @@ Independent reviewers went through every part of AIVV, and each finding was chec
 - To save decisions, paste them to your agent. AIVV used to ask you to save a file by hand.
 - The Inbox can queue several batches and gives you the command for each.
 - The report works with the keyboard, on a phone and without JavaScript.
+- Every view marks a review that is saved inside the project, because it can come from somebody else.
+- Other users of the computer can no longer read the secret of the Inbox page.
+- The list in the terminal works with fzf 0.21 and later. It needed 0.28.
 
 ### Other providers
 
 - The prompt is a third of its former size and names no folders of your computer.
 - Secrets are recognized more reliably, and lines such as `token = getToken()` are no longer blanked out.
+- All parts of a reply are read. Only the first one used to count, even if it was a draft.
 - Messages about signing in name commands that exist, and errors show what the provider said.
 - A request that timed out is not sent again, because the first one may still be running and cost money.
 
@@ -85,14 +97,16 @@ Independent reviewers went through every part of AIVV, and each finding was chec
 ### Saved records
 
 - History survives a restart of Linux. A command that was stopped no longer leaves a lock that nothing can remove.
-- When a project was moved, AIVV says where its earlier reviews are and how to import them.
+- When a project was moved, AIVV says where its earlier reviews are and how to import them, until you have done it.
+- After `/aivv --maintenance` has moved records to the archive, you can still finish their fix runs and decide deferred findings.
+- A power cut right after a save no longer leaves an empty record.
 - The calibration report says in plain words how many findings were wrong. It used to show a false-positive rate of 100%.
 
 ### Removed, because nothing used them
 
 - Ten settings: `runtime_driver_optin`, `rule_id_back_fill`, `project_kind`, `dispatch_strategy`, `synthesis_enabled`, `parallel_quorum`, `reviewer_timeout_seconds`, `routing_rules`, `multi_model_disclosure_shown` and `_walkthrough_hints_shown`. You can leave them in your settings files.
-- Options: `--apply-polish=<rule_id>` of `/aivv-fix`, `--migrate` and `--all-lenses` of `/aivv-calibrate`, and `--ttl-seconds` of the Inbox.
-- The index of old records (`compat-index.json`), the index of the state folder, `aivv-review-log.mjs`, and the environment variables `AIVV_RUNTIME_ROOT_HELPER`, `AIVV_VIEW_HTML_SCRIPT` and `AIVV_ACTION_INBOX_SCRIPT`.
+- Options: `--apply-polish=<rule_id>` of `/aivv-fix`, `--migrate` and `--all-lenses` of `/aivv-calibrate`, `--version` of the viewer, and `--ttl-seconds` of the Inbox.
+- The index of old records (`compat-index.json`), the index of the state folder, `aivv-review-log.mjs`, the commands `record-viewer-render-error` and `redact` of `incident-state.mjs`, and the environment variables `AIVV_RUNTIME_ROOT_HELPER`, `AIVV_VIEW_HTML_SCRIPT` and `AIVV_ACTION_INBOX_SCRIPT`.
 
 ## 0.6.7 — consistent review readiness and archive reopening
 
