@@ -810,8 +810,12 @@ test('findings in several blocks after the heading all count', t => {
   const quoted = f.ok(answer(`${block(n.row)}\n\nThe settings:\n\n\`\`\`json\n{"port": 1}\n\`\`\``));
   assert.equal(quoted.findings.length, 1);
   assert.match(quoted.prose, /The settings:\n\n```json\n\{"port": 1\}/, 'a block that holds no finding is text');
-  rejected(answer(`${block(n.row)}\n\n${block(n.row)}`), /REVIEWER_OUTPUT.*F001/);
+  const none = '```\n(no findings)\n```';
+  assert.deepEqual(f.ok(answer(`### Minor\n\n${block(n.row)}\n\n### Critical\n\n${none}`)).findings, quoted.findings, 'nothing of one kind was found');
+  assert.deepEqual(f.ok(answer(`${block(n.row)}\n\nOnce more:\n\n${block(n.row)}`)).findings, quoted.findings, 'the same block again');
+  rejected(answer(`${block(n.row)}\n\n${block({ ...second, id: 'F001' })}`), /REVIEWER_OUTPUT.*F001 id: used for two findings/);
   rejected(answer(`${block(n.row)}\n\n${cleanMessage}`), /REVIEWER_OUTPUT.*sidecar/);
+  rejected(answer(`${none}\n\n${none}`), /REVIEWER_OUTPUT.*\nchecked: name what you read or ran/);
 });
 
 test('a clean answer has to say what was checked; what was not checked is reported when it is left out', t => {

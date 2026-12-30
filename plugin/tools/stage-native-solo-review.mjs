@@ -507,9 +507,11 @@ function splitAnswer(raw, problem) {
   if (!answers) problem('sidecar', 'the answer has no findings block');
   if (!found.length) return { around: [text(0, heading)], body: text((heading ?? lines.length) + 1), fenced: false };
   const [first] = found;
+  const bodies = [...new Set(found.map(({ start, end }) => text(start + 1, end).trim()))];
   return { around: [text(0, heading ?? first.start), heading === undefined ? '' : text(heading + 1, first.start),
     ...found.map(({ end }, index) => text(end + 1, found[index + 1]?.start))],
-    body: found.map(({ start, end }) => text(start + 1, end)).join('\n'), fenced: true };
+    // "(no findings)" in one block, such as the one for critical findings, does not speak for the others.
+    body: bodies.length > 1 ? bodies.filter(body => body !== '(no findings)').join('\n') : bodies[0], fenced: true };
 }
 
 // One object per line, indented objects and a list all hold the same findings.
