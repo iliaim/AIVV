@@ -37,17 +37,20 @@ decides:
 3. the check of the fix, `verification_cycle.status`
 4. whether a fix session lists the finding as addressed
 
+A decision that leaves the finding open (`deferred`, `needs_evidence`, `needs_rework`) gives way to a
+later one of the user to leave the problem as it is (`wont_fix`).
+
 The status of the whole fix session does not prove that one finding is fixed.
 
 | State | Shown as | When |
 |---|---|---|
 | `no_fix_session` | No fix session yet | No fix log names the review. |
 | `fix_unjoinable` | Fix log not found | The review names a fix session, but no fix log names the review. |
-| `open` | Open | There is a fix session, but it did not address the finding. Or the decision is `needs_rework` or `reopened`, the outcome is `regression-introduced`, `escalated` or `abandoned`, or the check is `verified_unresolved` or `needs_rework`. |
-| `addressed_unverified` | Addressed, not verified | A fix session lists the finding, but nothing proves the fix. Or the decision is `needs_evidence`. |
+| `open` | Open | There is a fix session, but it did not address the finding, also with the decision `needs_evidence`. Or the decision is `needs_rework` or `reopened`, the outcome is `regression-introduced`, `escalated` or `abandoned`, or the check is `verified_unresolved` or `needs_rework`. |
+| `addressed_unverified` | Addressed, not verified | A fix session lists the finding, but nothing proves the fix, also with the decision `needs_evidence`. |
 | `verified_resolved` | Verified resolved | The decision is `closed` or `closed_with_residual_risk`, the outcome is `resolved` or `verifier-pass-with-residual-warning`, or the check is `verified_resolved`. |
 | `deferred` | Deferred | The decision is `deferred`, or the finding is in `findings_deferred`, or the whole fix session was deferred, or an old review says so itself. |
-| `wont_fix` | Won't fix | The decision is `accepted_risk` or `false_positive`, or the finding is in `findings_wont_fix`. Or it was dismissed before, and no fix session worked on it. |
+| `wont_fix` | Won't fix | The decision is `accepted_risk` or `false_positive`, or the finding is in `findings_wont_fix`. Or it was dismissed, and no fix session has worked on it since. |
 | `legacy_fixed_claim` | Marked fixed, no fix log | An old review says so itself, and nothing proves it. |
 
 `status_label` can say it more exactly, for example "Open, the fix broke something" or

@@ -20,6 +20,10 @@ def each:
 def joined(values; $separator):
   [values | recorded | tostring] | join($separator);
 
+# The same, as sentences: each text but the last gets a period if it ends without one.
+def sentences(values):
+  [values | recorded | tostring] | (.[:-1] | map(if test("[.!?]$") then . else . + "." end)) + .[-1:] | join(" ");
+
 def lens_label:
   if type == "array" then [.[] | strings | lens_label] | unique | join(", ")
   else words({
@@ -134,6 +138,14 @@ def provider_trust_label:
       + (if $warnings == "" then "" else " · warnings: \($warnings)" end)
   end;
 
+# The decision of the last fix run about a finding. If it left the finding open, and the user has said since then
+# that the problem stays as it is, that counts.
+def standing_decision:
+  (.resolution.final_disposition.disposition // "" | tostring) as $decision
+  | if ($decision | IN("deferred", "needs_evidence", "needs_rework")) and .wont_fix != null
+      and (.wont_fix.decided_at | epoch) >= (.resolution.decided_at | epoch)
+    then "wont_fix" else $decision end;
+
 # What the records say about a finding, or about one of its `sub_findings`. The recorded decision
 # counts first, then the outcome of the fix, then the check of the fix.
 def evidence_state:
@@ -150,7 +162,7 @@ def evidence_state:
       {
         "closed": "verified_resolved", "closed_with_residual_risk": "verified_resolved",
         "accepted_risk": "wont_fix", "false_positive": "wont_fix", "wont_fix": "wont_fix",
-        "deferred": "deferred", "needs_evidence": "addressed_unverified",
+        "deferred": "deferred", "needs_evidence": (if $fix.addressed then "addressed_unverified" else "open" end),
         "needs_rework": "open", "reopened": "open"
       } as $by_decision
       | {
@@ -160,7 +172,7 @@ def evidence_state:
       | {
         "verified_resolved": "verified_resolved", "verified_unresolved": "open", "needs_rework": "open"
       } as $by_check
-      | $by_decision[$fix.final_disposition.disposition // "" | tostring]
+      | $by_decision[standing_decision]
         // $by_outcome[$fix.fix_outcome // "" | tostring]
         // $by_check[.verification_cycle.status // "" | tostring]
         // (if $fix.addressed then "addressed_unverified"
@@ -188,13 +200,13 @@ def settled:
 # The state, or a more exact word when the fix log has one.
 def status_label:
   evidence_state as $state
-  | (.resolution.final_disposition.disposition // .resolution.fix_outcome // "" | tostring) as $result
+  | (standing_decision | select(. != "")) // (.resolution.fix_outcome // "" | tostring) | . as $result
   | if $state == "verified_resolved" and ($result | IN("closed_with_residual_risk", "verifier-pass-with-residual-warning"))
     then "Resolved, some risk remains"
     else {
       "false_positive": "Not a real problem",
       "accepted_risk": "Risk accepted",
-      "needs_evidence": "Addressed, proof missing",
+      "needs_evidence": "\(if $state == "open" then "Open" else "Addressed" end), proof missing",
       "needs_rework": "Open, the fix needs rework",
       "reopened": "Reopened",
       "regression-introduced": "Open, the fix broke something",
@@ -317,9 +329,11 @@ def notices:
           "degraded": "\($name) ran with limits\($reason | reason)"
         }[.status // "" | tostring] // empty),
     run_notes,
-    ([.findings[].resolution | objects | .fix_invocation_id as $run
-      | {"in-progress": "has not finished", "failed": "failed", "abandoned": "was stopped"}[.cycle_status // "" | tostring]
-      | values | "The fix run \($run) \(.). What it changed in your files may be unchecked."] | unique[]),
+    # A run that was given up and left nothing in the project needs no attention.
+    ([.findings[].resolution | objects | (.cycle_changed_files != []) as $changed
+      | select($changed or .cycle_status == "in-progress")
+      | ({"in-progress": "has not finished", "failed": "failed", "abandoned": "was stopped"}[.cycle_status // "" | tostring] // empty) as $result
+      | "The fix run \(.fix_invocation_id) \($result).\(if $changed then " What it changed in your files may be unchecked." else "" end)"] | unique[]),
     (.loader_warnings_anomalous[] | .sentence)
   ];
 
@@ -332,7 +346,8 @@ def card_parts:
   def part($title; items):
     {title: $title, items: [items | select(any(.ref, .text, .excerpt; . != null and . != ""))]} | select(.items != []);
   .resolution as $fix
-  | ($fix.final_disposition | if . == null or .disposition == "closed" then {} else . end) as $outcome
+  | standing_decision as $decision
+  | ($fix.final_disposition | if $decision == "closed" or (.disposition // "" | tostring) != $decision then {} else . // {} end) as $outcome
   | (.proportional_remediation // {}) as $remedy
   # The investigator puts its reason or its question where the plan would be.
   | ({"already-correct": "Why nothing was changed", "wont-fix": "Why nothing was changed", "clarification-needed": "Open question"}[.fix_plan.verdict // ""] // "Planned fix") as $plan_title
@@ -360,7 +375,7 @@ def card_parts:
         # A finding is closed only by checks that passed, so a failed one is from an attempt before that.
         | {label: (if .outcome == "fail" and $fix.final_disposition.disposition == "closed" then "Earlier attempt, failed" else .outcome | sentence_label end), ref, text: .summary})),
       part("Outcome"; {label: "Remaining risk", text: $fix.final_disposition.residual_risk}, {label: "Reason", text: $outcome.rationale}, {label: "Reopen when", text: $outcome.reopen_trigger}),
-      part("Same problem elsewhere"; .sub_findings[] | {ref: .id, text: joined(.status_label, (.resolution.changes[] | joined(.file, .change; ": ")), plan_text; ". ")}),
+      part("Same problem elsewhere"; .sub_findings[] | {ref: .id, text: sentences(.status_label, (.resolution.changes[] | joined(.file, .change; ": ")), plan_text)}),
       part("Dismissed before"; .wont_fix | values | {text: joined((.decided_at | date_label), .reason; ": ")}),
       part("Devil's advocate"; .devils_advocate_signals[]? | {label: .kind, text: .prose}),
       part("Reported by"; {text: .reported_by_label}, {text: .agreement_label}, {text: .multi_model_agreement_label}),

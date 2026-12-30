@@ -263,6 +263,20 @@ describe('saved reviews', { skip }, () => {
     );
   });
 
+  test('a finding that nothing was changed for is not called addressed', () => {
+    const untouched = path.join(root, 'untouched');
+    saveReview({ id: 'untouched', findings: ['F001', 'F002'].map((id) => ({ id, severity: 'MAJOR', summary: `Problem ${id}.` })) }, untouched);
+    saveFix({
+      id: 'fix', source_review_id: 'untouched', findings_addressed: ['F001'],
+      final_dispositions: ['F001', 'F002', 'F002-cls1'].map((finding_id) => ({ finding_id, disposition: 'needs_evidence', rationale: 'The test does not show it.' })),
+    }, untouched);
+    assert.deepEqual(view(['untouched', '--summary', '--state-dir', untouched]).match(/^MAJOR F.*$|F002-cls1.*/gm), [
+      'MAJOR F001 · Addressed, proof missing', 'MAJOR F002 · Open, proof missing', 'F002-cls1: Open, proof missing',
+    ]);
+    const states = [...view(['untouched', '--html', '--state-dir', untouched]).matchAll(/data-resolution="(\w+)" data-finding-id="(F\d+)"/g)].map(([, state, id]) => [id, state]);
+    assert.deepEqual(states, [['F001', 'addressed_unverified'], ['F002', 'open']]);
+  });
+
   test('a reason stays with a finding that was deferred or left as it is', () => {
     const reasons = path.join(root, 'reasons');
     saveReview({ id: 'reasons', findings: ['F001', 'F002', 'F003', 'F004'].map((id) => ({ id, severity: 'MAJOR', summary: `Problem ${id}.` })) }, reasons);
@@ -276,6 +290,18 @@ describe('saved reviews', { skip }, () => {
       'MAJOR F001 · Deferred', 'Reason: Needs a shared store.', "MAJOR F002 · Won't fix", 'Reason: The page goes away in June.',
       "MAJOR F003 · Won't fix", 'MAJOR F004 · Reopened',
     ]);
+  });
+
+  test('the changes at a similar place read as sentences', () => {
+    const similar = path.join(root, 'similar');
+    saveReview({ id: 'similar', findings: [{ id: 'F001', severity: 'MAJOR', summary: 'Pages are lost.' }] }, similar);
+    saveFix({
+      id: 'fix', source_review_id: 'similar', findings_addressed: ['F001', 'F001-cls1'],
+      changes_summary: [['src/b.js', 'customerPages() rounds up.'], ['test/b.test.js', 'Checks 11 customers']].map(([file, change]) => ({ finding_id: 'F001-cls1', file, change })),
+      final_dispositions: [{ finding_id: 'F001-cls1', disposition: 'closed' }],
+    }, similar);
+    const text = textOf(view(['similar', '--html', '--state-dir', similar]));
+    assert.ok(text.includes('F001-cls1 : Verified resolved. src/b.js: customerPages() rounds up. test/b.test.js: Checks 11 customers '), text);
   });
 
   test('a card says what the plan of a fix run found, also without a change', () => {
@@ -348,18 +374,24 @@ describe('saved reviews', { skip }, () => {
     assert.deepEqual(view(['tested', '--summary', '--state-dir', tested]).match(/^MAJOR F.*$/gm), shown.map((labels, index) => [`MAJOR F00${index + 1}`, ...labels].join(' · ')));
   });
 
-  test('a fix run that did not finish is named', () => {
-    const runs = path.join(root, 'runs');
-    for (const status of ['in-progress', 'failed', 'abandoned', 'completed']) {
-      saveReview({ id: status, findings: [{ id: 'F001', severity: 'MAJOR', summary: 'Example.' }] }, runs);
-      saveFix({ id: `fix-of-${status}`, status, source_review_id: status, findings_addressed: ['F001'] }, runs);
-    }
-    const page = textOf(view(['--browser', '--state-dir', runs]));
-    assert.deepEqual(page.match(/The fix run \S+ [^.]*\. [^.]*\./g)?.sort(), [
+  test('a fix run that did not finish is named, with a warning if it can have left changes', () => {
+    const noticesOf = (name, files) => {
+      const runs = path.join(root, name);
+      for (const status of ['in-progress', 'failed', 'abandoned', 'completed']) {
+        saveReview({ id: status, findings: [{ id: 'F001', severity: 'MAJOR', summary: 'Example.' }] }, runs);
+        saveFix({ id: `fix-of-${status}`, status, source_review_id: status, ...files }, runs);
+      }
+      return [...view(['--browser', '--state-dir', runs]).matchAll(/>([^<>]*The fix run [^<>]*)</g)].map(([, text]) => text.trim()).sort();
+    };
+    const warned = [
       'The fix run fix-of-abandoned was stopped. What it changed in your files may be unchecked.',
       'The fix run fix-of-failed failed. What it changed in your files may be unchecked.',
       'The fix run fix-of-in-progress has not finished. What it changed in your files may be unchecked.',
-    ]);
+    ];
+    assert.deepEqual(noticesOf('runs-modified', { files_modified: ['src/a.js'], files_created: [] }), warned);
+    assert.deepEqual(noticesOf('runs-created', { files_modified: [], files_created: ['src/new.js'] }), warned);
+    assert.deepEqual(noticesOf('runs-unknown', { findings_addressed: ['F001'] }), warned, 'an old log that lists no files says nothing about them');
+    assert.deepEqual(noticesOf('runs-without-files', { files_modified: [], files_created: [] }), ['The fix run fix-of-in-progress has not finished.']);
   });
 
   test('a finding counts as settled only with proof or a decision to leave it', () => {
@@ -400,6 +432,27 @@ describe('saved reviews', { skip }, () => {
     assert.deepEqual(view(['dismissed', '--summary', '--state-dir', dismissed]).match(/^MAJOR F.*$/gm), [
       'MAJOR F001 · Verified resolved', "MAJOR F002 · Won't fix", 'MAJOR F003 · Reopened',
     ]);
+  });
+
+  test('the last word of the user about a finding counts', () => {
+    const lastWord = path.join(root, 'last-word');
+    const decided = (finding_id, disposition, decided_at) => ({ finding_id, disposition, rationale: `Reason of the run for ${finding_id}.`, ...(decided_at ? { decided_at } : {}) });
+    const dispositions = [
+      decided('F001', 'deferred'), decided('F002', 'needs_evidence'), decided('F003', 'needs_rework'), decided('F004', 'closed'), decided('F005', 'reopened'),
+      decided('F006', 'needs_rework'), decided('F007', 'deferred', '2026-11-09T08:00:00Z'),
+    ];
+    saveReview({ id: 'last-word', findings: dispositions.map(({ finding_id: id }) => ({ id, severity: 'MAJOR', summary: `Problem ${id}.`, fingerprint: id })) }, lastWord);
+    saveFix({ id: 'fix', source_review_id: 'last-word', invoked_at: '2026-11-03T10:00:00Z', completed_at: '2026-11-03T11:00:00Z', final_dispositions: dispositions }, lastWord);
+    // F006 was accepted before the run in which the user wanted it fixed after all, and F007 was deferred again later.
+    save(lastWord, 'wont-fix-registry.json', dispositions.map(({ finding_id }) => ({
+      fingerprint: finding_id, decided_at: finding_id === 'F006' ? '2026-11-02T10:00:00Z' : '2026-11-05T10:00:00Z', reason: `The user keeps ${finding_id}.`,
+    })));
+    const shown = view(['last-word', '--summary', '--state-dir', lastWord]);
+    assert.deepEqual(shown.match(/^MAJOR F.*$/gm), [
+      "MAJOR F001 · Won't fix", "MAJOR F002 · Won't fix", "MAJOR F003 · Won't fix", 'MAJOR F004 · Verified resolved', 'MAJOR F005 · Reopened',
+      'MAJOR F006 · Open, the fix needs rework', 'MAJOR F007 · Deferred',
+    ]);
+    assert.deepEqual(shown.match(/Reason: .*/g), ['F005', 'F006', 'F007'].map((id) => `Reason: Reason of the run for ${id}.`), 'an outdated reason is not shown');
   });
 
   test('every view tells a finding in the order in which a reader decides', () => {
@@ -589,7 +642,7 @@ describe('saved reviews', { skip }, () => {
       + 'improvement lens likelihood line line_anchors location_label proportional_remediation quality_profile recommended_next_step reported_by '
       + 'resolution reviewer reviewer_attribution reviewer_attribution_legacy_text rule_id runtime_evidence scope_ref severity severity_rationale '
       + 'sub_findings suggested_action summary title value verification_cycle verification_path wont_fix');
-    assert.equal(names(output.findings[0].resolution), 'addressed change_summary changes cycle_status evidence files_modified final_disposition '
+    assert.equal(names(output.findings[0].resolution), 'addressed change_summary changes cycle_changed_files cycle_status decided_at evidence files_modified final_disposition '
       + 'fix_invocation_id fix_outcome root_cause');
   });
 

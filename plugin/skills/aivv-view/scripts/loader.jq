@@ -47,6 +47,8 @@ def fix_session:
   {
     invocation_id,
     status,
+    ended_at,
+    changed_files,
     addressed: ([.findings_addressed[] | {(fnorm): .}] | add // {}),
     plans: (.fix_plans | by_finding),
     changes: (.changes_summary | by_finding),
@@ -82,7 +84,9 @@ def resolution($sessions; $id):
       addressed: ($worked.addressed[$id] != null),
       fix_invocation_id: ($worked // ($sessions | last)).invocation_id,
       cycle_status: ($worked // ($sessions | last)).status,
+      cycle_changed_files: ($worked // ($sessions | last)).changed_files,
       final_disposition: ($worked.decisions[$id] | last),
+      decided_at: (($worked.decisions[$id] | last | .decided_at) // $worked.ended_at),
       evidence: ($worked.evidence[$id] // [] | map({ref, outcome, summary})),
       fix_outcome: ($worked.changes[$id] | last | .fix_outcome),
       change_summary: ($changes[0].change // null),

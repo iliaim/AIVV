@@ -192,6 +192,9 @@ export async function main(argv, options = {}) {
           log: {
             invocation_id,
             status: fix.status ?? null,
+            ended_at: fix.completed_at ?? fix.invoked_at ?? null,
+            // null means that the log does not say which files the run changed.
+            changed_files: fix.files_modified == null && fix.files_created == null ? null : [...texts(fix.files_modified), ...texts(fix.files_created)],
             findings_addressed: texts(fix.findings_addressed),
             findings_deferred: references(fix.findings_deferred),
             findings_wont_fix: references(fix.findings_wont_fix),
