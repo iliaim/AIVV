@@ -5,7 +5,7 @@ Every control has a known set of states. Code that adds a control and forgets on
 | Control | States |
 |---|---|
 | Button | default, hover, focus, active, disabled, loading, success, error |
-| Field | empty, typing, valid, invalid, disabled, read-only, submitting, submitted, error |
+| Field | empty, typing, valid, invalid, disabled, read-only |
 | List with loaded data | initial, loading, empty, filled, error, refreshing |
 | Dialog | closed, opening, open, closing, error |
 
@@ -20,4 +20,4 @@ Look for a state without a branch that shows it, a state that is set but never r
 | [navigation.md](navigation.md) | Navigation |
 | [notifications.md](notifications.md) | Short messages |
 
-Where a rule here and a WCAG criterion are about the same defect, the criterion decides. IS-005 rests on WCAG.
+Where a rule here and a WCAG criterion are about the same defect, the criterion decides.

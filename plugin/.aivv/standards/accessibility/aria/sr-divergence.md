@@ -14,7 +14,6 @@ Part of [.aivv/standards/accessibility/aria/](README.md) (A11Y-073..074). Where 
 - `<div role="application">` wrapping a normal page (forms, articles, listings)
 - `role="application"` on a widget that contains text content, links, or headings users need to navigate (the role suppresses AT's text-navigation mode)
 - Documentation-site or marketing-site wrappers using `role="application"` (anti-pattern)
-- `role="application"` on a single complex widget (combobox / grid) — narrow to that widget; do NOT scope the role to the whole page
 
 **Correct pattern**: omit `role="application"` for typical apps. Reach for it only when:
 - The UI is a genuinely application-like environment (image editor, code editor, game) where AT browse-mode shortcuts would interfere

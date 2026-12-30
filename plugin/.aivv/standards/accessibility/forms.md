@@ -38,13 +38,11 @@ A field whose only label is a placeholder has a name. For that defect cite UX-00
 **WCAG**: 1.3.1 Level A, 3.3.2 Level A
 **Source**: https://www.w3.org/WAI/WCAG21/Techniques/html/H71
 
-**The rule**: Radio-button groups, checkbox groups, and semantically related input clusters (e.g., address fields) must be wrapped in `<fieldset>` with a `<legend>`, or in an element with `role="radiogroup"` / `role="group"` and a name ([ARIA17](https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA17)).
+**The rule**: Radio buttons and checkboxes whose labels do not say what the question is ("Yes", "No", "Daily"), and fields whose labels occur twice, such as a shipping and a billing address, need a group with a name: `<fieldset>` with a `<legend>`, or `role="radiogroup"` / `role="group"` with a name ([ARIA17](https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA17)). Labels that are clear on their own need no group, as the source says.
 
 **Code patterns to flag**:
-- Multiple `<input type="radio">` sharing a `name` with neither a `<fieldset>` nor a named `role="radiogroup"` around them
-- `<fieldset>` with no `<legend>` or empty `<legend>`
-- Checkbox groups (select-many) without a group label
-- `<legend>` that is not the first child of `<fieldset>`
+- Radio buttons or checkboxes whose labels are not clear without the question, with neither a `<fieldset>` nor a named `role="radiogroup"` / `role="group"` around them
+- A `<fieldset>` for such a group that has no name: no `<legend>`, an empty one, or one inside another element
 
 **Correct pattern**:
 ```html
@@ -55,7 +53,7 @@ A field whose only label is a placeholder has a name. For that defect cite UX-00
 </fieldset>
 ```
 
-**Quick-fix hint**: Wrap the group in `<fieldset>` with a descriptive `<legend>` as its first child.
+**Quick-fix hint**: Wrap the group in `<fieldset>` with the question as its `<legend>`, the first child.
 
 ---
 
@@ -98,7 +96,7 @@ Same rule as [A11Y-061](forms.md); use and cite that one.
 **Code patterns to flag**:
 - Error `<div>` / `<p>` rendered near input with no `aria-describedby` linking it to the input
 - Input in visible error state without `aria-invalid="true"`
-- `aria-describedby` referencing an `id` that doesn't exist
+- `aria-describedby` with an `id` that is not on the page while the error is shown. Before that, a missing one does no harm
 - Error text inserted only via `::before`/`::after` CSS content (cannot be selected, and is lost when styles are off)
 
 **Correct pattern**:
@@ -163,7 +161,7 @@ Same rule as [IS-012](../interaction-states/form-fields.md); use and cite that o
 **The rule**: An authentication step in a process must not require the user to solve, recall, or transcribe information (cognitive function test) unless an alternative authentication method is available OR the test has assistance such as auto-fill / paste / password manager support OR the test is to recognise objects or non-text content the user provided (allowed at AA, not at AAA: A11Y-044).
 
 **Code patterns to flag**:
-- Password input with `autocomplete="off"` or `autocomplete="new-password"` on a sign-in form (blocks password manager — removes assistance)
+- `autocomplete="new-password"` on the password field of a sign-in form: password managers then offer a new password instead of the saved one. For `autocomplete="off"` cite A11Y-061
 - OTP / 2FA code input that disables paste (`onPaste={(e) => e.preventDefault()}`)
 - CAPTCHA that asks for distorted text, a puzzle or arithmetic, with no other way to sign in (an audio version that must be transcribed is not an alternative)
 - Per-character split OTP inputs (6 separate `<input maxLength="1">`) that fight password managers and break paste
@@ -175,8 +173,9 @@ Same rule as [IS-012](../interaction-states/form-fields.md); use and cite that o
 {/* Sign-in form. "new-password" is only for choosing a new password. */}
 <label>Password <input name="password" type="password" autoComplete="current-password" /></label>
 
-{/* One-time code: a single field, so that autofill and paste work */}
-<label>Code <input name="otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} /></label>
+{/* One-time code: a single field, so that autofill and paste work. No maxLength:
+    it would cut a pasted "123 456" to "123 45". Remove the spaces before you check it. */}
+<label>Code <input name="otp" inputMode="numeric" autoComplete="one-time-code" /></label>
 ```
 
 **Quick-fix hint**: Allow `autocomplete`, allow paste, support `one-time-code` autofill; if a CAPTCHA is in the flow, also offer a method with no cognitive test (passkey, email link, identity provider).
@@ -212,12 +211,13 @@ Same rule as [IS-012](../interaction-states/form-fields.md); use and cite that o
 **The rule**: Form fields that ask for the user's own personal information must carry the canonical HTML `autocomplete` attribute value matching the field's purpose. This enables password managers, autofill, and assistive-tech "fill in known info" behaviors — especially important for cognitive-disability users per COGA Objective 6.
 
 **Code patterns to flag**:
-- `<input type="email">` for the user's own address without `autocomplete="email"` (not a field about someone else, such as an invitation)
+- `<input type="email">` for the user's own address without `autocomplete="email"` (not a field about someone else, such as an invitation, and not the one of a sign-in form)
 - Name fields without `autocomplete="given-name"` / `family-name"` / `name"` (per field semantics)
 - Address fields without `autocomplete="street-address"` / `postal-code"` / `address-level1"` etc.
 - Phone fields without `autocomplete="tel"`
 - Credit-card fields without `autocomplete="cc-number"` / `cc-name"` / `cc-exp"` / `cc-csc"`
-- Sign-in form without `autocomplete="username"` on the user input
+- Sign-in form whose field for the user has neither `autocomplete="username"` nor `"email"`. `username` is better, also for an e-mail address: password managers look for it
+- Password field with neither `autocomplete="current-password"` (sign-in) nor `"new-password"` (sign-up, change of password)
 - `autocomplete="off"` on such a field without a documented security or privacy reason, or a token that does not exist (e.g., `autocomplete="username-field"`)
 
 **Correct pattern**:

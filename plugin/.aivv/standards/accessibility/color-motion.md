@@ -41,7 +41,7 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-032..035, A11Y-070..07
 
 **Code patterns to flag**:
 - Large-movement animations, parallax, and sliders or background videos that start by themselves, with no check of `prefers-reduced-motion`. A block for `no-preference` is as good as one for `reduce`
-- JS animation (GSAP, Framer Motion, React Spring, Lottie autoplay) with no guard: no `useReducedMotion()` and no check of `window.matchMedia('(prefers-reduced-motion: reduce)').matches`
+- JS animation (GSAP, Framer Motion, React Spring, Lottie autoplay) with no guard, neither in the component (`useReducedMotion()`, `window.matchMedia('(prefers-reduced-motion: reduce)')`) nor for the whole app (`<MotionConfig reducedMotion="user">`, `gsap.matchMedia()`): look there before you report a component
 
 **Correct pattern**:
 ```css
@@ -137,25 +137,24 @@ Same rule as [A11Y-033](color-motion.md); use and cite that one.
 **Correct pattern**:
 ```css
 :root {
-  color-scheme: light dark;       /* tells the UA both schemes are supported */
-  --bg: white;
-  --fg: black;
+  color-scheme: light dark;       /* follows the system, form fields included */
+  --bg: light-dark(white, #0b0d10);
+  --fg: light-dark(black, #e5e7eb);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0b0d10;
-    --fg: #e5e7eb;
-  }
-}
+/* What the user chose on the site wins over the system. */
+[data-theme="light"] { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; }
 ```
 
-```jsx
-// React/Next: initialize theme from OS pref, allow user override
-const initial = localStorage.getItem("theme") ||
-  (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+```html
+<!-- In <head>, before the first paint. The server does not know the choice. -->
+<script>
+  const theme = localStorage.getItem("theme");
+  if (theme) document.documentElement.dataset.theme = theme;
+</script>
 ```
 
-**Quick-fix hint**: Use `color-scheme: light dark` on root; mirror CSS variables via the media query; on first visit, read OS pref before defaulting.
+**Quick-fix hint**: `color-scheme: light dark` on the root and `light-dark()` for the colors: then the first visit follows the system without any script.
 
 **See also**: VVT-057 and VVT-058 (`visual-verification-triggers/css-styling.md`): what to check in the browser after a change to `color-scheme` or `light-dark()`. `light-dark()` needs `color-scheme`.

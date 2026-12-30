@@ -162,13 +162,13 @@ These rules are about buyers who give up. Where a rule also touches accessibilit
 ### UX-035: Use `inputmode="numeric"` on numeric-only payment inputs
 
 **Severity**: MINOR
-**Rationale**: Per web.dev/learn/forms/payment, `inputmode="numeric"` shows the optimized numeric on-screen keyboard on mobile devices for card-number and security-code fields. This is distinct from `type="number"` (which adds spinner controls and rejects spaces — incorrect for card numbers that users often paste with spaces). `inputmode` only affects the on-screen keyboard; the input remains a `type="text"` for spaces / paste tolerance.
+**Rationale**: Per web.dev/learn/forms/payment, `inputmode="numeric"` shows the optimized numeric on-screen keyboard on mobile devices for card-number and security-code fields. This is distinct from `type="number"` (which is for amounts: it adds arrows that change the number, and accepts "e", "+" and "-"). `inputmode` only affects the on-screen keyboard; the input remains a `type="text"` for spaces / paste tolerance.
 **Source**: https://web.dev/learn/forms/payment ("Use inputmode=\"numeric\" for the card number and security code fields to show an optimized on-screen keyboard for entering numbers"; "use pattern=\"[0-9 ]+\" to allow spaces" for card-number)
 
 **The rule**: Card-number and security-code (CVV) inputs carry `inputmode="numeric"`. Use it on a postal code only when the form accepts nothing but an all-digit format such as a US ZIP code: UK, Canadian, Dutch and Irish postcodes contain letters, which the numeric keyboard lacks. Use `type="text"` (not `type="number"`) so users can paste card numbers with spaces from password managers or card-storage apps.
 
 **Code patterns to flag**:
-- `<input type="number">` for card number (rejects pasted "4242 4242 4242 4242" format with spaces)
+- `<input type="number">` for a card number: a turn of the mouse wheel or an arrow key can change it
 - Card-number or CVV inputs without `inputmode="numeric"`
 - `inputmode="numeric"` on a postcode field that can receive an address with letters in the postcode
 - Card-number input with `pattern="[0-9]+"` (no space) — blocks valid paste from card-on-file apps that store with separator spaces
@@ -201,6 +201,7 @@ These rules are about buyers who give up. Where a rule also touches accessibilit
 - Server-error response rendered as a redirect to a fresh form (loses entered data)
 - Error-render path that calls `form.reset()` or sets all fields to empty
 - React form using uncontrolled inputs that re-mount on error (losing the DOM-stored values)
+- React 19 `<form action={fn}>` whose fields have no `defaultValue` from the returned state: React empties the form after the action, also when it returns an error
 
 **Correct pattern**:
 ```jsx
@@ -219,6 +220,6 @@ async function handleSubmit(e) {
 // Show errors.form above the button. Block a second submit: UX-003.
 ```
 
-**Quick-fix hint**: On an error, update only `errors`. Never call `form.reset()`.
+**Quick-fix hint**: In your own submit handler, change only `errors` when it fails, and never call `form.reset()`. A React form action returns the entered values together with the error, and the fields take them as `defaultValue`.
 
 **See also**: UX-004 (`ui-ux/forms.md`), when and where to show a field error.

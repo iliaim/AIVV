@@ -37,7 +37,7 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-020..023).
 **Code patterns to flag**:
 - Informative inline `<svg>` with no `<title>`, no `aria-label`, no `aria-labelledby`. If it is all that a button or link holds, cite A11Y-009
 - Decorative inline `<svg>` with no `aria-hidden="true"`: a screen reader may say "image". Check the icon library first: lucide-react and Heroicons set it themselves
-- `<title>` that is not the first child of its `<svg>` parent
+- `<title>` that is not the first child of its `<svg>` parent (POLISH)
 - Interactive SVG missing `tabindex="0"` when intended to be focusable
 
 **Correct pattern**:
@@ -73,7 +73,7 @@ Same rule as [A11Y-068](interactive-elements.md); use and cite that one.
 **Code patterns to flag**:
 - `<video>` with speech or other needed sound and no captions from any of these sources
 - `<track>` with a `src` that does not resolve (404) — code review can catch by pointing at non-existent path
-- Missing `srclang` or `label` on `<track>`
+- Missing `srclang` or `label` on `<track>` (POLISH)
 
 **Correct pattern**:
 ```html

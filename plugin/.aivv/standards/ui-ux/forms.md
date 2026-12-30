@@ -62,10 +62,10 @@ Same rule as [A11Y-009](../accessibility/forms.md); use and cite that one.
 **Rationale**: An error that appears while someone is still typing, or before they have typed anything, reads as a scolding. An error shown only at the top of the page sends them looking for the field.
 **Source**: https://www.nngroup.com/articles/errors-forms-design-guidelines/ (inline validation "as soon as the user has finished filling in a field"), https://design-system.service.gov.uk/patterns/validation/ (check only on submit)
 
-**The rule**: Show a field's error after the user leaves the field, or on submit; both are fine. Never show it on first render or while the user is typing. Live feedback is fine for password strength and for whether a username is free. Put each error next to its field and link the two (A11Y-013). A summary at the top is an addition, not a replacement.
+**The rule**: Show a field's error after the user leaves the field, or on submit; both are fine. Never show it on first render or while the user is still typing for the first time. Once a field is marked as wrong, checking it on every change is good: the error goes away as soon as the value is right. Live feedback is fine for password strength and for whether a username is free. Put each error next to its field and link the two (A11Y-013). A summary at the top is an addition, not a replacement.
 
 **Code patterns to flag**:
-- `onChange` handlers that set a field's error on every keystroke
+- `onChange` handlers that mark a field as wrong before the user has left it or submitted
 - Errors visible on first render, or an effect that validates on mount
 - Errors shown only in a top summary or a toast, with nothing at the field
 
@@ -73,7 +73,7 @@ Same rule as [A11Y-009](../accessibility/forms.md); use and cite that one.
 ```jsx
 <label htmlFor="email">Email</label>
 <input id="email" aria-describedby="email-error" aria-invalid={!!error}
-  onBlur={validate} />
+  onBlur={validate} onChange={(e) => { if (error) validate(e); }} />
 {error && <p id="email-error" role="alert">{error}</p>}
 ```
 
@@ -104,28 +104,9 @@ Same rule as [A11Y-009](../accessibility/forms.md); use and cite that one.
 
 ---
 
-### UX-006: Use the `autocomplete` attribute on standard fields
+### UX-006: Use the `autocomplete` attribute on standard fields (see A11Y-061)
 
-**Severity**: MAJOR
-**Rationale**: Missing `autocomplete` defeats browser/password-manager autofill — users abandon on mobile where typing is painful.
-**Source**: https://web.dev/learn/forms/autofill
-
-**The rule**: Standard fields (email, tel, name, address, username, password, one-time codes) carry the correct `autocomplete` token.
-
-**Code patterns to flag**:
-- `<input type="email" name="email">` with no `autocomplete="email"`
-- `<input type="password">` with no `autocomplete="current-password"` or `"new-password"`
-- `autocomplete="off"` on account / payment / contact fields without a documented reason
-
-**Correct pattern**:
-```jsx
-<label>Email <input type="email" name="email" autoComplete="email" /></label>
-<label>Password <input type="password" name="password" autoComplete="current-password" /></label>
-```
-
-**Quick-fix hint**: Consult MDN's autocomplete token list; default to specific tokens over `off`.
-
-**See also**: A11Y-061 (`accessibility/forms.md`) — WCAG 1.3.5 personal-info-field token authority (this rule defers to A11Y-061 for the canonical token enumeration). **VVT-059** (`visual-verification-triggers/state-interaction.md`) — runtime-verification trigger when code adds or changes `autocomplete` token-list attributes; UX-006 defines the conversion-rate policy ("standard fields carry the correct token"), VVT-059 flags when code changes warrant runtime check (browser autofill UI variation, password-manager respect of `autocomplete="off"`, Firefox dynamic-state persistence).
+Same rule as [A11Y-061](../accessibility/forms.md); use and cite that one.
 
 ---
 

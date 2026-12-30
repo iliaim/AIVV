@@ -5,17 +5,17 @@ Part of [.aivv/standards/interaction-states/](README.md) (IS-006..012).
 ### IS-006: Form fields must support all standard states
 
 **Severity**: MINOR
-**Rationale**: A `<input>` without explicit handling for `disabled`, `readonly`, `required`, validation, and submission states leads to missing-state defects discovered post-launch.
+**Rationale**: A `<input>` without explicit handling for the `disabled`, `readonly`, `required` and validation states leads to missing-state defects discovered post-launch.
 **Source**: https://design-system.service.gov.uk/components/text-input/
 
-**The rule**: form-field components handle the full state inventory: `empty | typing | valid | invalid | disabled | readonly | submitting | submitted`. Each state has an explicit visual treatment.
+**The rule**: form-field components handle the full state inventory: `empty | typing | valid | invalid | disabled | readonly`. Each state has an explicit visual treatment. While the form is being sent, the fields stay enabled: browsers do not send a disabled field, and it loses the keyboard focus. Blocking a second submit (UX-003) is enough.
 
 **Code patterns to flag**:
 - Custom `<Field>` components with no `disabled` prop pass-through to underlying `<input>`
 - `<input>` styling that doesn't change on `:disabled` (looks active when it isn't)
-- Forms where submit-in-flight state isn't reflected on inputs (user can edit during submit)
+- A submit handler that disables the fields of a form with an `action`: the server receives none of them (MAJOR)
 
-**Correct pattern**: comprehensive state styling; submit-in-flight disables editable fields.
+**Correct pattern**: a style for each of these states, and a component that passes `disabled` and `readonly` on to its `<input>`.
 
 **Quick-fix hint**: enumerate the states your field can be in. Does the rendering distinguish each?
 

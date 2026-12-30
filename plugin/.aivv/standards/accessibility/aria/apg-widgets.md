@@ -16,7 +16,7 @@ Patterns were selected from the APG catalog by frequency in production codebases
 - `<div onClick>` toggling content without `<button>` or `role="button"`
 - Heading wrapping the panel content rather than the trigger (`<h3><button>` is correct; `<button><h3>` is wrong)
 - `aria-expanded` missing or stuck at one value
-- `aria-controls` referencing a non-existent `id`
+- `aria-controls` whose `id` is not on the page while the section is open. A closed panel need not be rendered
 
 **Correct pattern**:
 ```html
@@ -46,10 +46,10 @@ Patterns were selected from the APG catalog by frequency in production codebases
 **The rule**: Use `role="alert"` ONLY for transient, time-sensitive notifications that need immediate AT announcement. The role implies `aria-live="assertive"` + `aria-atomic="true"` — it interrupts the current AT speech. Static / persistent content should NOT carry `role="alert"`. Keep an empty container in the page and put the message into it (A11Y-028).
 
 **Code patterns to flag**:
-- `role="alert"` on persistent banner / notification stream (use `role="status"` or `aria-live="polite"` instead)
+- `role="alert"` on a stream of notifications (use `role="status"`). On a banner that is there when the page loads it does nothing (POLISH)
 - The same alert text set again without emptying the container first (nothing changes, so nothing is announced)
 - Multiple `role="alert"` regions firing rapidly — AT behavior varies across NVDA / JAWS / VoiceOver and announcements may be missed or queued unpredictably; design for one alert at a time
-- Alert content that re-renders on every state change (each render fires AT — over-noisy)
+- An alert whose text changes with every keystroke or every second. A new render with the same text is silent
 
 **Correct pattern**:
 ```jsx
@@ -81,11 +81,15 @@ For a missing focus trap, first focus, Esc or way back cite A11Y-049.
   <h2 id="dlg-title">Delete account?</h2>
   <p id="dlg-desc">This action cannot be undone.</p>
   <form method="dialog">
-    <button autofocus>Cancel</button>
+    <button value="cancel" autofocus>Cancel</button>
     <button value="delete">Delete</button>
   </form>
 </dialog>
-<script>document.getElementById("confirm").showModal();</script>
+<script>
+  const dialog = document.getElementById("confirm");
+  dialog.returnValue = ""; // on every opening: by the HTML standard, Esc leaves the last answer in place
+  dialog.showModal();
+</script>
 ```
 
 **Quick-fix hint**: Prefer native `<dialog>` with `showModal()`; add `aria-labelledby` + `aria-describedby`; initial focus on the safe default action.
@@ -108,7 +112,7 @@ For a missing focus trap, first focus, Esc or way back cite A11Y-049.
 - `<input>` with attached dropdown but no `role="combobox"` / `aria-expanded` / `aria-controls`
 - Popup whose role is not `listbox`, `grid`, `tree` or `dialog`
 - Arrow-key navigation that moves DOM focus into a listbox, grid or tree popup (vs setting `aria-activedescendant` on the input)
-- `aria-autocomplete="off"` paired with a visible filtering list (mismatch)
+- `aria-autocomplete="none"`, or none at all, although typing filters the list
 - No `aria-selected` on the currently-highlighted option
 
 **Correct pattern**:
@@ -142,12 +146,12 @@ For a missing focus trap, first focus, Esc or way back cite A11Y-049.
 **WCAG**: 2.4.3 Level A, 4.1.2 Level A
 **Source**: https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/
 
-**The rule**: Modal dialogs must (1) be a `<dialog>` opened with `showModal()`, or have `role="dialog"` and `aria-modal="true"`, (2) carry an accessible name (`aria-labelledby` or `aria-label`), (3) move focus to a sensible element on open, (4) trap focus inside the dialog while open, (5) close on Esc, (6) restore focus to the triggering element on close. `showModal()` takes care of (1) and (3) to (6); you still give the dialog a name and decide where focus starts.
+**The rule**: Modal dialogs must (1) be a `<dialog>` opened with `showModal()`, or have `role="dialog"` and either `aria-modal="true"` or a page behind it that is `inert` or `aria-hidden`, (2) carry an accessible name (`aria-labelledby` or `aria-label`), (3) move focus to a sensible element on open, (4) trap focus inside the dialog while open, (5) close on Esc, (6) restore focus to the triggering element on close. `showModal()` takes care of (1) and (3) to (6); you still give the dialog a name and decide where focus starts.
 
 **Code patterns to flag**:
 - `<dialog open>` or `.show()` used as a modal: it is not modal, so Tab leaves it and Esc does nothing
 - No `aria-labelledby` / `aria-label`
-- Custom dialog without `aria-modal="true"`
+- Custom dialog without `aria-modal="true"`, and the page behind it is neither `inert` nor `aria-hidden`
 - Custom dialog with neither `inert` on the page behind it nor a focus trap — Tab can escape
 - Custom dialog with no initial focus, no Esc handler or no focus restore on close. If nothing else closes it, it is a keyboard trap
 
@@ -219,6 +223,7 @@ For a missing focus trap, first focus, Esc or way back cite A11Y-049.
 - Custom `<ul>` / `<div>` rendering options without `role="listbox"` / `role="option"`
 - Selection state communicated only via CSS class (`.selected`) with no `aria-selected` or `aria-checked`
 - Multi-select listbox missing `aria-multiselectable="true"`
+- Options that only a click can choose: no arrow keys and no other way by keyboard (CRITICAL)
 - `<select>` replaced by custom widget without complete APG semantics — prefer native `<select>` unless filtering is needed (in which case use combobox A11Y-048)
 
 **Correct pattern**: prefer native `<select>` whenever possible. For custom listboxes, follow the APG single-select or multi-select template with full keyboard arrow navigation.
@@ -241,7 +246,7 @@ For a missing focus trap, first focus, Esc or way back cite A11Y-049.
 
 **Code patterns to flag**:
 - `role="menu"` or `role="menuitem"` on site navigation without the arrow keys of a menu: people hear "menu", but its keys do nothing
-- All children have `tabindex="0"` AND no `aria-activedescendant` on container — should be roving-tabindex OR aria-activedescendant pattern
+- Items with `tabindex="-1"` and no arrow keys: the keyboard cannot reach them (CRITICAL). If all have `tabindex="0"` the menu works, but each item is a Tab stop (MINOR)
 - Esc does not close the menu / restore focus to the trigger
 
 **Correct pattern**: use menu/menubar for application menus (code-editor File/Edit/View bar; dropdown action menu). For site navigation, prefer `<nav>` + `<ul>` + `<a>` unless the codebase has explicit conventions to use menubar (rare but APG-valid).
@@ -260,12 +265,12 @@ For a missing focus trap, first focus, Esc or way back cite A11Y-049.
 **WCAG**: 4.1.2 Level A
 **Source**: https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/
 
-**The rule**: A button that opens a menu must declare `aria-haspopup` (per APG menu-button: `menu` or `true`; WAI-ARIA 1.2 also accepts `listbox` / `tree` / `grid` / `dialog` for non-menu popups) and `aria-expanded` reflecting open state. `aria-controls` referencing the popup's `id` is optional per APG (recommended for clarity).
+**The rule**: A button that opens an element with `role="menu"` must declare `aria-haspopup` (per APG menu-button: `menu` or `true`; WAI-ARIA 1.2 also accepts `listbox` / `tree` / `grid` / `dialog` for non-menu popups) and `aria-expanded` reflecting open state. `aria-controls` referencing the popup's `id` is optional per APG (recommended for clarity).
 
 **Code patterns to flag**:
-- Dropdown button without `aria-haspopup`
+- A button that opens a `role="menu"`, without `aria-haspopup`. For a button that shows links or a panel cite A11Y-050: `aria-haspopup` would promise a menu that is not there
 - `aria-expanded` missing (AT cannot announce open/closed state)
-- `aria-controls` present but pointing at a non-existent id (broken reference, not a missing-required-attr issue)
+- `aria-controls` whose `id` is not on the page while the menu is open
 - Click-only opening with no keyboard handler (real `<button>` activates via Enter/Space natively; `<div role="button">` requires manual wiring)
 
 **Correct pattern**:
@@ -281,22 +286,22 @@ For a missing focus trap, first focus, Esc or way back cite A11Y-049.
 
 **Quick-fix hint**: Required: `aria-haspopup` + `aria-expanded` on the trigger; switch `aria-expanded` on open/close. `aria-controls` optional but recommended. Compose with Menu (A11Y-052) for the full dropdown pattern.
 
-**See also**: **VVT-073** (`visual-verification-triggers/css-styling.md`, "CSS Anchor Positioning") — runtime-verification trigger when the menu-button + popup composition migrates to native CSS Anchor Positioning (the menu button is the anchor; the popup is the positioned element). Verify this rule's `aria-haspopup` + `aria-expanded` + `aria-controls` semantics resolve correctly under the anchored layout — `aria-controls` must reference the anchored popup's id, which must remain valid through anchored-popup mount/unmount lifecycle.
+**See also**: VVT-073: a menu placed with CSS anchor positioning needs a look at its place and its keys in the browser.
 
 ---
 
-### A11Y-054: Radio Group — `<fieldset><legend>` or `role="radiogroup"` with name
+### A11Y-054: Radio Group — a custom one needs `role="radiogroup"`, a name and arrow keys
 
 **Severity**: MAJOR
-**WCAG**: 1.3.1 Level A, 3.3.2 Level A
+**WCAG**: 4.1.2 Level A, 2.1.1 Level A
 **Source**: https://www.w3.org/WAI/ARIA/apg/patterns/radio/
 
-**The rule**: A group of related radio buttons must have a group-level accessible name. Native: `<fieldset><legend>Question</legend><input type="radio">…</fieldset>`. Custom: `<div role="radiogroup" aria-labelledby="q1-title">` with `<div role="radio" aria-checked>` children + roving tabindex.
+**The rule**: Prefer native radio buttons; for the name of their group see A11Y-010. A custom group is `<div role="radiogroup" aria-labelledby="q1-title">` with `<div role="radio" aria-checked>` children. It is one Tab stop, and the arrow keys move between the options.
 
 **Code patterns to flag**:
-- Multiple `<input type="radio">` with same `name` and neither `<fieldset>` / `<legend>` nor a named `role="radiogroup"` around them
 - Custom radio group without `role="radiogroup"` or accessible name
-- All radio elements have `tabindex="0"` AND no `aria-activedescendant` on the radiogroup container (must be roving-tabindex OR aria-activedescendant — both APG-sanctioned)
+- Custom radio button without `role="radio"` or `aria-checked`
+- Options with `tabindex="-1"` and no arrow keys: the keyboard cannot reach them (CRITICAL). If all have `tabindex="0"` the group works, but each option is a Tab stop (MINOR)
 
 **Correct pattern**:
 ```html
@@ -307,9 +312,9 @@ For a missing focus trap, first focus, Esc or way back cite A11Y-049.
 </fieldset>
 ```
 
-**Quick-fix hint**: Use native `<fieldset><legend>` unless visual styling makes that impossible.
+**Quick-fix hint**: Use `<input type="radio">`: it brings the arrow keys, and CSS can give it any look.
 
-**See also**: **COMP-APG-02** (`compliance/aria-apg-full.md`, "Checkbox (tri-state / mixed) — `role='checkbox'` + `aria-checked='mixed'` cycle") — A11Y-054 is the mutually-exclusive group-control pattern (radio group); COMP-APG-02 covers the independent-multi-select group pattern (checkbox group with tri-state parent). Together the two rules cover the canonical group-control compositional space.
+**See also**: COMP-APG-02 (`compliance/aria-apg-full.md`): checkboxes with a mixed state.
 
 ---
 
@@ -354,7 +359,7 @@ For a missing focus trap, first focus, Esc or way back cite A11Y-049.
 
 **Code patterns to flag**:
 - `<div onClick>` toggle without `role="switch"` or `<button>`
-- `role="switch"` without `aria-checked`
+- `role="switch"` without `aria-checked`. A checkbox input must not have it: there the browser reports the state
 - No keyboard handler on a custom switch (Space must toggle it; Enter is optional)
 
 **Correct pattern**:
@@ -379,7 +384,7 @@ For a missing focus trap, first focus, Esc or way back cite A11Y-049.
 **Code patterns to flag**:
 - Tab buttons without `role="tab"` / `aria-selected`
 - Tab panels without `role="tabpanel"` / `aria-labelledby`
-- All tabs have `tabindex="0"` AND no `aria-activedescendant` on the tablist (should be roving-tabindex OR aria-activedescendant — both APG-sanctioned)
+- Tabs with `tabindex="-1"` and no arrow keys: the keyboard cannot reach them (CRITICAL). If all have `tabindex="0"` the tabs work, but each one is a Tab stop (MINOR)
 - `aria-selected="true"` on tab without `aria-controls` to the panel
 - Multiple tabs `aria-selected="true"` simultaneously
 
@@ -400,7 +405,7 @@ For a missing focus trap, first focus, Esc or way back cite A11Y-049.
 **The rule**: A toolbar (a row of related buttons / toggles, e.g., a rich-text editor toolbar) uses `role="toolbar"` with `aria-label` or `aria-labelledby`. Tab moves the entire toolbar in/out of focus as a single stop; arrow keys move between toolbar items (roving tabindex).
 
 **Code patterns to flag**:
-- `role="toolbar"` without arrow keys between its controls, or without an accessible name
+- `role="toolbar"` without arrow keys between its controls, or without an accessible name. If the controls then have `tabindex="-1"`, the keyboard cannot reach them (CRITICAL)
 - Mixed-purpose action row labeled as toolbar (toolbar should be related controls)
 
 **Correct pattern**:
@@ -422,14 +427,14 @@ For a missing focus trap, first focus, Esc or way back cite A11Y-049.
 **WCAG**: 4.1.2 Level A, 1.4.13 Level AA
 **Source**: https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/
 
-**The rule**: Tooltips use `role="tooltip"` on the tooltip content and `aria-describedby` on the trigger referencing the tooltip's `id`. Tooltip must be triggered by BOTH hover AND keyboard focus (this is a WCAG 2.1.1 Keyboard / 2.4.7 Focus Visible requirement — APG describes both activation scenarios but does not strictly mandate both). WCAG 1.4.13 also requires dismissable via Esc without moving focus, hoverable without disappearing, and persistent until dismissed / focus lost. Note: APG tooltip pattern is marked as work-in-progress without task-force consensus.
+**The rule**: Tooltips use `role="tooltip"` on the tooltip content and `aria-describedby` on the trigger referencing the tooltip's `id`. A tooltip that only shows the name of an icon button needs no `aria-describedby`: the name itself is enough (A11Y-009). Tooltip must be triggered by BOTH hover AND keyboard focus (this is a WCAG 2.1.1 Keyboard / 2.4.7 Focus Visible requirement — APG describes both activation scenarios but does not strictly mandate both). WCAG 1.4.13 also requires dismissable via Esc without moving focus, hoverable without disappearing, and persistent until dismissed / focus lost. Note: APG tooltip pattern is marked as work-in-progress without task-force consensus.
 
 **Code patterns to flag**:
 - `title="…"` as the only place for something people need: touch and keyboard users never see it (MINOR; for icon buttons see A11Y-009). A `title` that only adds a hint is not a finding: WCAG 1.4.13 exempts it.
 - Tooltip on hover only (no focus trigger) — keyboard users can't see it
 - Tooltip dismissed only on mouse-leave (no Esc handler)
 - Tooltip disappears when user moves pointer onto the tooltip
-- Trigger has no `aria-describedby`
+- A tooltip that adds something to the name of its trigger, with no `aria-describedby` there
 
 **Correct pattern**:
 ```html
@@ -457,7 +462,7 @@ For a missing focus trap, first focus, Esc or way back cite A11Y-049.
 - Nested `<ul>` rendered as a tree without `role="tree"` / `role="treeitem"`
 - Expandable nodes without `aria-expanded`
 - `aria-level` / `aria-setsize` / `aria-posinset` missing on a tree with **dynamic loading or virtualization** where the complete hierarchy is NOT in the DOM (APG: these attributes are conditionally required only when nodes are not all present in the DOM)
-- All treeitems have `tabindex="0"` AND no `aria-activedescendant` on the tree container (should be roving-tabindex OR aria-activedescendant — both APG-sanctioned)
+- Items with `tabindex="-1"` and no arrow keys: the keyboard cannot reach them (CRITICAL). If all have `tabindex="0"` the tree works, but each item is a Tab stop
 
 **Correct pattern**: follow the canonical APG tree pattern — tree is one of the more complex APG widgets; prefer mature libraries (react-aria, RC Tree) over hand-rolling.
 

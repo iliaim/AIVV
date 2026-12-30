@@ -38,7 +38,6 @@ Part of [.aivv/standards/accessibility/aria/](README.md) (A11Y-024..029). These 
 **Code patterns to flag**:
 - `aria-hidden="true"` on a `<button>`, `<a href>`, `<input>`, `<select>` or `<textarea>` that Tab can reach
 - `aria-hidden="true"` on a container that holds any of the above
-- `aria-hidden="false"` on a child whose ancestor has `aria-hidden="true"` (has no effect)
 
 **Correct pattern**:
 ```html
@@ -59,11 +58,11 @@ Part of [.aivv/standards/accessibility/aria/](README.md) (A11Y-024..029). These 
 **WCAG**: 4.1.2 Level A
 **Source**: https://www.w3.org/TR/wai-aria-1.2/#aria-labelledby
 
-**The rule**: `aria-labelledby` and `aria-describedby` must reference `id` values that exist in the DOM; `aria-label` must have a non-empty string. These attributes apply to elements with a role that accepts naming (most interactive and landmark roles).
+**The rule**: `aria-labelledby` must reference `id` values that exist in the DOM; `aria-label` must have a non-empty string. An `id` in `aria-describedby` has to exist while its text is shown: an error that is rendered only when it occurs is fine (A11Y-013). These attributes apply to elements with a role that accepts naming (most interactive and landmark roles).
 
 **Code patterns to flag**:
-- `aria-labelledby="xyz"` where `id="xyz"` is not in the document
-- `aria-label=""` (empty)
+- `aria-labelledby="xyz"` where `id="xyz"` is not in the document. If the element still gets a name from its own text or label: POLISH
+- `aria-label=""` does nothing (POLISH). For a control that then has no name cite A11Y-009
 - `aria-label` on a `<div>` / `<span>` with no role — ignored by AT
 
 **Correct pattern**:
@@ -87,11 +86,10 @@ Part of [.aivv/standards/accessibility/aria/](README.md) (A11Y-024..029). These 
 **WCAG**: 2.5.3 Level A
 **Source**: https://www.w3.org/WAI/WCAG21/Understanding/label-in-name.html
 
-**The rule**: If a control has visible text, its accessible name (from `aria-label` or `aria-labelledby`) must contain that visible text verbatim — otherwise voice-control users cannot reach it by speaking what they see.
+**The rule**: If a control has visible text, its accessible name (from `aria-label` or `aria-labelledby`) must contain the visible words in the same order — otherwise voice-control users cannot reach it by speaking what they see. Case, punctuation and symbols do not count: a button that shows × may be called "Close", and one that shows ↑ "Move up".
 
 **Code patterns to flag**:
 - `<button aria-label="Submit form">Save</button>` (visible "Save" is absent from the accessible name)
-- Icon-button with visible text-tooltip that differs from its `aria-label`
 
 **Correct pattern**:
 ```html

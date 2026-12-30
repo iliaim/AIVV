@@ -13,7 +13,7 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-015..019, A11Y-039..04
 **Code patterns to flag**:
 - `<a>` with `onClick` that triggers an action and no `href` (no role, not keyboard-activatable)
 - `<a href="#">` or `<a href="javascript:void(0)">` used as an action trigger
-- `<div>` / `<span>` with `onClick` but no `role`, no `tabindex`, no keyboard handler
+- For a clickable `<div>` or `<span>` cite A11Y-017
 - `<button>` used purely for navigation to another URL
 
 **Correct pattern**:
@@ -60,6 +60,7 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-015..019, A11Y-039..04
 - `<div onClick={...}>` with no `role`, no `tabindex`, no `onKeyDown`
 - `role="button"` with no `tabindex="0"` (unreachable by keyboard)
 - `tabindex="0"` on a clickable element with no keyboard handler (focusable but non-operable). Scroll areas and tab panels are not meant here: they take focus so that people can scroll or read them.
+- `tabindex="-1"` on a button, link or field whose function the keyboard reaches in no other way. In a group with arrow keys all but one have it, and that is right
 - `onKeyPress` for arrow keys or Esc: it does not fire for them, only for Enter, Space and characters
 - Map, scrubber, slider or crop area that can only be dragged, with no keyboard way to do the same. Only input that depends on the path of the movement, such as freehand drawing, is exempt from 2.1.1.
 
@@ -204,7 +205,7 @@ Keep the drag behavior for users who prefer it; add visible single-pointer alter
 **Code patterns to flag (WCAG 1.4.2 violations)**:
 - `<audio autoplay>` longer than 3 seconds without `controls` or another visible way to stop it
 - `<video autoplay>` with an audio track playing >3s without `muted` AND without `controls`
-- Embed iframes (YouTube, Vimeo) with autoplay query params (`?autoplay=1`) without `&mute=1` AND no on-page controls
+- Embed iframes (YouTube, Vimeo) with autoplay query params (`?autoplay=1`) without `&mute=1` (YouTube) or `&muted=1` (Vimeo) AND no on-page controls
 - `<audio autoplay loop>` with no pause/stop control
 
 **Code patterns to flag (COGA-advisory, not WCAG violation)**:
@@ -217,6 +218,9 @@ Keep the drag behavior for users who prefer it; add visible single-pointer alter
   <source src="hero-bg.mp4" type="video/mp4">
 </video>
 <button type="button" onclick="hero.paused ? hero.play() : hero.pause()">Pause or play background video</button>
+<script>
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) hero.pause(); // A11Y-033
+</script>
 
 <video autoplay controls>  <!-- has audio; controls satisfy 1.4.2 -->
   <source src="story.mp4" type="video/mp4">

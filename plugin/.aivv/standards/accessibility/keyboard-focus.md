@@ -2,7 +2,7 @@
 
 Part of [.aivv/standards/accessibility/](README.md) (A11Y-030..031, A11Y-036..038).
 
-### A11Y-030: Never remove focus outline without providing a replacement
+### A11Y-030: Never remove the focus outline (focus ring) without a replacement
 
 **Severity**: MAJOR
 **WCAG**: 2.4.7 Level AA
@@ -14,6 +14,7 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-030..031, A11Y-036..03
 - Global `*:focus { outline: none; }` or `a:focus { outline: 0; }` with no replacement rule
 - Reset stylesheet that zeroes outline without restoring `:focus-visible`
 - `outline: none` on `<button>` / `<a>` / `<input>` inside component CSS with no paired focus style
+- `:focus { box-shadow: none }` where that shadow was the only focus style
 
 **Correct pattern**:
 ```css
@@ -110,13 +111,13 @@ html { scroll-padding-top: 4rem; /* matches sticky header height */ }
 **Code patterns to flag**:
 - `:focus-visible { outline: 1px solid ... }` (under 2px minimum thickness)
 - `box-shadow: 0 0 0 1px ...` used as focus ring (under 2px)
-- Focus ring using a near-background color (e.g., light-gray ring on white card) — the 3:1 state-change ratio likely fails
+- Focus ring using a near-background color (e.g., light-gray ring on white card) — the 3:1 state-change ratio likely fails. `currentColor` is one of them on a filled button: with white text the ring is white, and it is drawn on the page
 - `outline-style: dotted` with `outline-width: 1px` (visually fragile even when thickness reads as 1px)
 
 **Correct pattern**:
 ```css
 :focus-visible {
-  outline: 2px solid currentColor;
+  outline: 2px solid #2563eb; /* contrasts with the page around the control */
   outline-offset: 2px;
 }
 ```

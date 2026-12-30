@@ -170,7 +170,7 @@ p {
 
 <!-- Time-extended OTP: longer window OR resend on-demand -->
 <label for="otp">Verification code</label>
-<input id="otp" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" />
+<input id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" />
 <button type="button">Send a new code</button>
 ```
 
@@ -443,10 +443,9 @@ function ReviewStep({ order, onEdit, onDone }) {
     setBusy(true); // a second click must not order twice (UX-003)
     try {
       await commitOrder(order);
-      onDone();
+      onDone(); // leaves this step, so the button stays busy (IS-002)
     } catch (error) {
       showError(error);
-    } finally {
       setBusy(false);
     }
   }

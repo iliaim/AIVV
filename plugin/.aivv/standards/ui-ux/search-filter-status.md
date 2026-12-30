@@ -45,7 +45,7 @@ For a search field whose only label is a placeholder cite UX-002.
 - `<div>Showing {count} results</div>` rendered conditionally — no live-region role; AT users get no announcement
 - `<p role="alert">{count} results</p>` for routine filter changes — aggressive interruption; misuse of `alert` for advisory info (cf. A11Y-046)
 - `aria-live="polite"` added programmatically AFTER the count first updates — the region must pre-exist before its first content change
-- `tabIndex` set on the result-count region (causes focus shift — violates WCAG 4.1.3 "without receiving focus")
+- A script that moves the focus to the count after each change (WCAG 4.1.3: "without receiving focus")
 - `aria-live="assertive"` on result counts — should be polite for advisory info
 
 **Correct pattern**:
@@ -181,5 +181,5 @@ function SelectAllCheckbox({ rows, selected, setSelected }) {
 - **UX-025** (`ui-ux/data-performance.md`) — "Load more" over pure infinite scroll for task-oriented lists; complementary pagination pattern for filtered result lists.
 - **UX-040** (`ui-ux/tables-pagination.md`) — `<nav aria-label="Pagination">` + `aria-current="page"`; sister landmark pattern to UX-042's `<search>`.
 - **MC-023** (`microcopy/empty-states.md`) — Empty filter / search results microcopy; UX-043's no-results case ("No results for X") should follow MC-023's prose conventions ("show me how to recover, not just that nothing matched").
-- **IS-002** (`interaction-states/buttons-ctas.md`) — Async-action button must clear loading state in `finally`; applies to "Search" / "Apply filters" submit buttons.
+- **IS-002** (`interaction-states/buttons-ctas.md`) — Async-action button must clear its loading state, also when the action fails; applies to "Search" / "Apply filters" submit buttons.
 - **UX-008**, **UX-010**, **UX-011** (`ui-ux/state-handling.md`) — Loading, empty and error states; the result list needs all three.

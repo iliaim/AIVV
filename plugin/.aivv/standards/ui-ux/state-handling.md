@@ -8,14 +8,14 @@ Part of [.aivv/standards/ui-ux/](README.md) (UX-008..011).
 **Rationale**: A blank screen while data loads looks broken; users reload or leave.
 **Source**: https://www.nngroup.com/articles/progress-indicators/
 
-**The rule**: Any data-fetching component branches on `isLoading` and renders a skeleton, spinner, or progress bar — never the same UI as "empty results".
+**The rule**: A component whose data can take longer than a second branches on `isLoading` and renders a skeleton, spinner, or progress bar — never the same UI as "empty results".
 
 **Code patterns to flag**:
 - `return data ? <List /> : null` with no loading branch
 - A component that renders `data.map(...)` without a guard for `data === undefined`
 - Loading state re-using the empty-state component (ambiguous to user)
 
-Do not flag a component whose data cannot be missing when it renders: under a `<Suspense>` boundary, from a route loader, in a server component, or a static array.
+Do not flag a component whose data cannot be missing when it renders: under a `<Suspense>` boundary, from a route loader, in a server component, or a static array. The same goes for data that is there at once, such as from the browser's own storage: a spinner would only flash.
 
 **Correct pattern**:
 ```jsx

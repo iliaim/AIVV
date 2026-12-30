@@ -13,7 +13,7 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-004..008, A11Y-041, A1
 **Code patterns to flag**:
 - Page layouts built entirely from `<div>`s for header/nav/main/footer
 - More than one `<main>` that is not `hidden`
-- Landmarks missing accessible names when the same type appears more than once (e.g., two `<nav>`s without `aria-label`)
+- Landmarks missing accessible names when the same type appears more than once (e.g., two `<nav>`s without `aria-label`) (MINOR)
 
 **Correct pattern**:
 ```html
@@ -119,7 +119,7 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-004..008, A11Y-041, A1
 **The rule**: Two-dimensional data relationships must use `<table>` with `<th>` header cells. When all headers are in the first row or first column, `<th>` alone is enough; multi-level or irregular headers need `scope` or `headers`. A `<caption>` is optional and helps to tell several tables apart.
 
 **Code patterns to flag**:
-- Tabular data built from `<div>` grids
+- Tabular data built from `<div>` grids without table or grid roles. With complete roles it is A11Y-024
 - `<table>` with no `<th>` (all `<td>`)
 - Multi-level headers, or headers outside the first row and column, without `scope` or `headers`
 - Several tables on one page with nothing to tell them apart (MINOR)
@@ -240,7 +240,7 @@ Part of [.aivv/standards/accessibility/](README.md) (A11Y-004..008, A11Y-041, A1
 
 **Code patterns to flag**:
 - Breadcrumb rendered as plain `<ul>` / `<div>` chevron-separated text with no `<nav>` wrapper
-- Multiple `<nav>` landmarks on a page without `aria-label` distinguishing them (breadcrumb vs primary nav vs sidebar nav)
+- For several `<nav>`s without names cite A11Y-004
 - For a link to the current page with no `aria-current="page"` cite UX-015
 - Visual separators (`>`) as text or CSS `content` that screen readers read out
 

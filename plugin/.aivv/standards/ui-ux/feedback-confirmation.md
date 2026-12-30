@@ -13,6 +13,8 @@ Part of [.aivv/standards/ui-ux/](README.md) (UX-012..014).
 - a way back: an undo toast (UX-013), a trash folder or version history
 - for an order or a form, a page that shows what will be sent and lets the user change it before the last button
 
+Nothing is destroyed when the user can put it back in a moment, such as an item in a cart, a filter or a row that is not saved yet. A question there only teaches people to click it away.
+
 **Code patterns to flag**:
 - `<button onClick={() => deleteItem(id)}>Delete</button>` with no confirmation and no way back
 - One click that sends to all contacts or subscribers
@@ -37,12 +39,12 @@ Part of [.aivv/standards/ui-ux/](README.md) (UX-012..014).
 **Rationale**: A toast that vanishes in two seconds is missed by slow readers and by anyone looking elsewhere. Without a live region, screen-reader users never hear it.
 **Source**: https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable.html, https://www.sarasoueidan.com/blog/accessible-notifications-with-aria-live-regions-part-1/
 
-**The rule**: A success or information toast may time out after at least 5 seconds (a rule of thumb, not a WCAG number) if the same information can be found elsewhere. Errors (A11Y-035), and messages the user did not trigger but may have to act on, stay until dismissed. An Undo toast may time out only if the user can also undo elsewhere (trash, history) or extend the time. The toast container is a live region: `role="status"`, or `role="alert"` for errors. A close button is good practice (MC-034), not a WCAG requirement.
+**The rule**: A success or information toast may time out after at least 5 seconds (a rule of thumb, not a WCAG number) if the same information can be found elsewhere. Errors that are shown nowhere else (A11Y-035), and messages the user did not trigger but may have to act on, stay until dismissed. An Undo toast may time out only if the user can also undo elsewhere (trash, history) or extend the time. The toast container is a live region: `role="status"`, or `role="alert"` for errors. A close button is good practice (MC-034), not a WCAG requirement.
 
 **Code patterns to flag**:
 - `setTimeout(() => dismiss(), 2000)` on a toast
 - Toast container with no `role` / `aria-live`
-- Error toast with a finite `duration`
+- For an error toast that disappears cite A11Y-035
 - Undo, or any other information, that exists only in a toast that times out
 
 **Correct pattern**:

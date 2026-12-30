@@ -89,7 +89,7 @@ Same rule as [A11Y-020](../accessibility/images-media.md); use and cite that one
 **Code patterns to flag**:
 - A `<table>` with many or wide columns, no wrapping `div` and no styles for small screens
 - `table { overflow-x: auto }` (wrong element; belongs on a wrapper)
-- Wrapping div has overflow but no `tabindex="0"` / `role="region"` / aria label
+- A wrapper that scrolls, without `tabindex="0"`: some browsers then give the keyboard no way to scroll it. MINOR when the table contains links or buttons, which scroll into view when they get the focus, and when only `role="region"` or the name is missing
 
 **Correct pattern**:
 ```html

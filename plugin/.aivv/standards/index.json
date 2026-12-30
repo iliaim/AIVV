@@ -43,91 +43,91 @@
       "rule_id": "A11Y-048",
       "title": "Combobox — input + popup with full ARIA pattern",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 99,
+      "line": 103,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-049",
       "title": "Dialog (Modal) — focus trap + initial focus + Esc + return focus",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 139,
+      "line": 143,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-050",
       "title": "Disclosure — `<button aria-expanded>` toggling a region",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 180,
+      "line": 184,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-051",
       "title": "Listbox — `role=\"listbox\"` + `role=\"option\"` + `aria-selected`",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 210,
+      "line": 214,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-052",
       "title": "Menu / Menubar — `role=\"menu\"` + `role=\"menuitem\"` + roving-tabindex",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 232,
+      "line": 237,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-053",
       "title": "Menu Button — `<button aria-haspopup aria-expanded aria-controls>`",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 257,
+      "line": 262,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-054",
-      "title": "Radio Group — `<fieldset><legend>` or `role=\"radiogroup\"` with name",
+      "title": "Radio Group — a custom one needs `role=\"radiogroup\"`, a name and arrow keys",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 288,
+      "line": 293,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-055",
       "title": "Slider — `role=\"slider\"` + `aria-valuemin/max/now` + `aria-valuetext` where needed",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 316,
+      "line": 321,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-056",
       "title": "Switch — `role=\"switch\"` + `aria-checked`",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 347,
+      "line": 352,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-057",
       "title": "Tabs — `role=\"tablist\"` + `role=\"tab\"` + `role=\"tabpanel\"` + roving tabindex",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 371,
+      "line": 376,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-058",
       "title": "Toolbar — `role=\"toolbar\"` + arrow-key + roving tabindex",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 394,
+      "line": 399,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-059",
       "title": "Tooltip — `role=\"tooltip\"` + `aria-describedby` + hover + focus + Esc",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 419,
+      "line": 424,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-060",
       "title": "Tree View — `role=\"tree\"` + `role=\"treeitem\"` + `aria-expanded` / `aria-level`",
       "file": ".aivv/standards/accessibility/aria/apg-widgets.md",
-      "line": 448,
+      "line": 453,
       "family": "accessibility"
     },
     {
@@ -148,28 +148,28 @@
       "rule_id": "A11Y-026",
       "title": "`aria-label` / `aria-labelledby` require a valid target element",
       "file": ".aivv/standards/accessibility/aria/fundamentals.md",
-      "line": 56,
+      "line": 55,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-027",
       "title": "Accessible name must include visible label text (Label in Name)",
       "file": ".aivv/standards/accessibility/aria/fundamentals.md",
-      "line": 84,
+      "line": 83,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-028",
       "title": "`role=\"alert\"` / `role=\"status\"` / `aria-live` must be present before content changes",
       "file": ".aivv/standards/accessibility/aria/fundamentals.md",
-      "line": 108,
+      "line": 106,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-029",
       "title": "Use `disabled` on native controls; `aria-disabled` only when needed",
       "file": ".aivv/standards/accessibility/aria/fundamentals.md",
-      "line": 136,
+      "line": 134,
       "family": "accessibility"
     },
     {
@@ -183,7 +183,7 @@
       "rule_id": "A11Y-074",
       "title": "Don't override implicit `aria-live` defaults on `alert`/`status`/`log` roles",
       "file": ".aivv/standards/accessibility/aria/sr-divergence.md",
-      "line": 30,
+      "line": 29,
       "family": "accessibility"
     },
     {
@@ -274,56 +274,56 @@
       "rule_id": "A11Y-011",
       "title": "Common inputs should declare `autocomplete` (see A11Y-061)",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 62,
+      "line": 60,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-012",
       "title": "Required fields must be programmatically indicated",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 68,
+      "line": 66,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-013",
       "title": "Error messages must be associated with their inputs",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 90,
+      "line": 88,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-014",
       "title": "Do not use `autofocus` on page load (see IS-012)",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 117,
+      "line": 115,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-042",
       "title": "Do not require redundant entry of previously-provided information",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 123,
+      "line": 121,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-043",
       "title": "Authentication must not require cognitive function tests without alternative",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 157,
+      "line": 155,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-044",
       "title": "Authentication must not rely solely on object/media recognition",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 186,
+      "line": 185,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-061",
       "title": "Use HTML `autocomplete` attribute on personal-information fields",
       "file": ".aivv/standards/accessibility/forms.md",
-      "line": 205,
+      "line": 204,
       "family": "accessibility"
     },
     {
@@ -400,47 +400,47 @@
       "rule_id": "A11Y-018",
       "title": "Do not use positive `tabindex` values",
       "file": ".aivv/standards/accessibility/interactive-elements.md",
-      "line": 82,
+      "line": 83,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-019",
       "title": "Links that open in a new tab/window must announce that",
       "file": ".aivv/standards/accessibility/interactive-elements.md",
-      "line": 106,
+      "line": 107,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-039",
       "title": "Provide a single-pointer alternative for any dragging-based interaction",
       "file": ".aivv/standards/accessibility/interactive-elements.md",
-      "line": 130,
+      "line": 131,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-040",
       "title": "Pointer targets must be at least 24×24 CSS pixels (or have ≥24px spacing)",
       "file": ".aivv/standards/accessibility/interactive-elements.md",
-      "line": 160,
+      "line": 161,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-068",
       "title": "When media autoplays audio for >3 seconds, provide pause/stop or independent volume control",
       "file": ".aivv/standards/accessibility/interactive-elements.md",
-      "line": 195,
+      "line": 196,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-069",
       "title": "Session timeout warning + extend mechanism BEFORE expiration",
       "file": ".aivv/standards/accessibility/interactive-elements.md",
-      "line": 230,
+      "line": 234,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-030",
-      "title": "Never remove focus outline without providing a replacement",
+      "title": "Never remove the focus outline (focus ring) without a replacement",
       "file": ".aivv/standards/accessibility/keyboard-focus.md",
       "line": 5,
       "family": "accessibility"
@@ -449,28 +449,28 @@
       "rule_id": "A11Y-031",
       "title": "Do not make hidden content focusable",
       "file": ".aivv/standards/accessibility/keyboard-focus.md",
-      "line": 33,
+      "line": 34,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-036",
       "title": "Sticky/fixed elements must not fully obscure focused content",
       "file": ".aivv/standards/accessibility/keyboard-focus.md",
-      "line": 59,
+      "line": 60,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-037",
       "title": "Focused element must be fully visible (Enhanced)",
       "file": ".aivv/standards/accessibility/keyboard-focus.md",
-      "line": 86,
+      "line": 87,
       "family": "accessibility"
     },
     {
       "rule_id": "A11Y-038",
       "title": "Focus indicator must meet thickness and contrast minimums",
       "file": ".aivv/standards/accessibility/keyboard-focus.md",
-      "line": 102,
+      "line": 103,
       "family": "accessibility"
     },
     {
@@ -967,21 +967,21 @@
       "rule_id": "COMP-WCAG-AAA-13",
       "title": "Context-sensitive help is available",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 479,
+      "line": 478,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-14",
       "title": "Section headings organize the content",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 512,
+      "line": 511,
       "family": "compliance"
     },
     {
       "rule_id": "COMP-WCAG-AAA-15",
       "title": "Warn users of inactivity timeouts that could cause data loss",
       "file": ".aivv/standards/compliance/wcag-aaa.md",
-      "line": 554,
+      "line": 553,
       "family": "compliance"
     },
     {
@@ -1896,7 +1896,7 @@
     },
     {
       "rule_id": "IS-002",
-      "title": "Async-action button must clear loading state in `finally`",
+      "title": "Async-action button must clear its loading state, also when the action fails",
       "file": ".aivv/standards/interaction-states/buttons-ctas.md",
       "line": 25,
       "family": "interaction-states"
@@ -1905,21 +1905,21 @@
       "rule_id": "IS-003",
       "title": "Disabled buttons must communicate why",
       "file": ".aivv/standards/interaction-states/buttons-ctas.md",
-      "line": 44,
+      "line": 45,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-004",
       "title": "Destructive button must require explicit confirmation (see UX-012)",
       "file": ".aivv/standards/interaction-states/buttons-ctas.md",
-      "line": 63,
+      "line": 64,
       "family": "interaction-states"
     },
     {
       "rule_id": "IS-005",
-      "title": "Focus state must be visible on all interactive controls",
+      "title": "Focus state must be visible on all interactive controls (see A11Y-030)",
       "file": ".aivv/standards/interaction-states/buttons-ctas.md",
-      "line": 69,
+      "line": 70,
       "family": "interaction-states"
     },
     {
@@ -2591,14 +2591,14 @@
       "rule_id": "UX-013",
       "title": "Toast and snackbar notifications must stay long enough to read and be announced",
       "file": ".aivv/standards/ui-ux/feedback-confirmation.md",
-      "line": 34,
+      "line": 36,
       "family": "ui-ux"
     },
     {
       "rule_id": "UX-014",
       "title": "Modal dialogs must trap focus, close on Escape, and restore focus on close (see A11Y-049)",
       "file": ".aivv/standards/ui-ux/feedback-confirmation.md",
-      "line": 62,
+      "line": 64,
       "family": "ui-ux"
     },
     {
@@ -2638,7 +2638,7 @@
     },
     {
       "rule_id": "UX-006",
-      "title": "Use the `autocomplete` attribute on standard fields",
+      "title": "Use the `autocomplete` attribute on standard fields (see A11Y-061)",
       "file": ".aivv/standards/ui-ux/forms.md",
       "line": 107,
       "family": "ui-ux"
@@ -2647,7 +2647,7 @@
       "rule_id": "UX-007",
       "title": "Mark required or optional fields the same way in the whole form",
       "file": ".aivv/standards/ui-ux/forms.md",
-      "line": 132,
+      "line": 113,
       "family": "ui-ux"
     },
     {
@@ -2659,7 +2659,7 @@
     },
     {
       "rule_id": "UX-016",
-      "title": "Provide a skip-link to main content",
+      "title": "Provide a skip-link to main content (see A11Y-005)",
       "file": ".aivv/standards/ui-ux/navigation.md",
       "line": 30,
       "family": "ui-ux"
@@ -2668,7 +2668,7 @@
       "rule_id": "UX-017",
       "title": "Use `<a>` for navigation and `<button>` for actions (see A11Y-015)",
       "file": ".aivv/standards/ui-ux/navigation.md",
-      "line": 54,
+      "line": 36,
       "family": "ui-ux"
     },
     {
@@ -2694,7 +2694,7 @@
     },
     {
       "rule_id": "UX-018",
-      "title": "Include the viewport meta tag; don't disable user scaling",
+      "title": "Include the viewport meta tag",
       "file": ".aivv/standards/ui-ux/responsive-touch.md",
       "line": 5,
       "family": "ui-ux"
@@ -2703,7 +2703,7 @@
       "rule_id": "UX-019",
       "title": "Interactive targets must have a minimum 24×24 CSS-pixel hit area",
       "file": ".aivv/standards/ui-ux/responsive-touch.md",
-      "line": 27,
+      "line": 25,
       "family": "ui-ux"
     },
     {

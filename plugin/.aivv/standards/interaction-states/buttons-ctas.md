@@ -22,22 +22,23 @@ Part of [.aivv/standards/interaction-states/](README.md) (IS-001..005).
 
 ---
 
-### IS-002: Async-action button must clear loading state in `finally`
+### IS-002: Async-action button must clear its loading state, also when the action fails
 
 **Severity**: MAJOR
 **Rationale**: A button that clears `loading=false` only in the success branch leaves the user permanently locked out of the action when an error occurs, masquerading as a hung UI.
 **Source**: https://react.dev/reference/react/useState + general async-handler best practice
 
-**The rule**: every `setLoading(true)` must be paired with `setLoading(false)` in a `finally` block (or equivalent) — not in `try` alone.
+**The rule**: every `setLoading(true)` must be paired with `setLoading(false)` in a `finally` block (or equivalent) — not in `try` alone. The exception is a success that leaves the page, such as a redirect to a payment: then clear it only in `catch`. `finally` would open the button again while the next page loads, and a second click orders twice.
 
 **Code patterns to flag**:
 - `try { await ...; setLoading(false); } catch (e) { setError(e); }` (no finally — error path leaves loading=true)
 - Promise chains with `.then(() => setLoading(false))` and no `.catch().finally()`
 - `useEffect(() => { fetch().then(...).then(() => setLoading(false)) }, [])` without error path
+- `finally { setLoading(false) }` after `location.href = …` on an action that must not run twice: cite UX-003
 
-**Correct pattern**: `try { await ...; } catch (e) { setError(e); } finally { setLoading(false); }`. If a newer request can abort this one, the newer one is still loading: `finally { if (!signal.aborted) setLoading(false); }`.
+**Correct pattern**: `try { await ...; } catch (e) { setError(e); } finally { setLoading(false); }`. If a newer request can abort this one, the newer one is still loading: `finally { if (!signal.aborted) setLoading(false); }`. If the state stays set because the page is left, clear it on `pageshow` when `event.persisted` is true: Back can show the page as it was, with a dead button.
 
-**Quick-fix hint**: any pending state must clear after success and after failure.
+**Quick-fix hint**: ask of each pending state what clears it after a success, after a failure and after Back.
 
 ---
 
@@ -66,21 +67,6 @@ Same rule as [UX-012](../ui-ux/feedback-confirmation.md); use and cite that one.
 
 ---
 
-### IS-005: Focus state must be visible on all interactive controls
+### IS-005: Focus state must be visible on all interactive controls (see A11Y-030)
 
-**Severity**: MAJOR
-**Rationale**: Removing or suppressing the focus ring breaks keyboard navigation entirely for keyboard / screen-reader users and fails WCAG 2.4.7 (Focus Visible, Level AA).
-**Source**: https://www.w3.org/WAI/WCAG21/Understanding/focus-visible.html
-
-**The rule**: never remove the outline unless `:focus` or `:focus-visible` shows another visible indicator. Custom focus styles must be visible against any background the control renders against.
-
-**Code patterns to flag**:
-- `outline: none` where neither `:focus` nor `:focus-visible` shows any visible indicator
-- `:focus { box-shadow: none }` overriding a default focus shadow
-- `tabindex="-1"` on a control that is not in a roving-tabindex group and has no other way to receive focus
-
-**Correct pattern**: `:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px }`.
-
-**Quick-fix hint**: tab through your UI without a mouse. Does every interactive element show a focus indicator?
-
-**See also**: **VVT-063** (`visual-verification-triggers/state-interaction.md`) — runtime-verification trigger when code adds or modifies `:focus-visible` rules; this rule defines the interaction-state-inventory policy for focus visibility, VVT-063 flags when code changes warrant runtime check. **VVT-066** (`visual-verification-triggers/css-styling.md`) — runtime-verification trigger when code adds `appearance: none` on form controls; a reset that also sets `outline: none` or `all: unset` removes the native focus ring.
+Same rule as [A11Y-030](../accessibility/keyboard-focus.md); use and cite that one.

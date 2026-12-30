@@ -27,27 +27,9 @@ For the steps of a wizard or checkout cite A11Y-063.
 
 ---
 
-### UX-016: Provide a skip-link to main content
+### UX-016: Provide a skip-link to main content (see A11Y-005)
 
-**Severity**: as in A11Y-005: MINOR; MAJOR when the page also has no landmarks and no headings
-**Rationale**: Keyboard users shouldn't Tab through dozens of nav links on every page load.
-**Source**: https://webaim.org/techniques/skipnav/
-
-**The rule**: The first focusable element in `<body>` is a "Skip to main content" link targeting `#main` (or similar). It may be visually hidden until focused, but must never be `display: none` / `hidden`.
-
-**Code patterns to flag**:
-- No `<a href="#main">` before the header
-- Skip link hidden with `display: none` (removes from tab order)
-- Target (`id="main"`) absent
-
-**Correct pattern**:
-```jsx
-<a href="#main" className="skip-link">Skip to main content</a>
-…
-<main id="main" tabIndex={-1}>…</main>
-```
-
-**Quick-fix hint**: Use `position: absolute; left: -9999px;` with `:focus` reposition, never `display: none`.
+Same rule as [A11Y-005](../accessibility/semantic-structure.md); use and cite that one.
 
 ---
 
