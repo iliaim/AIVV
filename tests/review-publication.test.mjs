@@ -1044,6 +1044,20 @@ test('native drift policy uses the bound subtree, not the enclosing HEAD', async
   });
 });
 
+test('files inside a nested repository are not said to be unchanged', t => {
+  const f = fixture(t, { gitRepo: true });
+  const n = nativeSolo(f);
+  const nested = path.join(f.context.target, 'lib');
+  f.git('init', '-q', nested);
+  fs.writeFileSync(path.join(nested, 'temperature.js'), 'const temperature = 1;\n');
+  f.ok(n.prepare());
+  fs.writeFileSync(path.join(nested, 'temperature.js'), 'const temperature = 2;\n');
+  const guard = { status: 'unverified', reason: 'lib/ is a repository of its own, and the files in it are not compared' };
+  assert.deepEqual(f.ok(n.parse(cleanMessage)).workspace_guard, guard);
+  fs.writeFileSync(path.join(f.context.target, 'new.js'), '');
+  assert.deepEqual(f.ok(n.parse(cleanMessage)).workspace_guard, drift([], ['new.js'], 'workspace_drift_detected_out_of_scope'));
+});
+
 test('a long list of changed files is cut short', t => {
   const f = fixture(t, { gitRepo: true });
   const n = nativeSolo(f);

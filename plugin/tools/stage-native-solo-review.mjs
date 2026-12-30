@@ -182,7 +182,12 @@ function compareWorkspace(start, target, policy) {
   }
   const files = [...names].map(name => [name, readableState(target, name)]);
   const changed = files.filter(([name, state]) => state !== before.get(name)).map(([name]) => name).sort();
-  if (!changed.length) return { sha256: start.sha256, guard: { status: 'unchanged' } };
+  if (!changed.length) {
+    // To Git, a nested repository is one name. Its files are not compared: Git would then run with its settings.
+    const nested = start.reviewed.find(name => fs.lstatSync(path.resolve(target, name), { throwIfNoEntry: false })?.isDirectory());
+    return { sha256: start.sha256, guard: nested ? { status: 'unverified',
+      reason: `${nested} is a repository of its own, and the files in it are not compared` } : { status: 'unchanged' } };
+  }
   if (policy === 'void') throw new Error('WORKSPACE_DRIFT_VOIDED_REVIEW: files changed while the review ran, and workspace_drift_policy is void');
   const changed_files = changed.filter(name => start.reviewed.includes(name));
   return { sha256: filesDigest(files), guard: { status: 'drift', changed_files: shorten(changed_files),
