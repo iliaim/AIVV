@@ -161,11 +161,14 @@ test('a lock held by a running process names it and cannot be recovered', async 
 
 test('a lock nobody holds is recovered and kept for inspection', async (t) => {
   const gone = spawnSync(process.execPath, ['-e', '']).pid;
+  // Shows each wait. A limit in milliseconds would test how fast the computer is.
+  const tellWaits = ['--import', `data:text/javascript,${encodeURIComponent(`const { wait } = Atomics;
+    Atomics.wait = (...args) => { process.stderr.write('(waits)'); return wait(...args); };`)}`];
   await Promise.all([JSON.stringify({ pid: gone }), '', '{"pid":"x"}'].map(async (owner) => {
     const f = locked(t, owner);
-    const started = Date.now();
-    assert.match((await f.start(f.list)).stderr, /STORAGE_BUSY.*recover-lock/);
-    if (owner.includes(gone)) assert.ok(Date.now() - started < 1500, 'nobody will free it, so there is nothing to wait for');
+    const { stderr } = await f.start(f.list, tellWaits);
+    assert.match(stderr, /STORAGE_BUSY.*recover-lock/);
+    assert.equal(stderr.includes('(waits)'), !owner.includes(gone), 'it waits only if somebody could still free the lock');
     const { preserved } = lines(await f.start(f.recover));
     assert.equal(fs.readFileSync(path.join(preserved, 'owner.json'), 'utf8'), owner);
     assert.deepEqual(lines(await f.start(f.list)), ['record-old.json']);
