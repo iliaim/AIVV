@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { canonicalPath, resolveStorage, readStorageContext, ensureStorage, ensurePrivateDirectory, validateContainedPath, withStorageLock, writePrivateFile } from './storage-paths.mjs';
+import { canonicalPath, recordedPath, resolveStorage, readStorageContext, ensureStorage, ensurePrivateDirectory, validateContainedPath, withStorageLock, writePrivateFile } from './storage-paths.mjs';
 
 const hash = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
 const digest = (file) => fs.existsSync(file) ? hash(fs.readFileSync(file)) : null;
@@ -63,7 +63,8 @@ function calibrationProvenance(file, ctx) {
   const metadataBytes = safeRead(metadataPath, namespace);
   let metadata;
   try { metadata = JSON.parse(metadataBytes); } catch { return null; }
-  if (metadata.identity?.target !== ctx.target || metadata.instance_key !== path.basename(namespace)
+  const made = metadata.identity?.target;
+  if (typeof made !== 'string' || recordedPath(made) !== ctx.target || metadata.instance_key !== path.basename(namespace)
     || ![1, 2].includes(metadata.identity?.version) || !validDigest(metadata.instance_key)
     || hash(JSON.stringify(metadata.identity)) !== metadata.instance_key) return null;
   assertNoPendingImports({ target_dir: namespace });
@@ -78,7 +79,7 @@ function calibrationProvenance(file, ctx) {
     let manifest;
     try { manifest = JSON.parse(bytes); } catch { continue; }
     if (manifest.version !== 1 || typeof manifest.completed_at !== 'string'
-      || manifest.target !== ctx.target || !Array.isArray(manifest.files)) continue;
+      || ![made, ctx.target].includes(manifest.target) || !Array.isArray(manifest.files)) continue;
     completed.push({ directory, manifest });
   }
   completed.sort((a, b) => a.manifest.completed_at.localeCompare(b.manifest.completed_at));
@@ -130,10 +131,10 @@ export function importedCalibration(ctx) {
     .filter((entry) => entry.kind === 'calibration' && !['skipped', 'historical-only'].includes(entry.action))
     .flatMap((entry) => [entry, ...verifiedCoverage(entry, directory).map((coverage) => ({
       source: coverage.source, sha256: coverage.sha256, destination: entry.destination,
-    }))]));
+    }))])).map((entry) => ({ ...entry, source: recordedPath(entry.source) }));
 }
 export function calibrationImportStatus(ctx, file, imported = importedCalibration(ctx)) {
-  const source = fs.existsSync(file) ? fs.realpathSync(file) : path.resolve(file);
+  const source = recordedPath(file);
   let records = imported.filter((entry) => entry.source === source);
   // Only the rename by the former `aivv-calibrate --migrate` has an alias: <lens>.jsonl
   // became <lens>/legacy.jsonl in the same calibration root, with its original absent.
@@ -197,7 +198,7 @@ export function canonicalName(relative) {
 }
 /** The folder an AIVV store was made for. Its own records name that path after the folder moved. */
 function storeTarget(root) {
-  try { return JSON.parse(fs.readFileSync(path.join(path.dirname(root), 'target.json'), 'utf8')).identity.target; } catch { return null; }
+  try { return recordedPath(JSON.parse(fs.readFileSync(path.join(path.dirname(root), 'target.json'), 'utf8')).identity.target); } catch { return null; }
 }
 function eligibility(bytes, relative, kind, targets) {
   if (relative.split(path.sep).some((piece) => ['action-inbox', 'quarantine'].includes(piece))) return 'historical-only';
@@ -207,7 +208,8 @@ function eligibility(bytes, relative, kind, targets) {
       : [JSON.parse(bytes.toString('utf8'))];
     if (!values.length || values.some((value) => !value || typeof value !== 'object' || Array.isArray(value))) return 'historical-only';
     if (values.some((value) => value.schema_version !== undefined && (!Number.isInteger(value.schema_version) || value.schema_version > 2 || value.schema_version < 1))) return 'historical-only';
-    if (values.some((value) => value.target_project && !targets.includes(path.resolve(value.target_project)))) return 'target-mismatch';
+    const projects = new Set(values.map((value) => value.target_project).filter(Boolean));
+    if ([...projects].some((project) => !targets.includes(recordedPath(project)))) return 'target-mismatch';
     return 'eligible'; // Existing route/schema/freshness checks still decide execution.
   } catch { return 'historical-only'; }
 }

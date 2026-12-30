@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual, parseArgs } from "node:util";
 import { validateReviewRuntimeEvidence } from "./runtime-evidence.mjs";
 import { loadSchema, schemaProblems } from "./schema-check.mjs";
+import { canonicalPath } from "./storage-paths.mjs";
 
 const plainObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const filled = (value) => typeof value === "string" && value.trim() !== "";
@@ -376,7 +377,7 @@ function savedPlan(fixture, contextFile, proposalOnly) {
   }
   let target;
   try {
-    target = fs.realpathSync(fixture.target_project);
+    target = canonicalPath(fixture.target_project);
   } catch {}
   if (!target || target !== context?.target) return refuse("target-invalid", "$.target_project", `must be the checkout of the storage context, ${JSON.stringify(context?.target)}`);
 

@@ -12,7 +12,7 @@ import { newNonce, wrapUntrusted } from './native-prompt-boundary.mjs';
 import { editFrame, intentSha, KIND_OF_BRANCH, parentOf, reviewFindingFingerprint, sha256 } from './pre-write-validator.mjs';
 import { effectiveSourceReviewId, registryForMatching } from './state-compat-index.mjs';
 import { isImportPathVisible } from './state-import.mjs';
-import { otherStores, readStorageContext, withExistingStorageReadLock } from './storage-paths.mjs';
+import { otherStores, readStorageContext, recordedPath, withExistingStorageReadLock } from './storage-paths.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const USAGE = `Usage: node aivv-fix-records.mjs start <context.json> <request.json> <fix-log.json>
@@ -81,7 +81,7 @@ function findReview(context, id, contextFile) {
   }
   // An imported review can name a folder that has moved since. Another project is still there.
   const made = review.target_project;
-  if (text(made) && existsSync(made) && realpathSync(made) !== context.target) {
+  if (text(made) && existsSync(made) && recordedPath(made) !== context.target) {
     refuse('REVIEW_TARGET_MISMATCH', `the review was made for ${made}, not for ${context.target}. Run again with --target=${made}`);
   }
   return { review, relative: path.relative(context.state_dir, file), copies };
@@ -245,10 +245,10 @@ function reviewFindings(context, request, contextFile) {
 // Records of this project that this run does not read, because they are in another data folder.
 function unknownRecords(context) {
   const others = otherStores(context, 'state');
-  const older = others.filter(({ identity }) => identity.target === context.target).length;
+  const older = others.filter(({ here }) => here).length;
   const say = (where) => `${where}, and this run does not know them. ${path.join(ROOT, '.aivv/state-maintenance.md')} says how to import them.`;
   return [
-    ...others.filter(({ identity }) => identity.target !== context.target).map(({ store, identity }) =>
+    ...others.filter(({ here }) => !here).map(({ store, identity }) =>
       say(`This project was at ${identity.target} before. Its reviews, fixes and accepted problems from then are in ${path.join(store, 'state')}`)),
     ...(older ? [say(`Reviews, fixes and accepted problems of this project are also in ${older === 1 ? 'an older data folder' : `${older} older data folders`}`)] : []),
   ];

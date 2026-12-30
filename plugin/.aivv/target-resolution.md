@@ -37,15 +37,16 @@ cannot be used.
 AIVV knows a folder by its path, inode number and creation time, on macOS also by the UUID of
 its volume, and a checkout also by its Git folder.
 
-- A folder keeps its store when Linux gives the disk another device number, when it gets its
-  first Git folder, and in a session that cannot run Git.
+- A folder keeps its store when its path is typed in another letter case or with a short Windows
+  name, when Linux gives the disk another device number, when it gets its first Git folder, and
+  in a session that cannot run Git.
 - A folder made again at the same path starts empty: old decisions must not carry over. So does
   one with another Git folder than when its store was made: after `.git` was replaced, after
   `git init` in a subfolder of a repository, and in a worktree whose main checkout moved. Where
   the file system reports no creation time (some network, container and WSL mounts), only the
   inode number tells an old folder from a new one.
-- A folder that was moved, a changed home or XDG folder, and a volume that macOS cannot
-  identify start empty too.
+- A folder that was moved or that is opened through another Windows drive letter, a changed home
+  or XDG folder, and a volume that macOS cannot identify start empty too.
 
 Records of older AIVV versions are in the project, in `.aivv/state`, `.aivv/calibration` or
 `.claude/sessions`. The viewer shows them and says so, because anyone who worked on the project

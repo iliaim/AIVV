@@ -57,4 +57,4 @@ jobs:
         shell: powershell
         run: node tests/codex-installer.test.mjs powershell.exe
       - name: Verify external state persistence
-        run: node tests/storage-persistence.test.mjs
+        run: node --test tests/storage-persistence.test.mjs tests/path-spelling.test.mjs

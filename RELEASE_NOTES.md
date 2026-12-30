@@ -14,7 +14,7 @@ Independent review agents went through every part of AIVV, and each finding was 
 
 - **Codex handed reviewers the whole conversation**, with nearly all current models. AIVV called those reviews independent, and they were not. AIVV now tells Codex to leave the conversation out.
 - **A second opinion through the Antigravity CLI never contained the material to review.** Since `agy` 1.1.1 the program ignores what AIVV sent it. AIVV could report the empty answer as a clean review.
-- **Reviews were saved where no later command looked:** after `git init`, in folders that a program had just created and filled, and on many network, container and WSL drives. AIVV goes on with the data folder that it used last. It names the others until you have them imported.
+- **Reviews were saved where no later command looked:** after `git init`, on macOS and Windows when the path of the project was typed in another letter case, in folders that a program had just created and filled, and on many network, container and WSL drives. AIVV goes on with the data folder that it used last. It names the others until you have them imported.
 - **The report could be wrong about the state of a finding.** A finding could show the result of another one, and a review that had failed could look clean.
 - **A review record could run a command** when you pressed Enter on a finding in the terminal viewer.
 - **Other providers' programs ran inside your project.** They followed its `AGENTS.md` or `GEMINI.md` and could start its MCP servers. They now run in an empty folder. With `cli` sign-in, OpenAI no longer falls back to your paid API key.

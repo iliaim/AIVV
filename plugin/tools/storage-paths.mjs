@@ -22,8 +22,20 @@ function git(cwd, args) {
   try { return execFileSync('git', ['-C', cwd, 'rev-parse', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], env: gitEnv() }).replace(/\r?\n$/, ''); }
   catch { return null; }
 }
-/** The one spelling of an existing path: links resolved, letter case as stored on disk. */
-export function canonicalPath(p) { return fs.realpathSync.native(path.resolve(p)); }
+/** The one spelling of an existing path: links resolved, letter case and long names as stored on disk. A
+ * Windows drive letter stays, also where it stands for a network share or another folder. */
+export function canonicalPath(p) {
+  const given = fs.realpathSync(path.resolve(p));
+  try {
+    const stored = fs.realpathSync.native(given);
+    if (path.parse(stored).root.toLowerCase() === path.parse(given).root.toLowerCase()) return stored;
+  } catch { /* Windows cannot tell on some RAM disks. */ }
+  return given;
+}
+/** The same for a path in a record. Before 0.7.0 it was saved as it was typed, and it may be gone. */
+export function recordedPath(p) {
+  try { return canonicalPath(p); } catch { return path.resolve(p); }
+}
 const instanceKeyOf = (identity) => crypto.createHash('sha256').update(JSON.stringify(identity)).digest('hex');
 // Some Linux hosts report the change time as the creation time of everything. One folder on the
 // same device where the two differ shows that this host does not.
@@ -106,25 +118,28 @@ const sameFolder = (a, b, platform) => sameInode(a, b, platform) && a.birthtime_
  * the inode number has to do, and a folder younger than the store is another one. */
 const stillFolder = (saved, now, platform, storeMade) => sameFolder(saved, now, platform)
   || (sameInode(saved, now, platform) && saved.birthtime_ns === '0' && BigInt(now.birthtime_ns) <= storeMade);
-/** Stores made for this path or for this very folder. `current` ones belong to both. */
+/** Stores made for this path (`here`) or for this very folder (`same`). `current` ones belong to both. */
 function relatedStores(root, identity, platform) {
   const dir = path.join(root, 'targets');
-  const { target, git_dir: git } = identity;
+  const target = recordedPath(identity.target);
+  const git = identity.git_dir;
   return (fs.existsSync(dir) ? fs.readdirSync(dir) : []).flatMap((name) => {
     try {
       const store = path.join(dir, name);
       const metadata = path.join(store, 'target.json');
       const { identity: saved } = JSON.parse(fs.readFileSync(metadata, 'utf8'));
       if (!validIdentity(saved) || instanceKeyOf(saved) !== name) return [];
-      const here = saved.target === target;
       const made = fs.statSync(metadata, { bigint: true }).mtimeNs;
-      const same = here ? stillFolder(saved.target_signature, identity.target_signature, platform, made)
-        : sameFolder(saved.target_signature, identity.target_signature, platform);
+      const unmoved = sameFolder(saved.target_signature, identity.target_signature, platform);
+      // This path typed another way, but not a link that was left where the folder was before.
+      const here = saved.target === target
+        || (unmoved && recordedPath(saved.target) === target && fs.realpathSync(saved.target) === saved.target);
+      const same = unmoved || (here && stillFolder(saved.target_signature, identity.target_signature, platform, made));
       if (!same && !here) return [];
       // A folder keeps its store when it gets a Git folder, and where Git cannot run.
       const current = same && here && saved.version === identity.version
-        && (!git || !saved.git_dir || (saved.git_dir.path === git.path && stillFolder(saved.git_dir.signature, git.signature, platform, made)));
-      return [{ store, identity: saved, same, current, used: fs.statSync(path.join(store, 'state')).mtimeMs }];
+        && (!git || !saved.git_dir || (recordedPath(saved.git_dir.path) === recordedPath(git.path) && stillFolder(saved.git_dir.signature, git.signature, platform, made)));
+      return [{ store, identity: saved, same, here, current, used: fs.statSync(path.join(store, 'state')).mtimeMs }];
     } catch { return []; } // Not a readable store.
   });
 }
@@ -134,12 +149,12 @@ function relatedStores(root, identity, platform) {
 export function otherStores(context, area, { earlier = false } = {}) {
   const imports = path.join(context.target_dir, 'imports');
   const imported = (fs.existsSync(imports) ? fs.readdirSync(imports) : []).map((name) => {
-    try { return JSON.parse(fs.readFileSync(path.join(imports, name, 'manifest.json'), 'utf8')).source; } catch { return null; }
+    try { return recordedPath(JSON.parse(fs.readFileSync(path.join(imports, name, 'manifest.json'), 'utf8')).source); } catch { return null; }
   });
-  return relatedStores(context.root, context.identity, process.platform).filter(({ store, identity, current }) => {
+  return relatedStores(context.root, context.identity, process.platform).filter(({ store, here, current }) => {
     const folder = path.join(store, area);
-    return store !== context.target_dir && (earlier || current || identity.target !== context.target)
-      && fs.existsSync(folder) && fs.readdirSync(folder).some((name) => !name.startsWith('.')) && !imported.includes(fs.realpathSync(folder));
+    return store !== context.target_dir && (earlier || current || !here)
+      && fs.existsSync(folder) && fs.readdirSync(folder).some((name) => !name.startsWith('.')) && !imported.includes(canonicalPath(folder));
   });
 }
 function rootPaths(platform, home, env) {
@@ -253,12 +268,13 @@ function validIdentity(identity) {
 function validateObservedIdentity(identity, options = {}) {
   if (!validIdentity(identity)) fail('STORAGE_CONTEXT_INVALID', 'invalid invocation identity');
   let target;
-  try { target = canonicalPath(identity.target); }
+  // This finds links that are new, and leaves the spelling of an older version alone.
+  try { target = fs.realpathSync(identity.target); }
   catch (error) { if (error.code !== 'ENOENT') throw error; fail('STORAGE_IDENTITY_MISMATCH', `${identity.target} is not there any more`); }
   if (target !== identity.target) fail('STORAGE_IDENTITY_MISMATCH', 'target path changed since context resolution');
   const observedGit = git(identity.target, ['--absolute-git-dir']);
   const gitDir = observedGit ? canonicalPath(observedGit) : null;
-  if (gitDir && identity.git_dir && gitDir !== identity.git_dir.path) fail('STORAGE_IDENTITY_MISMATCH', 'Git directory changed since context resolution');
+  if (gitDir && identity.git_dir && gitDir !== recordedPath(identity.git_dir.path)) fail('STORAGE_IDENTITY_MISMATCH', 'Git directory changed since context resolution');
   const observed = observeIdentity(identity.target, gitDir, options, identity.version);
   if (identity.version === 2 && observed.version !== 2) fail('STORAGE_IDENTITY_MISMATCH', 'volume identity is no longer trustworthy');
   const platform = options.identityPlatform ?? process.platform;

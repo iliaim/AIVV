@@ -341,13 +341,14 @@ test('importing a moved project\'s own store makes its records active again', { 
   assert.deepEqual(lines(importer('preview', '--target', moved, '--source', old)).files.map((file) => file.classification), ['eligible', 'target-mismatch']);
 });
 
-test('the records from before a move are named until they are imported', { skip: process.platform !== 'linux' }, (t) => {
+for (const link of ['', ', also with a link at the old place']) test(`the records from before a move are named until they are imported${link}`, { skip: process.platform !== 'linux' }, (t) => {
   const f = fixture(t);
   lines(f.write('record-old.json'));
   lines(f.write('general/old.jsonl', '{"n":1}\n'));
   const { target_dir: old } = f.context();
   const moved = path.join(f.root, 'moved');
   fs.renameSync(f.target, moved);
+  if (link) fs.symlinkSync(moved, f.target, 'junction');
   lines(f.run(['write', '--target', moved, '--area', 'state', '--relative', 'record-new.json', '--source', f.source]));
   const named = (area) => f.run(['list', '--target', moved, '--area', area]).stderr.split('\n').filter((line) => line.startsWith('STORAGE_RELATED'));
   assert.deepEqual(lines(f.list(moved)), ['record-new.json']);

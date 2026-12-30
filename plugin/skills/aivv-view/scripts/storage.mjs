@@ -274,10 +274,10 @@ export async function main(argv, options = {}) {
     const context = storageContext();
     const say = (which) => process.stdout.write(` Reviews of ${which}. To see them here, ask your agent to import them.`);
     let older = 0;
-    for (const { store, identity, same } of otherStores(context, 'state', { earlier: args[0] === 'earlier' })) {
+    for (const { store, identity, same, here } of otherStores(context, 'state', { earlier: args[0] === 'earlier' })) {
       const directory = path.join(store, 'state');
       if (!reviewFiles(directory).length) continue;
-      if (same && identity.target === context.target) older += 1;
+      if (same && here) older += 1;
       else say(`${same ? `this folder from ${identity.target}` : 'an earlier folder at this path'} are in ${directory}`);
     }
     if (older) say(`this folder are also in ${older === 1 ? 'an older data folder' : `${older} older data folders`}`);

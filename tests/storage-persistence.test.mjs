@@ -87,7 +87,7 @@ try {
   // folder, so it must not take part in the identity.
   const identityContext = path.join(temporaryRoot, 'identity-context.json');
   const linux = (birthtimeNs, ctimeNs, above = {}) => ({ home, env, platform: 'linux', identityPlatform: 'linux',
-    stat: (p) => ({ dev: 1n, ino: 2n, birthtimeNs, ctimeNs, ...(p === realpathSync(target) ? {} : above) }) });
+    stat: (p) => ({ dev: 1n, ino: 2n, birthtimeNs, ctimeNs, ...(p === realpathSync.native(target) ? {} : above) }) });
   const copied = resolveStorage({ target, ...linux(5n, 5n) });
   assert.equal(copied.identity.reliable, false);
   assert.equal(resolveStorage({ target, ...linux(6n, 6n) }).instance_key, copied.instance_key, 'the folder changed and is still the same');
