@@ -49,7 +49,8 @@ test('/aivv-fix works with a review that 0.6.7 saved for another spelling', { sk
   });
   write(path.join(store, 'state', `review-${id}.json`), { schema_version: 2, id, target_project: saved, findings: [{ ref: 'F001', description: 'The total is wrong.', severity: 'MAJOR', category: 'code-bug' }] });
 
-  assert.deepEqual([typed, project].map((target) => context(target).target_dir), [store, store]);
+  const small = project.replace(/^[A-Z]:/, (letter) => letter.toLowerCase()); // Some editors write a drive letter like this.
+  assert.deepEqual([typed, project, small].map((target) => context(target).target_dir), [store, store, store]);
   write(at('context.json'), context(typed));
   const listed = run('storage-paths', 'list', '--context', at('context.json'), '--prefix', 'review-');
   assert.deepEqual([JSON.parse(listed.stdout), listed.stderr], [[`review-${id}.json`], '']);
@@ -106,12 +107,26 @@ test('calibration that was imported under another spelling counts once', { skip 
   assert.match(reportAfterImport(path.join(store, 'calibration')), /^Judged findings: 1,/m);
 });
 
-test('a drive letter that stands for a folder stays in the paths', { skip: process.platform !== 'win32' && 'only Windows has drive letters' }, (t) => {
+test('where the system cannot tell how a path is stored, it stays as it was typed', (t) => {
+  const { project } = fixture(t);
+  const given = realpathSync(project);
+  // Some RAM disks give no answer. A folder can also lead to a volume that has its own drive letter.
+  for (const answer of ['throw new Error("EISDIR")', 'return "Q:\\\\volume"']) {
+    const system = `import fs from 'node:fs'; const { native } = fs.realpathSync;
+      fs.realpathSync.native = (p) => { if (p === ${JSON.stringify(given)}) ${answer}; return native(p); };`;
+    const { stdout, stderr } = spawnSync(process.execPath, ['--import', `data:text/javascript,${encodeURIComponent(system)}`,
+      path.join(plugin, 'tools/storage-paths.mjs'), 'resolve', '--target', project], { encoding: 'utf8' });
+    assert.equal(stdout && JSON.parse(stdout).target, given, stderr);
+  }
+});
+
+test('a drive letter that stands for a folder stays in the paths, and the names below it are found', { skip: process.platform !== 'win32' && 'only Windows has drive letters' }, (t) => {
   const { at, context } = fixture(t);
   const drive = ['X:', 'Y:', 'W:', 'V:'].find((letter) => !existsSync(`${letter}\\`));
   execFileSync('subst', [drive, at()]);
   t.after(() => execFileSync('subst', [drive, '/d']));
   const typed = `${drive}\\project`;
   assert.notEqual(realpathSync.native(typed), typed, 'Windows itself answers with the folder behind the letter');
-  assert.equal(context(typed).target, typed);
+  const other = drive.toLowerCase();
+  assert.deepEqual([typed, `${other}\\PROJECT`, `${other}\\`].map((name) => context(name).target), [typed, typed, `${drive}\\`]);
 });

@@ -26,9 +26,16 @@ function git(cwd, args) {
  * Windows drive letter stays, also where it stands for a network share or another folder. */
 export function canonicalPath(p) {
   const given = fs.realpathSync(path.resolve(p));
+  const { root } = path.parse(given);
   try {
     const stored = fs.realpathSync.native(given);
-    if (path.parse(stored).root.toLowerCase() === path.parse(given).root.toLowerCase()) return stored;
+    if (path.parse(stored).root.toLowerCase() === root.toLowerCase()) return stored;
+    // The letter stands for a folder or a share: the names below it are the last ones of the stored path,
+    // unless a folder leads to another drive.
+    const parts = stored.split(path.sep);
+    const names = given.slice(root.length).split(path.sep).filter(Boolean);
+    const lettered = path.join(root.toUpperCase(), ...parts.slice(parts.length - names.length));
+    if (fs.realpathSync.native(lettered) === stored) return lettered;
   } catch { /* Windows cannot tell on some RAM disks. */ }
   return given;
 }
@@ -131,7 +138,8 @@ function relatedStores(root, identity, platform) {
       if (!validIdentity(saved) || instanceKeyOf(saved) !== name) return [];
       const made = fs.statSync(metadata, { bigint: true }).mtimeNs;
       const unmoved = sameFolder(saved.target_signature, identity.target_signature, platform);
-      // This path typed another way, but not a link that was left where the folder was before.
+      // This path typed another way, but not a link that was left where the folder was before. The paths of
+      // other projects are not looked up: that can hang where a network drive is gone.
       const here = saved.target === target
         || (unmoved && recordedPath(saved.target) === target && fs.realpathSync(saved.target) === saved.target);
       const same = unmoved || (here && stillFolder(saved.target_signature, identity.target_signature, platform, made));
