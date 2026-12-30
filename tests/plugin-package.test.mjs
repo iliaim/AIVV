@@ -1,9 +1,12 @@
 #!/usr/bin/env node
 
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import './support/no-outer-git.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pluginRoot = path.join(repoRoot, 'plugin');
@@ -77,3 +80,18 @@ for (const setting of Object.keys(readJson('plugin/.aivv/schemas/config.schema.j
 }
 
 console.log('plugin package: host-adapter assets and canonical skills are present; Claude/Codex marketplaces resolve the shared package');
+
+// Git for Windows writes text files with Windows line ends unless the repository says otherwise. Bash,
+// jq and some of the tools cannot read them then.
+const clone = mkdtempSync(path.join(tmpdir(), 'aivv-line-ends-'));
+try {
+  copyFileSync(path.join(repoRoot, '.gitattributes'), path.join(clone, '.gitattributes'));
+  copyFileSync(path.join(pluginRoot, 'skills/aivv-view/scripts/view.sh'), path.join(clone, 'view.sh'));
+  for (const command of [['init', '-q'], ['add', '.'], ['checkout-index', '--prefix=clone/', 'view.sh']]) {
+    const { status, stderr } = spawnSync('git', ['-c', 'core.autocrlf=true', ...command], { cwd: clone, encoding: 'utf8' });
+    assert.equal(status, 0, stderr);
+  }
+  assert.ok(!readFileSync(path.join(clone, 'clone/view.sh'), 'utf8').includes('\r'), 'a clone on Windows keeps the line ends');
+} finally {
+  rmSync(clone, { recursive: true, force: true });
+}

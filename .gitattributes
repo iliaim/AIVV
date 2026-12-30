@@ -1,0 +1,2 @@
+# Bash, jq and some of the tools need these line ends, on Windows too.
+* text=auto eol=lf
