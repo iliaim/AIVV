@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import crypto from "node:crypto";
-import { canonicalPath, withExistingStorageReadLock, resolveStorage, readStorageContext, ensureStorage, withStorageLock, validateContainedPath, ensurePrivateDirectory } from "./storage-paths.mjs";
+import { withExistingStorageReadLock } from "./storage-paths.mjs";
 import { isImportPathVisible } from "./state-import.mjs";
 import { redactSecrets } from "./redact-secrets.mjs";
 import { loadSchema, schemaProblems } from "./schema-check.mjs";
@@ -15,7 +15,6 @@ const LOCAL_ISSUE_ID_RE = /^ISS-[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const EVIDENCE_ID_RE = /^EVID-[A-Za-z0-9][A-Za-z0-9._:-]*$/;
 const LIFECYCLE_RECORD_ID_RE = /^(?:INC-[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}-[0-9]{2}-[0-9]{2}-[A-Za-z0-9][A-Za-z0-9-]*|PROB-[A-Za-z0-9][A-Za-z0-9._-]*|ISS-[A-Za-z0-9][A-Za-z0-9._-]*)$/;
 const CROSS_EVIDENCE_RE = new RegExp(`^(${LIFECYCLE_RECORD_ID_RE.source.slice(1, -1)})#(${EVIDENCE_ID_RE.source.slice(1, -1)})$`);
-const DEDUPE_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 const TERMINAL_GATE_OK = new Set(["satisfied", "accepted-exception"]);
 const STATUSES = new Set(["detected", "triaged", "mitigating", "resolved", "review-needed", "actions-open", "closed"]);
 const PROBLEM_STATUSES = new Set(["candidate", "investigating", "prevention-active", "monitoring", "closed"]);
@@ -489,7 +488,7 @@ function parseArgs(argv) {
 
 function usage(message) {
   if (message) console.error(message);
-  console.error("Usage: node <AIVV_ROOT>/tools/incident-state.mjs <validate|redact|record-viewer-render-error> [options]");
+  console.error("Usage: node <AIVV_ROOT>/tools/incident-state.mjs validate --file <record> [--state-dir <dir>] [--kind <incident|problem|local-issue>]");
   process.exit(64);
 }
 
@@ -513,14 +512,6 @@ function validateLifecycleRecord(record, options) {
   return invalid("unsupported-lifecycle-kind", kind ?? String(record?.id ?? "<missing-id>"));
 }
 
-function nowIso() {
-  return new Date().toISOString();
-}
-
-export function incidentTimestamp(date = new Date()) {
-  return date.toISOString().replace(/\.[0-9]{3}Z$/, "Z").replace(/:/g, "-").replace(/Z$/, "");
-}
-
 export function atomicWriteJson(file, value) {
   const dir = path.dirname(file);
   fs.mkdirSync(dir, { recursive: true });
@@ -529,307 +520,29 @@ export function atomicWriteJson(file, value) {
   fs.renameSync(tmp, file);
 }
 
-function atomicCreateJson(file, value) {
-  const dir = path.dirname(file);
-  fs.mkdirSync(dir, { recursive: true });
-  const tmp = path.join(dir, `.${path.basename(file)}.${process.pid}.${Date.now()}.${crypto.randomUUID()}.tmp`);
-  fs.writeFileSync(tmp, `${JSON.stringify(value, null, 2)}\n`, { mode: 0o600, flag: "wx" });
-  try {
-    fs.linkSync(tmp, file);
-  } finally {
-    fs.rmSync(tmp, { force: true });
-  }
-}
-
-function incidentFileForId(incidentDir, id) {
-  return path.join(incidentDir, `incident-${id.slice("INC-".length)}.json`);
-}
-
-function allocateNewIncidentTarget(incidentDir, incident, baseId = incident.id) {
-  let id = baseId;
-  let file = incidentFileForId(incidentDir, id);
-  while (fs.existsSync(file)) {
-    id = `${baseId}-${crypto.randomUUID().slice(0, 8)}`;
-    file = incidentFileForId(incidentDir, id);
-  }
-  incident.id = id;
-  return file;
-}
-
-function readTextFile(file) {
-  return fs.readFileSync(file, "utf8");
-}
-
-function reviewIdFromRecord(record) {
-  if (record.review_id !== undefined) return record.review_id;
-  const link = Array.isArray(record.links)
-    ? record.links.find((entry) => entry?.type === "review_log" && entry?.role === "created-from")
-    : null;
-  return link?.id ?? null;
-}
-
-function incidentsInDir(incidentDir) {
-  if (!fs.existsSync(incidentDir)) return null;
-  const records = [];
-  for (const name of fs.readdirSync(incidentDir).filter((entry) => entry.endsWith(".json")).sort()) {
-    const file = path.join(incidentDir, name);
-    const parsed = parseJsonFile(file);
-    if (parsed.error || !isObject(parsed.value)) continue;
-    records.push({ file, record: parsed.value });
-  }
-  return records;
-}
-
-function sameDedupeKey(record, candidate) {
-  return (
-    record.trigger === candidate.trigger &&
-    record.command === candidate.command &&
-    String(record.exit_code) === String(candidate.exit_code) &&
-    record.recurrence_key === candidate.recurrence_key &&
-    (reviewIdFromRecord(record) ?? null) === (candidate.review_id ?? null)
-  );
-}
-
-function withinDedupeCooldown(record, seenAt) {
-  const lastSeen = Date.parse(record.last_seen_at);
-  return Number.isFinite(lastSeen) && seenAt.getTime() - lastSeen <= DEDUPE_COOLDOWN_MS;
-}
-
-function findDedupeCandidate(incidentDir, candidate, seenAt) {
-  for (const entry of incidentsInDir(incidentDir) ?? []) {
-    if (entry.record.status === "closed") continue;
-    if (sameDedupeKey(entry.record, candidate) && withinDedupeCooldown(entry.record, seenAt)) return entry;
-  }
-  return null;
-}
-
-function findClosedRelatedIncident(incidentDir, candidate, seenAt) {
-  let newest = null;
-  for (const entry of incidentsInDir(incidentDir) ?? []) {
-    if (entry.record.status !== "closed") continue;
-    if (!sameDedupeKey(entry.record, candidate) || !withinDedupeCooldown(entry.record, seenAt)) continue;
-    const lastSeen = Date.parse(entry.record.last_seen_at);
-    if (!newest || lastSeen > newest.lastSeen) newest = { ...entry, lastSeen };
-  }
-  return newest;
-}
-
-function evidenceRequiresSensitivity(evidence) {
-  return (Array.isArray(evidence) ? evidence : []).some((entry) =>
-    entry?.local_only === true || (Array.isArray(entry?.redactions_applied) && entry.redactions_applied.length > 0)
-  );
-}
-
-function ensureValidIncidentForWrite(record, options) {
-  const result = validateIncidentRecord(record, options);
-  if (result.status !== "valid") {
-    throw new Error(`refusing to write invalid incident ${record.id ?? "<missing-id>"}: ${result.reason}: ${result.detail}`);
-  }
-  return null;
-}
-
-function buildViewerIncident({ stateDir, reviewId, command, exitCode, stderrFile, stdoutFile, reportPath }) {
-  const capturedAt = nowIso();
-  const ts = incidentTimestamp(new Date(capturedAt));
-  const stderr = readTextFile(stderrFile);
-  const stdout = readTextFile(stdoutFile);
-  const sourceKind = stderr.length > 0 ? "stderr" : "stdout";
-  const sourceText = stderr.length > 0 ? stderr : stdout;
-  const redacted = redactText(sourceText);
-  const evidenceId = sourceKind === "stderr" ? "EVID-view-html-stderr" : "EVID-view-html-stdout";
-  const sensitive = redacted.sensitive;
-  const links = [];
-  const normalizedReviewId = reviewId === "none" ? null : reviewId;
-  if (normalizedReviewId) {
-    links.push({
-      type: "review_log",
-      role: "created-from",
-      id: normalizedReviewId,
-      sync_status: "local-only"
-    });
-  }
-  return {
-    schema_version: 1,
-    id: `INC-${ts}-viewer-render-error`,
-    type: "runtime-tooling",
-    status: "detected",
-    severity: "medium",
-    summary: "AIVV viewer failed while rendering an HTML report.",
-    detected_at: capturedAt,
-    last_seen_at: capturedAt,
-    resolved_at: null,
-    trigger: "viewer-render-error",
-    command,
-    exit_code: Number(exitCode),
-    review_id: normalizedReviewId,
-    report_path: reportPath === "none" ? null : reportPath,
-    occurrence_count: 1,
-    sensitive,
-    impact: {
-      user_visible: true,
-      summary: "The requested static report was not generated."
-    },
-    timeline: [
-      {
-        ts: capturedAt,
-        kind: "transition",
-        summary: `HTML renderer exited with code ${exitCode}.`,
-        transitioned_at: capturedAt,
-        transitioned_by: "agent",
-        transition_source: "auto",
-        from_status: null,
-        to_status: "detected"
-      }
-    ],
-    evidence: [
-      {
-        id: evidenceId,
-        kind: sourceKind,
-        source_ref: command,
-        redacted_excerpt: redacted.redacted_excerpt,
-        sha256: redacted.sha256,
-        redactions_applied: redacted.redactions_applied,
-        publishable: !redacted.sensitive,
-        local_only: redacted.sensitive,
-        captured_at: capturedAt
-      }
-    ],
-    recurrence_key: "viewer-render:aivv-html",
-    rca_status: "draft",
-    root_cause_analysis: {
-      problem_specification: null,
-      surface_symptom: "The static HTML report renderer exited non-zero.",
-      why_1: null,
-      why_2: null,
-      why_3: null,
-      why_4: null,
-      why_5: null,
-      root_cause: null,
-      root_cause_category: null,
-      confidence: "low",
-      verification_method: "unable-to-verify",
-      verification_evidence: null,
-      confidence_gap: "Need renderer stderr/stdout and input report context.",
-      confidence_gap_shape: "code-shaped"
-    },
-    incident_context: {
-      detection_failure: null,
-      contributing_factors: []
-    },
-    prevention_plan: null,
-    source_fix_ref: null,
-    lifecycle_evidence_refs: [evidenceId],
-    closure_profile: "review-required",
-    closure_gates: {
-      rca_reviewed: { status: "pending", evidence_links: [], accepted_by: null, accepted_at: null, rationale: null },
-      impact_mitigated: { status: "pending", evidence_links: [], accepted_by: null, accepted_at: null, rationale: null },
-      prevention_defined: { status: "pending", evidence_links: [], accepted_by: null, accepted_at: null, rationale: null }
-    },
-    links
-  };
-}
-
-function recordViewerRenderError(args) {
-  for (const key of ["state-dir", "review-id", "command", "exit-code", "stderr-file", "stdout-file", "report-path"]) {
-    if (!args[key]) usage(`Missing --${key}`);
-  }
-  const stateDir = path.resolve(args["state-dir"]);
-  const incidentDir = path.join(stateDir, "incidents");
-  ensurePrivateDirectory(incidentDir, stateDir);
-  const incident = buildViewerIncident({
-    stateDir,
-    reviewId: args["review-id"],
-    command: args.command,
-    exitCode: args["exit-code"],
-    stderrFile: args["stderr-file"],
-    stdoutFile: args["stdout-file"],
-    reportPath: args["report-path"]
-  });
-  const now = new Date(incident.last_seen_at);
-  ensureValidIncidentForWrite(incident, { stateDir });
-  const match = findDedupeCandidate(incidentDir, incident, now);
-  if (match) {
-    const existingHashes = new Set((match.record.evidence ?? []).map((entry) => entry.sha256));
-    match.record.occurrence_count = Number(match.record.occurrence_count ?? 1) + 1;
-    match.record.last_seen_at = incident.last_seen_at;
-    match.record.timeline.push({
-      ts: incident.last_seen_at,
-      kind: "observed",
-      summary: `Viewer render error observed again with exit code ${incident.exit_code}.`
-    });
-    if (!existingHashes.has(incident.evidence[0].sha256)) {
-      match.record.evidence.push(incident.evidence[0]);
-    }
-    match.record.sensitive = evidenceRequiresSensitivity(match.record.evidence);
-    ensureValidIncidentForWrite(match.record, { stateDir, file: match.file });
-    validateContainedPath(match.file, stateDir);
-    atomicWriteJson(match.file, match.record);
-    return { status: "recorded", incident_id: match.record.id, path: match.file, deduped: true };
-  }
-  const related = findClosedRelatedIncident(incidentDir, incident, now);
-  if (related) {
-    incident.links.push({
-      type: "incident",
-      role: "related",
-      id: related.record.id,
-      sync_status: "local-only"
-    });
-  }
-  const baseId = incident.id;
-  while (true) {
-    const file = allocateNewIncidentTarget(incidentDir, incident, baseId);
-    ensureValidIncidentForWrite(incident, { stateDir, file });
-    try {
-      validateContainedPath(file, stateDir);
-      atomicCreateJson(file, incident);
-      return { status: "recorded", incident_id: incident.id, path: file, deduped: false };
-    } catch (error) {
-      if (error.code !== "EEXIST") throw error;
-    }
-  }
-}
-
-async function main() {
+function main() {
   const [command, ...rest] = process.argv.slice(2);
   const args = parseArgs(rest);
+  if (command !== "validate") usage("Missing or unknown command");
+  if (!args.file) usage("Missing --file");
   try {
-    if (command === "validate") {
-      if (!args.file) usage("Missing --file");
-      const file = path.resolve(args.file);
-      const snapshot = () => {
-        const parsed = parseJsonFile(file);
-        if (parsed.error) return invalid("json-parse-failed", parsed.error.message);
-        return validateLifecycleRecord(parsed.value, {
-          file, stateDir: args["state-dir"] ? path.resolve(args["state-dir"]) : undefined, kind: args.kind
-        });
-      };
-      const context = visibilityContext({ file, stateDir: args["state-dir"] });
-      const result = fs.existsSync(path.join(context.target_dir, "target.json"))
-        ? withExistingStorageReadLock(context, snapshot) || invalid("record-missing", "Selected namespace disappeared") : snapshot();
-      if (result.status === "valid") {
-        writeJsonLine({ status: "valid", file: args.file });
-        process.exit(0);
-      }
-      writeJsonLine(result);
-      process.exit(2);
-    }
-    if (command === "redact") {
-      if (!args["input-file"]) usage("Missing --input-file");
-      const maxChars = args["max-chars"] === undefined ? 4000 : Number(args["max-chars"]);
-      if (!Number.isInteger(maxChars) || maxChars < 0) usage("--max-chars must be a non-negative integer");
-      writeJsonLine(redactText(readTextFile(args["input-file"]), maxChars));
+    const file = path.resolve(args.file);
+    const snapshot = () => {
+      const parsed = parseJsonFile(file);
+      if (parsed.error) return invalid("json-parse-failed", parsed.error.message);
+      return validateLifecycleRecord(parsed.value, {
+        file, stateDir: args["state-dir"] ? path.resolve(args["state-dir"]) : undefined, kind: args.kind
+      });
+    };
+    const context = visibilityContext({ file, stateDir: args["state-dir"] });
+    const result = fs.existsSync(path.join(context.target_dir, "target.json"))
+      ? withExistingStorageReadLock(context, snapshot) || invalid("record-missing", "Selected namespace disappeared") : snapshot();
+    if (result.status === "valid") {
+      writeJsonLine({ status: "valid", file: args.file });
       process.exit(0);
     }
-    if (command === "record-viewer-render-error") {
-      const context = args.context ? readStorageContext(args.context) : resolveStorage({ target: args.target });
-      if (args.target && canonicalPath(args.target) !== context.target) throw new Error("storage-context-target-mismatch");
-      if (args["state-dir"] && path.resolve(args["state-dir"]) !== context.state_dir) throw new Error("state-dir-does-not-match-target");
-      ensureStorage(context);
-      args["state-dir"] = context.state_dir;
-      writeJsonLine(await withStorageLock(context, () => recordViewerRenderError(args)));
-      process.exit(0);
-    }
-    usage("Missing or unknown command");
+    writeJsonLine(result);
+    process.exit(2);
   } catch (error) {
     writeJsonLine({ status: "error", reason: "unexpected-error", detail: error.message });
     process.exit(1);

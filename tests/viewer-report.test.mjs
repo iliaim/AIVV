@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { incident } from './support/incident.mjs';
 import { skipWithout } from './support/skip-without.mjs';
 
 const runtime = fileURLToPath(new URL('../plugin', import.meta.url));
@@ -665,23 +666,14 @@ describe('saved reviews', { skip }, () => {
   });
 
   test('an incident belongs to the review it names, not to every review with that finding ID', () => {
-    const project = path.join(root, 'project');
-    mkdirSync(project);
-    writeFileSync(path.join(root, 'output.txt'), 'failed');
-    const recorded = spawnSync(process.execPath, [
-      path.join(runtime, 'tools/incident-state.mjs'), 'record-viewer-render-error', '--target', project, '--review-id', 'a', '--command', '/aivv-view',
-      '--exit-code', '5', '--stderr-file', path.join(root, 'output.txt'), '--stdout-file', path.join(root, 'output.txt'), '--report-path', 'none',
-    ], { encoding: 'utf8', env: environment });
-    assert.equal(recorded.status, 0, recorded.stderr);
-    const incident = JSON.parse(readFileSync(JSON.parse(recorded.stdout).path, 'utf8'));
     const linked = path.join(root, 'linked');
     for (const id of ['a', 'b']) saveReview({ id, findings: [{ id: 'F001', severity: 'MAJOR', summary: 'Example.' }] }, linked);
-    const [toReview] = incident.links;
+    const toReview = { type: 'review_log', role: 'created-from', id: 'a', sync_status: 'local-only' };
     for (const [name, links] of [
       ['1', [toReview, { ...toReview, type: 'finding', id: 'F001' }]],
       ['2', [{ ...toReview, type: 'finding', id: 'F1' }]],
     ]) {
-      save(path.join(linked, 'incidents'), `incident-${name}.json`, { ...incident, id: incident.id.replace(/.$/, name), links });
+      save(path.join(linked, 'incidents'), `incident-${name}.json`, incident({ id: `INC-2026-11-18T00-00-00-${name}`, links }));
     }
     const shown = (id) => envelope(id, linked).lifecycle.incidents.map((record) => record.id.at(-1));
     assert.deepEqual([shown('a'), shown('b')], [['1', '2'], ['2']]);

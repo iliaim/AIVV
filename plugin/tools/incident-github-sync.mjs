@@ -207,8 +207,7 @@ function issueDuplicateKeys(issue) {
   return [
     issue.id,
     issue.external_id,
-    ...issue.links.filter((link) => ["incident", "problem", "problem_cluster"].includes(link.type)).map((link) => link.id),
-    ...issue.links.filter((link) => link.role === "recurrence-key").map((link) => link.id),
+    ...issue.links.filter((link) => ["incident", "problem_cluster"].includes(link.type)).map((link) => link.id),
     actionTitleFingerprint(issue)
   ].filter(Boolean);
 }
@@ -331,7 +330,7 @@ function planIssue(issue, options) {
   }
 
   const remote = findRemoteIssue(issue, repo);
-  if (!remote.ok) return { ...base, status: remote.blocked ? "blocked" : "blocked", reason: remote.reason };
+  if (!remote.ok) return { ...base, status: "blocked", reason: remote.reason };
   if (remote.blocked) return { ...base, status: "blocked", reason: remote.reason, matches: remote.matches };
   if (remote.operation === "update") {
     const conflict = updateConflict(issue, repo, remote.issue?.number);

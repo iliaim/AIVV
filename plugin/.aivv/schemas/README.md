@@ -12,7 +12,7 @@ ones a program compares with its schema.
 | [`calibration.json`](calibration.json) | One line of `<lens>/<invocation-id>.jsonl`. [The page on calibration](../calibration/README.md) explains the kinds. | `/aivv`, `/aivv-fix` | `/aivv-calibrate` |
 | [`config.schema.json`](config.schema.json) | [The settings](../configuration.md) | `/aivv --setup`, `--config-init`, `--config-set` | All skills |
 | [`remediation-request.json`](remediation-request.json), [`remediation-claim.json`](remediation-claim.json) | What a user chose in the Action Inbox, and which run took it | `/aivv-view --inbox`, `/aivv-fix` | `/aivv-fix --action-request` |
-| [`incident.json`](incident.json), [`problem.json`](problem.json), [`local-issue.json`](local-issue.json) | A failure of AIVV itself, a failure that comes back, and the issue about it | `incident-state.mjs` | `/aivv-view`, `/aivv-fix --incident`, `--problem`, `--issue` |
+| [`incident.json`](incident.json), [`problem.json`](problem.json), [`local-issue.json`](local-issue.json) | A failure of AIVV itself, a failure that comes back, and the issue about it | Nothing in AIVV writes a new one; [`/aivv-fix`](../../skills/aivv-fix/references/lifecycle-route.md) updates one that is there | `/aivv-view`, `/aivv-fix --incident`, `--problem`, `--issue` |
 | [`lifecycle-evidence.json`](lifecycle-evidence.json), [`lifecycle-link.json`](lifecycle-link.json), [`closure-gate.json`](closure-gate.json) | Parts of those three | The same | The same |
 
 The answer of an investigator is described in
