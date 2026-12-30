@@ -278,8 +278,8 @@ test('a fixed finding comes back while the same problem is open in another place
     F001: 'closed', 'F001-sib1': 'needs_rework', F002: 'closed', 'F002-cls1': 'closed', 'F002-cls2': 'deferred',
     F003: 'closed', 'F003-cls1': 'accepted_risk', F004: 'closed', 'F004-sib1': 'needs_evidence',
   }, { fix_plans: [{ finding_id: 'F001-sib1', summary: 'Round up in b.js too.' }] });
-  // A later run looked again and closed all of it. It gives its own numbers to the places.
-  run('2026-11-03T10-00-00-bbbb', { F004: 'closed' });
+  // A later run looked again and closed all of it.
+  run('2026-11-03T10-00-00-bbbb', { F004: 'closed', 'F004-sib1': 'closed' });
   const out = answer(start({ review_id: reviewId }));
   assert.deepEqual(out.left_out, [
     { finding_id: 'F003', why: 'fixed on 2026-11-02 (run 2026-11-02T10-00-00-aaaa)' },
@@ -292,6 +292,38 @@ test('a fixed finding comes back while the same problem is open in another place
   assert.deepEqual(log().fix_plans.map(({ finding_id, known }) => [finding_id, known]), [
     ['F001', { left_open_by_an_earlier_run: [{ run: '2026-11-02T10-00-00-aaaa', finding_id: 'F001-sib1', tried: 'Round up in b.js too.', disposition: 'needs_rework', rationale: 'F001-sib1 is needs_rework.' }] }],
     ['F002', { left_open_by_an_earlier_run: [{ run: '2026-11-02T10-00-00-aaaa', finding_id: 'F002-cls2', disposition: 'deferred', rationale: 'F002-cls2 is deferred.' }] }],
+  ]);
+});
+
+test('a place without an answer stays open, also after a run that failed or was given up', (t) => {
+  const { target, save, start, answer, log } = fixture(t);
+  save(`review-${reviewId}.json`, review(target, ['F001', 'F002', 'F003', 'F004', 'F005'].map((ref) => finding(ref, 'src/a.js', `Defect ${ref}.`))));
+  const run = (id, status, dispositions, plans = {}) => save(`fix-${id}.json`, {
+    id, invoked_at: `${id.slice(0, 10)}T10:00:00Z`, completed_at: `${id.slice(0, 10)}T10:30:00Z`, status, source_review_id: reviewId,
+    fix_plans: Object.entries(plans).map(([finding_id, summary]) => ({ finding_id, summary })),
+    final_dispositions: Object.entries(dispositions).map(([finding_id, disposition]) => ({ finding_id, disposition, rationale: `${finding_id} is ${disposition}.` })),
+  });
+  run('2026-11-02T10-00-00-aaaa', 'completed', { F003: 'closed', 'F003-cls1': 'needs_rework', F004: 'closed', 'F004-cls1': 'needs_rework', F005: 'closed' });
+  run('2026-11-03T10-00-00-bbbb', 'failed', { F001: 'closed' }, { F001: 'Round up in a.js.', 'F001-cls1': 'Round up in b.js too.' });
+  run('2026-11-04T10-00-00-cccc', 'abandoned', { F002: 'closed' }, { 'F002-sib1': 'Round up in c.js too.' });
+  // These two were told of the open place. The first one failed before it had an answer.
+  run('2026-11-05T10-00-00-dddd', 'failed', { F003: 'closed' }, { F005: 'Round up in a.js as well.' });
+  run('2026-11-06T10-00-00-eeee', 'completed', { F004: 'closed', 'F004-cls1': 'closed' }, { 'F004-cls1': 'Round up in d.js too.' });
+  const out = answer(start({ review_id: reviewId }));
+  assert.deepEqual(out.left_out, [
+    { finding_id: 'F004', why: 'fixed on 2026-11-06 (run 2026-11-06T10-00-00-eeee)' },
+    // A plan alone does not take back what an earlier run says about the finding itself.
+    { finding_id: 'F005', why: 'fixed on 2026-11-02 (run 2026-11-02T10-00-00-aaaa)' },
+  ]);
+  assert.deepEqual(out.warnings, [
+    'F001 was fixed on 2026-11-03 (run 2026-11-03T10-00-00-bbbb), but the same problem is still open in another place: F001-cls1',
+    'F002 was fixed on 2026-11-04 (run 2026-11-04T10-00-00-cccc), but the same problem is still open in another place: F002-sib1',
+    'F003 was fixed on 2026-11-05 (run 2026-11-05T10-00-00-dddd), but the same problem is still open in another place: F003-cls1',
+  ]);
+  assert.deepEqual(log().fix_plans.map(({ finding_id, known }) => [finding_id, known.left_open_by_an_earlier_run]), [
+    ['F001', [{ run: '2026-11-03T10-00-00-bbbb', finding_id: 'F001-cls1', planned: 'Round up in b.js too.' }]],
+    ['F002', [{ run: '2026-11-04T10-00-00-cccc', finding_id: 'F002-sib1', planned: 'Round up in c.js too.' }]],
+    ['F003', [{ run: '2026-11-02T10-00-00-aaaa', finding_id: 'F003-cls1', disposition: 'needs_rework', rationale: 'F003-cls1 is needs_rework.' }]],
   ]);
 });
 

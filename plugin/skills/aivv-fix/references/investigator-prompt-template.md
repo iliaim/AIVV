@@ -31,7 +31,8 @@ Begin every path with this folder. Your shell may be in another one.
 ## What is already known
 
 What `left_open_by_an_earlier_run` names belongs to the finding, also if it is in
-another place. The finding is not solved before that is.
+another place. The finding is not solved before that is. `planned` is what that run
+wanted to do there and did not finish.
 
 {known}
 ## Attempts that failed

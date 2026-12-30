@@ -633,7 +633,7 @@ function finishedProblems(log) {
       problems.push(problem("fix-log-change-finding-id-unjoinable", `$.changes_summary[${index}].finding_id`, `${id} is not in findings_addressed`));
     }
   });
-  // A similar place needs an answer also when nothing was written there. Without one, the next run takes the finding for solved.
+  // A similar place needs an answer also when nothing was written there. Without one, it comes back in the next run.
   const places = log.status !== "completed" ? [] : list(log.fix_plans)
     .flatMap(({ finding_id: id, known }) => [id, ...list(known?.left_open_by_an_earlier_run).map((place) => place.finding_id)]).filter((id) => parentOf(id) !== id);
   const undecided = [...new Set([...addressed, ...changes.map(({ finding_id: id }) => id), ...places])].filter((id) => !decisions.some((decision) => decision.finding_id === id));

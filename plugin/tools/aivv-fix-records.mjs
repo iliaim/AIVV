@@ -127,15 +127,19 @@ function decisionOf(entry, log) {
   };
 }
 
-// What became of a finding in earlier runs: what the last run that decided about it says, about the finding itself and
-// about the same problem in other places (F001-cls1, F001-sib1).
+// What became of a finding in earlier runs: of the finding itself, and of the same problem in other places (F001-cls1,
+// F001-sib1). For each of them the last run counts that says something about it. A place with a plan and no answer is
+// open: the run failed or was given up before it came to it.
 function earlierDecisions(context, reviewId) {
   const logs = fixLogs(context, { archive: true }).logs.filter((log) => log.status !== 'in-progress' && effectiveSourceReviewId(log) === reviewId);
   return ({ ref }) => {
-    const about = (log) => list(log.final_dispositions).filter((entry) => text(entry?.finding_id) && parentOf(entry.finding_id) === ref);
-    const log = logs.find((candidate) => about(candidate).some(({ finding_id: id }) => id === ref));
-    const decisions = log ? about(log).map((entry) => decisionOf(entry, log)) : [];
-    return { own: decisions.find(({ finding_id: id }) => id === ref), open: decisions.filter(({ disposition }) => !SETTLED[disposition]) };
+    const about = (rows) => list(rows).filter((row) => text(row?.finding_id) && parentOf(row.finding_id) === ref);
+    const said = logs.flatMap((log) => [
+      ...about(log.final_dispositions).map((entry) => decisionOf(entry, log)),
+      ...about(log.fix_plans).filter(({ finding_id: id }) => id !== ref).map(({ finding_id, summary }) => ({ finding_id, run: log.id, planned: summary })),
+    ]);
+    const last = said.filter(({ finding_id: id }, index) => said.findIndex((other) => other.finding_id === id) === index);
+    return { own: last.find(({ finding_id: id }) => id === ref), open: last.filter(({ disposition }) => !SETTLED[disposition]) };
   };
 }
 
@@ -230,8 +234,8 @@ function reviewFindings(context, request, contextFile) {
       const open = earlier(finding).open.filter(({ finding_id: id, disposition }) => id !== finding.ref || disposition !== 'deferred');
       return {
         ...(survived.length > 0 ? { found_by_the_review_before_the_last_fix: survived } : {}),
-        ...(open.length > 0 ? { left_open_by_an_earlier_run: open.map(({ run, finding_id, tried, disposition, rationale }) => ({
-          run, finding_id, ...(tried && tried !== finding.description ? { tried } : {}), disposition, rationale,
+        ...(open.length > 0 ? { left_open_by_an_earlier_run: open.map(({ run, finding_id, tried, planned, disposition, rationale }) => ({
+          run, finding_id, planned, ...(tried && tried !== finding.description ? { tried } : {}), disposition, rationale,
         })) } : {}),
       };
     },

@@ -53,9 +53,9 @@ cd "$P" && grep -rnE --exclude-dir=.git --exclude-dir=node_modules -e '<pattern>
 - `ambiguous`: investigate it on its own, at most `ambiguous_escalation_cap` (default 3) for a
   finding.
 - Fix at most `class_breadth_triage_cap` (default 10) places for a finding. All others share one
-  entry in `fix_plans`, `F001-cls-overflow`, with the places in its `summary`. It ends as `deferred`,
-  so that the next run goes on with them. Name them to the user too. If the many places hold one
-  decision, the design is the cause: see section 6.
+  entry in `fix_plans`, `F001-cls-overflow`. Its `summary` begins with "Left for the next run:" and
+  names the places. It ends as `deferred`, so that the next run goes on with them. Name them to the
+  user too. If the many places hold one decision, the design is the cause: see section 6.
 
 ## 4. How Certain Is the Fix?
 

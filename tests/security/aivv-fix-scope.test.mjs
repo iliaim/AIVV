@@ -434,7 +434,7 @@ try {
     status: 'halt', reason: 'fix-log-change-finding-id-unjoinable',
     detail: '$.changes_summary[2].finding_id: F003 is not in findings_addressed\n$.final_dispositions: needs an entry for F001-cls1',
   });
-  // A similar place needs an answer also when nothing was written there. Without one, the next run takes the finding for solved.
+  // A similar place needs an answer also when nothing was written there. Without one, it comes back in the next run.
   const openPlaces = (log) => {
     log.fix_plans = [
       { finding_id: 'F001', status: 'applied', summary: 'Guard a.', dry_run: false, known: { left_open_by_an_earlier_run: [{ run: 'older', finding_id: 'F001-cls2', disposition: 'needs_rework' }, { run: 'older', finding_id: 'F001', disposition: 'needs_rework' }] } },
