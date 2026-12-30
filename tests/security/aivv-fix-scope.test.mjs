@@ -509,7 +509,12 @@ try {
     'fix-log-later-decision-invalid', 'new evidence ids are unique');
   assert.equal(laterReason((c) => { c.objective_evidence.push({ id: 'ev-x', finding_id: 'F001', kind: 'grep', ref: 'grep x', outcome: 'pass' }); }).reason,
     'fix-log-later-decision-invalid', 'new evidence belongs to a finding decided in this update');
-  assert.equal(laterReason((c) => { c.final_dispositions.pop(); }).reason, 'fix-log-later-decision-invalid');
+  assert.equal(laterReason((c) => { c.final_dispositions.pop(); }).detail,
+    '$.final_dispositions: must keep the same entries in the same order; change an entry in its place');
+  assert.equal(laterReason((c) => { c.final_dispositions[2].disposition = 'deferred'; }).detail,
+    '$.final_dispositions[2].disposition: is still "deferred"', 'a later decision decides');
+  assert.equal(laterReason((c) => { c.objective_evidence.push({ id: 'ev-a' }); }).detail,
+    '$.objective_evidence[3].finding_id: is required\n$.objective_evidence[3].kind: is required\n$.objective_evidence[3].ref: is required\n$.objective_evidence[3].outcome: is required');
   assert.equal(laterReason((c) => { c.final_dispositions[2].decided_at = '1'; }).reason, 'fix-log-later-decision-invalid',
     'decided_at is a UTC timestamp');
   // A later decision is checked by itself, also after a run that changed nothing.

@@ -254,6 +254,26 @@ test('a run stays within what it was started for', (t) => {
   ].join('\n'));
 });
 
+test('a fix log belongs to one project, one review and the record that it was started for', (t) => {
+  const { review, fix, context, send, saves, refuses } = fixture(t);
+  assert.equal(send('publish-review', review).status, 0);
+  const other = '2026-12-01T08-00-00-ffff';
+  fs.writeFileSync(path.join(context.state_dir, `review-${other}.json`), JSON.stringify({ ...review, id: other }));
+  const issue = { selector_type: 'issue', selector: 'ISS-1', record_kind: 'issue', record_id: 'ISS-1', record_path: 'issues/ISS-1.json', source_mode: 'review-sourced', source_review_id: review.id };
+  const plan = planned({ ...fix, lifecycle_context: issue });
+  const stored = plan.storage_context;
+  const none = '0'.repeat(64);
+  for (const [change, reason, problem] of [
+    [{ storage_context: { ...stored, target_project: '/elsewhere' } }, 'storage-context-target-mismatch', `storage_context.target_project: must be "${plan.target_project}", got "/elsewhere"`],
+    [{ storage_context: { ...stored, instance_key: none } }, 'transition-storage-context-mismatch', `storage_context.instance_key: must be "${stored.instance_key}", got "${none}"`],
+    [{ source_review_relative_path: 'review-gone.json' }, 'source-review-read-failed', `source_review_relative_path: cannot be read (STORAGE_NOT_FOUND: selected runtime file does not exist: ${path.join(context.state_dir, 'review-gone.json')})`],
+    [{ source_review_relative_path: `review-${other}.json` }, 'source-review-mismatch', `source_review_relative_path: names a review with the id "${other}", but source_review_id is "${review.id}"`],
+    [{ lifecycle_context: { ...issue, source_review_id: other } }, 'lifecycle-context-source-review-id-mismatch', `lifecycle_context.source_review_id: must be "${review.id}", got "${other}"`],
+    [{ source: 'conversation', authorized_scope: { ...plan.authorized_scope, source: 'conversation' } }, 'lifecycle-context-source-mismatch', 'lifecycle_context.source_mode: must be "investigation-only", got "review-sourced"'],
+  ]) refuses({ ...plan, ...change }, `STORAGE_FIX_LOG_INVALID: fix-log-${reason}\n$.${problem}`, reason);
+  saves(plan);
+});
+
 test('only a run that writes nothing can be saved for the first time at its end', (t) => {
   const { review, fix, send, saves, refuses } = fixture(t);
   assert.equal(send('publish-review', review).status, 0);

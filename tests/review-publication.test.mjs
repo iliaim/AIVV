@@ -1358,6 +1358,15 @@ test('publication refuses nonterminal, voided and internally inconsistent candid
     [record => { delete record.completed_at; }, /completed-at-invalid/],
     [record => { record.findings.push(record.findings[0]); }, /finding-ref-duplicate/],
     [record => { record.trust_summary.agreement = 'clean'; }, /clean-with-findings/],
+    [record => { record.trust_summary.review_mode = 'cold_single_review'; }, /trust-summary-invalid\n\$\.trust_summary\.review_mode: must be "cold_multi_review"/],
+    [record => { record.trust_summary.reviewers.count = 1; }, /trust-summary-invalid\n\$\.trust_summary\.reviewers\.count: must be 2/],
+    [record => { record.trust_summary.lenses.applied = ['ux']; }, /trust-summary-invalid\n\$\.trust_summary\.lenses\.applied: must be \["code"\]/],
+    [record => { record.storage_context.target_project = '/elsewhere'; }, /storage-context-target-mismatch/],
+    // The handoff to a fix reads what the user chose, so it must name findings of this review.
+    [record => { Object.assign(record.decision_checkpoint, { required: true, outcome: 'select-findings', selected_finding_refs: ['F001', 'F009'] }); }, /decision-checkpoint-join-invalid\n.*: F009 is not the ref of a finding/],
+    [record => { Object.assign(record.decision_checkpoint, { required: true, outcome: 'select-findings', selected_finding_refs: [] }); }, /decision-checkpoint-join-invalid\n.*: must name the findings/],
+    [record => { record.assurance_plan.required_evidence[0].applies_to_finding_refs = ['F009']; }, /assurance-plan-join-invalid\n\$\.assurance_plan\.required_evidence\[0\]/],
+    [record => { record.assurance_plan.acceptance_criteria[0].applies_to_finding_refs = ['F009']; }, /assurance-plan-join-invalid\n\$\.assurance_plan\.acceptance_criteria\[0\]/],
   ]) {
     const record = review(context, 2, 2);
     modify(record);
@@ -1449,6 +1458,10 @@ test('backfill changes only the fix link of the exact active or archived legacy 
     const link = { id: fixId, source: 'review_id', source_review_id: id, source_review_relative_path: relative };
     const fixPath = `${prefix}fix-${fixId}.json`;
     const linked = { ...legacy, fix_invocation_id: fixId };
+    stage({ ...linked, id: idFor(8) });
+    rejected(run('backfill-review', '--relative', relative), /review-log-backfill-identity-mismatch/);
+    stage({ ...linked, fix_invocation_id: '../../other' });
+    rejected(run('backfill-review', '--relative', relative), /review-log-backfill-fix-id-invalid/);
     stage(linked);
     rejected(run('backfill-review', '--relative', relative), /review-log-backfill-fix-log-not-found-or-ambiguous/);
     seed(fixPath, { ...link, source_review_relative_path: reviewName(idFor(8)) });
