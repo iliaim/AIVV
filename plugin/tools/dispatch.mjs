@@ -233,12 +233,17 @@ function validateFinding(f, idx) {
   return errs;
 }
 
-function validateResponse(parsed, reviewerId) {
+// second: whether the provider was already told once what is wrong.
+function validateResponse(parsed, reviewerId, second = false) {
   if (!parsed || typeof parsed !== 'object') return { ok: false, error: 'Response is not an object' };
   if (!Array.isArray(parsed.findings)) return { ok: false, error: 'Response missing findings array' };
-  // Each part of an answer can begin with F001. Then all findings get new numbers.
-  const repeated = new Set(parsed.findings.map(f => f?.id)).size < parsed.findings.length;
   const errs = [];
+  // Each part of an answer can begin with F001. Then all findings get new numbers. Two with one number in one file
+  // can also be a draft and its final version, so the provider is asked once.
+  const earlier = (f, i) => parsed.findings.slice(0, i).filter(other => f?.id && other?.id === f.id);
+  const repeated = parsed.findings.some((f, i) => earlier(f, i).length);
+  const unclear = parsed.findings.find((f, i) => earlier(f, i).some(other => other.file === f.file));
+  if (unclear && !second) errs.push(unclear.id + ' stands for two findings in ' + (unclear.file ?? 'the same place') + '. Return one JSON object with the final findings only, each with its own id');
   parsed.findings.forEach((f, i) => {
     if (repeated && f?.id) f.id = 'F' + String(i + 1).padStart(3, '0');
     const ferrs = validateFinding(f, i);
@@ -456,7 +461,7 @@ function runProviderCLI(label, command, cliArgs, input, timeoutSecs, env = proce
       clearTimeout(timer);
       activeChildren.delete(child);
       // gemini prints its answer piece by piece. What came before it broke off is not the reason.
-      const brokeOff = stderr.trim() && stdout.includes('"findings"');
+      const brokeOff = stderr.trim() && /"(summary|findings)"/.test(stdout);
       if (code !== 0) reject(new Error(label + ' exited ' + code + ': ' + lastWords(stderr, brokeOff ? '' : stdout)));
       else if (stdinError) reject(new Error(label + ' input failed: ' + stdinError.message));
       else resolve({ stdout, stderr, folder });
@@ -537,25 +542,37 @@ function objectEnd(text, start) {
   return text.length;
 }
 
+// What a damaged answer leaves over when the findings that could be read are replaced by {}: a
+// finding, a list that begins with one, or an object that breaks off.
+const DAMAGED = /"id"\s*:\s*"F\d{3,}"|"findings"\s*:\s*\[\s*\{\}|\{\s*"[^{}]*$/;
+
 // The answer is the object with a findings array: alone, in a code fence or in prose. Several of
 // them are one answer in parts, which are put together. Without any, the first object is passed on,
-// so that the provider can be told what is missing.
-export function extractJSONFromOutput(output) {
-  const parts = [], objectStart = /\{\s*["}]/g;
-  let other, failed = false, rest = output;
+// so that the provider can be told what is missing. cutOff: the provider says that text is missing.
+export function extractJSONFromOutput(output, cutOff = false) {
+  const parts = [], alone = [], objectStart = /\{\s*["}]/g;
+  let other, failed = false, rest = '', end = 0;
   for (let found; (found = objectStart.exec(output));) {
     const json = output.slice(found.index, objectEnd(output, found.index));
     let value;
     try { value = JSON.parse(json); } catch (_) { failed = true; continue; }
     objectStart.lastIndex = found.index + json.length;
-    if (Array.isArray(value.findings)) {
-      parts.push(value);
-      rest = rest.replace(json, '');
     // After an object that cannot be read, this can be a piece of it.
-    } else if (!failed) other ??= value;
+    if (!failed) other ??= value;
+    if (Array.isArray(value.findings)) parts.push(value);
+    else if (/^F\d{3,}$/.test(value.id)) alone.push(value);
+    else continue;
+    rest += output.slice(end, found.index) + '{}';
+    end = objectStart.lastIndex;
   }
-  // A draft that can be read must not pass for the answer when that one is damaged.
-  if (parts.length && /"severity"\s*:\s*"[A-Z]+"/.test(rest)) throw new Error('A finding stands outside of the JSON objects that could be read');
+  const last = output.slice(end);
+  if (parts.length) {
+    // A draft that can be read must not pass for the answer when that one is damaged.
+    if (DAMAGED.test(rest + last) || (cutOff && last.trim())) throw new Error('A part of the answer could not be read');
+    const ids = new Set(parts.flatMap(part => part.findings.map(finding => finding?.id)));
+    const missing = alone.filter(({ id }) => !ids.has(id));
+    if (missing.length) parts.push({ findings: missing });
+  }
   if (parts.length > 1) {
     const answer = Object.assign({}, ...parts);
     // A draft and the final answer have much in common. That counts once.
@@ -747,7 +764,7 @@ async function call(model, prompt, timeoutSecs) {
 // Reads the findings object out of an API reply. A reply that hit the output limit is
 // incomplete JSON, so say that instead of reporting a parse error.
 function parseAPIText(text, cutOff) {
-  try { return extractJSONFromOutput(text); }
+  try { return extractJSONFromOutput(text, cutOff); }
   catch (e) {
     if (cutOff) throw new Error('JSON parse failed: the provider reply was cut off at its output limit. Review a smaller scope.');
     throw new Error('JSON parse failed: ' + e.message);
@@ -859,7 +876,7 @@ async function main() {
       retried = true;
       process.stderr.write('[AIVV] Schema validation failed: ' + providerDiagnostic(error) + '\nRetrying with error feedback...\n');
       answer = await ask('Previous response failed schema validation:\n' + providerDiagnostic(error) + '\n\nPlease correct and re-emit.\n\n' + trustedProviderPrompt);
-      const again = validateResponse(answer.value, args.reviewerId);
+      const again = validateResponse(answer.value, args.reviewerId, true);
       if (!again.ok) {
         const err = new Error('Schema validation failed after retry: ' + again.error + '\nRetry response: ' + JSON.stringify(answer.value));
         err.failureClass = 'parse';

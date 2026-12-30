@@ -252,13 +252,33 @@ test('an answer that is not a valid review is sent back once with the reason, th
 
 test('an answer whose parts each begin with F001 is read at once, with new numbers', { skip: windows }, (t) => {
   const reply = [['The upload is lost on a retry'], ['The button is grey', 'The text is long']]
-    .map((part) => JSON.stringify({ findings: part.map((summary, index) => ({ ...finding(summary), id: `F00${index + 1}` })) })).join('\n');
+    .map((part, file) => JSON.stringify({ findings: part.map((summary, index) => ({ ...finding(summary), id: `F00${index + 1}`, file: `src/${file}.js` })) })).join('\n');
   const box = sandbox(t, { claude: `cat > /dev/null\necho >> "$HOME/calls"\necho '${reply}'` });
   const { findings, status, stderr } = box.run('anthropic', { mode: 'cli' });
   assert.equal(status, 0, stderr);
   assert.deepEqual(findings.map(({ id, summary }) => [id, summary]),
     [['F001', 'The upload is lost on a retry'], ['F002', 'The button is grey'], ['F003', 'The text is long']]);
   assert.equal(box.saved('calls'), '\n');
+});
+
+test('a draft that is followed by another version is sent back once, because it may have been taken back', { skip: windows }, (t) => {
+  const reply = (...parts) => parts.map((summary) => JSON.stringify({ findings: [{ ...finding(summary), file: 'src/search.js' }] })).join('\nLooking again:\n');
+  const unclear = reply('The search can be injected', 'The search has no limit');
+  for (const [second, expected] of [
+    [reply('The search has no limit'), [['F001', 'The search has no limit']]],
+    // The second time, nothing is thrown away.
+    [unclear, [['F001', 'The search can be injected'], ['F002', 'The search has no limit']]],
+  ]) {
+    const box = sandbox(t, { claude: 'cat > "$HOME/prompt"\necho >> "$HOME/calls"\ncat "$HOME/reply$(($(wc -l < "$HOME/calls")))"' });
+    writeFileSync(path.join(box.dir, 'reply1'), unclear);
+    writeFileSync(path.join(box.dir, 'reply2'), second);
+    const { findings, meta, status, stderr } = box.run('anthropic', { mode: 'cli' });
+    assert.equal(status, 0, stderr);
+    assert.deepEqual(findings.map(({ id, summary }) => [id, summary]), expected);
+    assert.equal(meta.retried, true);
+    assert.match(box.saved('prompt'), /F001 stands for two findings in src\/search\.js/);
+    assert.equal(box.saved('calls'), '\n\n');
+  }
 });
 
 test('Codex reviews are read-only and offline whatever the user configured, and work outside a Git repository', { skip: windows }, (t) => {
@@ -361,6 +381,7 @@ test('a provider CLI that fails is reported with its own reason, which it prints
     ['openai', 'codex', 'quota', { stderr: `${before}ERROR: exceeded retry limit, last status: 429 Too Many Requests.` }, 'quota', 9],
     ['gemini', 'gemini', 'unknown model', { stderr: `${before}An unexpected critical error occurred: The model m does not exist.` }, 'unknown', 9],
     ['gemini', 'gemini', 'an answer that breaks off', { stderr: 'An unexpected critical error occurred: Premature close', stdout: '{"findings":[{"id":"F001","summary":"The login page' }, 'unknown', 9],
+    ['gemini', 'gemini', 'an answer that breaks off in its first words', { stderr: 'An unexpected critical error occurred: Premature close', stdout: '{"summary":"The login page' }, 'unknown', 9],
     ['gemini', 'agy', 'not signed in', { stderr: 'Error: authentication required.\nerror: authentication failed or timed out' }, 'auth', 3],
   ]) {
     await t.test(`${cli}: ${name}`, (t) => {
@@ -469,9 +490,10 @@ test('an API reply in several text parts is read as a whole, without the thought
 
 test('an API reply cut off at the output limit says so', async (t) => {
   const cutOff = '{"findings":[{"id":"F001","severity":"MAJOR"';
+  const afterDraft = 'A draft: {"findings":[]}\nLooking again, there';
   const replies = {
     anthropic: { content: [{ type: 'text', text: cutOff }], stop_reason: 'max_tokens' },
-    gemini: { candidates: [{ content: { parts: [{ text: cutOff }] }, finishReason: 'MAX_TOKENS' }] },
+    gemini: { candidates: [{ content: { parts: [{ text: afterDraft }] }, finishReason: 'MAX_TOKENS' }] },
     openai: { choices: [{ message: { content: cutOff }, finish_reason: 'length' }] },
   };
   for (const [provider, reply] of Object.entries(replies)) {

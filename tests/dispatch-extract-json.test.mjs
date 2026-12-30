@@ -33,6 +33,25 @@ test('an answer in several objects counts as a whole', () => {
     { findings: [{ id: 'F001' }, { id: 'F002' }], summary: 'One.' });
 });
 
+test('what a reviewer writes around the answer does not make it unreadable', () => {
+  const evidence = [{ kind: 'internal-repo', ref: 'src/pay.js:4' }];
+  const answer = { summary: 'Two problems.', findings: [{ id: 'F001', severity: 'CRITICAL', evidence }, { id: 'F002', severity: 'MINOR', evidence }] };
+  const json = JSON.stringify(answer);
+  for (const text of [
+    `I changed "severity": "HIGH" to "severity": "CRITICAL".\n${json}`,
+    `The logger writes {"severity": "ERROR", "message": msg}, so I looked at its callers first.\n${json}`,
+    `I begin with {"id": "F001", "severity": "CRITICAL"}.\n${json}`,
+    `The worst one:\n${JSON.stringify(answer.findings[0])}\nAll of them:\n${json}`,
+    `\`\`\`json\n${JSON.stringify(answer.findings, null, 2)}\n\`\`\`\n${json}`,
+    `${json}\nF001 has "severity": "CRITICAL", because nobody notices it.`,
+  ]) assert.deepEqual(read(text), answer, text);
+});
+
+test('a finding that stands alone next to the answer belongs to it', () => {
+  assert.deepEqual(read('The worst one:\n{"id":"F001","severity":"CRITICAL"}\nThe others:\n{"findings":[{"id":"F002","severity":"MINOR"}],"summary":"Two problems."}'),
+    { findings: [{ id: 'F002', severity: 'MINOR' }, { id: 'F001', severity: 'CRITICAL' }], summary: 'Two problems.' });
+});
+
 test('an answer without a list of findings is passed on, so that the provider hears what is missing', () => {
   assert.deepEqual(read('{"issues":[]} {"id":"F005"}'), { issues: [] });
   assert.deepEqual(read('{"result":{"findings":[]}}'), { result: { findings: [] } });
@@ -40,10 +59,21 @@ test('an answer without a list of findings is passed on, so that the provider he
   assert.equal(read('One finding for each line:\n{"id":"F001","severity":"MAJOR"}\n{"id":"F002","severity":"MINOR"}').id, 'F001');
 });
 
-test('what was read does not pass for the whole answer when a finding is missing from it', () => {
-  const cutOff = '{"findings":[{"id":"F001","severity":"MAJOR"},{"id":"F002","sever';
-  assert.throws(() => read(cutOff), /No complete JSON object found/);
-  for (const lost of [cutOff, '{"findings":[{"id":"F001","severity":"CRITICAL","summary":"The "paid" flag is ignored."}]}', '{"id": "F001", "severity": "MAJOR"}']) {
-    assert.throws(() => read(`A draft: {"findings":[]}\nThe answer: ${lost}`), /A finding stands outside of the JSON objects that could be read/, lost);
+test('a draft does not pass for the answer when that one is damaged or breaks off', () => {
+  const draft = 'A draft: {"findings":[{"id":"F001","severity":"MINOR"}]}\nLooking again, ';
+  for (const damaged of [
+    '{"findings":[{"id":"F001","severity":"MAJOR"},{"id":"F002","sever',
+    '{"findings":[{"id":"F001","severity":"CRITICAL","summary":"The "paid" flag is ignored."}]}',
+    '{"findings":[{"id":"F001","severity":"CRITICAL"},]}',
+    '{"summary":"The answer: a refund is paid twice when the',
+    '{"summary":"One problem.","findings":[',
+  ]) {
+    assert.throws(() => read(damaged), /No complete JSON object found/, damaged);
+    assert.throws(() => read(draft + damaged), /A part of the answer could not be read/, damaged);
   }
+  assert.throws(() => read(`${draft}{"review":{"findings":[{"id":"F002","severity":"CRITICAL"}]}}`), /A part of the answer could not be read/);
+  // Before the next object begins, only the provider can tell that something is missing.
+  assert.throws(() => read(draft, true), /A part of the answer could not be read/);
+  assert.equal(read(draft).findings[0].severity, 'MINOR');
+  assert.deepEqual(read('{"findings":[]}\n\n', true), { findings: [] });
 });
