@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { oneTimeStore } from './support/store-from.mjs';
+import { oneTimeStore, skipOneTimeStore } from './support/store-from.mjs';
 import { editFrame, multiEditSha, reviewFindingFingerprint, sha256 } from '../plugin/tools/pre-write-validator.mjs';
 
 const plugin = fs.realpathSync(fileURLToPath(new URL('../plugin/', import.meta.url)));
@@ -173,7 +173,7 @@ test('a self-check is not passed off as a review by somebody else', (t) => {
   assert.deepEqual(answer(start({ review_id: reviewId })).warnings, ['This review was made by the agent that did the work, not by a separate reviewer.']);
 });
 
-test('a run in a moved project says that it does not know the earlier decisions', { skip: process.platform !== 'linux' }, (t) => {
+test('a run in a moved project says that it does not know the earlier decisions', (t) => {
   const { root, target, state, files, save, start, answer, shell } = fixture(t);
   save('wont-fix-registry.json', { schema_version: 1, entries: [] });
   const request = { source: 'conversation', findings: [{ file: 'src/a.js', description: 'a() drops the last item.' }] };
@@ -186,7 +186,7 @@ test('a run in a moved project says that it does not know the earlier decisions'
   ]);
 });
 
-test('a run says that it does not know what is in the other data folders of its project', { skip: process.platform !== 'linux' }, (t) => {
+test('a run says that it does not know what is in the other data folders of its project', { skip: skipOneTimeStore }, (t) => {
   const { files, start, answer } = fixture(t);
   const context = JSON.parse(fs.readFileSync(files.context, 'utf8'));
   const request = { source: 'conversation', findings: [{ file: 'src/a.js', description: 'a() drops the last item.' }] };

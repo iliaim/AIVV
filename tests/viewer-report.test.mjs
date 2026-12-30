@@ -9,7 +9,7 @@ import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { incident } from './support/incident.mjs';
 import { skipWithout } from './support/skip-without.mjs';
-import { oneTimeStore } from './support/store-from.mjs';
+import { oneTimeStore, skipOneTimeStore } from './support/store-from.mjs';
 
 const runtime = fileURLToPath(new URL('../plugin', import.meta.url));
 const viewer = path.join(runtime, 'skills/aivv-view/scripts/view.sh');
@@ -820,7 +820,7 @@ describe('saved reviews', { skip }, () => {
     }
   });
 
-  test('a moved project says where its reviews are', { skip: process.platform !== 'linux' }, () => {
+  test('a moved project says where its reviews are', () => {
     const project = path.join(root, 'before-move');
     mkdirSync(project);
     const ensured = spawnSync(process.execPath, [path.join(runtime, 'tools/storage-paths.mjs'), 'ensure', '--target', project], { encoding: 'utf8', env: environment });
@@ -848,7 +848,7 @@ describe('saved reviews', { skip }, () => {
     assert.ok(!run('--list', '--state-dir', path.join(root, 'nothing')).stderr.includes(hint), 'the user asked about another store');
   });
 
-  test('the other data folders of a project are named by their number', { skip: process.platform !== 'linux' }, () => {
+  test('the other data folders of a project are named by their number', { skip: skipOneTimeStore }, () => {
     const project = path.join(root, 'many-stores');
     mkdirSync(project);
     const resolve = () => JSON.parse(spawnSync(process.execPath, [path.join(runtime, 'tools/storage-paths.mjs'), 'resolve', '--target', project], { encoding: 'utf8', env: environment }).stdout);

@@ -19,3 +19,4 @@ export function storeFrom(context, change, name, changeIdentity = () => {}) {
 // A version before 0.7.0 made such a store in every run where the drive has no creation times.
 export const oneTimeStore = (context, name) => storeFrom(context, (signature) => Object.assign(signature, { birthtime_ns: '0', reliable: false }), name,
   (identity) => Object.assign(identity, { reliable: false, session_nonce: crypto.randomUUID() }));
+export const skipOneTimeStore = process.platform !== 'linux' && 'the older store is written in the form that Linux uses';

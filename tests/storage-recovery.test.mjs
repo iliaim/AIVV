@@ -9,7 +9,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import './support/no-outer-git.mjs';
-import { oneTimeStore, storeFrom } from './support/store-from.mjs';
+import { oneTimeStore, skipOneTimeStore, storeFrom } from './support/store-from.mjs';
 
 const tools = fileURLToPath(new URL('../plugin/tools/', import.meta.url));
 const helper = path.join(tools, 'storage-paths.mjs');
@@ -189,7 +189,7 @@ test('stopping a locked child command stops the child and frees the lock', { ski
   assert.deepEqual(lines(f.list()), ['record-old.json']);
 });
 
-test('records survive a new device number for the same folder', { skip: process.platform !== 'linux' }, (t) => {
+test('records survive a new device number for the same folder', { skip: process.platform !== 'linux' && 'only Linux gives a drive another number' }, (t) => {
   const f = fixture(t);
   assert.equal(spawnSync('git', ['init', '-q', f.target]).status, 0);
   fs.writeFileSync(path.join(f.target, '.git/touched'), '');
@@ -241,7 +241,7 @@ test('a checkout whose .git was replaced starts empty', (t) => {
   assert.deepEqual(lines(f.list()), []);
 });
 
-test('a folder re-created at the same path starts empty and says where the old records are', { skip: process.platform !== 'linux' }, (t) => {
+test('a folder re-created at the same path starts empty and says where the old records are', (t) => {
   const f = fixture(t);
   const old = path.dirname(path.dirname(JSON.parse(f.write('record-old.json').stdout).path));
   fs.renameSync(f.target, path.join(f.root, 'aside'));
@@ -258,14 +258,14 @@ test('a folder re-created at the same path starts empty and says where the old r
   assert.ok(moved.stderr.includes(old) && moved.stderr.includes(f.target), moved.stderr);
 });
 
-test('a folder that a script just made keeps its records', { skip: process.platform !== 'linux' }, (t) => {
+test('a folder that a script just made keeps its records', (t) => {
   const f = fixture(t);
   const target = path.join(f.root, 'new');
   const write = (name) => f.run(['write', '--target', target, '--area', 'state', '--relative', name, '--source', f.source]);
   fs.writeFileSync(f.source, REVIEW);
   fs.mkdirSync(target);
   const { birthtimeNs, ctimeNs } = fs.statSync(target, { bigint: true });
-  assert.equal(birthtimeNs, ctimeNs, 'a folder nobody changed shows its creation time as its change time');
+  if (process.platform === 'linux') assert.equal(birthtimeNs, ctimeNs, 'a folder nobody changed shows its creation time as its change time');
   lines(write('record-1.json'));
   assert.deepEqual(lines(f.list(target)), ['record-1.json']);
   do fs.writeFileSync(path.join(target, `${Math.random()}`), ''); while (fs.statSync(target, { bigint: true }).ctimeNs === birthtimeNs);
@@ -279,7 +279,7 @@ test('a folder that a script just made keeps its records', { skip: process.platf
   assert.match(again.stderr, /STORAGE_RELATED: .* an earlier folder/);
 });
 
-test('a folder without a creation time keeps its records', { skip: process.platform !== 'linux' }, (t) => {
+test('a folder without a creation time keeps its records', { skip: process.platform !== 'linux' && 'only Linux has /sys' }, (t) => {
   // Network, container and WSL mounts often report none. /sys never does.
   const f = fixture(t);
   assert.equal(fs.statSync('/sys/kernel', { bigint: true }).birthtimeNs, 0n);
@@ -296,7 +296,7 @@ test('a folder without a creation time keeps its records', { skip: process.platf
   assert.doesNotMatch(empty.stderr, /STORAGE_RELATED/);
 });
 
-test('records that an earlier version put into a one-time store are found again', { skip: process.platform !== 'linux' }, (t) => {
+test('records that an earlier version put into a one-time store are found again', { skip: skipOneTimeStore }, (t) => {
   const f = fixture(t);
   const store = oneTimeStore(f.context(), 'record-lost.json');
   assert.deepEqual(lines(f.list()), ['record-lost.json']);
@@ -308,7 +308,7 @@ test('records that an earlier version put into a one-time store are found again'
   assert.ok(older.stderr.includes(`STORAGE_RELATED: ${store}`), older.stderr);
 });
 
-test('the other stores that an earlier version made for this folder are named until they are imported', { skip: process.platform !== 'linux' }, (t) => {
+test('the other stores that an earlier version made for this folder are named until they are imported', { skip: skipOneTimeStore }, (t) => {
   const f = fixture(t);
   const first = oneTimeStore(f.context(), 'record-first.json');
   fs.utimesSync(path.join(first, 'state'), new Date('2026-01-01'), new Date('2026-01-01'));
@@ -325,7 +325,7 @@ test('the other stores that an earlier version made for this folder are named un
   assert.deepEqual(named(), []);
 });
 
-test('importing a moved project\'s own store makes its records active again', { skip: process.platform !== 'linux' }, (t) => {
+test('importing a moved project\'s own store makes its records active again', (t) => {
   const f = fixture(t);
   const log = JSON.stringify({ id: 'f1', target_project: f.target });
   const old = lines(f.run(['ensure', '--target', f.target])).state_dir;
@@ -341,7 +341,7 @@ test('importing a moved project\'s own store makes its records active again', { 
   assert.deepEqual(lines(importer('preview', '--target', moved, '--source', old)).files.map((file) => file.classification), ['eligible', 'target-mismatch']);
 });
 
-for (const link of ['', ', also with a link at the old place']) test(`the records from before a move are named until they are imported${link}`, { skip: process.platform !== 'linux' }, (t) => {
+for (const link of ['', ', also with a link at the old place']) test(`the records from before a move are named until they are imported${link}`, (t) => {
   const f = fixture(t);
   lines(f.write('record-old.json'));
   lines(f.write('general/old.jsonl', '{"n":1}\n'));
@@ -362,7 +362,7 @@ for (const link of ['', ', also with a link at the old place']) test(`the record
   assert.deepEqual([named('state').length, named('calibration').length], [0, 1], 'each folder is imported on its own');
 });
 
-test('an import goes on when the creation time of a new folder becomes known after the preview', { skip: process.platform !== 'linux' }, (t) => {
+test('an import goes on when the creation time of a new folder becomes known after the preview', { skip: process.platform !== 'linux' && 'only on Linux can a creation time be unknown at first' }, (t) => {
   const f = fixture(t);
   const old = path.join(f.target, '.aivv/state');
   fs.mkdirSync(old, { recursive: true });

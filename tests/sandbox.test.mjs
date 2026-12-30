@@ -20,7 +20,7 @@ const SIMULATED = {
       : name === 'mkdirSync' ? !fs.existsSync(file) : ['writeFileSync', 'renameSync', 'unlinkSync'].includes(name);
     refuse(${JSON.stringify(folder)}, 'EROFS', writes);`,
   // Antigravity on macOS and Windows: whatever is asked about the folder is refused.
-  hidden: (folder) => `refuse(${JSON.stringify(`${folder}/state/aivv`)}, 'EPERM', () => true);
+  hidden: (folder, records) => `refuse(${JSON.stringify(records)}, 'EPERM', () => true);
     const exists = fs.existsSync;
     fs.existsSync = (file) => { try { fs.accessSync(file); return exists(file); } catch { return false; } };`,
 };
@@ -48,11 +48,13 @@ function sandbox(t) {
   mkdirSync(at('project'));
   mkdirSync(at('home'));
   writeFileSync(at('record'), '{}');
-  for (const [name, body] of Object.entries(SIMULATED)) writeFileSync(at(`${name}.cjs`), preload(body(at('home'))));
   const env = { ...process.env, HOME: at('home'), XDG_STATE_HOME: at('home', 'state'), XDG_CACHE_HOME: at('home', 'cache'), NODE_OPTIONS: '' };
   const run = (command, args, more = {}) => spawnSync(command, args, { cwd: at('project'), encoding: 'utf8', env: { ...env, ...more } });
+  // Every system has its own place for them.
+  const { root: records, cache_root: reports } = JSON.parse(run('node', [tool('storage-paths'), 'resolve']).stdout);
+  for (const [name, body] of Object.entries(SIMULATED)) writeFileSync(at(`${name}.cjs`), preload(body(at('home'), records)));
   return {
-    at,
+    at, records, reports,
     outside: (...call) => run(...call),
     inside: (kind, ...call) => run(...call, { NODE_OPTIONS: `--require=${JSON.stringify(at(`${kind}.cjs`))}` }),
   };
@@ -91,13 +93,13 @@ for (const [name, kind, code, saved] of [
       const { status, stdout, stderr } = box.inside(kind, ...command(box.at));
       assert.notEqual(status, 0, stdout + stderr);
       assert.equal(stdout, '', 'nothing that looks like an answer');
-      assert.ok(stderr.includes(`AIVV cannot write to ${box.at('home/state/aivv')} (${code})`), stderr);
+      assert.ok(stderr.includes(`AIVV cannot write to ${box.records} (${code})`), stderr);
       assert.match(stderr, /sandbox/);
     });
     await t.test('a review can still start, because that needs only the paths', () => {
       const first = box.inside(kind, 'node', [tool('storage-paths'), 'resolve']);
       assert.equal(first.status, 0, first.stderr);
-      assert.equal(JSON.parse(first.stdout).root, box.at('home/state/aivv'));
+      assert.equal(JSON.parse(first.stdout).root, box.records);
       writeFileSync(box.at('context.json'), first.stdout);
       const next = box.inside(kind, 'node', [tool('storage-paths'), 'resolve', '--context', box.at('context.json')]);
       assert.deepEqual([next.status, next.stdout], [0, first.stdout], next.stderr);
@@ -110,5 +112,5 @@ test('a folder for reports that cannot be written is named too', { skip }, (t) =
   const box = sandbox(t);
   const { status, stdout, stderr } = box.inside('read-only', 'node', [tool('storage-paths'), 'ensure-cache']);
   assert.deepEqual([status, stdout], [1, '']);
-  assert.ok(stderr.includes(`AIVV cannot write to ${box.at('home/cache/aivv')} (EROFS)`), stderr);
+  assert.ok(stderr.includes(`AIVV cannot write to ${box.reports} (EROFS)`), stderr);
 });
