@@ -151,7 +151,8 @@ These are the fields that Steps 5 to 7 add for a fixed finding:
 ## Results
 
 At the end every selected finding has one entry in `final_dispositions`. So has every similar place
-that was changed.
+in `fix_plans` or `left_open_by_an_earlier_run`, also when it stays open. Without it, the next run
+would take the finding for solved.
 
 | `disposition` | When | It needs |
 |---|---|---|

@@ -434,6 +434,23 @@ try {
     status: 'halt', reason: 'fix-log-change-finding-id-unjoinable',
     detail: '$.changes_summary[2].finding_id: F003 is not in findings_addressed\n$.final_dispositions: needs an entry for F001-cls1',
   });
+  // A similar place needs an answer also when nothing was written there. Without one, the next run takes the finding for solved.
+  const openPlaces = (log) => {
+    log.fix_plans = [
+      { finding_id: 'F001', status: 'applied', summary: 'Guard a.', dry_run: false, known: { left_open_by_an_earlier_run: [{ run: 'older', finding_id: 'F001-cls2', disposition: 'needs_rework' }, { run: 'older', finding_id: 'F001', disposition: 'needs_rework' }] } },
+      { finding_id: 'F001-sib1', status: 'proposed', summary: 'Guard it in c.js too.', dry_run: false },
+      { finding_id: 'F001-sib1', status: 'proposed', summary: 'Guard the caller of c.js.', dry_run: false },
+    ];
+  };
+  assert.deepEqual(finishedWith(openPlaces), {
+    status: 'halt', reason: 'fix-log-final-disposition-coverage-missing',
+    detail: '$.final_dispositions: needs an entry for F001-cls2, F001-sib1',
+  });
+  assert.deepEqual(finishedWith((log) => {
+    openPlaces(log);
+    log.final_dispositions.push({ finding_id: 'F001-cls2', disposition: 'needs_rework' }, { finding_id: 'F001-sib1', disposition: 'deferred' });
+  }), PASS);
+  assert.deepEqual(finishedWith((log) => { openPlaces(log); log.status = 'failed'; }), PASS, 'a run that could not go on has no answer for everything');
 
   // A run that is still going can save a change before its checks have run.
   const going = (more) => {

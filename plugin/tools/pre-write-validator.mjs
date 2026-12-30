@@ -633,7 +633,10 @@ function finishedProblems(log) {
       problems.push(problem("fix-log-change-finding-id-unjoinable", `$.changes_summary[${index}].finding_id`, `${id} is not in findings_addressed`));
     }
   });
-  const undecided = [...new Set([...addressed, ...changes.map(({ finding_id: id }) => id)])].filter((id) => !decisions.some((decision) => decision.finding_id === id));
+  // A similar place needs an answer also when nothing was written there. Without one, the next run takes the finding for solved.
+  const places = log.status !== "completed" ? [] : list(log.fix_plans)
+    .flatMap(({ finding_id: id, known }) => [id, ...list(known?.left_open_by_an_earlier_run).map((place) => place.finding_id)]).filter((id) => parentOf(id) !== id);
+  const undecided = [...new Set([...addressed, ...changes.map(({ finding_id: id }) => id), ...places])].filter((id) => !decisions.some((decision) => decision.finding_id === id));
   if (undecided.length > 0) problems.push(problem("fix-log-final-disposition-coverage-missing", "$.final_dispositions", `needs an entry for ${undecided.join(", ")}`));
   decisions.forEach((decision, index) => {
     const { finding_id: id, disposition } = decision;

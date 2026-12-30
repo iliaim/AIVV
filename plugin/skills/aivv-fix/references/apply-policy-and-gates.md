@@ -46,11 +46,14 @@ cd "$P" && grep -rnE --exclude-dir=.git --exclude-dir=node_modules -e '<pattern>
   left out yourself, against the cause and not against the pattern.
 - `confirmed`: fixed in this run too, unless a limit that the user set excludes it. It gets the ID
   `F001-cls1`, `F001-cls2` and so on (`F001-sib1` for a match of the seed) and an entry of its own
-  in `fix_plans`, `{"finding_id", "status": "proposed", "summary", "dry_run": false}`.
+  in `fix_plans`, `{"finding_id", "status": "proposed", "summary", "dry_run": false}`. A place from
+  `left_open_by_an_earlier_run` keeps the ID that it has there.
 - `ambiguous`: investigate it on its own, at most `ambiguous_escalation_cap` (default 3) for a
   finding.
-- Fix at most `class_breadth_triage_cap` (default 10) places for a finding. Name all others in
-  the summary. If the many places hold one decision, the design is the cause: see section 6.
+- Fix at most `class_breadth_triage_cap` (default 10) places for a finding. All others share one
+  entry in `fix_plans`, `F001-cls-overflow`, with the places in its `summary`. It ends as `deferred`,
+  so that the next run goes on with them. Name them to the user too. If the many places hold one
+  decision, the design is the cause: see section 6.
 
 ## 4. How Certain Is the Fix?
 
