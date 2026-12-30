@@ -117,6 +117,11 @@ test('without --target it reports on the project around the current folder, what
   const { stdout } = spawnSync(process.execPath, [tool('aivv-calibrate.mjs')], { encoding: 'utf8', cwd: path.join(target, 'src'),
     env: { ...env, GIT_DIR: path.join(other, '.git'), GIT_WORK_TREE: other } }); // as inside a Git hook
   assert.match(stdout, /with 4\.0 findings on average/);
+
+  const neighbor = `${target} `;
+  assert.equal(spawnSync('git', ['init', '-q', neighbor]).status, 0);
+  const own = spawnSync(process.execPath, [tool('aivv-calibrate.mjs')], { encoding: 'utf8', cwd: neighbor, env }).stdout;
+  assert.ok(own.startsWith('No calibration records yet') && own.includes(path.join(neighbor, '.aivv')), `a name that ends in a space: ${own}`);
 });
 
 test('options work with and without an equals sign', (t) => {

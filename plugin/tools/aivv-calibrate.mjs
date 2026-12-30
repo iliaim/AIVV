@@ -77,7 +77,7 @@ function parseArgs(argv) {
 function gitTopLevel(cwd) {
   const result = spawnSync("git", ["rev-parse", "--show-toplevel"], { cwd, encoding: "utf8", env: gitEnv() });
   if (result.status !== 0) return null;
-  return result.stdout.trim() || null;
+  return result.stdout.replace(/\r?\n$/, "") || null;
 }
 
 function resolveTarget(explicitTarget) {
