@@ -456,6 +456,8 @@ function ingestReview(args, reviewPath) {
 
   const results = loadJson(resultsPath);
   const cases = flattenPlaywrightResults(results);
+  // A test file that Playwright could not load has no result, only an entry here. The rest of its message is a list of folders.
+  const loadErrors = (Array.isArray(results?.errors) ? results.errors : []).map((error) => error?.message?.split("\n")[0]).filter(Boolean);
   const used = new Set();
   const probesByRef = new Map((manifest.probes ?? []).map((probe) => [probe.finding_ref, probe]));
   const ingestTime = new Date().toISOString();
@@ -470,7 +472,9 @@ function ingestReview(args, reviewPath) {
     let testCase = null;
     let classification;
     if (matchIndexes.length === 0) {
-      classification = { outcome: "skipped", message: "No matching Playwright result found for manifest-bound runtime probe." };
+      classification = loadErrors.length
+        ? { outcome: "error", message: stripVTControlCharacters(loadErrors.join("; ")) }
+        : { outcome: "skipped", message: "The results have no entry for this test" };
     } else if (matchIndexes.length > 1) {
       matchIndexes.forEach((index) => used.add(index));
       testCase = cases[matchIndexes[0]];

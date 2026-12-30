@@ -112,6 +112,22 @@ test('a result is not written through a link', { skip: process.platform === 'win
   assert.equal(readFileSync(file, 'utf8'), before);
 });
 
+test('a run that could not load the tests is an error, and one without this test skipped it', (t) => {
+  const outcomeOf = (report) => {
+    const { at, run, review, play } = project(t);
+    const file = review('2026-11-05T20-45-00');
+    play(file, { status: 'passed' });
+    writeFileSync(at('results.json'), JSON.stringify(report));
+    run('ingest', '--review', file, '--results', at('results.json'));
+    const { outcome, assertion_message: message } = JSON.parse(readFileSync(file, 'utf8')).findings[0].runtime_evidence;
+    return [outcome, message];
+  };
+  const missing = "Error: Cannot find module '@playwright/test'\nRequire stack:\n- /x/F001-overlap.spec.ts\n- /x/node_modules/playwright/cli.js";
+  assert.deepEqual(outcomeOf({ suites: [], errors: [{ message: missing }, { message: 'Error: No tests found' }] }),
+    ['error', "Error: Cannot find module '@playwright/test'; Error: No tests found"]);
+  assert.deepEqual(outcomeOf({ suites: [], errors: [] }), ['skipped', 'The results have no entry for this test']);
+});
+
 test('an unconfigured probe is recorded as skipped, with the reason it gave', (t) => {
   const reason = 'Set AIVV_DEV_URL to the target development URL before running this probe.';
   const { finding } = ingest(t, { status: 'skipped', skip: reason });
