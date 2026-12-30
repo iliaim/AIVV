@@ -83,9 +83,10 @@ test('a link among the old records is refused', { skip: windows }, (t) => {
   assert.match(importer('preview').stderr, /STORAGE_IMPORT_UNSAFE/);
 });
 
-test('a record of another project is kept as history and does not become active', (t) => {
+test('a record of another project or of a newer version is kept as history and does not become active', (t) => {
   const { at, preview, confirm, stored } = project(t, { old: { 'review-a.json': 'old' } });
   writeFileSync(at('old', '.aivv', 'state', 'review-b.json'), JSON.stringify({ schema_version: 1, target_project: at('elsewhere') }));
+  writeFileSync(at('old', '.aivv', 'state', 'review-c.json'), JSON.stringify({ schema_version: 3, target_project: at('project') }));
   preview();
   const result = confirm();
   assert.equal(result.status, 0, result.stderr);
@@ -113,7 +114,7 @@ fs.renameSync = (from, to) => { rename(from, to); if (to.endsWith('review-a.json
 require('node:module').syncBuiltinESMExports();`;
 
 test('an import that was stopped halfway is undone, unless someone changed the record since', { skip: windows }, (t) => {
-  const { at, preview, confirm, setStored, stored, note, store } = project(t, { old: { 'review-a.json': 'old', 'review-b.json': 'old' }, current: { 'review-a.json': 'newer' } });
+  const { at, context, preview, confirm, setStored, stored, note, store } = project(t, { old: { 'review-a.json': 'old', 'review-b.json': 'old' }, current: { 'review-a.json': 'newer' } });
   writeFileSync(at('stop.cjs'), STOP);
   preview();
   assert.equal(confirm({ 'state/review-a.json': 'replace' }, ['--require', at('stop.cjs')]).signal, 'SIGKILL');
@@ -125,8 +126,31 @@ test('an import that was stopped halfway is undone, unless someone changed the r
   assert.match(confirm().stderr, /STORAGE_IMPORT_RECOVERY_CONFLICT/);
   assert.equal(note('review-a.json'), 'edited by hand');
 
-  // Undone first, so the preview is true again and the import can run to its end.
+  // The copy of the replaced record has to be sound before it takes the place of anything.
   setStored('review-a.json', 'old');
+  const [operation] = readdirSync(path.join(context.target_dir, 'imports'));
+  const copy = path.join(context.target_dir, 'imports', operation, 'before', 'state', 'review-a.json');
+  const kept = readFileSync(copy);
+  writeFileSync(copy, '');
+  assert.match(confirm().stderr, /STORAGE_IMPORT_RECOVERY_CONFLICT/);
+  assert.equal(note('review-a.json'), 'old');
+
+  // Undone first, so the preview is true again and the import can run to its end.
+  writeFileSync(copy, kept);
   assert.equal(confirm().status, 0);
   assert.deepEqual([stored(), note('review-a.json')], [['review-a.json', 'review-b.json'], 'newer']);
+});
+
+test('a record that arrives damaged does not count as imported', (t) => {
+  const { at, preview, confirm, stored, store, note } = project(t, { old: { 'review-a.json': 'old' } });
+  writeFileSync(at('damage.cjs'), `const fs = require('node:fs');
+const rename = fs.renameSync;
+fs.renameSync = (from, to) => { if (to.endsWith('review-a.json')) fs.writeFileSync(from, '{}'); rename(from, to); };
+require('node:module').syncBuiltinESMExports();`);
+  preview();
+  const { status, stderr } = confirm({}, ['--require', at('damage.cjs')]);
+  assert.equal(status, 1);
+  assert.match(stderr, /STORAGE_IMPORT_VERIFY/);
+  assert.match(store('list').stderr, /STORAGE_IMPORT_PENDING/);
+  assert.deepEqual(stored(), ['review-a.json'], 'it is there for whoever wants to look');
 });

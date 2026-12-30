@@ -275,11 +275,7 @@ export function recoverIncompleteImports(ctx) {
     }
     for (const entry of operation.writes) {
       if (entry.before_sha256 === null) { if (fs.existsSync(entry.destination)) fs.unlinkSync(entry.destination); }
-      else {
-        const backup = path.join(operation.directory, 'before', entry.key);
-        if (digest(backup) !== entry.before_sha256) fail('STORAGE_IMPORT_RECOVERY_CONFLICT', `invalid preserved backup ${backup}`);
-        atomicCopy(backup, entry.destination, ctx);
-      }
+      else atomicCopy(path.join(operation.directory, 'before', entry.key), entry.destination, ctx);
     }
     writeJson(path.join(operation.directory, 'rolled-back.json'), { recovered_at: new Date().toISOString() });
   }

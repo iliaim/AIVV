@@ -35,6 +35,14 @@ function fixture(t) {
 
 const lines = (result) => { assert.equal(result.status, 0, result.stderr); return JSON.parse(result.stdout); };
 
+// Waits until another process has done something. It must not end before that.
+async function waitFor(child, isDone) {
+  while (!isDone()) {
+    assert.equal(child.exitCode, null, 'the other process ended too early');
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+}
+
 // Kills the process at its nth file operation: before it, or halfway through a write.
 function killAt(root, step) {
   const file = path.join(root, `kill-${step}.cjs`);
@@ -123,7 +131,7 @@ test('a command waits for another one that is about to finish', async (t) => {
   const lock = path.join(f.context().target_dir, '.storage-lock');
   const holder = spawn(process.execPath, [helper, 'lock', '--target', f.target, '--', process.execPath, '-e', 'setTimeout(() => {}, 600)'], { env: f.env, stdio: 'ignore' });
   const done = new Promise((resolve) => holder.once('exit', resolve));
-  while (!fs.existsSync(lock)) await new Promise((resolve) => setTimeout(resolve, 5));
+  await waitFor(holder, () => fs.existsSync(lock));
   assert.deepEqual(lines(f.list()), ['record-old.json']);
   assert.equal(await done, 0);
 });
@@ -183,7 +191,7 @@ test('stopping a locked child command stops the child and frees the lock', { ski
   const holder = spawn(process.execPath, [helper, 'lock', '--target', f.target, '--', process.execPath, '-e',
     `require('fs').writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); setInterval(() => {}, 1000)`], { env: f.env, stdio: 'ignore' });
   const done = new Promise((resolve) => holder.once('exit', resolve));
-  while (!fs.existsSync(pidFile) || !fs.readFileSync(pidFile, 'utf8')) await new Promise((resolve) => setTimeout(resolve, 5));
+  await waitFor(holder, () => fs.existsSync(pidFile) && fs.readFileSync(pidFile, 'utf8'));
   const child = Number(fs.readFileSync(pidFile, 'utf8'));
   t.after(() => { try { process.kill(child, 'SIGKILL'); } catch { /* already gone */ } });
   holder.kill('SIGTERM');

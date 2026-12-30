@@ -207,6 +207,27 @@ test('a decision needs its reasons as soon as it is saved, not only at the end o
     '$.final_dispositions[0].rationale: is required for accepted_risk',
   ].join('\n'));
   saves(decided({ disposition: 'accepted_risk', decided_by: 'user', rationale: 'The route goes away next week.' }));
+  refuses(decided({ disposition: 'closed_with_residual_risk', evidence_refs: ['E1'] }, { objective_evidence: fix.objective_evidence }), [
+    'STORAGE_FIX_LOG_INVALID: fix-log-final-disposition-residual-risk-missing',
+    '$.final_dispositions[0].residual_risk: is required for closed_with_residual_risk',
+    '$.final_dispositions[0].decided_by: is required for closed_with_residual_risk',
+  ].join('\n'));
+});
+
+test('a run stays within what it was started for', (t) => {
+  const { review, fix, send, saves, refuses } = fixture(t);
+  assert.equal(send('publish-review', review).status, 0);
+  const plan = planned(fix);
+  saves(plan);
+  refuses({ ...plan, authorized_scope: { ...plan.authorized_scope, included_paths: ['src'] } }, [
+    'STORAGE_FIX_LOG_INVALID: fix-log-authorized-scope-mutated',
+    '$.authorized_scope: must stay as it was in the first save',
+  ].join('\n'));
+  // Giving up changes nothing else either.
+  refuses({ ...plan, status: 'abandoned', authorized_scope: { ...plan.authorized_scope, included_paths: ['src'] } }, [
+    'STORAGE_FIX_LOG_INVALID: fix-log-authorized-scope-mutated',
+    '$.authorized_scope: must stay as it was in the first save',
+  ].join('\n'));
 });
 
 test('only a run that writes nothing can be saved for the first time at its end', (t) => {

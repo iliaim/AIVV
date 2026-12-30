@@ -119,6 +119,10 @@ test('a review that cannot be used is refused with what to do', (t) => {
   assert.equal(refusal(start({ review_id: reviewId })).reason, 'REVIEW_CORRUPT');
   save(name, review(target, [finding('F001', 'src/a.js', 'x')], { schema_version: 3 }));
   assert.equal(refusal(start({ review_id: reviewId })).reason, 'REVIEW_SCHEMA_NEWER');
+  for (const damaged of [review(target, [finding('F001', 'src/a.js', 'x')], { id: '2026-11-01T09-00-00-bbbb' }), review(target, [{ description: 'x' }]), review(target, null)]) {
+    save(name, damaged);
+    assert.equal(refusal(start({ review_id: reviewId })).reason, 'REVIEW_CORRUPT', JSON.stringify(damaged));
+  }
   const other = path.join(root, 'other');
   fs.mkdirSync(other);
   save(name, review(other, [finding('F001', 'src/a.js', 'x')]));
@@ -136,6 +140,25 @@ test('a review of a folder that has moved can still be used', (t) => {
   const { root, save, start, answer } = fixture(t);
   save(`review-${reviewId}.json`, review(path.join(root, 'where-it-was'), [finding('F001', 'src/a.js', 'x')]));
   assert.equal(answer(start({ review_id: reviewId })).findings.length, 1);
+});
+
+test('a run does not start when it cannot know what was accepted', (t) => {
+  const { target, state, files, save, start, refusal } = fixture(t);
+  save(`review-${reviewId}.json`, review(target, [finding('F001', 'src/a.js', 'x')]));
+  save('wont-fix-registry.json', '{"schema_version": 1, "entries": [');
+  assert.equal(refusal(start({ review_id: reviewId })).reason, 'REGISTRY_CORRUPT');
+
+  // An import that was stopped halfway may have left another list in its place.
+  save('wont-fix-registry.json', { schema_version: 1, entries: [] });
+  save('../imports/0a1b/pending.json', { writes: [{ destination: path.join(state, 'wont-fix-registry.json') }] });
+  assert.equal(refusal(start({ review_id: reviewId })).reason, 'STATE_IMPORT_PENDING');
+  assert.equal(fs.existsSync(files.log), false);
+});
+
+test('a self-check is not passed off as a review by somebody else', (t) => {
+  const { target, save, start, answer } = fixture(t);
+  save(`review-${reviewId}.json`, review(target, [finding('F001', 'src/a.js', 'x')], { review_mode: 'same_agent_review' }));
+  assert.deepEqual(answer(start({ review_id: reviewId })).warnings, ['This review was made by the agent that did the work, not by a separate reviewer.']);
 });
 
 test('a run in a moved project says that it does not know the earlier decisions', { skip: process.platform !== 'linux' }, (t) => {

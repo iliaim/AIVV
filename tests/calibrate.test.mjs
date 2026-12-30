@@ -143,6 +143,12 @@ test('importing a file with one damaged line keeps its other records', (t) => {
   assert.match(output, /malformed JSONL line ignored/);
 });
 
+test('imported records are not counted a second time where they came from', (t) => {
+  const files = project(t, { 'code.jsonl': many(6, { kind: 'true_positive' }) });
+  importFrom(files, files.calibration);
+  assert.match(files.report(), /^Judged findings: 6 of 6 were real problems/m);
+});
+
 test('importing a single record keeps its place in the store', (t) => {
   const files = project(t, { 'sec/run.jsonl': [{ kind: 'true_positive' }] });
   assert.deepEqual(importFrom(files, path.join(files.calibration, 'sec/run.jsonl')).map((file) => file.key), ['calibration/sec/run.jsonl']);
