@@ -38,5 +38,5 @@ test('every view shows the reviews of the project', { skip: skipWithout(bash, 'j
     assert.ok((args[2] ? readFileSync(args[2], 'utf8') : stdout).includes(id), args.join(' '));
   }
   const several = view('2026', '--summary');
-  assert.deepEqual([several.status, several.stderr.trimEnd().split(/\r?\n/).slice(1)], [70, [`  ${older}`, `  ${id}`]]);
+  assert.deepEqual([several.status, ...several.stderr.split(/\r?\n/).slice(-3)], [70, `  ${older}`, `  ${id}`, '']);
 });
