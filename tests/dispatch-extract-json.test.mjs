@@ -35,8 +35,12 @@ assert.deepEqual(extractJSONFromOutput('My review:\n```json\n' + JSON.stringify(
 // Prose that happens to contain `{}` is not the answer when a findings object follows.
 assert.deepEqual(extractJSONFromOutput('An empty `{}` is returned.\n{"findings":[]}'), { findings: [] });
 
-// Findings that come in several objects all count, for example one object for each severity.
-assert.deepEqual(extractJSONFromOutput('Minor:\n{"findings":[{"id":"F001"}],"summary":"One."}\nCritical:\n```json\n{"findings":[{"id":"F002"}],"summary":"Two."}\n```'),
-  { findings: [{ id: 'F001' }, { id: 'F002' }], summary: 'Two.' });
+// An answer in several objects counts as a whole, for example with one object for each severity.
+assert.deepEqual(extractJSONFromOutput('Minor:\n{"findings":[{"id":"F001"}],"summary":"One.","not_checked":["the database","the page"]}\nCritical:\n```json\n{"findings":[{"id":"F002"}],"summary":"Two.","not_checked":["the page","the server"]}\n```\n{"findings":[]}'),
+  { findings: [{ id: 'F001' }, { id: 'F002' }], summary: 'One. Two.', not_checked: ['the database', 'the page', 'the server'] });
+
+// What a draft and the final answer have in common counts once.
+assert.deepEqual(extractJSONFromOutput('Draft: {"findings":[{"id":"F001"}],"summary":"One."}\nFinal: {"findings":[{"id":"F001"},{"id":"F002"}],"summary":"One."}'),
+  { findings: [{ id: 'F001' }, { id: 'F002' }], summary: 'One.' });
 
 console.log('dispatch extractJSONFromOutput tests passed');

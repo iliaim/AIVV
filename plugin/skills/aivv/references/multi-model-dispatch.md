@@ -21,10 +21,13 @@ node "$AIVV_ROOT/tools/model-selection.mjs" --build-request-settings < "$D/setti
 ```
 
 It prints the order in which to try the providers (`reviewer_provider_priority`), how to
-sign in to each (`effective_auth_modes`) and `model_selection` for step 2. Check the
-providers in that order until you have enough. This sends nothing from the project. The
-last option is needed here too, because the check may ask the provider's server whether the
-user's key works:
+sign in to each (`effective_auth_modes`) and `model_selection` for step 2. If it names an
+unknown provider instead, show that and stop: the next value of the setting could name a
+company that the user did not choose.
+
+Check the providers in that order until you have enough. This sends nothing from the
+project. The last option is needed here too, because the check may ask the provider's
+server whether the user's key works:
 
 ```bash
 provider="<ID>"; provider_auth_mode="<its mode>"
@@ -93,7 +96,8 @@ permission to send. Without a yes, send nothing: offer a normal review instead.
 
 Then run the last command again with `--provider-egress-consent` in place of
 `--render-prompt-only` and `> "$D/<label>.ndjson"`. Start all of them together if you
-can. One may take three minutes, so give your shell more time than that.
+can. An answer may take three minutes, and three more if AIVV has to ask again because its
+form was wrong, so give your shell seven.
 
 If the exit code is not 0, the provider gave no answer, and the last line of the file
 says why. That is never a review without findings. Then:

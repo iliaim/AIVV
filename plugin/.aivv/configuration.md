@@ -24,7 +24,7 @@ A setting with several parts, such as `fix_apply_policy`, is taken from one file
 
 The project's file can come from somebody else. Look at it before you use AIVV in a project that you do not trust: it can hide less severe problems or start fixes after a review. It cannot send anything to another provider or to GitHub without your yes.
 
-If a file or a value is not valid, AIVV says so and uses the next one. It does not repair or move your file. To start again, delete the file.
+If a file or a value is not valid, AIVV says so and uses the next one. It does not repair or move your file. To start again, delete the file. Only an unknown provider ID stops a review by other providers, because the next value could name a company that you did not choose.
 
 The exact types and limits are in [config.schema.json](schemas/config.schema.json).
 

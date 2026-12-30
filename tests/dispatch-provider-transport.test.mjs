@@ -340,14 +340,36 @@ test('CLI-only mode never spends an API key', { skip: windows }, async (t) => {
   }
 });
 
-test('a provider CLI that runs out of time is reported as a timeout, not a sign-in problem', { skip: windows }, async (t) => {
+// What the programs really print, shortened: Claude Code 2.1.358, Codex 0.180.0, Gemini CLI 0.74.1 and agy 1.6.4.
+test('a provider CLI that fails is reported with its own reason, which it prints last', { skip: windows }, async (t) => {
+  const before = 'A line from before the failure, such as a warning, the prompt or a stack trace.\n'.repeat(20);
+  for (const [provider, cli, name, output, failureClass, status] of [
+    ['anthropic', 'claude', 'not signed in', { stdout: 'Not logged in · Please run /login' }, 'auth', 3],
+    ['openai', 'codex', 'quota', { stderr: `${before}ERROR: exceeded retry limit, last status: 429 Too Many Requests.` }, 'quota', 9],
+    ['gemini', 'gemini', 'unknown model', { stderr: `${before}An unexpected critical error occurred: The model m does not exist.` }, 'unknown', 9],
+    ['gemini', 'agy', 'not signed in', { stderr: 'Error: authentication required.\nerror: authentication failed or timed out' }, 'auth', 3],
+  ]) {
+    await t.test(`${cli}: ${name}`, (t) => {
+      const box = sandbox(t, { [cli]: 'cat >/dev/null; cat "$HOME/stderr" >&2; cat "$HOME/stdout"; exit 1' });
+      for (const stream of ['stdout', 'stderr']) writeFileSync(path.join(box.dir, stream), output[stream] ?? '');
+      const { meta, status: exit, stderr } = box.run(provider);
+      const reason = Object.values(output)[0].split('\n').at(-1);
+      assert.ok(meta.error.includes(reason) && stderr.includes(reason), meta.error);
+      assert.deepEqual([meta.failure_class, exit], [failureClass, status]);
+    });
+  }
+});
+
+test('a provider CLI that runs out of time ends the attempt, and no other way or paid key is tried', { skip: windows }, async (t) => {
   for (const mode of ['auto', 'cli']) {
     for (const [provider, cli] of [['openai', 'codex'], ['gemini', 'agy'], ['anthropic', 'claude']]) {
       await t.test(`${provider} in ${mode} mode`, (t) => {
-        const box = sandbox(t, { [cli]: 'exec sleep 30' });
-        const result = box.run(provider, { mode, timeout: '1' });
+        const box = sandbox(t, { [cli]: 'exec sleep 30', ...(cli === 'agy' && { gemini: 'touch "$HOME/second"; exit 1' }) });
+        const result = box.run(provider, { mode, timeout: '1', extraEnv: { [API_KEY[provider]]: 'fixture-key', API_RESPONSE: JSON.stringify(API_REPLY[provider]('{"findings":[]}')) } });
         assert.equal(result.meta?.failure_class, 'timeout', result.stderr);
         assert.equal(result.status, 9);
+        assert.deepEqual(box.requested(), []);
+        assert.equal(existsSync(path.join(box.dir, 'second')), false);
       });
     }
   }
@@ -416,6 +438,19 @@ test('an Anthropic API reply with prose around the JSON is still read', (t) => {
   });
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.findings[0].summary, 'wrapped in a fence');
+});
+
+test('an API reply in several text parts is read as a whole, without the thoughts in between', { skip: windows }, (t) => {
+  const [start, end] = JSON.stringify({ findings: [finding('before the break SPLIT after it')] }).split('SPLIT');
+  const box = sandbox(t);
+  for (const [provider, reply] of Object.entries({
+    anthropic: { content: [{ type: 'thinking', thinking: 'Hm.' }, { type: 'text', text: start }, { type: 'thinking', thinking: 'Hm.' }, { type: 'text', text: end }] },
+    gemini: { candidates: [{ content: { parts: [{ text: 'Hm.', thought: true }, { text: start }, { text: end }, { functionCall: {} }] } }] },
+  })) {
+    const result = box.run(provider, { mode: 'api_key', extraEnv: { [API_KEY[provider]]: 'fixture-key', API_RESPONSE: JSON.stringify(reply) } });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.findings[0].summary, 'before the break  after it');
+  }
 });
 
 test('an API reply cut off at the output limit says so', async (t) => {

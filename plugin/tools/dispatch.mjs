@@ -326,10 +326,11 @@ function providerDiagnostic(message, maxBytes = 1000) {
 function classifyProviderFailure(message) {
   const text = String(message || '');
   if (/json parse|unexpected token|unexpected end of json|not valid json|no complete json|missing 'findings'|schema validation|valid json but missing/i.test(text)) return 'parse';
-  if (/timed out|timeout/i.test(text)) return 'timeout';
   if (/eagain|emfile|enfile|resource temporarily unavailable|spawn/i.test(text)) return 'local-spawn-exhaustion';
   if (/quota|rate limit|too many requests|429|token limit|max tokens|context token/i.test(text)) return 'quota';
   if (/auth|unauth|not logged in|login|api key|401|403|no .*auth|missing .*key/i.test(text)) return 'auth';
+  // After the sign-in: without one, agy says "authentication failed or timed out".
+  if (/timed out|timeout/i.test(text)) return 'timeout';
   return 'unknown';
 }
 
@@ -352,7 +353,7 @@ function emitFailureMeta({ provider, model, reviewerId, message, exitCode, failu
 
 function remediationForFailureClass(failureClass) {
   if (failureClass === 'auth') return 'Authenticate the provider CLI or configure the matching API key.';
-  if (failureClass === 'timeout') return 'Retry with a smaller prompt, higher timeout, or different provider.';
+  if (failureClass === 'timeout') return 'Review a smaller scope, give it more time (--timeout <seconds>), or ask another provider.';
   if (failureClass === 'parse') return 'Retry; if repeated, inspect provider output and prompt schema instructions.';
   if (failureClass === 'local-spawn-exhaustion') return 'Retry after local process/resource pressure clears.';
   if (failureClass === 'quota') return 'Retry after quota resets or switch provider/model.';
@@ -437,7 +438,7 @@ function runProviderCLI(label, command, cliArgs, input, timeoutSecs, env = proce
     activeChildren.add(child);
     const timer = setTimeout(() => {
       child.kill('SIGTERM');
-      reject(new Error(label + ' timed out after ' + timeoutSecs + 's'));
+      reject(Object.assign(new Error(label + ' timed out after ' + timeoutSecs + 's'), { timedOut: true }));
     }, timeoutSecs * 1000);
 
     let stdout = '', stderr = '', stdinError;
@@ -452,11 +453,17 @@ function runProviderCLI(label, command, cliArgs, input, timeoutSecs, env = proce
     child.on('close', code => {
       clearTimeout(timer);
       activeChildren.delete(child);
-      if (code !== 0) reject(new Error(label + ' exited ' + code + ': ' + stderr.slice(0, 200)));
+      if (code !== 0) reject(new Error(label + ' exited ' + code + ': ' + lastWords(stderr, stdout)));
       else if (stdinError) reject(new Error(label + ' input failed: ' + stdinError.message));
       else resolve({ stdout, stderr, folder });
     });
   });
+}
+
+// The end of what a program printed. Programs give the reason for a failure last: codex after the
+// prompt, gemini after a stack trace. claude prints it on stdout.
+function lastWords(...outputs) {
+  return outputs.map(text => text.trim().slice(-300)).filter(Boolean).join('\n');
 }
 
 // The catalog holds API model names. `claude` knows them, but the other programs may refuse
@@ -468,7 +475,7 @@ function modelForCLI(program, model) {
 
 // Reads the findings object out of a CLI's text, with enough of the text to diagnose a miss.
 function parseCLIOutput(label, { stdout, stderr = '' }) {
-  if (!stdout.trim()) throw new Error(label + ' empty output. stderr: ' + stderr.slice(0, 200));
+  if (!stdout.trim()) throw new Error(label + ' empty output. stderr: ' + lastWords(stderr));
   try { return extractJSONFromOutput(stdout); }
   catch (e) {
     const tail = stdout.length > 500 ? '\n...(tail): ' + stdout.slice(-300) : '';
@@ -480,7 +487,7 @@ function parseCLIOutput(label, { stdout, stderr = '' }) {
 // authentication failure (exit 3); a timeout or crash keeps its own class (exit 9).
 function endCLIRoute(message, cliErr) {
   const failureClass = cliErr ? classifyProviderFailure(cliErr.message) : 'auth';
-  const err = new Error(message + (cliErr ? ' CLI error: ' + cliErr.message.slice(0, 300) : ''));
+  const err = new Error(message + (cliErr ? ' CLI error: ' + cliErr.message : ''));
   err.fatal = true;
   err.failureClass = failureClass;
   err.exitCode = failureClass === 'auth' ? 3 : 9;
@@ -518,7 +525,7 @@ function apiKeyAfter(failure) {
 //   1. Direct JSON.parse — handles clean JSON output with no preamble.
 //   2. Bracket-depth counting — finds a parseable {…} block when prose or code
 //      fences surround the JSON, preferring those that hold a findings array.
-//      Several of them are one answer in parts, and all their findings count.
+//      Several of them are one answer in parts, which are put together.
 //      Note: does not track string boundaries, so an unbalanced brace in a
 //      summary can confuse depth counts; the loop then tries the next candidate.
 //   3. Greedy first{…last} fallback — slices from the first '{' to the last
@@ -552,7 +559,16 @@ export function extractJSONFromOutput(output) {
       }
     }
   }
-  if (parts.length) return { ...Object.assign({}, ...parts), findings: parts.flatMap(({ findings }) => findings) };
+  if (parts.length > 1) {
+    const answer = Object.assign({}, ...parts);
+    // A draft and the final answer have much in common. That counts once.
+    const all = key => [...new Map(parts.flatMap(part => part[key] ?? []).map(value => [JSON.stringify(value), value])).values()];
+    answer.findings = all('findings');
+    if (answer.not_checked) answer.not_checked = all('not_checked');
+    if (answer.summary) answer.summary = all('summary').join(' ');
+    return answer;
+  }
+  if (parts.length) return parts[0];
   if (other) return other;
 
   // Strategy 3: greedy first{…last} — handles unbalanced braces inside strings
@@ -647,7 +663,7 @@ const PROVIDERS = {
     url: 'https://api.anthropic.com/v1/',
     headers: key => ({ 'x-api-key': key, 'anthropic-version': '2023-06-01' }),
     request: (model, prompt) => ['messages', { model, max_tokens: 16000, messages: [{ role: 'user', content: prompt }] }],
-    answer: data => [data.content?.find(block => block.type === 'text')?.text, data.stop_reason === 'max_tokens'],
+    answer: data => [data.content?.filter(block => block.type === 'text').map(block => block.text).join(''), data.stop_reason === 'max_tokens'],
   },
   openai: {
     name: 'OpenAI', programs: { codex: askCodex }, signIn: 'codex login',
@@ -663,7 +679,7 @@ const PROVIDERS = {
     url: 'https://generativelanguage.googleapis.com/v1beta/',
     headers: key => ({ 'x-goog-api-key': key }),
     request: (model, prompt) => [`models/${model}:generateContent`, { contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json' } }],
-    answer: ({ candidates: [candidate] = [] }) => [candidate?.content?.parts?.[0]?.text, candidate?.finishReason === 'MAX_TOKENS'],
+    answer: ({ candidates: [candidate] = [] }) => [candidate?.content?.parts?.filter(part => !part.thought).map(part => part.text).join(''), candidate?.finishReason === 'MAX_TOKENS'],
   },
 };
 
@@ -728,7 +744,10 @@ async function call(model, prompt, timeoutSecs) {
       try { return { value: await ask(cliModel, prompt, timeoutSecs), model: cliModel }; }
       catch (error) {
         failure = Object.assign(error, { program });
-        process.stderr.write('[AIVV] ' + program + ' failed: ' + providerDiagnostic(error.message, 500) + '\n');
+        process.stderr.write('[AIVV] ' + program + ' failed: ' + providerDiagnostic(error.message) + '\n');
+        // Without a sign-in a program ends within seconds, so this one was at work on the review.
+        // Another way would take as long again, and a key costs money.
+        if (error.timedOut) throw error;
       }
     }
   }
