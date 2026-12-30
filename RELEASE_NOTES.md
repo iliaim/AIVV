@@ -2,7 +2,7 @@
 
 ## 0.7.0 — corrected and shortened throughout
 
-Independent reviewers went through every part of AIVV, and each finding was checked before anything changed. An agent now reads 18 KB of instructions before a plain review instead of more than 150 KB, and 60 KB instead of more than 250 KB to fix one defect.
+Independent review agents went through every part of AIVV, and each finding was checked before anything changed. An agent now reads 18 KB of instructions before a plain review instead of more than 150 KB, and 60 KB instead of more than 250 KB to fix one defect.
 
 ### After updating
 
@@ -12,7 +12,7 @@ Independent reviewers went through every part of AIVV, and each finding was chec
 
 ### The most serious defects, now fixed
 
-- **Codex handed reviewers the whole conversation**, with nearly all current models. AIVV called those reviews independent, and they were not. AIVV now tells Codex to hand over nothing but the review request.
+- **Codex handed reviewers the whole conversation**, with nearly all current models. AIVV called those reviews independent, and they were not. AIVV now tells Codex to leave the conversation out.
 - **A second opinion through the Antigravity CLI never contained the material to review.** Since `agy` 1.1.1 the program ignores what AIVV sent it. AIVV could report the empty answer as a clean review.
 - **Reviews were saved where no later command looked:** after `git init`, in folders that a program had just created and filled, and on many network, container and WSL drives. AIVV goes on with the data folder that it used last. It names the others until you have them imported.
 - **The report could be wrong about the state of a finding.** A finding could show the result of another one, and a review that had failed could look clean.
